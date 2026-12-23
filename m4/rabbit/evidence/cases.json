@@ -1,0 +1,759 @@
+[
+  {
+    "case": "php_to_go",
+    "trace": [
+      {
+        "producer": "php",
+        "confirmed": true,
+        "raw": "{\"v\":1,\"event_id\":\"order-m4-1\",\"type\":\"order.changed\",\"order_id\":\"9007199254740993\",\"version\":1,\"tenant\":\"cn\",\"amount\":\"1234567890123456.7890\",\"note\":null}",
+        "properties": {
+          "content_type": "text/plain",
+          "delivery_mode": 2
+        },
+        "routing_key": "order.changed"
+      },
+      {
+        "consumer": "go",
+        "content_type": "text/plain",
+        "delivery_mode": 2,
+        "disposition": "ack",
+        "event": {
+          "v": 1,
+          "event_id": "order-m4-1",
+          "type": "order.changed",
+          "order_id": "9007199254740993",
+          "version": 1,
+          "tenant": "cn",
+          "amount": "1234567890123456.7890",
+          "note": null
+        },
+        "raw": "{\"v\":1,\"event_id\":\"order-m4-1\",\"type\":\"order.changed\",\"order_id\":\"9007199254740993\",\"version\":1,\"tenant\":\"cn\",\"amount\":\"1234567890123456.7890\",\"note\":null}",
+        "redelivered": false
+      }
+    ],
+    "after": {
+      "consumers": 0,
+      "dead": 0,
+      "ready": 0
+    }
+  },
+  {
+    "case": "go_to_php",
+    "trace": [
+      {
+        "confirmed": true,
+        "mandatory": true,
+        "producer": "go",
+        "raw": "{\"v\":1,\"event_id\":\"order-m4-2\",\"type\":\"order.changed\",\"order_id\":\"9007199254740993\",\"version\":2,\"tenant\":\"cn\",\"amount\":\"1234567890123456.7890\",\"note\":\"已支付 · 订单 🎉\"}",
+        "returned": null,
+        "routing_key": "order.changed"
+      },
+      {
+        "consumer": "php",
+        "disposition": "ack",
+        "event": {
+          "v": 1,
+          "event_id": "order-m4-2",
+          "type": "order.changed",
+          "order_id": "9007199254740993",
+          "version": 2,
+          "tenant": "cn",
+          "amount": "1234567890123456.7890",
+          "note": "已支付 · 订单 🎉"
+        },
+        "redelivered": false,
+        "content_type": "application/json",
+        "delivery_mode": 2,
+        "raw": "{\"v\":1,\"event_id\":\"order-m4-2\",\"type\":\"order.changed\",\"order_id\":\"9007199254740993\",\"version\":2,\"tenant\":\"cn\",\"amount\":\"1234567890123456.7890\",\"note\":\"已支付 · 订单 🎉\"}"
+      }
+    ],
+    "after": {
+      "consumers": 0,
+      "dead": 0,
+      "ready": 0
+    }
+  },
+  {
+    "case": "php_empty_object_as_list",
+    "trace": [
+      {
+        "confirmed": true,
+        "mandatory": true,
+        "producer": "go",
+        "raw": "{\"v\":1,\"event_id\":\"order-m4-3\",\"type\":\"order.changed\",\"order_id\":\"9007199254740993\",\"version\":3,\"tenant\":\"cn\",\"amount\":\"1234567890123456.7890\",\"note\":null,\"extra\":{}}",
+        "returned": null,
+        "routing_key": "order.changed"
+      },
+      {
+        "consumer": "php",
+        "disposition": "ack",
+        "event": {
+          "v": 1,
+          "event_id": "order-m4-3",
+          "type": "order.changed",
+          "order_id": "9007199254740993",
+          "version": 3,
+          "tenant": "cn",
+          "amount": "1234567890123456.7890",
+          "note": null,
+          "extra": []
+        },
+        "redelivered": false,
+        "content_type": "application/json",
+        "delivery_mode": 2,
+        "raw": "{\"v\":1,\"event_id\":\"order-m4-3\",\"type\":\"order.changed\",\"order_id\":\"9007199254740993\",\"version\":3,\"tenant\":\"cn\",\"amount\":\"1234567890123456.7890\",\"note\":null,\"extra\":{}}"
+      }
+    ],
+    "after": {
+      "consumers": 0,
+      "dead": 0,
+      "ready": 0
+    }
+  },
+  {
+    "case": "php_nack_redelivered",
+    "trace": [
+      {
+        "confirmed": true,
+        "mandatory": true,
+        "producer": "go",
+        "raw": "{\"v\":1,\"event_id\":\"order-m4-4\",\"type\":\"order.changed\",\"order_id\":\"9007199254740993\",\"version\":4,\"tenant\":\"cn\",\"amount\":\"1234567890123456.7890\",\"note\":null}",
+        "returned": null,
+        "routing_key": "order.changed"
+      },
+      {
+        "consumer": "php",
+        "disposition": "nack",
+        "event": {
+          "v": 1,
+          "event_id": "order-m4-4",
+          "type": "order.changed",
+          "order_id": "9007199254740993",
+          "version": 4,
+          "tenant": "cn",
+          "amount": "1234567890123456.7890",
+          "note": null
+        },
+        "redelivered": false,
+        "content_type": "application/json",
+        "delivery_mode": 2,
+        "raw": "{\"v\":1,\"event_id\":\"order-m4-4\",\"type\":\"order.changed\",\"order_id\":\"9007199254740993\",\"version\":4,\"tenant\":\"cn\",\"amount\":\"1234567890123456.7890\",\"note\":null}"
+      },
+      {
+        "consumer": "go",
+        "content_type": "application/json",
+        "delivery_mode": 2,
+        "disposition": "ack",
+        "event": {
+          "v": 1,
+          "event_id": "order-m4-4",
+          "type": "order.changed",
+          "order_id": "9007199254740993",
+          "version": 4,
+          "tenant": "cn",
+          "amount": "1234567890123456.7890",
+          "note": null
+        },
+        "raw": "{\"v\":1,\"event_id\":\"order-m4-4\",\"type\":\"order.changed\",\"order_id\":\"9007199254740993\",\"version\":4,\"tenant\":\"cn\",\"amount\":\"1234567890123456.7890\",\"note\":null}",
+        "redelivered": true
+      }
+    ],
+    "after": {
+      "consumers": 0,
+      "dead": 0,
+      "ready": 0
+    }
+  },
+  {
+    "case": "php_requeue_redelivered",
+    "trace": [
+      {
+        "confirmed": true,
+        "mandatory": true,
+        "producer": "go",
+        "raw": "{\"v\":1,\"event_id\":\"order-m4-5\",\"type\":\"order.changed\",\"order_id\":\"9007199254740993\",\"version\":5,\"tenant\":\"cn\",\"amount\":\"1234567890123456.7890\",\"note\":null}",
+        "returned": null,
+        "routing_key": "order.changed"
+      },
+      {
+        "consumer": "php",
+        "disposition": "requeue",
+        "event": {
+          "v": 1,
+          "event_id": "order-m4-5",
+          "type": "order.changed",
+          "order_id": "9007199254740993",
+          "version": 5,
+          "tenant": "cn",
+          "amount": "1234567890123456.7890",
+          "note": null
+        },
+        "redelivered": false,
+        "content_type": "application/json",
+        "delivery_mode": 2,
+        "raw": "{\"v\":1,\"event_id\":\"order-m4-5\",\"type\":\"order.changed\",\"order_id\":\"9007199254740993\",\"version\":5,\"tenant\":\"cn\",\"amount\":\"1234567890123456.7890\",\"note\":null}"
+      },
+      {
+        "consumer": "go",
+        "content_type": "application/json",
+        "delivery_mode": 2,
+        "disposition": "ack",
+        "event": {
+          "v": 1,
+          "event_id": "order-m4-5",
+          "type": "order.changed",
+          "order_id": "9007199254740993",
+          "version": 5,
+          "tenant": "cn",
+          "amount": "1234567890123456.7890",
+          "note": null
+        },
+        "raw": "{\"v\":1,\"event_id\":\"order-m4-5\",\"type\":\"order.changed\",\"order_id\":\"9007199254740993\",\"version\":5,\"tenant\":\"cn\",\"amount\":\"1234567890123456.7890\",\"note\":null}",
+        "redelivered": true
+      }
+    ],
+    "after": {
+      "consumers": 0,
+      "dead": 0,
+      "ready": 0
+    }
+  },
+  {
+    "case": "go_requeue_redelivered",
+    "trace": [
+      {
+        "producer": "php",
+        "confirmed": true,
+        "raw": "{\"v\":1,\"event_id\":\"order-m4-6\",\"type\":\"order.changed\",\"order_id\":\"9007199254740993\",\"version\":6,\"tenant\":\"cn\",\"amount\":\"1234567890123456.7890\",\"note\":null}",
+        "properties": {
+          "content_type": "text/plain",
+          "delivery_mode": 2
+        },
+        "routing_key": "order.changed"
+      },
+      {
+        "consumer": "go",
+        "content_type": "text/plain",
+        "delivery_mode": 2,
+        "disposition": "requeue",
+        "event": {
+          "v": 1,
+          "event_id": "order-m4-6",
+          "type": "order.changed",
+          "order_id": "9007199254740993",
+          "version": 6,
+          "tenant": "cn",
+          "amount": "1234567890123456.7890",
+          "note": null
+        },
+        "raw": "{\"v\":1,\"event_id\":\"order-m4-6\",\"type\":\"order.changed\",\"order_id\":\"9007199254740993\",\"version\":6,\"tenant\":\"cn\",\"amount\":\"1234567890123456.7890\",\"note\":null}",
+        "redelivered": false
+      },
+      {
+        "consumer": "php",
+        "disposition": "ack",
+        "event": {
+          "v": 1,
+          "event_id": "order-m4-6",
+          "type": "order.changed",
+          "order_id": "9007199254740993",
+          "version": 6,
+          "tenant": "cn",
+          "amount": "1234567890123456.7890",
+          "note": null
+        },
+        "redelivered": true,
+        "content_type": "text/plain",
+        "delivery_mode": 2,
+        "raw": "{\"v\":1,\"event_id\":\"order-m4-6\",\"type\":\"order.changed\",\"order_id\":\"9007199254740993\",\"version\":6,\"tenant\":\"cn\",\"amount\":\"1234567890123456.7890\",\"note\":null}"
+      }
+    ],
+    "after": {
+      "consumers": 0,
+      "dead": 0,
+      "ready": 0
+    }
+  },
+  {
+    "case": "php_nack_final_dead_letter",
+    "trace": [
+      {
+        "confirmed": true,
+        "mandatory": true,
+        "producer": "go",
+        "raw": "{\"v\":1,\"event_id\":\"order-m4-7\",\"type\":\"order.changed\",\"order_id\":\"9007199254740993\",\"version\":7,\"tenant\":\"cn\",\"amount\":\"1234567890123456.7890\",\"note\":null}",
+        "returned": null,
+        "routing_key": "order.changed"
+      },
+      {
+        "consumer": "php",
+        "disposition": "nack_final",
+        "event": {
+          "v": 1,
+          "event_id": "order-m4-7",
+          "type": "order.changed",
+          "order_id": "9007199254740993",
+          "version": 7,
+          "tenant": "cn",
+          "amount": "1234567890123456.7890",
+          "note": null
+        },
+        "redelivered": false,
+        "content_type": "application/json",
+        "delivery_mode": 2,
+        "raw": "{\"v\":1,\"event_id\":\"order-m4-7\",\"type\":\"order.changed\",\"order_id\":\"9007199254740993\",\"version\":7,\"tenant\":\"cn\",\"amount\":\"1234567890123456.7890\",\"note\":null}"
+      },
+      {
+        "consumer": "go",
+        "content_type": "application/json",
+        "delivery_mode": 2,
+        "disposition": "ack",
+        "event": {
+          "v": 1,
+          "event_id": "order-m4-7",
+          "type": "order.changed",
+          "order_id": "9007199254740993",
+          "version": 7,
+          "tenant": "cn",
+          "amount": "1234567890123456.7890",
+          "note": null
+        },
+        "from": "hf4.main",
+        "raw": "{\"v\":1,\"event_id\":\"order-m4-7\",\"type\":\"order.changed\",\"order_id\":\"9007199254740993\",\"version\":7,\"tenant\":\"cn\",\"amount\":\"1234567890123456.7890\",\"note\":null}",
+        "reason": "rejected",
+        "redelivered": false
+      }
+    ],
+    "after": {
+      "consumers": 0,
+      "dead": 0,
+      "ready": 0
+    }
+  },
+  {
+    "case": "php_throw_dead_letter",
+    "trace": [
+      {
+        "confirmed": true,
+        "mandatory": true,
+        "producer": "go",
+        "raw": "{\"v\":1,\"event_id\":\"order-m4-8\",\"type\":\"order.changed\",\"order_id\":\"9007199254740993\",\"version\":8,\"tenant\":\"cn\",\"amount\":\"1234567890123456.7890\",\"note\":null}",
+        "returned": null,
+        "routing_key": "order.changed"
+      },
+      {
+        "consumer": "php",
+        "disposition": "throw",
+        "event": {
+          "v": 1,
+          "event_id": "order-m4-8",
+          "type": "order.changed",
+          "order_id": "9007199254740993",
+          "version": 8,
+          "tenant": "cn",
+          "amount": "1234567890123456.7890",
+          "note": null
+        },
+        "redelivered": false,
+        "content_type": "application/json",
+        "delivery_mode": 2,
+        "raw": "{\"v\":1,\"event_id\":\"order-m4-8\",\"type\":\"order.changed\",\"order_id\":\"9007199254740993\",\"version\":8,\"tenant\":\"cn\",\"amount\":\"1234567890123456.7890\",\"note\":null}"
+      },
+      {
+        "consumer": "go",
+        "content_type": "application/json",
+        "delivery_mode": 2,
+        "disposition": "ack",
+        "event": {
+          "v": 1,
+          "event_id": "order-m4-8",
+          "type": "order.changed",
+          "order_id": "9007199254740993",
+          "version": 8,
+          "tenant": "cn",
+          "amount": "1234567890123456.7890",
+          "note": null
+        },
+        "from": "hf4.main",
+        "raw": "{\"v\":1,\"event_id\":\"order-m4-8\",\"type\":\"order.changed\",\"order_id\":\"9007199254740993\",\"version\":8,\"tenant\":\"cn\",\"amount\":\"1234567890123456.7890\",\"note\":null}",
+        "reason": "rejected",
+        "redelivered": false
+      }
+    ],
+    "after": {
+      "consumers": 0,
+      "dead": 0,
+      "ready": 0
+    }
+  },
+  {
+    "case": "go_drop_dead_letter",
+    "trace": [
+      {
+        "producer": "php",
+        "confirmed": true,
+        "raw": "{\"v\":1,\"event_id\":\"order-m4-9\",\"type\":\"order.changed\",\"order_id\":\"9007199254740993\",\"version\":9,\"tenant\":\"cn\",\"amount\":\"1234567890123456.7890\",\"note\":null}",
+        "properties": {
+          "content_type": "text/plain",
+          "delivery_mode": 2
+        },
+        "routing_key": "order.changed"
+      },
+      {
+        "consumer": "go",
+        "content_type": "text/plain",
+        "delivery_mode": 2,
+        "disposition": "drop",
+        "event": {
+          "v": 1,
+          "event_id": "order-m4-9",
+          "type": "order.changed",
+          "order_id": "9007199254740993",
+          "version": 9,
+          "tenant": "cn",
+          "amount": "1234567890123456.7890",
+          "note": null
+        },
+        "raw": "{\"v\":1,\"event_id\":\"order-m4-9\",\"type\":\"order.changed\",\"order_id\":\"9007199254740993\",\"version\":9,\"tenant\":\"cn\",\"amount\":\"1234567890123456.7890\",\"note\":null}",
+        "redelivered": false
+      },
+      {
+        "consumer": "go",
+        "content_type": "text/plain",
+        "delivery_mode": 2,
+        "disposition": "ack",
+        "event": {
+          "v": 1,
+          "event_id": "order-m4-9",
+          "type": "order.changed",
+          "order_id": "9007199254740993",
+          "version": 9,
+          "tenant": "cn",
+          "amount": "1234567890123456.7890",
+          "note": null
+        },
+        "from": "hf4.main",
+        "raw": "{\"v\":1,\"event_id\":\"order-m4-9\",\"type\":\"order.changed\",\"order_id\":\"9007199254740993\",\"version\":9,\"tenant\":\"cn\",\"amount\":\"1234567890123456.7890\",\"note\":null}",
+        "reason": "rejected",
+        "redelivered": false
+      }
+    ],
+    "after": {
+      "consumers": 0,
+      "dead": 0,
+      "ready": 0
+    }
+  },
+  {
+    "case": "php_killed_before_ack",
+    "trace": [
+      {
+        "confirmed": true,
+        "mandatory": true,
+        "producer": "go",
+        "raw": "{\"v\":1,\"event_id\":\"order-m4-10\",\"type\":\"order.changed\",\"order_id\":\"9007199254740993\",\"version\":10,\"tenant\":\"cn\",\"amount\":\"1234567890123456.7890\",\"note\":null}",
+        "returned": null,
+        "routing_key": "order.changed"
+      },
+      {
+        "consumer": "php",
+        "disposition": "hold",
+        "event": {
+          "v": 1,
+          "event_id": "order-m4-10",
+          "type": "order.changed",
+          "order_id": "9007199254740993",
+          "version": 10,
+          "tenant": "cn",
+          "amount": "1234567890123456.7890",
+          "note": null
+        },
+        "redelivered": false,
+        "content_type": "application/json",
+        "delivery_mode": 2,
+        "raw": "{\"v\":1,\"event_id\":\"order-m4-10\",\"type\":\"order.changed\",\"order_id\":\"9007199254740993\",\"version\":10,\"tenant\":\"cn\",\"amount\":\"1234567890123456.7890\",\"note\":null}",
+        "exit": -9
+      },
+      {
+        "consumer": "go",
+        "content_type": "application/json",
+        "delivery_mode": 2,
+        "disposition": "ack",
+        "event": {
+          "v": 1,
+          "event_id": "order-m4-10",
+          "type": "order.changed",
+          "order_id": "9007199254740993",
+          "version": 10,
+          "tenant": "cn",
+          "amount": "1234567890123456.7890",
+          "note": null
+        },
+        "raw": "{\"v\":1,\"event_id\":\"order-m4-10\",\"type\":\"order.changed\",\"order_id\":\"9007199254740993\",\"version\":10,\"tenant\":\"cn\",\"amount\":\"1234567890123456.7890\",\"note\":null}",
+        "redelivered": true
+      }
+    ],
+    "after": {
+      "consumers": 0,
+      "dead": 0,
+      "ready": 0
+    }
+  },
+  {
+    "case": "go_killed_before_ack",
+    "trace": [
+      {
+        "producer": "php",
+        "confirmed": true,
+        "raw": "{\"v\":1,\"event_id\":\"order-m4-11\",\"type\":\"order.changed\",\"order_id\":\"9007199254740993\",\"version\":11,\"tenant\":\"cn\",\"amount\":\"1234567890123456.7890\",\"note\":null}",
+        "properties": {
+          "content_type": "text/plain",
+          "delivery_mode": 2
+        },
+        "routing_key": "order.changed"
+      },
+      {
+        "consumer": "go",
+        "content_type": "text/plain",
+        "delivery_mode": 2,
+        "disposition": "hold",
+        "event": {
+          "v": 1,
+          "event_id": "order-m4-11",
+          "type": "order.changed",
+          "order_id": "9007199254740993",
+          "version": 11,
+          "tenant": "cn",
+          "amount": "1234567890123456.7890",
+          "note": null
+        },
+        "raw": "{\"v\":1,\"event_id\":\"order-m4-11\",\"type\":\"order.changed\",\"order_id\":\"9007199254740993\",\"version\":11,\"tenant\":\"cn\",\"amount\":\"1234567890123456.7890\",\"note\":null}",
+        "redelivered": false,
+        "exit": -9
+      },
+      {
+        "consumer": "php",
+        "disposition": "ack",
+        "event": {
+          "v": 1,
+          "event_id": "order-m4-11",
+          "type": "order.changed",
+          "order_id": "9007199254740993",
+          "version": 11,
+          "tenant": "cn",
+          "amount": "1234567890123456.7890",
+          "note": null
+        },
+        "redelivered": true,
+        "content_type": "text/plain",
+        "delivery_mode": 2,
+        "raw": "{\"v\":1,\"event_id\":\"order-m4-11\",\"type\":\"order.changed\",\"order_id\":\"9007199254740993\",\"version\":11,\"tenant\":\"cn\",\"amount\":\"1234567890123456.7890\",\"note\":null}"
+      }
+    ],
+    "after": {
+      "consumers": 0,
+      "dead": 0,
+      "ready": 0
+    }
+  },
+  {
+    "case": "php_confirmed_unrouted",
+    "trace": [
+      {
+        "producer": "php",
+        "confirmed": true,
+        "raw": "{\"v\":1,\"event_id\":\"order-m4-12\",\"type\":\"order.changed\",\"order_id\":\"9007199254740993\",\"version\":12,\"tenant\":\"cn\",\"amount\":\"1234567890123456.7890\",\"note\":null}",
+        "properties": {
+          "content_type": "text/plain",
+          "delivery_mode": 2
+        },
+        "routing_key": "missing"
+      }
+    ],
+    "after": {
+      "consumers": 0,
+      "dead": 0,
+      "ready": 0
+    }
+  },
+  {
+    "case": "go_confirmed_unrouted",
+    "trace": [
+      {
+        "confirmed": true,
+        "mandatory": true,
+        "producer": "go",
+        "raw": "{\"v\":1,\"event_id\":\"order-m4-13\",\"type\":\"order.changed\",\"order_id\":\"9007199254740993\",\"version\":13,\"tenant\":\"cn\",\"amount\":\"1234567890123456.7890\",\"note\":null}",
+        "returned": {
+          "code": 312,
+          "message_id": "order-m4-13",
+          "text": "NO_ROUTE"
+        },
+        "routing_key": "missing"
+      }
+    ],
+    "after": {
+      "consumers": 0,
+      "dead": 0,
+      "ready": 0
+    }
+  },
+  {
+    "case": "single_reader_order_on_requeue",
+    "trace": [
+      {
+        "producer": "php",
+        "confirmed": true,
+        "raw": "{\"v\":1,\"event_id\":\"order-m4-14\",\"type\":\"order.changed\",\"order_id\":\"9007199254740993\",\"version\":14,\"tenant\":\"cn\",\"amount\":\"1234567890123456.7890\",\"note\":null}",
+        "properties": {
+          "content_type": "text/plain",
+          "delivery_mode": 2
+        },
+        "routing_key": "order.changed"
+      },
+      {
+        "producer": "php",
+        "confirmed": true,
+        "raw": "{\"v\":1,\"event_id\":\"order-m4-15\",\"type\":\"order.changed\",\"order_id\":\"9007199254740993\",\"version\":15,\"tenant\":\"cn\",\"amount\":\"1234567890123456.7890\",\"note\":null}",
+        "properties": {
+          "content_type": "text/plain",
+          "delivery_mode": 2
+        },
+        "routing_key": "order.changed"
+      },
+      {
+        "producer": "php",
+        "confirmed": true,
+        "raw": "{\"v\":1,\"event_id\":\"order-m4-16\",\"type\":\"order.changed\",\"order_id\":\"9007199254740993\",\"version\":16,\"tenant\":\"cn\",\"amount\":\"1234567890123456.7890\",\"note\":null}",
+        "properties": {
+          "content_type": "text/plain",
+          "delivery_mode": 2
+        },
+        "routing_key": "order.changed"
+      },
+      {
+        "consumer": "go",
+        "content_type": "text/plain",
+        "delivery_mode": 2,
+        "disposition": "requeue",
+        "event": {
+          "v": 1,
+          "event_id": "order-m4-14",
+          "type": "order.changed",
+          "order_id": "9007199254740993",
+          "version": 14,
+          "tenant": "cn",
+          "amount": "1234567890123456.7890",
+          "note": null
+        },
+        "raw": "{\"v\":1,\"event_id\":\"order-m4-14\",\"type\":\"order.changed\",\"order_id\":\"9007199254740993\",\"version\":14,\"tenant\":\"cn\",\"amount\":\"1234567890123456.7890\",\"note\":null}",
+        "redelivered": false
+      },
+      {
+        "consumer": "go",
+        "content_type": "text/plain",
+        "delivery_mode": 2,
+        "disposition": "ack",
+        "event": {
+          "v": 1,
+          "event_id": "order-m4-14",
+          "type": "order.changed",
+          "order_id": "9007199254740993",
+          "version": 14,
+          "tenant": "cn",
+          "amount": "1234567890123456.7890",
+          "note": null
+        },
+        "raw": "{\"v\":1,\"event_id\":\"order-m4-14\",\"type\":\"order.changed\",\"order_id\":\"9007199254740993\",\"version\":14,\"tenant\":\"cn\",\"amount\":\"1234567890123456.7890\",\"note\":null}",
+        "redelivered": true
+      },
+      {
+        "consumer": "go",
+        "content_type": "text/plain",
+        "delivery_mode": 2,
+        "disposition": "ack",
+        "event": {
+          "v": 1,
+          "event_id": "order-m4-15",
+          "type": "order.changed",
+          "order_id": "9007199254740993",
+          "version": 15,
+          "tenant": "cn",
+          "amount": "1234567890123456.7890",
+          "note": null
+        },
+        "raw": "{\"v\":1,\"event_id\":\"order-m4-15\",\"type\":\"order.changed\",\"order_id\":\"9007199254740993\",\"version\":15,\"tenant\":\"cn\",\"amount\":\"1234567890123456.7890\",\"note\":null}",
+        "redelivered": false
+      },
+      {
+        "consumer": "go",
+        "content_type": "text/plain",
+        "delivery_mode": 2,
+        "disposition": "ack",
+        "event": {
+          "v": 1,
+          "event_id": "order-m4-16",
+          "type": "order.changed",
+          "order_id": "9007199254740993",
+          "version": 16,
+          "tenant": "cn",
+          "amount": "1234567890123456.7890",
+          "note": null
+        },
+        "raw": "{\"v\":1,\"event_id\":\"order-m4-16\",\"type\":\"order.changed\",\"order_id\":\"9007199254740993\",\"version\":16,\"tenant\":\"cn\",\"amount\":\"1234567890123456.7890\",\"note\":null}",
+        "redelivered": false
+      }
+    ],
+    "after": {
+      "consumers": 0,
+      "dead": 0,
+      "ready": 0
+    }
+  },
+  {
+    "case": "broker_restart_persistent",
+    "trace": [
+      {
+        "producer": "php",
+        "confirmed": true,
+        "raw": "{\"v\":1,\"event_id\":\"order-m4-17\",\"type\":\"order.changed\",\"order_id\":\"9007199254740993\",\"version\":17,\"tenant\":\"cn\",\"amount\":\"1234567890123456.7890\",\"note\":null}",
+        "properties": {
+          "content_type": "text/plain",
+          "delivery_mode": 2
+        },
+        "routing_key": "order.changed"
+      },
+      {
+        "restarted": true,
+        "queue": {
+          "consumers": 0,
+          "dead": 0,
+          "ready": 1
+        }
+      },
+      {
+        "consumer": "go",
+        "content_type": "text/plain",
+        "delivery_mode": 2,
+        "disposition": "ack",
+        "event": {
+          "v": 1,
+          "event_id": "order-m4-17",
+          "type": "order.changed",
+          "order_id": "9007199254740993",
+          "version": 17,
+          "tenant": "cn",
+          "amount": "1234567890123456.7890",
+          "note": null
+        },
+        "raw": "{\"v\":1,\"event_id\":\"order-m4-17\",\"type\":\"order.changed\",\"order_id\":\"9007199254740993\",\"version\":17,\"tenant\":\"cn\",\"amount\":\"1234567890123456.7890\",\"note\":null}",
+        "redelivered": false
+      }
+    ],
+    "after": {
+      "consumers": 0,
+      "dead": 0,
+      "ready": 0
+    }
+  }
+]

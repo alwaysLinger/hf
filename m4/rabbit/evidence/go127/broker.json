@@ -1,0 +1,7 @@
+{
+  "broker": "RabbitMQ",
+  "dlq": "hf4.dead",
+  "exchange": "hf4.topic",
+  "queue": "hf4.main",
+  "version": "4.0.5"
+}

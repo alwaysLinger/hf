@@ -1,0 +1,22 @@
+# Local run directories and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.test
+*.prof
+coverage.out
+__pycache__/
+*.pyc
+.DS_Store
+/.lab/
+/.local/
+/bin/
+/out/
+/tmp/
+/results/
+/go.work
+/go.work.sum
+

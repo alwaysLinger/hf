@@ -1,0 +1,24 @@
+{
+  "go": "go1.26.12",
+  "server": "8.0.11-TiDB-v8.5.4",
+  "php": "8.4.27",
+  "swoole": "6.3.2",
+  "phpredis": "6.2.0",
+  "pdo_drivers": [
+    "mysql",
+    "pgsql",
+    "odbc",
+    "sqlite"
+  ],
+  "hyperf": {
+    "database": "3.2.9",
+    "db-connection": "3.2.9",
+    "cache": "3.2.9",
+    "pool": "3.2.9",
+    "event": "3.2.9",
+    "codec": "3.2.9",
+    "di": "3.2.9"
+  },
+  "hyperf_redis_source": "v3.2.9/src/redis (same pinned monorepo)",
+  "redis": "8.0.2"
+}

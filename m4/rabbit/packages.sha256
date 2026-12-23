@@ -1,0 +1,16 @@
+9e5db5c3b3c06e147c429774da810c18394e175b9b52b11ee9883a6e0cecc14b https://deb.debian.org/debian/pool/main/e/erlang/erlang-asn1_27.3.4.1+dfsg-1+deb13u4_amd64.deb
+4e7549befce957e9f52de97f32263eb74c12e7a782f3eb4c0f9099c416b6f355 https://deb.debian.org/debian/pool/main/e/erlang/erlang-base_27.3.4.1+dfsg-1+deb13u4_amd64.deb
+73f0da9331a72320f89be3f16925e071c98272504212f6482f00ae698f47d585 https://deb.debian.org/debian/pool/main/e/erlang/erlang-crypto_27.3.4.1+dfsg-1+deb13u4_amd64.deb
+8f8d79e9247fdca2114823a7d7755d4d638f01e60e78f35b71fba44706467092 https://deb.debian.org/debian/pool/main/e/erlang/erlang-eldap_27.3.4.1+dfsg-1+deb13u4_amd64.deb
+b3e05508be7f0942c3bff4d8753d6e529e0d809466cfb8582d1504b31336d800 https://deb.debian.org/debian/pool/main/e/erlang/erlang-ftp_27.3.4.1+dfsg-1+deb13u4_amd64.deb
+3ca8773d140a0a96f64acf7c3dc1efe2682018d414f4dd1211c13ffa13a1e9bb https://deb.debian.org/debian/pool/main/e/erlang/erlang-inets_27.3.4.1+dfsg-1+deb13u4_amd64.deb
+2e8b9b899572604e6c442ef7f10bdd6b0d1f9a57d004fe94e73b9783c558b310 https://deb.debian.org/debian/pool/main/e/erlang/erlang-mnesia_27.3.4.1+dfsg-1+deb13u4_amd64.deb
+bcce9405a2740a51b51e656a20879d63d125bf263c466479c2a89c27a8571996 https://deb.debian.org/debian/pool/main/e/erlang/erlang-os-mon_27.3.4.1+dfsg-1+deb13u4_amd64.deb
+7748a4591e27d9c3ebdcc1c150e4ff21bcd7b7b31a9d49e57b48dea8caa18f16 https://deb.debian.org/debian/pool/main/e/erlang/erlang-parsetools_27.3.4.1+dfsg-1+deb13u4_amd64.deb
+8ff4c8d6f391e93318701cc5d952cbebf5bedc1bcbd5e2608231784f7a067e45 https://deb.debian.org/debian/pool/main/e/erlang/erlang-public-key_27.3.4.1+dfsg-1+deb13u4_amd64.deb
+d2e9a9d1afab50e132b6eba0f6ae806cfedf8d220759747ccdb9df303e69cb23 https://deb.debian.org/debian/pool/main/e/erlang/erlang-runtime-tools_27.3.4.1+dfsg-1+deb13u4_amd64.deb
+46e2157451987d62eea85dfca2190ea7054bef7861123c34b921aac06ca19fbb https://deb.debian.org/debian/pool/main/e/erlang/erlang-ssl_27.3.4.1+dfsg-1+deb13u4_amd64.deb
+9911e92239bf1b0ff77e1b39a07f2e57ee7cd716fc5d9024c196d6c7c72ed339 https://deb.debian.org/debian/pool/main/e/erlang/erlang-syntax-tools_27.3.4.1+dfsg-1+deb13u4_amd64.deb
+115645a446bd6e7531d0e6e156a96bb8860c1a8bfa5d79a488327321b71d6c14 https://deb.debian.org/debian/pool/main/e/erlang/erlang-tools_27.3.4.1+dfsg-1+deb13u4_amd64.deb
+cac70cd8eda4c46ef4440709399c7a6ffab843026867fad0299a75ce2239613d https://deb.debian.org/debian/pool/main/e/erlang/erlang-xmerl_27.3.4.1+dfsg-1+deb13u4_amd64.deb
+2d77b12be64d480db03489825b96d241dbd38db59673adccf5b5feefacdf8e41 https://deb.debian.org/debian/pool/main/r/rabbitmq-server/rabbitmq-server_4.0.5-6+deb13u2_all.deb

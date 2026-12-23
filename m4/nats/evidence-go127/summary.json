@@ -1,0 +1,12 @@
+{
+  "nats_server": "2.11.8",
+  "nats_go": "1.45.0",
+  "hyperf_nats": "v3.2.9",
+  "go": "go1.27.0",
+  "ok": true,
+  "checks": 12,
+  "core": 8,
+  "jetstream": 4,
+  "consumer_kill_directions": 2,
+  "php_jetstream": "explicit protocol adapter via Hyperf NATS request/reply"
+}

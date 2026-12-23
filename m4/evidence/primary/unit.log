@@ -1,0 +1,39 @@
+?   	github.com/huangdijia/hyperf-go	[no test files]
+ok  	github.com/huangdijia/hyperf-go/application	0.203s
+ok  	github.com/huangdijia/hyperf-go/aspect	0.013s
+ok  	github.com/huangdijia/hyperf-go/aspect/cmd/probe	0.064s
+ok  	github.com/huangdijia/hyperf-go/async	0.016s
+?   	github.com/huangdijia/hyperf-go/cmd/bridge	[no test files]
+?   	github.com/huangdijia/hyperf-go/cmd/extended	[no test files]
+?   	github.com/huangdijia/hyperf-go/cmd/hf	[no test files]
+?   	github.com/huangdijia/hyperf-go/cmd/m4	[no test files]
+?   	github.com/huangdijia/hyperf-go/cmd/server	[no test files]
+?   	github.com/huangdijia/hyperf-go/cmd/shop	[no test files]
+ok  	github.com/huangdijia/hyperf-go/config	0.019s
+?   	github.com/huangdijia/hyperf-go/config/cmd/probe	[no test files]
+ok  	github.com/huangdijia/hyperf-go/contextx	0.027s
+?   	github.com/huangdijia/hyperf-go/contextx/cmd/probe	[no test files]
+ok  	github.com/huangdijia/hyperf-go/data	0.015s
+ok  	github.com/huangdijia/hyperf-go/di	0.024s
+?   	github.com/huangdijia/hyperf-go/di/cmd/probe	[no test files]
+ok  	github.com/huangdijia/hyperf-go/event	0.015s
+?   	github.com/huangdijia/hyperf-go/event/cmd/probe	[no test files]
+ok  	github.com/huangdijia/hyperf-go/example	0.052s
+?   	github.com/huangdijia/hyperf-go/internal/compiler	[no test files]
+ok  	github.com/huangdijia/hyperf-go/kernel	0.017s
+?   	github.com/huangdijia/hyperf-go/limits/bindings/cmd/probe	[no test files]
+?   	github.com/huangdijia/hyperf-go/limits/config/cmd/probe	[no test files]
+?   	github.com/huangdijia/hyperf-go/modules/checkout	[no test files]
+ok  	github.com/huangdijia/hyperf-go/pipeline	0.011s
+?   	github.com/huangdijia/hyperf-go/pipeline/cmd/probe	[no test files]
+ok  	github.com/huangdijia/hyperf-go/poolguard	0.011s
+?   	github.com/huangdijia/hyperf-go/poolguard/cmd/probe	[no test files]
+ok  	github.com/huangdijia/hyperf-go/poolguard/cmd/redisprobe	0.010s
+ok  	github.com/huangdijia/hyperf-go/provider	0.020s
+?   	github.com/huangdijia/hyperf-go/provider/cmd/probe	[no test files]
+ok  	github.com/huangdijia/hyperf-go/weaving	4.172s
+ok  	github.com/huangdijia/hyperf-go/weaving/cmd/probe	0.018s
+?   	github.com/huangdijia/hyperf-go/weaving/example	[no test files]
+?   	github.com/huangdijia/hyperf-go/weaving/external	[no test files]
+ok  	github.com/huangdijia/hyperf-go/web	0.022s
+?   	github.com/huangdijia/hyperf-go/wired	[no test files]

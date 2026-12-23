@@ -1,0 +1,133 @@
+{
+  "events": [
+    {
+      "client": "A",
+      "assigned": [
+        0,
+        1
+      ]
+    },
+    {
+      "client": "A",
+      "revoked": [
+        0,
+        1
+      ]
+    },
+    {
+      "client": "A",
+      "assigned": [
+        0
+      ]
+    },
+    {
+      "client": "B",
+      "assigned": [
+        1
+      ]
+    },
+    {
+      "client": "A",
+      "revoked": [
+        0
+      ]
+    },
+    {
+      "client": "A",
+      "assigned": [
+        0,
+        1
+      ]
+    }
+  ],
+  "two_members": {
+    "members": 2,
+    "protocol": "range",
+    "state": "Stable"
+  },
+  "pair": [
+    {
+      "body": {
+        "v": 1,
+        "event_id": "balance-0-1",
+        "type": "order.paid",
+        "order_id": "9007199254740993",
+        "partition": 0,
+        "version": 1,
+        "amount": "1234567890123456.7890",
+        "attrs": {},
+        "note": null,
+        "city": "深圳"
+      },
+      "key": "9007199254740993",
+      "offset": 0,
+      "partition": 0,
+      "topic": "m4.balance"
+    },
+    {
+      "body": {
+        "v": 1,
+        "event_id": "balance-1-1",
+        "type": "order.paid",
+        "order_id": "9007199254741093",
+        "partition": 1,
+        "version": 1,
+        "amount": "1234567890123456.7890",
+        "attrs": {},
+        "note": null,
+        "city": "深圳"
+      },
+      "key": "9007199254741093",
+      "offset": 0,
+      "partition": 1,
+      "topic": "m4.balance"
+    }
+  ],
+  "after_kill": {
+    "members": 1,
+    "protocol": "range",
+    "state": "Stable"
+  },
+  "last": [
+    {
+      "body": {
+        "v": 1,
+        "event_id": "balance-0-2",
+        "type": "order.paid",
+        "order_id": "9007199254740993",
+        "partition": 0,
+        "version": 2,
+        "amount": "1234567890123456.7890",
+        "attrs": {},
+        "note": null,
+        "city": "深圳"
+      },
+      "key": "9007199254740993",
+      "offset": 1,
+      "partition": 0,
+      "topic": "m4.balance"
+    },
+    {
+      "body": {
+        "v": 1,
+        "event_id": "balance-1-2",
+        "type": "order.paid",
+        "order_id": "9007199254741093",
+        "partition": 1,
+        "version": 2,
+        "amount": "1234567890123456.7890",
+        "attrs": {},
+        "note": null,
+        "city": "深圳"
+      },
+      "key": "9007199254741093",
+      "offset": 1,
+      "partition": 1,
+      "topic": "m4.balance"
+    }
+  ],
+  "committed": [
+    2,
+    2
+  ]
+}

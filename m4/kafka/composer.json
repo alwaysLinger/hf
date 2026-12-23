@@ -1,0 +1,1 @@
+{"name":"local/kafka","require":{"longlang/phpkafka":"^1.2.3"}}

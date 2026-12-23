@@ -1,0 +1,29 @@
+{
+  "first_acquired": true,
+  "competitor_denied": true,
+  "suspended": "SIGSTOP",
+  "lease_ms": 2000,
+  "pause_ms": 2250,
+  "new_holder": {
+    "exists": true,
+    "same_owner": true
+  },
+  "old_refresh": {
+    "renewed": false
+  },
+  "old_release": {
+    "exists": true,
+    "released": false
+  },
+  "after_old_release": {
+    "exists": true,
+    "same_owner": true
+  },
+  "new_refresh": {
+    "renewed": true
+  },
+  "new_release": {
+    "exists": false,
+    "released": true
+  }
+}

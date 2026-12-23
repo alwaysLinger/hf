@@ -1,0 +1,152 @@
+{
+  "partitions": 4,
+  "total": 24,
+  "different_default": 19,
+  "aligned": 24,
+  "examples": [
+    {
+      "order_id": "9007199254740993",
+      "php": 3,
+      "go_default": 3,
+      "go_aligned": 3
+    },
+    {
+      "order_id": "9007199254740994",
+      "php": 0,
+      "go_default": 3,
+      "go_aligned": 0
+    },
+    {
+      "order_id": "9007199254740995",
+      "php": 2,
+      "go_default": 3,
+      "go_aligned": 2
+    },
+    {
+      "order_id": "9007199254740996",
+      "php": 0,
+      "go_default": 1,
+      "go_aligned": 0
+    },
+    {
+      "order_id": "9007199254740997",
+      "php": 2,
+      "go_default": 1,
+      "go_aligned": 2
+    },
+    {
+      "order_id": "9007199254740998",
+      "php": 3,
+      "go_default": 0,
+      "go_aligned": 3
+    },
+    {
+      "order_id": "9007199254740999",
+      "php": 1,
+      "go_default": 1,
+      "go_aligned": 1
+    },
+    {
+      "order_id": "9007199254741000",
+      "php": 2,
+      "go_default": 2,
+      "go_aligned": 2
+    },
+    {
+      "order_id": "9007199254741001",
+      "php": 0,
+      "go_default": 1,
+      "go_aligned": 0
+    },
+    {
+      "order_id": "9007199254741002",
+      "php": 2,
+      "go_default": 0,
+      "go_aligned": 2
+    },
+    {
+      "order_id": "9007199254741003",
+      "php": 0,
+      "go_default": 1,
+      "go_aligned": 0
+    },
+    {
+      "order_id": "9007199254741004",
+      "php": 3,
+      "go_default": 0,
+      "go_aligned": 3
+    },
+    {
+      "order_id": "9007199254741005",
+      "php": 1,
+      "go_default": 2,
+      "go_aligned": 1
+    },
+    {
+      "order_id": "9007199254741006",
+      "php": 3,
+      "go_default": 1,
+      "go_aligned": 3
+    },
+    {
+      "order_id": "9007199254741007",
+      "php": 1,
+      "go_default": 1,
+      "go_aligned": 1
+    },
+    {
+      "order_id": "9007199254741008",
+      "php": 0,
+      "go_default": 2,
+      "go_aligned": 0
+    },
+    {
+      "order_id": "9007199254741009",
+      "php": 2,
+      "go_default": 3,
+      "go_aligned": 2
+    },
+    {
+      "order_id": "9007199254741010",
+      "php": 3,
+      "go_default": 2,
+      "go_aligned": 3
+    },
+    {
+      "order_id": "9007199254741011",
+      "php": 1,
+      "go_default": 2,
+      "go_aligned": 1
+    },
+    {
+      "order_id": "9007199254741012",
+      "php": 3,
+      "go_default": 0,
+      "go_aligned": 3
+    },
+    {
+      "order_id": "9007199254741013",
+      "php": 1,
+      "go_default": 0,
+      "go_aligned": 1
+    },
+    {
+      "order_id": "9007199254741014",
+      "php": 2,
+      "go_default": 2,
+      "go_aligned": 2
+    },
+    {
+      "order_id": "9007199254741015",
+      "php": 0,
+      "go_default": 3,
+      "go_aligned": 0
+    },
+    {
+      "order_id": "9007199254741016",
+      "php": 2,
+      "go_default": 0,
+      "go_aligned": 2
+    }
+  ]
+}

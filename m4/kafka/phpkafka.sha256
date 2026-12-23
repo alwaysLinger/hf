@@ -1,0 +1,3 @@
+d659b6b38365e3f491d0fa02702cd871373ad9b7b2ce7e1ef5fdc2cf81d7b200  vendor/longlang/phpkafka/src/Consumer/Consumer.php
+53c304125ed62e3e49606862ffd96ea2dc5ebb50d72abc808b11efccf88fd75a  vendor/longlang/phpkafka/src/Consumer/OffsetManager.php
+5b01f0019a1bf4ca5686de7c375d53b509d0806651475f8721e5ba19596b1004  vendor/longlang/phpkafka/src/Producer/Partitioner/DefaultPartitioner.php

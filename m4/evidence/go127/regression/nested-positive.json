@@ -1,0 +1,28 @@
+{
+  "hooks": [
+    "outer",
+    "inner"
+  ],
+  "row": {
+    "id": "390",
+    "tenant": "tx",
+    "note": null,
+    "amount": "1234567890123456.7890",
+    "placed_at": "2024-02-29 23:59:59.123456",
+    "payload": {
+      "ok": true,
+      "tag": "深圳",
+      "note": null
+    },
+    "version": 2
+  },
+  "state": "committed",
+  "trace": [
+    "begin",
+    "insert",
+    "begin_inner",
+    "update",
+    "commit_inner",
+    "commit"
+  ]
+}

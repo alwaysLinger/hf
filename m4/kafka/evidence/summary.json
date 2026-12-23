@@ -1,0 +1,20 @@
+{
+  "kafka": "3.9.1",
+  "mode": "KRaft single broker",
+  "producer": "Hyperf 3.2.9 Producer + Go franz-go",
+  "consumer": "Hyperf 3.2.9 ConsumerManager process.handle + Go franz-go",
+  "wire_each_direction": 6,
+  "partitions": 2,
+  "key_samples": 24,
+  "mismatch_default": 19,
+  "mismatch_adapter": 0,
+  "cross_recovery": 2,
+  "mixed_join_error": 23,
+  "requeue_deliveries": 2,
+  "go_group_members": [
+    1,
+    2,
+    1
+  ],
+  "ok": true
+}

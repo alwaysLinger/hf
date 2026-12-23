@@ -1,0 +1,25 @@
+
+ =================================================================
+  [FATAL ERROR]: all coroutines (count: 2) are asleep - deadlock!
+ =================================================================
+
+  [Coroutine-7]
+ -----------------------------------------------------------------
+#0 <runtime>/root/vendor/hyperf/engine/src/Channel.php(41): Swoole\Coroutine\Channel->pop()
+#1 <runtime>/hyperf/src/dag/src/Dag.php(170): Hyperf\Engine\Channel->pop()
+#2 <runtime>/hyperf/src/dag/src/Dag.php(111): Hyperf\Dag\Dag->scheduleChildren()
+#3 <runtime>/hyperf/src/coroutine/src/Coroutine.php(80): Hyperf\Dag\Dag->{closure:{closure:Hyperf\Dag\Dag::run():104}:110}()
+#4 [internal function]: Hyperf\Coroutine\Coroutine::{closure:Hyperf\Coroutine\Coroutine::create():78}()
+
+  [Coroutine-1]
+ -----------------------------------------------------------------
+#0 <runtime>/root/vendor/hyperf/engine/src/Channel.php(41): Swoole\Coroutine\Channel->pop()
+#1 <runtime>/hyperf/src/dag/src/Dag.php(98): Hyperf\Engine\Channel->pop()
+#2 <jobs>/probe.php(35): Hyperf\Dag\Dag->run()
+#3 [internal function]: {closure:<jobs>/probe.php:18}()
+
+ =================================================================
+[2026-12-23 22:39:54 %83.0]	WARNING	Channel::~Channel() (ERRNO 10003): channel is destroyed, 1 consumers will be discarded
+[2026-12-23 22:39:54 %83.0]	WARNING	Channel::~Channel() (ERRNO 10003): channel is destroyed, 1 consumers will be discarded
+
+exit=0
