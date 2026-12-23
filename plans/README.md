@@ -1,0 +1,16 @@
+# 阶段产物
+
+本目录按阶段存放验证记录、机器可读矩阵、校验清单和离线交互页面。阅读说明见 [文档索引](../docs/README.md)。下载 HTML 后可直接用浏览器打开。
+
+| 阶段 | 产物 |
+| --- | --- |
+| R1 | [108 项迁移矩阵](r1/Hyperf_Go_108组件迁移矩阵.csv) · [组件依赖地图](r1/Hyperf_Go_组件依赖地图.html) |
+| R2 | [压测汇总](r2/Hyperf_Go_第二轮压测汇总.csv) · [原型对照](r2/Hyperf_Go_第二轮实测对照.html) |
+| R3 | [路线表](r3/roadmap.csv) · [成本试算](r3/Hyperf_Go_第三轮成本试算.html) |
+| G0 | [首轮](g0) · [G0-B](g0b) · [G0-C](g0c) · [G0-D](g0d) · [G0-E](g0e) · [G0-F](g0f) |
+| M1 | [组件路线](m1/Hyperf_Go_M1_108组件迁移路线.csv) · [迁移全景](m1/Hyperf_Go_M1迁移全景.html) · [记录](m1/evidence) |
+| M2 | [组件进度](m2/Hyperf_Go_M2_108组件迁移进度.csv) · [验证全景](m2/Hyperf_Go_M2验证全景.html) · [记录](m2/evidence) |
+| M3 | [组件进度](m3/Hyperf_Go_M3_108组件迁移进度.csv) · [验证全景](m3/Hyperf_Go_M3验证全景.html) · [记录](m3/evidence) |
+| M4 | [组件进度](m4/Hyperf_Go_M4_108组件迁移进度.csv) · [验证全景](m4/Hyperf_Go_M4验证全景.html) · [记录](m4/evidence) |
+
+历史清单按复测目录的原始布局记录相对路径。执行 `make verify` 会在临时目录组合分散在源码、文档和产物中的文件，再执行对应清单校验。R2 仅保留汇总和原始数据摘要，省略 90 份逐请求压缩表。

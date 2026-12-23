@@ -4,7 +4,8 @@ from pathlib import Path
 
 if not __debug__:
     raise RuntimeError("Run without -O")
-base = Path(__file__).resolve().parents[1]
+lab = Path(__file__).resolve().parents[1]
+base = lab.parents[1] / "plans" / "m4"
 def read(path):
     return json.loads((base / path).read_text(encoding="utf-8"))
 
@@ -62,7 +63,7 @@ for ver, name, other, jobs in [
         rabbit /= "go127"
     assert read(rabbit/"summary.json")["passed"] == len(read(rabbit/"cases.json")) == 15
     for mod in ("kafka","scheduler"):
-        subprocess.run([sys.executable,base/mod/"audit.py",base/mod/other],check=True)
+        subprocess.run([sys.executable,lab/mod/"audit.py",base/mod/other],check=True)
     for mod in ("nats","nsq"):
         assert len(read(base/mod/other/"cases.json")) == read(base/mod/other/"summary.json")["checks"] == 12
     assert read(base/"nsq"/other/"summary.json")["callback_exception"] == "logged, then FIN"

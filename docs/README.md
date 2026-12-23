@@ -1,0 +1,28 @@
+# 框架文档
+
+[架构与开发约定](architecture.md) · [应用源码](../src) · [阶段产物](../plans/README.md) · [GitHub Actions](../.github/workflows/ci.yml)
+
+## 当前框架
+
+| 主题 | 文档 |
+| --- | --- |
+| 运行时 | [应用生命周期](components/application/README.md) · [配置](components/config/README.md) · [服务提供者](components/provider/README.md) · [容器](components/di/README.md) |
+| 请求与扩展 | [HTTP](components/web/README.md) · [上下文](components/contextx/README.md) · [中间件](components/pipeline/README.md) · [事件](components/event/README.md) |
+| 代码生成 | [切面](components/aspect/README.md) · [方法织入](components/weaving/README.md) |
+| 持久化与消息 | [连接池](components/poolguard/README.md) · [PHP 对照](components/php/README.md) · [订单、消息与进程复测](m4/README.md) |
+
+## 评估与报告
+
+[最初计划](plan/Hyperf_Go重写评估计划与交付物.md) · [前三轮及 G0 系列](assessment.md) · [M1](m1/Hyperf_Go_M1框架迁移评估.md) · [M2](m2/Hyperf_Go_M2框架迁移评估.md) · [M3](m3/Hyperf_Go_M3框架迁移评估.md) · [M4](m4/Hyperf_Go_M4框架迁移评估.md)
+
+## 复查旧版本
+
+历史报告描述当时的实现，报告内的命令以各自的复测目录为起点。在仓库根目录执行下列命令，会将 M3 所需的快照、文档和证据组合到一个新的临时目录，同时还原依赖的 M2。使用其它阶段时替换 `m3` 即可，可选值见 `python3 scripts/stage.py --help`。旧示例在工作区之外运行，保留原始模块路径。
+
+~~~bash
+work="$(mktemp -d)"
+python3 scripts/stage.py m3 "$work"
+(cd "$work/m3" && python3 verify/recorded.py)
+~~~
+
+当前 M4 和后续新能力直接从主线运行。生成或查看 M4 页面时，在根目录执行 `python3 scripts/build-view.py`，再打开 [HTML 产物](../plans/m4/Hyperf_Go_M4验证全景.html)。

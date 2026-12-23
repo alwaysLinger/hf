@@ -47,9 +47,8 @@ if [[ $suite == all || $suite == adapters ]];then
   done
 fi
 if [[ $suite == all || $suite == records ]];then
-  (cd archive/m1 && sha256sum -c --quiet SHA256SUMS)
-  (cd archive/m2 && sha256sum -c --quiet SHA256SUMS)
-  (cd archive/m3 && sha256sum -c --quiet SHA256SUMS && python3 verify/recorded.py)
+  python3 ../scripts/stage.py verify
+  python3 ../scripts/check-layout.py
   python3 labs/verify/recorded.py
   for script in ../scripts/*.sh labs/run.sh labs/*/*.sh;do bash -n "$script";done
 fi
