@@ -1,0 +1,17 @@
+{
+  "di_make_fresh": [
+    false,
+    false,
+    false
+  ],
+  "di_factory_identity": [
+    true,
+    false,
+    true
+  ],
+  "di_factory_calls": [
+    1,
+    1,
+    1
+  ]
+}

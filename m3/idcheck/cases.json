@@ -1,0 +1,10 @@
+[
+  {"name":"epoch","epoch":1560960000000,"ms":1560960000000,"dc":0,"worker":0,"seq":0},
+  {"name":"one_tick","epoch":1560960000000,"ms":1560960000001,"dc":0,"worker":0,"seq":0},
+  {"name":"dc_only","epoch":1560960000000,"ms":1560960000000,"dc":1,"worker":0,"seq":0},
+  {"name":"worker_only","epoch":1560960000000,"ms":1560960000000,"dc":0,"worker":1,"seq":0},
+  {"name":"manual_max_sequence","epoch":1560960000000,"ms":1560960000000,"dc":0,"worker":0,"seq":4095},
+  {"name":"large_odd","epoch":1560960000000,"ms":1798063200123,"dc":7,"worker":19,"seq":37},
+  {"name":"custom_epoch","epoch":1609459200000,"ms":1798063200123,"dc":7,"worker":19,"seq":37},
+  {"name":"int64_max","epoch":1560960000000,"ms":3759983255551,"dc":31,"worker":31,"seq":4095}
+]

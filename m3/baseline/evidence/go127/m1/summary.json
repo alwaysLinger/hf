@@ -1,0 +1,28 @@
+{
+  "suites": {
+    "config": 28,
+    "provider": 21,
+    "di": 12,
+    "contextx": 29,
+    "event": 11,
+    "aspect": 16,
+    "polymorph": 12
+  },
+  "observations": 129,
+  "http": 18,
+  "parallel": 64,
+  "workers": 16,
+  "unexpected_mismatches": 0,
+  "default_differences": 6,
+  "mutations": {
+    "config": 1,
+    "provider": 2,
+    "di": 3,
+    "contextx": 2,
+    "event": 1,
+    "aspect": 4,
+    "polymorph": 9,
+    "web": 3,
+    "lifecycle": 82
+  }
+}

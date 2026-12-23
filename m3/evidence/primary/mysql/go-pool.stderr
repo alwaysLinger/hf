@@ -1,0 +1,3 @@
+[mysql] 2026/12/23 22:25:15 connection.go:706 closing bad idle connection: raw-read tcp 127.0.0.1:51992->127.0.0.1:13306: use of closed network connection
+[mysql] 2026/12/23 22:25:15 connection.go:189 closing connection:close tcp 127.0.0.1:51992->127.0.0.1:13306: use of closed network connection
+[mysql] 2026/12/23 22:25:15 packets.go:155 write tcp 127.0.0.1:51992->127.0.0.1:13306: use of closed network connection

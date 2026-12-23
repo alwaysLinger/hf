@@ -1,0 +1,118 @@
+[
+  {
+    "case": "missing_default",
+    "value": "fallback"
+  },
+  {
+    "case": "missing_has",
+    "value": false
+  },
+  {
+    "case": "set_get",
+    "value": "first"
+  },
+  {
+    "case": "overwrite",
+    "value": "second"
+  },
+  {
+    "case": "zero_has",
+    "value": true
+  },
+  {
+    "case": "zero_get",
+    "value": 0
+  },
+  {
+    "case": "false_has",
+    "value": true
+  },
+  {
+    "case": "false_get",
+    "value": false
+  },
+  {
+    "case": "empty_string_has",
+    "value": true
+  },
+  {
+    "case": "empty_string_get",
+    "value": ""
+  },
+  {
+    "case": "null_has",
+    "value": false
+  },
+  {
+    "case": "null_get",
+    "value": "fallback"
+  },
+  {
+    "case": "destroy_has",
+    "value": false
+  },
+  {
+    "case": "destroy_again",
+    "value": null
+  },
+  {
+    "case": "child_fresh",
+    "value": false
+  },
+  {
+    "case": "child_write",
+    "value": "child"
+  },
+  {
+    "case": "copy_selected",
+    "value": "parent"
+  },
+  {
+    "case": "copy_excludes",
+    "value": false
+  },
+  {
+    "case": "copy_missing",
+    "value": false
+  },
+  {
+    "case": "copy_replaces",
+    "value": false
+  },
+  {
+    "case": "copy_all",
+    "value": 10
+  },
+  {
+    "case": "copy_all_null",
+    "value": "fallback"
+  },
+  {
+    "case": "copy_all_replaces",
+    "value": false
+  },
+  {
+    "case": "child_after_copy",
+    "value": "updated"
+  },
+  {
+    "case": "copy_no_match",
+    "value": false
+  },
+  {
+    "case": "parent_after_write",
+    "value": "parent"
+  },
+  {
+    "case": "parent_after_destroy",
+    "value": 10
+  },
+  {
+    "case": "self_copy_kept",
+    "value": 10
+  },
+  {
+    "case": "self_copy_removed",
+    "value": false
+  }
+]

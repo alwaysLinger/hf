@@ -1,0 +1,144 @@
+8.4.13	m3test	m3@127.0.0.1
+redis_version:8.0.2
+8.0.11-TiDB-v8.5.4	m3test	m3@127.0.0.1
+go version go1.26.12 linux/amd64
+?   	example.org/hyperf-go	[no test files]
+ok  	example.org/hyperf-go/application	0.201s
+ok  	example.org/hyperf-go/aspect	0.013s
+ok  	example.org/hyperf-go/aspect/cmd/probe	0.015s
+?   	example.org/hyperf-go/cmd/bridge	[no test files]
+?   	example.org/hyperf-go/cmd/extended	[no test files]
+?   	example.org/hyperf-go/cmd/hf	[no test files]
+?   	example.org/hyperf-go/cmd/server	[no test files]
+?   	example.org/hyperf-go/cmd/shop	[no test files]
+ok  	example.org/hyperf-go/config	0.019s
+?   	example.org/hyperf-go/config/cmd/probe	[no test files]
+ok  	example.org/hyperf-go/contextx	0.030s
+?   	example.org/hyperf-go/contextx/cmd/probe	[no test files]
+ok  	example.org/hyperf-go/data	0.021s
+ok  	example.org/hyperf-go/di	0.031s
+?   	example.org/hyperf-go/di/cmd/probe	[no test files]
+ok  	example.org/hyperf-go/event	0.022s
+?   	example.org/hyperf-go/event/cmd/probe	[no test files]
+ok  	example.org/hyperf-go/example	0.048s
+?   	example.org/hyperf-go/internal/compiler	[no test files]
+ok  	example.org/hyperf-go/kernel	0.014s
+?   	example.org/hyperf-go/limits/bindings/cmd/probe	[no test files]
+?   	example.org/hyperf-go/limits/config/cmd/probe	[no test files]
+?   	example.org/hyperf-go/modules/checkout	[no test files]
+ok  	example.org/hyperf-go/pipeline	0.010s
+?   	example.org/hyperf-go/pipeline/cmd/probe	[no test files]
+?   	example.org/hyperf-go/polymorph/cmd/probe	[no test files]
+ok  	example.org/hyperf-go/poolguard	0.011s
+?   	example.org/hyperf-go/poolguard/cmd/probe	[no test files]
+ok  	example.org/hyperf-go/poolguard/cmd/redisprobe	0.014s
+ok  	example.org/hyperf-go/provider	0.021s
+?   	example.org/hyperf-go/provider/cmd/probe	[no test files]
+ok  	example.org/hyperf-go/weaving	3.966s
+ok  	example.org/hyperf-go/weaving/cmd/probe	0.014s
+?   	example.org/hyperf-go/weaving/example	[no test files]
+?   	example.org/hyperf-go/weaving/external	[no test files]
+ok  	example.org/hyperf-go/web	0.028s
+?   	example.org/hyperf-go/wired	[no test files]
+.: 8 declarations, 3 constructors
+8.4.13
+reads 12
+tx 5
+queries 6
+cache 14
+cache timing + DDL verified
+{'roundtrip': 12, 'transactions': 5, 'queries': 6, 'cache': 14, 'typed': 6, 'http_pairs': 10, 'cross_replay': 2, 'concurrent': 12, 'drain': True}
+=== RUN   TestOrderContract
+--- PASS: TestOrderContract (0.00s)
+=== RUN   TestLostCommitReply
+    tx_test.go:128: Injected driver error after real commit. Outcome unknown, callback skipped, row durable, outbox pending.
+--- PASS: TestLostCommitReply (0.01s)
+=== RUN   TestPanicAndCancellation
+--- PASS: TestPanicAndCancellation (0.01s)
+=== RUN   TestNestedPanic
+--- PASS: TestNestedPanic (0.01s)
+PASS
+ok  	example.org/hyperf-go/data	0.044s
+=== RUN   TestLabGuard
+--- PASS: TestLabGuard (0.00s)
+=== RUN   TestTenantGuard
+--- PASS: TestTenantGuard (0.00s)
+=== RUN   TestRealServer
+[mysql] 2026/12/23 22:28:59 connection.go:706 closing bad idle connection: raw-read tcp 127.0.0.1:36140->127.0.0.1:13306: use of closed network connection
+[mysql] 2026/12/23 22:28:59 connection.go:189 closing connection:close tcp 127.0.0.1:36140->127.0.0.1:13306: use of closed network connection
+[mysql] 2026/12/23 22:28:59 packets.go:155 write tcp 127.0.0.1:36140->127.0.0.1:13306: use of closed network connection
+--- PASS: TestRealServer (0.06s)
+=== RUN   TestConcurrentLeases
+--- PASS: TestConcurrentLeases (0.01s)
+=== RUN   TestClearFailure
+[mysql] 2026/12/23 22:28:59 connection.go:189 closing connection:close tcp 127.0.0.1:36188->127.0.0.1:13306: use of closed network connection
+[mysql] 2026/12/23 22:28:59 packets.go:155 write tcp 127.0.0.1:36188->127.0.0.1:13306: use of closed network connection
+--- PASS: TestClearFailure (0.00s)
+PASS
+ok  	example.org/hyperf-go/poolguard	0.088s
+?   	example.org/hyperf-go/poolguard/cmd/probe	[no test files]
+=== RUN   TestStandalone
+--- PASS: TestStandalone (0.02s)
+PASS
+ok  	example.org/hyperf-go/poolguard/cmd/redisprobe	0.032s
+8.0.11-TiDB-v8.5.4
+reads 12
+tx 5
+queries 6
+cache 14
+cache timing + DDL verified
+{'roundtrip': 12, 'transactions': 5, 'queries': 6, 'cache': 14, 'typed': 6, 'http_pairs': 10, 'cross_replay': 2, 'concurrent': 12, 'drain': True}
+=== RUN   TestOrderContract
+--- PASS: TestOrderContract (0.00s)
+=== RUN   TestLostCommitReply
+    tx_test.go:128: Injected driver error after real commit. Outcome unknown, callback skipped, row durable, outbox pending.
+--- PASS: TestLostCommitReply (0.01s)
+=== RUN   TestPanicAndCancellation
+--- PASS: TestPanicAndCancellation (0.01s)
+=== RUN   TestNestedPanic
+--- PASS: TestNestedPanic (0.00s)
+PASS
+ok  	example.org/hyperf-go/data	0.033s
+=== RUN   TestLabGuard
+--- PASS: TestLabGuard (0.00s)
+=== RUN   TestTenantGuard
+--- PASS: TestTenantGuard (0.00s)
+=== RUN   TestRealServer
+[mysql] 2026/12/23 22:29:10 connection.go:706 closing bad idle connection: raw-read tcp 127.0.0.1:59628->127.0.0.1:14000: use of closed network connection
+[mysql] 2026/12/23 22:29:10 connection.go:189 closing connection:close tcp 127.0.0.1:59628->127.0.0.1:14000: use of closed network connection
+[mysql] 2026/12/23 22:29:10 packets.go:155 write tcp 127.0.0.1:59628->127.0.0.1:14000: use of closed network connection
+--- PASS: TestRealServer (0.07s)
+=== RUN   TestConcurrentLeases
+--- PASS: TestConcurrentLeases (0.01s)
+=== RUN   TestClearFailure
+[mysql] 2026/12/23 22:29:10 connection.go:189 closing connection:close tcp 127.0.0.1:59678->127.0.0.1:14000: use of closed network connection
+[mysql] 2026/12/23 22:29:10 packets.go:155 write tcp 127.0.0.1:59678->127.0.0.1:14000: use of closed network connection
+--- PASS: TestClearFailure (0.00s)
+PASS
+ok  	example.org/hyperf-go/poolguard	0.098s
+?   	example.org/hyperf-go/poolguard/cmd/probe	[no test files]
+=== RUN   TestStandalone
+--- PASS: TestStandalone (0.01s)
+PASS
+ok  	example.org/hyperf-go/poolguard/cmd/redisprobe	0.024s
+mysql recorded assertions OK
+tidb recorded assertions OK
+{"component": "hyperf/db", "transport": "PDO MySQL", "matched_fields": 8, "bidirectional_reads": 2, "ok": true}
+5 pages aligned. Repeated registration deduplicated. Model insert/update hooks and bulk bypass matched.
+{"php_origin": "live", "fixed_vectors": 8, "clock_checks": 7, "go_read_php": true, "php_read_go": true, "js_checked": true, "ok": true}
+{"hyperf": "3.2.9", "php": "8.4.27", "go": "go1.26.12", "php_sqlite": "3.43.2", "go_sqlite": "3.50.4", "go_default_created_missing": true, "matched": 9, "total": 9, "checks": {"memory_tables": true, "missing_refused": true, "during_ddl": true, "after_ddl": true, "other_reads": true, "busy_code": true, "after_retry": true, "go-to-php": true, "php-to-go": true}}
+waiting for server to start.... done
+server started
+                                                       version                                                       
+---------------------------------------------------------------------------------------------------------------------
+ PostgreSQL 17.12 (Debian 17.12-0+deb13u1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+(1 row)
+
+waiting for server to shut down.... done
+server stopped
+{"hyperf_database": "3.2.9", "php": "8.4.27", "go": "go1.26.12", "postgres": "17.12 (Debian 17.12-0+deb13u1)", "matched": 14, "total": 14, "checks": {"returning": true, "utc": true, "shanghai": true, "isolation": true, "uncommitted": true, "nested": true, "after_savepoint": true, "other_after_commit": true, "rolled_back_id": true, "rows_after_rollback": true, "next_id": true, "final": true, "go-to-php": true, "php-to-go": true}}
+{"php_origin": "live", "dialect": "sqlserver", "grammar_only": true, "real_server": false, "identity_driver": "stub", "select": 5, "insert": 2, "matched": 7, "ok": true}
+Live suite complete. See RESULTS
+redis stopped
+mysqld stopped
+tidb stopped

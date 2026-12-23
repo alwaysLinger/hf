@@ -1,0 +1,8 @@
+CREATE TABLE php_orders (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    title TEXT NOT NULL,
+    note TEXT NULL,
+    price NUMERIC(20,4) NOT NULL,
+    placed_at TIMESTAMPTZ NOT NULL,
+    meta JSONB NOT NULL
+)

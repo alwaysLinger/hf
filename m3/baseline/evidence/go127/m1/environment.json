@@ -1,0 +1,25 @@
+{
+  "go": "go version go1.27.0 linux/amd64",
+  "php_origin": "live",
+  "go_env": {
+    "CGO_ENABLED": "1",
+    "GOARCH": "amd64",
+    "GOOS": "linux"
+  },
+  "php": {
+    "php": "8.4.27",
+    "swoole": "6.3.2",
+    "config": "3.2.9",
+    "di": "3.2.9",
+    "event": "3.2.9",
+    "context": "3.2.9",
+    "framework": "3.2.9",
+    "http-server": "3.2.9",
+    "http-message": "3.2.9",
+    "dispatcher": "3.2.9",
+    "exception-handler": "3.2.9",
+    "server": "3.2.9",
+    "engine": "v2.15.1"
+  },
+  "lock_sha256": "32f953eb50398ba16673a5846527442f906805b4dd7aa705a14d2a39e1785947"
+}

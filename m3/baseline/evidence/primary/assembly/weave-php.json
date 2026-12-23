@@ -1,0 +1,270 @@
+[
+  {
+    "case": "container_direct_ok",
+    "value": {
+      "trace": [
+        "policy.before:Step",
+        "audit.before:Step",
+        "body",
+        "audit.after:ok",
+        "audit.finally",
+        "policy.after:ok",
+        "policy.finally"
+      ],
+      "result": "ok",
+      "throw": null
+    }
+  },
+  {
+    "case": "container_direct_throw",
+    "value": {
+      "trace": [
+        "policy.before:Step",
+        "audit.before:Step",
+        "body",
+        "audit.catch:abort",
+        "audit.finally",
+        "policy.catch:abort",
+        "policy.finally"
+      ],
+      "result": null,
+      "throw": "same_exception"
+    }
+  },
+  {
+    "case": "container_self_ok",
+    "value": {
+      "trace": [
+        "outer",
+        "policy.before:Step",
+        "audit.before:Step",
+        "body",
+        "audit.after:ok",
+        "audit.finally",
+        "policy.after:ok",
+        "policy.finally"
+      ],
+      "result": "ok",
+      "throw": null
+    }
+  },
+  {
+    "case": "container_self_throw",
+    "value": {
+      "trace": [
+        "outer",
+        "policy.before:Step",
+        "audit.before:Step",
+        "body",
+        "audit.catch:abort",
+        "audit.finally",
+        "policy.catch:abort",
+        "policy.finally"
+      ],
+      "result": null,
+      "throw": "same_exception"
+    }
+  },
+  {
+    "case": "container_external_ok",
+    "value": {
+      "trace": [
+        "external",
+        "policy.before:Step",
+        "audit.before:Step",
+        "body",
+        "audit.after:ok",
+        "audit.finally",
+        "policy.after:ok",
+        "policy.finally"
+      ],
+      "result": "ok",
+      "throw": null
+    }
+  },
+  {
+    "case": "container_external_throw",
+    "value": {
+      "trace": [
+        "external",
+        "policy.before:Step",
+        "audit.before:Step",
+        "body",
+        "audit.catch:abort",
+        "audit.finally",
+        "policy.catch:abort",
+        "policy.finally"
+      ],
+      "result": null,
+      "throw": "same_exception"
+    }
+  },
+  {
+    "case": "container_job_ok",
+    "value": {
+      "trace": [
+        "job",
+        "policy.before:Step",
+        "audit.before:Step",
+        "body",
+        "audit.after:ok",
+        "audit.finally",
+        "policy.after:ok",
+        "policy.finally"
+      ],
+      "result": "ok",
+      "throw": null
+    }
+  },
+  {
+    "case": "container_job_throw",
+    "value": {
+      "trace": [
+        "job",
+        "policy.before:Step",
+        "audit.before:Step",
+        "body",
+        "audit.catch:abort",
+        "audit.finally",
+        "policy.catch:abort",
+        "policy.finally"
+      ],
+      "result": null,
+      "throw": "same_exception"
+    }
+  },
+  {
+    "case": "new_direct_ok",
+    "value": {
+      "trace": [
+        "policy.before:Step",
+        "audit.before:Step",
+        "body",
+        "audit.after:ok",
+        "audit.finally",
+        "policy.after:ok",
+        "policy.finally"
+      ],
+      "result": "ok",
+      "throw": null
+    }
+  },
+  {
+    "case": "new_direct_throw",
+    "value": {
+      "trace": [
+        "policy.before:Step",
+        "audit.before:Step",
+        "body",
+        "audit.catch:abort",
+        "audit.finally",
+        "policy.catch:abort",
+        "policy.finally"
+      ],
+      "result": null,
+      "throw": "same_exception"
+    }
+  },
+  {
+    "case": "new_self_ok",
+    "value": {
+      "trace": [
+        "outer",
+        "policy.before:Step",
+        "audit.before:Step",
+        "body",
+        "audit.after:ok",
+        "audit.finally",
+        "policy.after:ok",
+        "policy.finally"
+      ],
+      "result": "ok",
+      "throw": null
+    }
+  },
+  {
+    "case": "new_self_throw",
+    "value": {
+      "trace": [
+        "outer",
+        "policy.before:Step",
+        "audit.before:Step",
+        "body",
+        "audit.catch:abort",
+        "audit.finally",
+        "policy.catch:abort",
+        "policy.finally"
+      ],
+      "result": null,
+      "throw": "same_exception"
+    }
+  },
+  {
+    "case": "new_external_ok",
+    "value": {
+      "trace": [
+        "external",
+        "policy.before:Step",
+        "audit.before:Step",
+        "body",
+        "audit.after:ok",
+        "audit.finally",
+        "policy.after:ok",
+        "policy.finally"
+      ],
+      "result": "ok",
+      "throw": null
+    }
+  },
+  {
+    "case": "new_external_throw",
+    "value": {
+      "trace": [
+        "external",
+        "policy.before:Step",
+        "audit.before:Step",
+        "body",
+        "audit.catch:abort",
+        "audit.finally",
+        "policy.catch:abort",
+        "policy.finally"
+      ],
+      "result": null,
+      "throw": "same_exception"
+    }
+  },
+  {
+    "case": "new_job_ok",
+    "value": {
+      "trace": [
+        "job",
+        "policy.before:Step",
+        "audit.before:Step",
+        "body",
+        "audit.after:ok",
+        "audit.finally",
+        "policy.after:ok",
+        "policy.finally"
+      ],
+      "result": "ok",
+      "throw": null
+    }
+  },
+  {
+    "case": "new_job_throw",
+    "value": {
+      "trace": [
+        "job",
+        "policy.before:Step",
+        "audit.before:Step",
+        "body",
+        "audit.catch:abort",
+        "audit.finally",
+        "policy.catch:abort",
+        "policy.finally"
+      ],
+      "result": null,
+      "throw": "same_exception"
+    }
+  }
+]

@@ -1,0 +1,9 @@
+396 own A
+457 own B
+1067 ready 127.0.0.1:37679 3000
+5387 entered 
+6138 listener_closed 
+6583 handler_return 
+7688 release B
+7713 release A
+7865 stopped 

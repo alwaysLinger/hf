@@ -1,0 +1,129 @@
+{
+    "php": "8.4.27",
+    "mysql": "8.4.13",
+    "listener": "3.2.9",
+    "registered": [
+        "StockListener"
+    ],
+    "source_sha256": {
+        "paginator/src/LengthAwarePaginator.php": "fb6ce5f2426d0e7a5ad08ad1551f066cd7d1887f1e9771384bb9a6b757ce0104",
+        "paginator/src/AbstractPaginator.php": "9899b58b772e068106e1fe196f58885d1329cb9d1c04228681600c2c9237b113",
+        "model-listener/src/Listener/ModelEventListener.php": "7b5d9dbf08697b341418cc788c61cbcf52629d54835bd50d2c953202a9f42dc0",
+        "model-listener/src/Listener/ModelHookEventListener.php": "8099ea8b871e1fb6ce2f9e5ebcc3d718c1903f415619de9011893fbd26939723",
+        "model-listener/src/Annotation/ModelListener.php": "190ecdba672272b23c168cb6a5b717dde04d7270752c51143dbe7d5843542a53",
+        "model-listener/src/Collector/ListenerCollector.php": "a6576c59627dea3a3def00484dd028e4c5d49157e6f45ddd2800c7ca9974a1df"
+    },
+    "result": {
+        "registrations": 1,
+        "insert": [
+            "hook.created",
+            "listener.created"
+        ],
+        "update": [
+            "hook.updated",
+            "listener.updated"
+        ],
+        "bulk": [],
+        "count": 1,
+        "pages": [
+            {
+                "current_page": 1,
+                "data": [
+                    {
+                        "id": 1,
+                        "qty": 12
+                    },
+                    {
+                        "id": 2,
+                        "qty": 20
+                    }
+                ],
+                "first_page_url": "/?page=1",
+                "from": 1,
+                "last_page": 3,
+                "last_page_url": "/?page=3",
+                "next_page_url": "/?page=2",
+                "path": "/",
+                "per_page": 2,
+                "prev_page_url": null,
+                "to": 2,
+                "total": 5,
+                "has_more": true
+            },
+            {
+                "current_page": 2,
+                "data": [
+                    {
+                        "id": 3,
+                        "qty": 30
+                    },
+                    {
+                        "id": 4,
+                        "qty": 40
+                    }
+                ],
+                "first_page_url": "/?page=1",
+                "from": 3,
+                "last_page": 3,
+                "last_page_url": "/?page=3",
+                "next_page_url": "/?page=3",
+                "path": "/",
+                "per_page": 2,
+                "prev_page_url": "/?page=1",
+                "to": 4,
+                "total": 5,
+                "has_more": true
+            },
+            {
+                "current_page": 3,
+                "data": [
+                    {
+                        "id": 5,
+                        "qty": 50
+                    }
+                ],
+                "first_page_url": "/?page=1",
+                "from": 5,
+                "last_page": 3,
+                "last_page_url": "/?page=3",
+                "next_page_url": null,
+                "path": "/",
+                "per_page": 2,
+                "prev_page_url": "/?page=2",
+                "to": 5,
+                "total": 5,
+                "has_more": false
+            },
+            {
+                "current_page": 4,
+                "data": [],
+                "first_page_url": "/?page=1",
+                "from": null,
+                "last_page": 3,
+                "last_page_url": "/?page=3",
+                "next_page_url": null,
+                "path": "/",
+                "per_page": 2,
+                "prev_page_url": "/?page=3",
+                "to": null,
+                "total": 5,
+                "has_more": false
+            },
+            {
+                "current_page": 1,
+                "data": [],
+                "first_page_url": "/?page=1",
+                "from": null,
+                "last_page": 1,
+                "last_page_url": "/?page=1",
+                "next_page_url": null,
+                "path": "/",
+                "per_page": 2,
+                "prev_page_url": null,
+                "to": null,
+                "total": 0,
+                "has_more": false
+            }
+        ]
+    }
+}

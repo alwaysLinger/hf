@@ -1,0 +1,14 @@
+{"us": 13075, "action": "child", "line": "396 own A"}
+{"us": 13185, "action": "child", "line": "457 own B"}
+{"us": 13920, "action": "child", "line": "1067 ready 127.0.0.1:37679 3000"}
+{"us": 18109, "action": "child", "line": "5387 entered"}
+{"us": 18153, "action": "SIGTERM", "pid": 4949}
+{"us": 18680, "action": "child", "line": "6138 listener_closed"}
+{"us": 18901, "action": "connection_refused"}
+{"us": 18918, "action": "allow_return"}
+{"us": 19538, "action": "response", "status": 200, "body": "complete"}
+{"us": 19570, "action": "child", "line": "6583 handler_return"}
+{"us": 20246, "action": "child", "line": "7688 release B"}
+{"us": 20315, "action": "child", "line": "7713 release A"}
+{"us": 20505, "action": "child", "line": "7865 stopped"}
+{"us": 21648, "action": "exit", "code": 0}

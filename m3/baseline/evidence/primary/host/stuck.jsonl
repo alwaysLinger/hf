@@ -1,0 +1,11 @@
+{"us": 27481, "action": "child", "line": "328 own A"}
+{"us": 27666, "action": "child", "line": "451 own B"}
+{"us": 27707, "action": "child", "line": "1003 ready 127.0.0.1:43303 250"}
+{"us": 30536, "action": "child", "line": "4072 entered"}
+{"us": 30610, "action": "SIGTERM", "pid": 4964}
+{"us": 31648, "action": "child", "line": "5235 listener_closed"}
+{"us": 31798, "action": "connection_refused"}
+{"us": 282404, "action": "child", "line": "255471 canceled context canceled"}
+{"us": 284545, "action": "disconnected"}
+{"us": 535015, "action": "SIGKILL", "pid": 4964}
+{"us": 538506, "action": "exit", "code": -9}

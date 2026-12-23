@@ -1,0 +1,103 @@
+{
+  "empty_object": {
+    "php": {
+      "status": 200,
+      "body": "[true,[],\"-\",[]]",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "body",
+        "endpoint.out",
+        "version.out",
+        "tenant.out",
+        "outer.out",
+        "handled/200/ok",
+        "terminated/200/ok"
+      ],
+      "layers": [
+        "endpoint",
+        "version",
+        "tenant",
+        "outer"
+      ],
+      "json": true
+    },
+    "go": {
+      "status": 200,
+      "body": "[true,{},\"-\",{}]",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "body",
+        "endpoint.out",
+        "version.out",
+        "tenant.out",
+        "outer.out",
+        "handled/200/ok",
+        "terminated/200/ok"
+      ],
+      "layers": [
+        "endpoint",
+        "version",
+        "tenant",
+        "outer"
+      ],
+      "json": true
+    }
+  },
+  "fail_handled": {
+    "php": {
+      "status": 500,
+      "body": "",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "show",
+        "endpoint.out",
+        "version.out",
+        "tenant.out",
+        "outer.out",
+        "handled/200/ok",
+        "fail.handled",
+        "terminated/200/ok"
+      ],
+      "layers": [],
+      "json": false
+    },
+    "go": {
+      "status": 200,
+      "body": "/api/v1/users/new|-|-",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "show",
+        "endpoint.out",
+        "version.out",
+        "tenant.out",
+        "outer.out",
+        "handled/200/ok",
+        "fail.handled",
+        "terminated/200/ok"
+      ],
+      "layers": [
+        "endpoint",
+        "version",
+        "tenant",
+        "outer"
+      ],
+      "json": false
+    }
+  }
+}

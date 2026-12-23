@@ -1,0 +1,31 @@
+{
+  "first": {
+    "connection": "73",
+    "level": 1,
+    "pdo_tx": true,
+    "session": "alice"
+  },
+  "second": {
+    "connection": "73",
+    "level": 0,
+    "pdo_tx": false,
+    "session": "alice"
+  },
+  "cleanup": {
+    "connection": "73",
+    "level": 0,
+    "pdo_tx": false,
+    "session": null
+  },
+  "last": {
+    "connection": "73",
+    "level": 0,
+    "pdo_tx": false,
+    "session": null
+  },
+  "same_connection": true,
+  "native_events": [
+    "TransactionBeginning@1",
+    "TransactionRolledBack@0"
+  ]
+}

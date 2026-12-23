@@ -1,0 +1,847 @@
+[
+  {
+    "side": "php",
+    "request": {
+      "id": "500",
+      "tenant": "web",
+      "note": null,
+      "amount": "1234567890123456.7890",
+      "placed_at": "2024-02-29 23:59:59.123456",
+      "payload": {},
+      "version": 1
+    },
+    "fault": "none",
+    "response": {
+      "status": 201,
+      "id": "500",
+      "state": "committed",
+      "steps": [
+        "insert",
+        "outbox",
+        "commit",
+        "delete",
+        "sent"
+      ]
+    },
+    "observed": {
+      "outbox": 1,
+      "row": {
+        "id": "500",
+        "tenant": "web",
+        "note": null,
+        "amount": "1234567890123456.7890",
+        "placed_at": "2024-02-29 23:59:59.123456",
+        "payload": {},
+        "version": 1
+      },
+      "sent": 1,
+      "cached": false,
+      "cached_value": null
+    }
+  },
+  {
+    "side": "php",
+    "request": {
+      "id": "500",
+      "tenant": "web",
+      "note": null,
+      "amount": "1234567890123456.7890",
+      "placed_at": "2024-02-29 23:59:59.123456",
+      "payload": {},
+      "version": 1
+    },
+    "fault": "none",
+    "response": {
+      "status": 200,
+      "id": "500",
+      "state": "replayed",
+      "steps": [
+        "replay"
+      ]
+    },
+    "observed": {
+      "outbox": 1,
+      "row": {
+        "id": "500",
+        "tenant": "web",
+        "note": null,
+        "amount": "1234567890123456.7890",
+        "placed_at": "2024-02-29 23:59:59.123456",
+        "payload": {},
+        "version": 1
+      },
+      "sent": 1,
+      "cached": false,
+      "cached_value": null
+    }
+  },
+  {
+    "side": "php",
+    "request": {
+      "id": "500",
+      "tenant": "web",
+      "note": null,
+      "amount": "100.0000",
+      "placed_at": "2024-02-29 23:59:59.123456",
+      "payload": {},
+      "version": 1
+    },
+    "fault": "none",
+    "response": {
+      "status": 409,
+      "id": "500",
+      "state": "conflict",
+      "steps": []
+    },
+    "observed": {
+      "outbox": 1,
+      "row": {
+        "id": "500",
+        "tenant": "web",
+        "note": null,
+        "amount": "1234567890123456.7890",
+        "placed_at": "2024-02-29 23:59:59.123456",
+        "payload": {},
+        "version": 1
+      },
+      "sent": 1,
+      "cached": false,
+      "cached_value": null
+    }
+  },
+  {
+    "side": "php",
+    "request": {
+      "id": "500",
+      "tenant": "web",
+      "note": "new",
+      "amount": "1234567890123456.7890",
+      "placed_at": "2024-02-29 23:59:59.123456",
+      "payload": {},
+      "version": 1
+    },
+    "fault": "none",
+    "response": {
+      "status": 409,
+      "id": "500",
+      "state": "conflict",
+      "steps": []
+    },
+    "observed": {
+      "outbox": 1,
+      "row": {
+        "id": "500",
+        "tenant": "web",
+        "note": null,
+        "amount": "1234567890123456.7890",
+        "placed_at": "2024-02-29 23:59:59.123456",
+        "payload": {},
+        "version": 1
+      },
+      "sent": 1,
+      "cached": false,
+      "cached_value": null
+    }
+  },
+  {
+    "side": "php",
+    "request": {
+      "id": "500",
+      "tenant": "web",
+      "note": null,
+      "amount": "1234567890123456.7890",
+      "placed_at": "2024-02-29 23:59:59.123456",
+      "payload": [],
+      "version": 1
+    },
+    "fault": "none",
+    "response": {
+      "status": 409,
+      "id": "500",
+      "state": "conflict",
+      "steps": []
+    },
+    "observed": {
+      "outbox": 1,
+      "row": {
+        "id": "500",
+        "tenant": "web",
+        "note": null,
+        "amount": "1234567890123456.7890",
+        "placed_at": "2024-02-29 23:59:59.123456",
+        "payload": {},
+        "version": 1
+      },
+      "sent": 1,
+      "cached": false,
+      "cached_value": null
+    }
+  },
+  {
+    "side": "php",
+    "request": {
+      "id": "501",
+      "tenant": "web",
+      "note": null,
+      "amount": "1234567890123456.7890",
+      "placed_at": "2024-02-29 23:59:59.123456",
+      "payload": {
+        "tag": "深圳",
+        "note": null,
+        "ok": true
+      },
+      "version": 1
+    },
+    "fault": "before",
+    "response": {
+      "status": 409,
+      "id": "501",
+      "state": "rolled_back",
+      "steps": [
+        "insert",
+        "outbox",
+        "rollback"
+      ]
+    },
+    "observed": {
+      "outbox": 0,
+      "row": null,
+      "sent": 0,
+      "cached": true,
+      "cached_value": {
+        "kind": "stale"
+      }
+    }
+  },
+  {
+    "side": "php",
+    "request": {
+      "id": "501",
+      "tenant": "web",
+      "note": null,
+      "amount": "1234567890123456.7890",
+      "placed_at": "2024-02-29 23:59:59.123456",
+      "payload": {
+        "tag": "深圳",
+        "note": null,
+        "ok": true
+      },
+      "version": 1
+    },
+    "fault": "none",
+    "response": {
+      "status": 201,
+      "id": "501",
+      "state": "committed",
+      "steps": [
+        "insert",
+        "outbox",
+        "commit",
+        "delete",
+        "sent"
+      ]
+    },
+    "observed": {
+      "outbox": 1,
+      "row": {
+        "id": "501",
+        "tenant": "web",
+        "note": null,
+        "amount": "1234567890123456.7890",
+        "placed_at": "2024-02-29 23:59:59.123456",
+        "payload": {
+          "note": null,
+          "ok": true,
+          "tag": "深圳"
+        },
+        "version": 1
+      },
+      "sent": 1,
+      "cached": false,
+      "cached_value": null
+    }
+  },
+  {
+    "side": "php",
+    "request": {
+      "id": "502",
+      "tenant": "web",
+      "note": null,
+      "amount": "1234567890123456.7890",
+      "placed_at": "2024-02-29 23:59:59.123456",
+      "payload": {
+        "tag": "深圳",
+        "note": null,
+        "ok": true
+      },
+      "version": 1
+    },
+    "fault": "after",
+    "response": {
+      "status": 202,
+      "id": "502",
+      "state": "pending",
+      "steps": [
+        "insert",
+        "outbox",
+        "commit"
+      ]
+    },
+    "observed": {
+      "outbox": 1,
+      "row": {
+        "id": "502",
+        "tenant": "web",
+        "note": null,
+        "amount": "1234567890123456.7890",
+        "placed_at": "2024-02-29 23:59:59.123456",
+        "payload": {
+          "note": null,
+          "ok": true,
+          "tag": "深圳"
+        },
+        "version": 1
+      },
+      "sent": 0,
+      "cached": true,
+      "cached_value": {
+        "kind": "stale"
+      }
+    }
+  },
+  {
+    "side": "php",
+    "request": {
+      "id": "502",
+      "tenant": "web",
+      "note": null,
+      "amount": "1234567890123456.7890",
+      "placed_at": "2024-02-29 23:59:59.123456",
+      "payload": {
+        "tag": "深圳",
+        "note": null,
+        "ok": true
+      },
+      "version": 1
+    },
+    "fault": "none",
+    "response": {
+      "status": 200,
+      "id": "502",
+      "state": "replayed",
+      "steps": [
+        "replay",
+        "delete",
+        "sent"
+      ]
+    },
+    "observed": {
+      "outbox": 1,
+      "row": {
+        "id": "502",
+        "tenant": "web",
+        "note": null,
+        "amount": "1234567890123456.7890",
+        "placed_at": "2024-02-29 23:59:59.123456",
+        "payload": {
+          "note": null,
+          "ok": true,
+          "tag": "深圳"
+        },
+        "version": 1
+      },
+      "sent": 1,
+      "cached": false,
+      "cached_value": null
+    }
+  },
+  {
+    "side": "php",
+    "request": {
+      "id": "502",
+      "tenant": "web",
+      "note": null,
+      "amount": "1234567890123456.7890",
+      "placed_at": "2024-02-29 23:59:59.123456",
+      "payload": {
+        "ok": true,
+        "note": null,
+        "tag": "深圳"
+      },
+      "version": 1
+    },
+    "fault": "none",
+    "response": {
+      "status": 200,
+      "id": "502",
+      "state": "replayed",
+      "steps": [
+        "replay"
+      ]
+    },
+    "observed": {
+      "outbox": 1,
+      "row": {
+        "id": "502",
+        "tenant": "web",
+        "note": null,
+        "amount": "1234567890123456.7890",
+        "placed_at": "2024-02-29 23:59:59.123456",
+        "payload": {
+          "note": null,
+          "ok": true,
+          "tag": "深圳"
+        },
+        "version": 1
+      },
+      "sent": 1,
+      "cached": false,
+      "cached_value": null
+    }
+  },
+  {
+    "side": "go",
+    "request": {
+      "id": "510",
+      "tenant": "web",
+      "note": null,
+      "amount": "1234567890123456.7890",
+      "placed_at": "2024-02-29 23:59:59.123456",
+      "payload": {},
+      "version": 1
+    },
+    "fault": "none",
+    "response": {
+      "status": 201,
+      "id": "510",
+      "state": "committed",
+      "steps": [
+        "guard",
+        "audit.in",
+        "begin",
+        "insert",
+        "outbox",
+        "commit",
+        "event",
+        "cache.del",
+        "audit.out"
+      ]
+    },
+    "observed": {
+      "outbox": 1,
+      "row": {
+        "id": "510",
+        "tenant": "web",
+        "note": null,
+        "amount": "1234567890123456.7890",
+        "placed_at": "2024-02-29 23:59:59.123456",
+        "payload": {},
+        "version": 1
+      },
+      "sent": 1,
+      "cached": false,
+      "cached_value": null
+    }
+  },
+  {
+    "side": "go",
+    "request": {
+      "id": "510",
+      "tenant": "web",
+      "note": null,
+      "amount": "1234567890123456.7890",
+      "placed_at": "2024-02-29 23:59:59.123456",
+      "payload": {},
+      "version": 1
+    },
+    "fault": "none",
+    "response": {
+      "status": 200,
+      "id": "510",
+      "state": "replayed",
+      "steps": [
+        "guard",
+        "audit.in",
+        "begin",
+        "replay",
+        "already_sent",
+        "audit.out"
+      ]
+    },
+    "observed": {
+      "outbox": 1,
+      "row": {
+        "id": "510",
+        "tenant": "web",
+        "note": null,
+        "amount": "1234567890123456.7890",
+        "placed_at": "2024-02-29 23:59:59.123456",
+        "payload": {},
+        "version": 1
+      },
+      "sent": 1,
+      "cached": false,
+      "cached_value": null
+    }
+  },
+  {
+    "side": "go",
+    "request": {
+      "id": "510",
+      "tenant": "web",
+      "note": null,
+      "amount": "100.0000",
+      "placed_at": "2024-02-29 23:59:59.123456",
+      "payload": {},
+      "version": 1
+    },
+    "fault": "none",
+    "response": {
+      "status": 409,
+      "id": "510",
+      "state": "conflict",
+      "steps": [
+        "guard",
+        "audit.in",
+        "begin",
+        "audit.out"
+      ]
+    },
+    "observed": {
+      "outbox": 1,
+      "row": {
+        "id": "510",
+        "tenant": "web",
+        "note": null,
+        "amount": "1234567890123456.7890",
+        "placed_at": "2024-02-29 23:59:59.123456",
+        "payload": {},
+        "version": 1
+      },
+      "sent": 1,
+      "cached": false,
+      "cached_value": null
+    }
+  },
+  {
+    "side": "go",
+    "request": {
+      "id": "510",
+      "tenant": "web",
+      "note": "new",
+      "amount": "1234567890123456.7890",
+      "placed_at": "2024-02-29 23:59:59.123456",
+      "payload": {},
+      "version": 1
+    },
+    "fault": "none",
+    "response": {
+      "status": 409,
+      "id": "510",
+      "state": "conflict",
+      "steps": [
+        "guard",
+        "audit.in",
+        "begin",
+        "audit.out"
+      ]
+    },
+    "observed": {
+      "outbox": 1,
+      "row": {
+        "id": "510",
+        "tenant": "web",
+        "note": null,
+        "amount": "1234567890123456.7890",
+        "placed_at": "2024-02-29 23:59:59.123456",
+        "payload": {},
+        "version": 1
+      },
+      "sent": 1,
+      "cached": false,
+      "cached_value": null
+    }
+  },
+  {
+    "side": "go",
+    "request": {
+      "id": "510",
+      "tenant": "web",
+      "note": null,
+      "amount": "1234567890123456.7890",
+      "placed_at": "2024-02-29 23:59:59.123456",
+      "payload": [],
+      "version": 1
+    },
+    "fault": "none",
+    "response": {
+      "status": 409,
+      "id": "510",
+      "state": "conflict",
+      "steps": [
+        "guard",
+        "audit.in",
+        "begin",
+        "audit.out"
+      ]
+    },
+    "observed": {
+      "outbox": 1,
+      "row": {
+        "id": "510",
+        "tenant": "web",
+        "note": null,
+        "amount": "1234567890123456.7890",
+        "placed_at": "2024-02-29 23:59:59.123456",
+        "payload": {},
+        "version": 1
+      },
+      "sent": 1,
+      "cached": false,
+      "cached_value": null
+    }
+  },
+  {
+    "side": "go",
+    "request": {
+      "id": "511",
+      "tenant": "web",
+      "note": null,
+      "amount": "1234567890123456.7890",
+      "placed_at": "2024-02-29 23:59:59.123456",
+      "payload": {
+        "tag": "深圳",
+        "note": null,
+        "ok": true
+      },
+      "version": 1
+    },
+    "fault": "before",
+    "response": {
+      "status": 409,
+      "id": "511",
+      "state": "rolled_back",
+      "steps": [
+        "guard",
+        "audit.in",
+        "begin",
+        "insert",
+        "outbox",
+        "rollback",
+        "audit.out"
+      ]
+    },
+    "observed": {
+      "outbox": 0,
+      "row": null,
+      "sent": 0,
+      "cached": true,
+      "cached_value": {
+        "kind": "stale"
+      }
+    }
+  },
+  {
+    "side": "go",
+    "request": {
+      "id": "511",
+      "tenant": "web",
+      "note": null,
+      "amount": "1234567890123456.7890",
+      "placed_at": "2024-02-29 23:59:59.123456",
+      "payload": {
+        "tag": "深圳",
+        "note": null,
+        "ok": true
+      },
+      "version": 1
+    },
+    "fault": "none",
+    "response": {
+      "status": 201,
+      "id": "511",
+      "state": "committed",
+      "steps": [
+        "guard",
+        "audit.in",
+        "begin",
+        "insert",
+        "outbox",
+        "commit",
+        "event",
+        "cache.del",
+        "audit.out"
+      ]
+    },
+    "observed": {
+      "outbox": 1,
+      "row": {
+        "id": "511",
+        "tenant": "web",
+        "note": null,
+        "amount": "1234567890123456.7890",
+        "placed_at": "2024-02-29 23:59:59.123456",
+        "payload": {
+          "note": null,
+          "ok": true,
+          "tag": "深圳"
+        },
+        "version": 1
+      },
+      "sent": 1,
+      "cached": false,
+      "cached_value": null
+    }
+  },
+  {
+    "side": "go",
+    "request": {
+      "id": "512",
+      "tenant": "web",
+      "note": null,
+      "amount": "1234567890123456.7890",
+      "placed_at": "2024-02-29 23:59:59.123456",
+      "payload": {
+        "tag": "深圳",
+        "note": null,
+        "ok": true
+      },
+      "version": 1
+    },
+    "fault": "after",
+    "response": {
+      "status": 202,
+      "id": "512",
+      "state": "pending",
+      "steps": [
+        "guard",
+        "audit.in",
+        "begin",
+        "insert",
+        "outbox",
+        "commit",
+        "audit.out"
+      ]
+    },
+    "observed": {
+      "outbox": 1,
+      "row": {
+        "id": "512",
+        "tenant": "web",
+        "note": null,
+        "amount": "1234567890123456.7890",
+        "placed_at": "2024-02-29 23:59:59.123456",
+        "payload": {
+          "note": null,
+          "ok": true,
+          "tag": "深圳"
+        },
+        "version": 1
+      },
+      "sent": 0,
+      "cached": true,
+      "cached_value": {
+        "kind": "stale"
+      }
+    }
+  },
+  {
+    "side": "go",
+    "request": {
+      "id": "512",
+      "tenant": "web",
+      "note": null,
+      "amount": "1234567890123456.7890",
+      "placed_at": "2024-02-29 23:59:59.123456",
+      "payload": {
+        "tag": "深圳",
+        "note": null,
+        "ok": true
+      },
+      "version": 1
+    },
+    "fault": "none",
+    "response": {
+      "status": 200,
+      "id": "512",
+      "state": "replayed",
+      "steps": [
+        "guard",
+        "audit.in",
+        "begin",
+        "replay",
+        "event",
+        "cache.del",
+        "audit.out"
+      ]
+    },
+    "observed": {
+      "outbox": 1,
+      "row": {
+        "id": "512",
+        "tenant": "web",
+        "note": null,
+        "amount": "1234567890123456.7890",
+        "placed_at": "2024-02-29 23:59:59.123456",
+        "payload": {
+          "note": null,
+          "ok": true,
+          "tag": "深圳"
+        },
+        "version": 1
+      },
+      "sent": 1,
+      "cached": false,
+      "cached_value": null
+    }
+  },
+  {
+    "side": "go",
+    "request": {
+      "id": "512",
+      "tenant": "web",
+      "note": null,
+      "amount": "1234567890123456.7890",
+      "placed_at": "2024-02-29 23:59:59.123456",
+      "payload": {
+        "ok": true,
+        "note": null,
+        "tag": "深圳"
+      },
+      "version": 1
+    },
+    "fault": "none",
+    "response": {
+      "status": 200,
+      "id": "512",
+      "state": "replayed",
+      "steps": [
+        "guard",
+        "audit.in",
+        "begin",
+        "replay",
+        "already_sent",
+        "audit.out"
+      ]
+    },
+    "observed": {
+      "outbox": 1,
+      "row": {
+        "id": "512",
+        "tenant": "web",
+        "note": null,
+        "amount": "1234567890123456.7890",
+        "placed_at": "2024-02-29 23:59:59.123456",
+        "payload": {
+          "note": null,
+          "ok": true,
+          "tag": "深圳"
+        },
+        "version": 1
+      },
+      "sent": 1,
+      "cached": false,
+      "cached_value": null
+    }
+  }
+]

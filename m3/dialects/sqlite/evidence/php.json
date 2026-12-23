@@ -1,0 +1,40 @@
+{
+    "php": "8.4.27",
+    "hyperf": "3.2.9",
+    "sqlite": "3.43.2",
+    "cases": {
+        "memory_tables": [
+            1,
+            0
+        ],
+        "missing_refused": true,
+        "during_ddl": [
+            4,
+            2
+        ],
+        "after_ddl": [
+            3,
+            1
+        ],
+        "other_reads": [
+            {
+                "id": 1,
+                "title": "订购 O'Neil",
+                "note": null
+            }
+        ],
+        "busy_code": 5,
+        "after_retry": [
+            {
+                "id": 1,
+                "title": "订购 O'Neil",
+                "note": null
+            },
+            {
+                "id": 2,
+                "title": "second",
+                "note": ""
+            }
+        ]
+    }
+}

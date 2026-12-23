@@ -1,0 +1,11 @@
+{
+  "php_origin": "live",
+  "dialect": "sqlserver",
+  "grammar_only": true,
+  "real_server": false,
+  "identity_driver": "stub",
+  "select": 5,
+  "insert": 2,
+  "matched": 7,
+  "ok": true
+}

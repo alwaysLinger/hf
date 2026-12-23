@@ -1,0 +1,56 @@
+{
+  "server": "8.0.2",
+  "cases": {
+    "discard_private_pool": {
+      "inside": "db1",
+      "next_borrower_saw": "db0",
+      "same_connection": false
+    },
+    "explicit_restore": {
+      "inside": "db1",
+      "next_borrower_saw": "db0",
+      "same_connection": true
+    },
+    "fixed_pools": {
+      "db0": "db0",
+      "db1": "db1",
+      "rounds": 3
+    },
+    "pipeline_runtime": {
+      "first_ok": true,
+      "last_ok": true,
+      "stored": [
+        "A",
+        "B"
+      ],
+      "wrong_type": true
+    },
+    "tx_queue": {
+      "queue_rejected": true,
+      "stored": [
+        null,
+        null
+      ]
+    },
+    "tx_runtime": {
+      "first_ok": true,
+      "last_ok": true,
+      "stored": [
+        "A",
+        "B"
+      ],
+      "wrong_type": true
+    },
+    "unguarded_control": {
+      "inside": "db1",
+      "next_borrower_saw": "db1",
+      "same_connection": true
+    },
+    "watch_conflict": {
+      "observed": "external",
+      "tx_refused": true
+    }
+  },
+  "passed": 8,
+  "ok": true
+}

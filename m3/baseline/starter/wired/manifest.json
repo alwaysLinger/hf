@@ -1,0 +1,140 @@
+{
+  "format": "hf/v1",
+  "entries": [
+    {
+      "kind": "config",
+      "symbol": "example.org/orders/modules/orders.ConfigProvider",
+      "source": "modules/orders/orders.go:14"
+    },
+    {
+      "kind": "provide",
+      "symbol": "example.org/orders/modules/orders.NewService",
+      "source": "modules/orders/orders.go:27",
+      "inputs": [
+        "*example.org/hyperf-go/di.Lazy[*example.org/orders/modules/store.Receipt] \u003c- example.org/orders/modules/store.OpenReceipt",
+        "example.org/orders/modules/orders.Formatter \u003c- example.org/orders/modules/store.NewFormat",
+        "*example.org/hyperf-go/event.NamedDispatcher \u003c- event.NamedDispatcher"
+      ]
+    },
+    {
+      "kind": "event",
+      "symbol": "example.org/orders/modules/orders.OrderPaid",
+      "source": "modules/orders/orders.go:35"
+    },
+    {
+      "kind": "listen",
+      "symbol": "example.org/orders/modules/orders.Send",
+      "source": "modules/orders/orders.go:45",
+      "priority": 10,
+      "arguments": [
+        "10"
+      ],
+      "matches": [
+        "example.org/orders/modules/orders.OrderPaid"
+      ]
+    },
+    {
+      "kind": "listen",
+      "symbol": "example.org/orders/modules/orders.Log",
+      "source": "modules/orders/orders.go:48",
+      "priority": 30,
+      "arguments": [
+        "30"
+      ],
+      "matches": [
+        "example.org/orders/modules/orders.OrderPaid"
+      ]
+    },
+    {
+      "kind": "listen",
+      "symbol": "example.org/orders/modules/orders.Apply",
+      "source": "modules/orders/orders.go:51",
+      "priority": 20,
+      "arguments": [
+        "20"
+      ],
+      "matches": [
+        "example.org/orders/modules/orders.OrderPaid"
+      ]
+    },
+    {
+      "kind": "weave",
+      "symbol": "example.org/orders/modules/orders.pay",
+      "source": "modules/orders/orders.go:59",
+      "arguments": [
+        "Pay",
+        "logCall:10",
+        "policy:100"
+      ]
+    },
+    {
+      "kind": "config",
+      "symbol": "example.org/orders/modules/store.ConfigProvider",
+      "source": "modules/store/store.go:8"
+    },
+    {
+      "kind": "provide",
+      "symbol": "example.org/orders/modules/store.NewState",
+      "source": "modules/store/store.go:18"
+    },
+    {
+      "kind": "boot",
+      "symbol": "example.org/orders/modules/store.OnBoot",
+      "source": "modules/store/store.go:21",
+      "priority": 100,
+      "arguments": [
+        "100"
+      ],
+      "inputs": [
+        "*example.org/orders/modules/store.State \u003c- example.org/orders/modules/store.NewState"
+      ]
+    },
+    {
+      "kind": "provide",
+      "symbol": "example.org/orders/modules/store.OpenReceipt",
+      "source": "modules/store/store.go:29",
+      "lazy": true,
+      "arguments": [
+        "lazy"
+      ],
+      "inputs": [
+        "*example.org/hyperf-go/config.Repository \u003c- config.Repository",
+        "*example.org/orders/modules/store.State \u003c- example.org/orders/modules/store.NewState"
+      ]
+    },
+    {
+      "kind": "provide",
+      "symbol": "example.org/orders/modules/store.NewFormat",
+      "source": "modules/store/store.go:36"
+    },
+    {
+      "kind": "route",
+      "symbol": "example.org/orders/modules/transport.Get",
+      "source": "modules/transport/entry.go:22",
+      "arguments": [
+        "GET",
+        "/orders/{id}"
+      ],
+      "inputs": [
+        "*example.org/orders/modules/orders.Service \u003c- example.org/orders/modules/orders.NewService"
+      ]
+    },
+    {
+      "kind": "command",
+      "symbol": "example.org/orders/modules/transport.Order",
+      "source": "modules/transport/entry.go:33",
+      "arguments": [
+        "order"
+      ],
+      "inputs": [
+        "*example.org/orders/modules/orders.Service \u003c- example.org/orders/modules/orders.NewService"
+      ]
+    }
+  ],
+  "construction": [
+    "example.org/orders/modules/store.NewState",
+    "example.org/orders/modules/store.OpenReceipt",
+    "example.org/orders/modules/store.NewFormat",
+    "example.org/orders/modules/orders.NewService"
+  ]
+}

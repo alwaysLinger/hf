@@ -1,0 +1,7 @@
+{
+  "component": "hyperf/db",
+  "transport": "PDO MySQL",
+  "matched_fields": 8,
+  "bidirectional_reads": 2,
+  "ok": true
+}

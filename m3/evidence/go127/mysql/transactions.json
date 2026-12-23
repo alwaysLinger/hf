@@ -1,0 +1,341 @@
+{
+  "commit": {
+    "php": {
+      "row": {
+        "id": "300",
+        "tenant": "tx",
+        "note": null,
+        "amount": "1234567890123456.7890",
+        "placed_at": "2024-02-29 23:59:59.123456",
+        "payload": {
+          "ok": true,
+          "tag": "深圳",
+          "note": null
+        },
+        "version": 1
+      },
+      "trace": [
+        "begin",
+        "insert",
+        "commit"
+      ],
+      "native_events": [
+        "TransactionBeginning@1",
+        "Booting@1",
+        "Booted@1",
+        "Saving@1",
+        "Creating@1",
+        "Created@1",
+        "Saved@1",
+        "TransactionCommitted@0",
+        "Retrieved@0"
+      ],
+      "peer_read": {
+        "id": "300",
+        "tenant": "tx",
+        "note": null,
+        "amount": "1234567890123456.7890",
+        "placed_at": "2024-02-29 23:59:59.123456",
+        "payload": {
+          "ok": true,
+          "tag": "深圳",
+          "note": null
+        },
+        "version": 1
+      }
+    },
+    "go": {
+      "hooks": [
+        "outer"
+      ],
+      "row": {
+        "id": "301",
+        "tenant": "tx",
+        "note": null,
+        "amount": "1234567890123456.7890",
+        "placed_at": "2024-02-29 23:59:59.123456",
+        "payload": {
+          "ok": true,
+          "tag": "深圳",
+          "note": null
+        },
+        "version": 1
+      },
+      "state": "committed",
+      "trace": [
+        "begin",
+        "insert",
+        "commit"
+      ],
+      "peer_read": {
+        "id": "301",
+        "tenant": "tx",
+        "note": null,
+        "amount": "1234567890123456.7890",
+        "placed_at": "2024-02-29 23:59:59.123456",
+        "payload": {
+          "ok": true,
+          "tag": "深圳",
+          "note": null
+        },
+        "version": 1
+      }
+    }
+  },
+  "rollback": {
+    "php": {
+      "row": null,
+      "trace": [
+        "begin",
+        "insert",
+        "rollback"
+      ],
+      "native_events": [
+        "TransactionBeginning@1",
+        "Booting@1",
+        "Booted@1",
+        "Saving@1",
+        "Creating@1",
+        "Created@1",
+        "Saved@1",
+        "TransactionRolledBack@0"
+      ],
+      "peer_read": null
+    },
+    "go": {
+      "hooks": [],
+      "row": null,
+      "state": "rolled_back",
+      "trace": [
+        "begin",
+        "insert",
+        "rollback"
+      ],
+      "peer_read": null
+    }
+  },
+  "inner_rollback": {
+    "php": {
+      "row": {
+        "id": "304",
+        "tenant": "tx",
+        "note": null,
+        "amount": "1234567890123456.7890",
+        "placed_at": "2024-02-29 23:59:59.123456",
+        "payload": {
+          "ok": true,
+          "tag": "深圳",
+          "note": null
+        },
+        "version": 1
+      },
+      "trace": [
+        "begin",
+        "insert",
+        "begin_inner",
+        "update",
+        "rollback_inner",
+        "commit"
+      ],
+      "native_events": [
+        "TransactionBeginning@1",
+        "Booting@1",
+        "Booted@1",
+        "Saving@1",
+        "Creating@1",
+        "Created@1",
+        "Saved@1",
+        "TransactionBeginning@2",
+        "Saving@2",
+        "Updating@2",
+        "Updated@2",
+        "Saved@2",
+        "TransactionRolledBack@1",
+        "TransactionCommitted@0",
+        "Retrieved@0"
+      ],
+      "peer_read": {
+        "id": "304",
+        "tenant": "tx",
+        "note": null,
+        "amount": "1234567890123456.7890",
+        "placed_at": "2024-02-29 23:59:59.123456",
+        "payload": {
+          "ok": true,
+          "tag": "深圳",
+          "note": null
+        },
+        "version": 1
+      }
+    },
+    "go": {
+      "hooks": [
+        "outer"
+      ],
+      "row": {
+        "id": "305",
+        "tenant": "tx",
+        "note": null,
+        "amount": "1234567890123456.7890",
+        "placed_at": "2024-02-29 23:59:59.123456",
+        "payload": {
+          "ok": true,
+          "tag": "深圳",
+          "note": null
+        },
+        "version": 1
+      },
+      "state": "committed",
+      "trace": [
+        "begin",
+        "insert",
+        "begin_inner",
+        "update",
+        "rollback_inner",
+        "commit"
+      ],
+      "peer_read": {
+        "id": "305",
+        "tenant": "tx",
+        "note": null,
+        "amount": "1234567890123456.7890",
+        "placed_at": "2024-02-29 23:59:59.123456",
+        "payload": {
+          "ok": true,
+          "tag": "深圳",
+          "note": null
+        },
+        "version": 1
+      }
+    }
+  },
+  "outer_rollback": {
+    "php": {
+      "row": null,
+      "trace": [
+        "begin",
+        "insert",
+        "begin_inner",
+        "update",
+        "commit_inner",
+        "rollback"
+      ],
+      "native_events": [
+        "TransactionBeginning@1",
+        "Booting@1",
+        "Booted@1",
+        "Saving@1",
+        "Creating@1",
+        "Created@1",
+        "Saved@1",
+        "TransactionBeginning@2",
+        "Saving@2",
+        "Updating@2",
+        "Updated@2",
+        "Saved@2",
+        "TransactionCommitted@1",
+        "TransactionRolledBack@0"
+      ],
+      "peer_read": null
+    },
+    "go": {
+      "hooks": [],
+      "row": null,
+      "state": "rolled_back",
+      "trace": [
+        "begin",
+        "insert",
+        "begin_inner",
+        "update",
+        "commit_inner",
+        "rollback"
+      ],
+      "peer_read": null
+    }
+  },
+  "after_error": {
+    "php": {
+      "row": {
+        "id": "308",
+        "tenant": "tx",
+        "note": null,
+        "amount": "1234567890123456.7890",
+        "placed_at": "2024-02-29 23:59:59.123456",
+        "payload": {
+          "ok": true,
+          "tag": "深圳",
+          "note": null
+        },
+        "version": 1
+      },
+      "trace": [
+        "begin",
+        "insert",
+        "commit",
+        "callback_error"
+      ],
+      "native_events": [
+        "TransactionBeginning@1",
+        "Booting@1",
+        "Booted@1",
+        "Saving@1",
+        "Creating@1",
+        "Created@1",
+        "Saved@1",
+        "TransactionCommitted@0",
+        "Retrieved@0"
+      ],
+      "peer_read": {
+        "id": "308",
+        "tenant": "tx",
+        "note": null,
+        "amount": "1234567890123456.7890",
+        "placed_at": "2024-02-29 23:59:59.123456",
+        "payload": {
+          "ok": true,
+          "tag": "深圳",
+          "note": null
+        },
+        "version": 1
+      }
+    },
+    "go": {
+      "hooks": [
+        "outer"
+      ],
+      "row": {
+        "id": "309",
+        "tenant": "tx",
+        "note": null,
+        "amount": "1234567890123456.7890",
+        "placed_at": "2024-02-29 23:59:59.123456",
+        "payload": {
+          "ok": true,
+          "tag": "深圳",
+          "note": null
+        },
+        "version": 1
+      },
+      "state": "committed",
+      "trace": [
+        "begin",
+        "insert",
+        "commit",
+        "callback_error"
+      ],
+      "peer_read": {
+        "id": "309",
+        "tenant": "tx",
+        "note": null,
+        "amount": "1234567890123456.7890",
+        "placed_at": "2024-02-29 23:59:59.123456",
+        "payload": {
+          "ok": true,
+          "tag": "深圳",
+          "note": null
+        },
+        "version": 1
+      }
+    }
+  }
+}

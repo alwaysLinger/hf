@@ -1,0 +1,14 @@
+{
+  "start": {
+    "hit": true,
+    "value": "expire",
+    "ttl": 1,
+    "raw": "\"expire\""
+  },
+  "end": {
+    "hit": false,
+    "raw": null,
+    "ttl": -2,
+    "value": null
+  }
+}

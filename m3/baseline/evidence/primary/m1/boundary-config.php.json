@@ -1,0 +1,20 @@
+[
+  {
+    "case": "config_map_wildcard_order",
+    "value": [
+      8082,
+      8081
+    ]
+  },
+  {
+    "case": "provider_mixed_array",
+    "value": {
+      "audit": "AuditListener",
+      "0": "LogListener"
+    }
+  },
+  {
+    "case": "provider_priority_input_after_merge",
+    "value": "Shared"
+  }
+]

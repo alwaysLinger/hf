@@ -1,0 +1,54 @@
+{
+  "ok": true,
+  "race": true,
+  "cases": [
+    {
+      "name": "graceful",
+      "signal": "SIGTERM",
+      "release_order": [
+        "B",
+        "A"
+      ],
+      "raw": "graceful.stdout",
+      "trace": "graceful.jsonl",
+      "grace_ms": 3000,
+      "new_connection_refused": true,
+      "response": {
+        "status": 200,
+        "body": "complete"
+      },
+      "exit_code": 0,
+      "ok": true
+    },
+    {
+      "name": "timeout",
+      "signal": "SIGTERM",
+      "release_order": [
+        "B",
+        "A"
+      ],
+      "raw": "timeout.stdout",
+      "trace": "timeout.jsonl",
+      "grace_ms": 250,
+      "new_connection_refused": true,
+      "cancel_ms": 251.673,
+      "response": "disconnected",
+      "exit_code": 1,
+      "ok": true
+    },
+    {
+      "name": "stuck",
+      "signal": "SIGTERM",
+      "release_order": [],
+      "raw": "stuck.stdout",
+      "trace": "stuck.jsonl",
+      "grace_ms": 250,
+      "new_connection_refused": true,
+      "cancel_ms": 260.637,
+      "response": "disconnected",
+      "exit_code": -9,
+      "ok": true
+    }
+  ],
+  "go_version": "go version go1.27.0 linux/amd64"
+}

@@ -1,0 +1,12 @@
+15c27f8b10927b35c183230bfd2627e263f7217904f5349ac32603f5e9a0a85b  https://repo.mysql.com/apt/debian/pool/mysql-8.4-lts/m/mysql-community/mysql-community-client-core_8.4.13.1-1debian13_amd64.deb
+4e6427e1c7d1bdcaa06cdd848b7e13389120ccbf773e06760079b70d80a66bd1  https://repo.mysql.com/apt/debian/pool/mysql-8.4-lts/m/mysql-community/mysql-community-client-plugins_8.4.13.1-1debian13_amd64.deb
+f38975e7215abcb49af49492edbb0d93c054884510f88de9e52ce590cda21e92  https://repo.mysql.com/apt/debian/pool/mysql-8.4-lts/m/mysql-community/mysql-community-server-core_8.4.13.1-1debian13_amd64.deb
+dae3af5380cb0c12e170271f19d318529331cfa17b5fa47971837b3e2a49bb83  https://deb.debian.org/debian/pool/main/h/hiredis/libhiredis1.1.0_1.2.0-6+b3_amd64.deb
+e7d64919e620e8ea46960104efe1e9c977d751e5b610a5d89b0b51aeae9530d7  https://deb.debian.org/debian/pool/main/j/jemalloc/libjemalloc2_5.3.0-3_amd64.deb
+490c8a2d116001a5f3b0a6d7a7aabf6a7b629366590dc5c3f75b078e931dd129  https://deb.debian.org/debian/pool/main/liba/libaio/libaio1t64_0.3.113-8+b1_amd64.deb
+1f7677f1098f9f643806d64a2ed54d14bcd5954e71b63c2aa1e9bb7bcd84d783  https://deb.debian.org/debian/pool/main/libl/liblzf/liblzf1_3.6-4+b3_amd64.deb
+0e22fb786aed8866839bd618722ea5b94a9956ed9fd2eb35dcadd20950cc4417  https://deb.debian.org/debian/pool/main/m/mecab/libmecab2_0.996-15.1+b6_amd64.deb
+e578583f73f8208564e5035b18aa729c441fc7ecb389c666923552e123f4d655  https://deb.debian.org/debian/pool/main/n/numactl/libnuma1_2.0.19-1_amd64.deb
+16b5435d05745503f29c8b4ced5bdce3e800ae5370d5f70e6519664d7515cb0f  https://deb.debian.org/debian/pool/main/r/redis/redis-server_8.0.2-3+deb13u3_amd64.deb
+ca91969383b5e9ea7f278dde513e2bc444914961e19e7d94cda7745a95f6686a  https://deb.debian.org/debian/pool/main/r/redis/redis-tools_8.0.2-3+deb13u3_amd64.deb
+cbbf7022945118bb32db9cbf9b0ba9f7f68f53013ed296aa8c4dc86a329e8b4d  https://tiup-mirrors.pingcap.com/tidb-v8.5.4-linux-amd64.tar.gz

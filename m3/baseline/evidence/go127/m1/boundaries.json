@@ -1,0 +1,43 @@
+{
+  "config_map_wildcard_order": {
+    "php": [
+      8082,
+      8081
+    ],
+    "go": [
+      8081,
+      8082
+    ]
+  },
+  "provider_mixed_array": {
+    "php": {
+      "audit": "AuditListener",
+      "0": "LogListener"
+    },
+    "go": {
+      "error": "provider 1: \"listeners\": cannot mix string keys and list items"
+    }
+  },
+  "provider_priority_input_after_merge": {
+    "php": "Shared",
+    "go": "Local"
+  },
+  "di_unregistered_invoice_service": {
+    "php": true,
+    "go": false
+  },
+  "di_printer_factory_calls_before_get": {
+    "php": 0,
+    "go": 1
+  },
+  "event_order_paid_listeners": {
+    "php": [
+      "audit",
+      "update_order",
+      "send_receipt"
+    ],
+    "go": [
+      "send_receipt"
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "kind": "provide",
+  "symbol": "example.org/orders/modules/orders.NewService",
+  "source": "modules/orders/orders.go:27",
+  "inputs": [
+    "*example.org/hyperf-go/di.Lazy[*example.org/orders/modules/store.Receipt] <- example.org/orders/modules/store.OpenReceipt",
+    "example.org/orders/modules/orders.Formatter <- example.org/orders/modules/store.NewBackup",
+    "*example.org/hyperf-go/event.NamedDispatcher <- event.NamedDispatcher"
+  ]
+}

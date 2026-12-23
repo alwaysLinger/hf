@@ -1,0 +1,4 @@
+{
+  "case": "mixed",
+  "diagnostic": "modules/store/store.go:8: \"shop\": cannot mix string keys and list items\nexit status 1"
+}

@@ -1,0 +1,21 @@
+{
+  "hyperf": "3.2.9",
+  "php": "8.4.27",
+  "go": "go1.26.12",
+  "php_sqlite": "3.43.2",
+  "go_sqlite": "3.50.4",
+  "go_default_created_missing": true,
+  "matched": 9,
+  "total": 9,
+  "checks": {
+    "memory_tables": true,
+    "missing_refused": true,
+    "during_ddl": true,
+    "after_ddl": true,
+    "other_reads": true,
+    "busy_code": true,
+    "after_retry": true,
+    "go-to-php": true,
+    "php-to-go": true
+  }
+}

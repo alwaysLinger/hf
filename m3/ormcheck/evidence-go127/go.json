@@ -1,0 +1,116 @@
+{
+  "go": "go1.27.0",
+  "result": {
+    "bulk": [],
+    "count": 1,
+    "insert": [
+      "hook.created",
+      "listener.created"
+    ],
+    "pages": [
+      {
+        "current_page": 1,
+        "data": [
+          {
+            "id": 1,
+            "qty": 12
+          },
+          {
+            "id": 2,
+            "qty": 20
+          }
+        ],
+        "first_page_url": "/?page=1",
+        "from": 1,
+        "has_more": true,
+        "last_page": 3,
+        "last_page_url": "/?page=3",
+        "next_page_url": "/?page=2",
+        "path": "/",
+        "per_page": 2,
+        "prev_page_url": null,
+        "to": 2,
+        "total": 5
+      },
+      {
+        "current_page": 2,
+        "data": [
+          {
+            "id": 3,
+            "qty": 30
+          },
+          {
+            "id": 4,
+            "qty": 40
+          }
+        ],
+        "first_page_url": "/?page=1",
+        "from": 3,
+        "has_more": true,
+        "last_page": 3,
+        "last_page_url": "/?page=3",
+        "next_page_url": "/?page=3",
+        "path": "/",
+        "per_page": 2,
+        "prev_page_url": "/?page=1",
+        "to": 4,
+        "total": 5
+      },
+      {
+        "current_page": 3,
+        "data": [
+          {
+            "id": 5,
+            "qty": 50
+          }
+        ],
+        "first_page_url": "/?page=1",
+        "from": 5,
+        "has_more": false,
+        "last_page": 3,
+        "last_page_url": "/?page=3",
+        "next_page_url": null,
+        "path": "/",
+        "per_page": 2,
+        "prev_page_url": "/?page=2",
+        "to": 5,
+        "total": 5
+      },
+      {
+        "current_page": 4,
+        "data": [],
+        "first_page_url": "/?page=1",
+        "from": null,
+        "has_more": false,
+        "last_page": 3,
+        "last_page_url": "/?page=3",
+        "next_page_url": null,
+        "path": "/",
+        "per_page": 2,
+        "prev_page_url": "/?page=3",
+        "to": null,
+        "total": 5
+      },
+      {
+        "current_page": 1,
+        "data": [],
+        "first_page_url": "/?page=1",
+        "from": null,
+        "has_more": false,
+        "last_page": 1,
+        "last_page_url": "/?page=1",
+        "next_page_url": null,
+        "path": "/",
+        "per_page": 2,
+        "prev_page_url": null,
+        "to": null,
+        "total": 0
+      }
+    ],
+    "registrations": 1,
+    "update": [
+      "hook.updated",
+      "listener.updated"
+    ]
+  }
+}

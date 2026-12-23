@@ -1,0 +1,18 @@
+{
+  "go": "go version go1.27.0 linux/amd64",
+  "source": "live",
+  "declarations": 14,
+  "constructors": 4,
+  "repeated_generations": 2,
+  "entrypoints": [
+    "HTTP",
+    "CLI"
+  ],
+  "boot": "equal",
+  "weave": 16,
+  "bypass_detected": 4,
+  "compiler_refusals": 15,
+  "mixed_startup_refusal": 1,
+  "ordered_priority": true,
+  "two_packages": true
+}

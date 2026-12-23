@@ -1,0 +1,5 @@
+{
+  "modules/orders/zz_hyperf_weave.gen.go": "b50312b32b801173feba2c21ddf541921e7684ac3a7049f5122ca16297d0b561",
+  "wired/manifest.json": "bd58ab5d94cc61015391afda11cb5fdd600c8fee375666d4b04c5b96572163ad",
+  "wired/zz_hyperf.gen.go": "9c775a6d972d079bee3dcc58f1b13b0afd13db94e95ddc28506652e577a5c9a7"
+}

@@ -1,0 +1,6 @@
+{
+    "name": "probe/order",
+    "version": "1.0.0",
+    "autoload": { "psr-4": { "Probe\\Order\\": "src/" } },
+    "extra": { "hyperf": { "config": "Probe\\Order\\ConfigProvider" } }
+}

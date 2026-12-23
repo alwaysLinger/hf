@@ -1,0 +1,14 @@
+[
+  {
+    "id": 1,
+    "note": null,
+    "amount": "12345678901234.5600",
+    "label": "committed"
+  },
+  {
+    "id": 2,
+    "note": "",
+    "amount": "0.0000",
+    "label": "empty"
+  }
+]

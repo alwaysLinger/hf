@@ -1,0 +1,253 @@
+[
+  {
+    "case": "pipeline_identity",
+    "value": {
+      "results": [
+        2
+      ],
+      "error": "",
+      "steps": [
+        "finally/2"
+      ]
+    }
+  },
+  {
+    "case": "pipeline_destination",
+    "value": {
+      "results": [
+        4
+      ],
+      "error": "",
+      "steps": [
+        "dest/2",
+        "finally/2"
+      ]
+    }
+  },
+  {
+    "case": "pipeline_nested",
+    "value": {
+      "results": [
+        28
+      ],
+      "error": "",
+      "steps": [
+        "a.in/2",
+        "b.in/3",
+        "dest/4",
+        "b.out/8",
+        "a.out/18",
+        "finally/2"
+      ]
+    }
+  },
+  {
+    "case": "pipeline_short",
+    "value": {
+      "results": [
+        10
+      ],
+      "error": "",
+      "steps": [
+        "a.in/2",
+        "stop/3",
+        "a.out/0",
+        "finally/2"
+      ]
+    }
+  },
+  {
+    "case": "pipeline_twice",
+    "value": {
+      "results": [
+        50
+      ],
+      "error": "",
+      "steps": [
+        "a.in/2",
+        "special/3",
+        "b.in/3",
+        "dest/4",
+        "b.out/8",
+        "b.in/5",
+        "dest/6",
+        "b.out/12",
+        "a.out/40",
+        "finally/2"
+      ]
+    }
+  },
+  {
+    "case": "pipeline_pipe_error",
+    "value": {
+      "results": [],
+      "error": "pipe",
+      "steps": [
+        "a.in/2",
+        "special/3",
+        "finally/2"
+      ]
+    }
+  },
+  {
+    "case": "pipeline_destination_error",
+    "value": {
+      "results": [],
+      "error": "dest",
+      "steps": [
+        "a.in/2",
+        "b.in/3",
+        "dest/4",
+        "finally/2"
+      ]
+    }
+  },
+  {
+    "case": "pipeline_catch",
+    "value": {
+      "results": [
+        109
+      ],
+      "error": "",
+      "steps": [
+        "a.in/2",
+        "special/3",
+        "b.in/3",
+        "dest/4",
+        "caught/dest",
+        "a.out/99",
+        "finally/2"
+      ]
+    }
+  },
+  {
+    "case": "pipeline_finally_error",
+    "value": {
+      "results": [],
+      "error": "finally",
+      "steps": [
+        "a.in/2",
+        "b.in/3",
+        "dest/4",
+        "b.out/8",
+        "a.out/18",
+        "finally/2"
+      ]
+    }
+  },
+  {
+    "case": "pipeline_finally_replaces_error",
+    "value": {
+      "results": [],
+      "error": "finally",
+      "steps": [
+        "a.in/2",
+        "b.in/3",
+        "dest/4",
+        "finally/2"
+      ]
+    }
+  },
+  {
+    "case": "pipeline_replace_pipes",
+    "value": {
+      "results": [
+        16
+      ],
+      "error": "",
+      "steps": [
+        "b.in/2",
+        "dest/3",
+        "b.out/6",
+        "finally/2"
+      ]
+    }
+  },
+  {
+    "case": "pipeline_replace_finally",
+    "value": {
+      "results": [
+        28
+      ],
+      "error": "",
+      "steps": [
+        "a.in/2",
+        "b.in/3",
+        "dest/4",
+        "b.out/8",
+        "a.out/18",
+        "finally/2"
+      ]
+    }
+  },
+  {
+    "case": "pipeline_reuse",
+    "value": {
+      "results": [
+        24,
+        27
+      ],
+      "error": "",
+      "steps": [
+        "a.in/2",
+        "b.in/3",
+        "b.out/4",
+        "a.out/14",
+        "finally/2",
+        "a.in/5",
+        "b.in/6",
+        "b.out/7",
+        "a.out/17",
+        "finally/5"
+      ]
+    }
+  },
+  {
+    "case": "pipeline_zero",
+    "value": {
+      "results": [
+        0
+      ],
+      "error": "",
+      "steps": [
+        "finally/0"
+      ]
+    }
+  },
+  {
+    "case": "pipeline_post_error",
+    "value": {
+      "results": [],
+      "error": "after",
+      "steps": [
+        "a.in/2",
+        "special/3",
+        "b.in/3",
+        "dest/4",
+        "b.out/8",
+        "finally/2"
+      ]
+    }
+  },
+  {
+    "case": "pipeline_retry",
+    "value": {
+      "results": [
+        30
+      ],
+      "error": "",
+      "steps": [
+        "a.in/2",
+        "special/3",
+        "b.in/3",
+        "dest/4",
+        "caught/dest",
+        "b.in/4",
+        "dest/5",
+        "b.out/10",
+        "a.out/20",
+        "finally/2"
+      ]
+    }
+  }
+]

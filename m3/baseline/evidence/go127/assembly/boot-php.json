@@ -1,0 +1,10 @@
+{
+  "shop": {
+    "prefix": "order",
+    "region": "cn"
+  },
+  "boot": 1,
+  "before": 0,
+  "after": 1,
+  "same": true
+}

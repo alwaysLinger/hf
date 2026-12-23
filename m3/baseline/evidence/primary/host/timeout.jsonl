@@ -1,0 +1,15 @@
+{"us": 14768, "action": "child", "line": "271 own A"}
+{"us": 14873, "action": "child", "line": "342 own B"}
+{"us": 15103, "action": "child", "line": "628 ready 127.0.0.1:34411 250"}
+{"us": 15782, "action": "child", "line": "1324 entered"}
+{"us": 15815, "action": "SIGTERM", "pid": 4957}
+{"us": 16345, "action": "child", "line": "1894 listener_closed"}
+{"us": 16468, "action": "connection_refused"}
+{"us": 267474, "action": "child", "line": "252811 canceled context canceled"}
+{"us": 268521, "action": "disconnected"}
+{"us": 268581, "action": "allow_return"}
+{"us": 268665, "action": "child", "line": "254254 handler_return"}
+{"us": 268846, "action": "child", "line": "254421 release B"}
+{"us": 268863, "action": "child", "line": "254448 release A"}
+{"us": 269213, "action": "child", "line": "254667 timeout context deadline exceeded"}
+{"us": 272715, "action": "exit", "code": 1}

@@ -1,0 +1,38 @@
+?   	example.org/hyperf-go	[no test files]
+ok  	example.org/hyperf-go/application	0.248s
+ok  	example.org/hyperf-go/aspect	0.008s
+ok  	example.org/hyperf-go/aspect/cmd/probe	0.039s
+?   	example.org/hyperf-go/cmd/bridge	[no test files]
+?   	example.org/hyperf-go/cmd/extended	[no test files]
+?   	example.org/hyperf-go/cmd/hf	[no test files]
+?   	example.org/hyperf-go/cmd/server	[no test files]
+?   	example.org/hyperf-go/cmd/shop	[no test files]
+ok  	example.org/hyperf-go/config	0.023s
+?   	example.org/hyperf-go/config/cmd/probe	[no test files]
+ok  	example.org/hyperf-go/contextx	0.040s
+?   	example.org/hyperf-go/contextx/cmd/probe	[no test files]
+ok  	example.org/hyperf-go/data	0.012s
+ok  	example.org/hyperf-go/di	0.048s
+?   	example.org/hyperf-go/di/cmd/probe	[no test files]
+ok  	example.org/hyperf-go/event	0.050s
+?   	example.org/hyperf-go/event/cmd/probe	[no test files]
+ok  	example.org/hyperf-go/example	0.056s
+?   	example.org/hyperf-go/internal/compiler	[no test files]
+ok  	example.org/hyperf-go/kernel	0.042s
+?   	example.org/hyperf-go/limits/bindings/cmd/probe	[no test files]
+?   	example.org/hyperf-go/limits/config/cmd/probe	[no test files]
+?   	example.org/hyperf-go/modules/checkout	[no test files]
+ok  	example.org/hyperf-go/pipeline	0.014s
+?   	example.org/hyperf-go/pipeline/cmd/probe	[no test files]
+?   	example.org/hyperf-go/polymorph/cmd/probe	[no test files]
+ok  	example.org/hyperf-go/poolguard	0.018s
+?   	example.org/hyperf-go/poolguard/cmd/probe	[no test files]
+ok  	example.org/hyperf-go/poolguard/cmd/redisprobe	0.014s
+ok  	example.org/hyperf-go/provider	0.039s
+?   	example.org/hyperf-go/provider/cmd/probe	[no test files]
+ok  	example.org/hyperf-go/weaving	5.524s
+ok  	example.org/hyperf-go/weaving/cmd/probe	0.024s
+?   	example.org/hyperf-go/weaving/example	[no test files]
+?   	example.org/hyperf-go/weaving/external	[no test files]
+ok  	example.org/hyperf-go/web	0.024s
+?   	example.org/hyperf-go/wired	[no test files]

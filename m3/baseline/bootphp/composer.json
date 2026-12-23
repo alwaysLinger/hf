@@ -1,0 +1,14 @@
+{
+    "name": "probe/application",
+    "type": "project",
+    "description": "Offline fixture for Hyperf package discovery",
+    "license": "MIT",
+    "repositories": [
+        { "type": "path", "url": "packages/*", "options": { "reference": "none" } },
+        { "packagist.org": false }
+    ],
+    "require": {
+        "probe/order": "1.0.0",
+        "probe/region": "1.0.0"
+    }
+}

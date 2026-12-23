@@ -1,0 +1,3206 @@
+{
+  "http": {
+    "outside": {
+      "status": 200,
+      "headers": [
+        [
+          "Server",
+          "Hyperf"
+        ],
+        [
+          "X-Layer",
+          "outer"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Type",
+          "text/html"
+        ],
+        [
+          "Content-Length",
+          "12"
+        ]
+      ],
+      "body": "/outside|-|-",
+      "steps": [
+        "received",
+        "outer.in",
+        "show",
+        "outer.out",
+        "handled/200/ok",
+        "terminated/200/ok"
+      ]
+    },
+    "single_group": {
+      "status": 200,
+      "headers": [
+        [
+          "Server",
+          "Hyperf"
+        ],
+        [
+          "X-Layer",
+          "tenant"
+        ],
+        [
+          "X-Layer",
+          "outer"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Type",
+          "text/html"
+        ],
+        [
+          "Content-Length",
+          "16"
+        ]
+      ],
+      "body": "/api/version|-|-",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "show",
+        "tenant.out",
+        "outer.out",
+        "handled/200/ok",
+        "terminated/200/ok"
+      ]
+    },
+    "static": {
+      "status": 200,
+      "headers": [
+        [
+          "Server",
+          "Hyperf"
+        ],
+        [
+          "X-Layer",
+          "endpoint"
+        ],
+        [
+          "X-Layer",
+          "version"
+        ],
+        [
+          "X-Layer",
+          "tenant"
+        ],
+        [
+          "X-Layer",
+          "outer"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Type",
+          "text/html"
+        ],
+        [
+          "Content-Length",
+          "21"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ]
+      ],
+      "body": "/api/v1/users/new|-|-",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "show",
+        "endpoint.out",
+        "version.out",
+        "tenant.out",
+        "outer.out",
+        "handled/200/ok",
+        "terminated/200/ok"
+      ]
+    },
+    "post_dynamic": {
+      "status": 200,
+      "headers": [
+        [
+          "Server",
+          "Hyperf"
+        ],
+        [
+          "X-Layer",
+          "endpoint"
+        ],
+        [
+          "X-Layer",
+          "version"
+        ],
+        [
+          "X-Layer",
+          "tenant"
+        ],
+        [
+          "X-Layer",
+          "outer"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Type",
+          "text/html"
+        ],
+        [
+          "Content-Length",
+          "24"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ]
+      ],
+      "body": "/api/v1/users/{id}|new|-",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "show",
+        "endpoint.out",
+        "version.out",
+        "tenant.out",
+        "outer.out",
+        "handled/200/ok",
+        "terminated/200/ok"
+      ]
+    },
+    "parameter": {
+      "status": 200,
+      "headers": [
+        [
+          "Server",
+          "Hyperf"
+        ],
+        [
+          "X-Layer",
+          "endpoint"
+        ],
+        [
+          "X-Layer",
+          "version"
+        ],
+        [
+          "X-Layer",
+          "tenant"
+        ],
+        [
+          "X-Layer",
+          "outer"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Type",
+          "text/html"
+        ],
+        [
+          "Content-Length",
+          "26"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ]
+      ],
+      "body": "/api/v1/users/{id}|alice|-",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "show",
+        "endpoint.out",
+        "version.out",
+        "tenant.out",
+        "outer.out",
+        "handled/200/ok",
+        "terminated/200/ok"
+      ]
+    },
+    "escaped": {
+      "status": 200,
+      "headers": [
+        [
+          "Server",
+          "Hyperf"
+        ],
+        [
+          "X-Layer",
+          "endpoint"
+        ],
+        [
+          "X-Layer",
+          "version"
+        ],
+        [
+          "X-Layer",
+          "tenant"
+        ],
+        [
+          "X-Layer",
+          "outer"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Type",
+          "text/html"
+        ],
+        [
+          "Content-Length",
+          "26"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ]
+      ],
+      "body": "/api/v1/users/{id}|a%2Fb|-",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "show",
+        "endpoint.out",
+        "version.out",
+        "tenant.out",
+        "outer.out",
+        "handled/200/ok",
+        "terminated/200/ok"
+      ]
+    },
+    "overlap_a": {
+      "status": 200,
+      "headers": [
+        [
+          "Server",
+          "Hyperf"
+        ],
+        [
+          "X-Layer",
+          "endpoint"
+        ],
+        [
+          "X-Layer",
+          "version"
+        ],
+        [
+          "X-Layer",
+          "tenant"
+        ],
+        [
+          "X-Layer",
+          "outer"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Type",
+          "text/html"
+        ],
+        [
+          "Content-Length",
+          "27"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ]
+      ],
+      "body": "/api/v1/a/{id}/last|first|-",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "show",
+        "endpoint.out",
+        "version.out",
+        "tenant.out",
+        "outer.out",
+        "handled/200/ok",
+        "terminated/200/ok"
+      ]
+    },
+    "overlap_b": {
+      "status": 200,
+      "headers": [
+        [
+          "Server",
+          "Hyperf"
+        ],
+        [
+          "X-Layer",
+          "endpoint"
+        ],
+        [
+          "X-Layer",
+          "version"
+        ],
+        [
+          "X-Layer",
+          "tenant"
+        ],
+        [
+          "X-Layer",
+          "outer"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Type",
+          "text/html"
+        ],
+        [
+          "Content-Length",
+          "29"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ]
+      ],
+      "body": "/api/v1/b/first/{name}|-|last",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "show",
+        "endpoint.out",
+        "version.out",
+        "tenant.out",
+        "outer.out",
+        "handled/200/ok",
+        "terminated/200/ok"
+      ]
+    },
+    "overlap_fallthrough": {
+      "status": 200,
+      "headers": [
+        [
+          "Server",
+          "Hyperf"
+        ],
+        [
+          "X-Layer",
+          "endpoint"
+        ],
+        [
+          "X-Layer",
+          "version"
+        ],
+        [
+          "X-Layer",
+          "tenant"
+        ],
+        [
+          "X-Layer",
+          "outer"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Type",
+          "text/html"
+        ],
+        [
+          "Content-Length",
+          "30"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ]
+      ],
+      "body": "/api/v1/a/first/{name}|-|other",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "show",
+        "endpoint.out",
+        "version.out",
+        "tenant.out",
+        "outer.out",
+        "handled/200/ok",
+        "terminated/200/ok"
+      ]
+    },
+    "head_route": {
+      "status": 202,
+      "headers": [
+        [
+          "Server",
+          "Hyperf"
+        ],
+        [
+          "X-Layer",
+          "endpoint"
+        ],
+        [
+          "X-Layer",
+          "version"
+        ],
+        [
+          "X-Layer",
+          "tenant"
+        ],
+        [
+          "X-Layer",
+          "outer"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Type",
+          "text/html"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ]
+      ],
+      "body": "",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "explicit",
+        "endpoint.out",
+        "version.out",
+        "tenant.out",
+        "outer.out",
+        "handled/202/ok",
+        "terminated/202/ok"
+      ]
+    },
+    "head_fallback": {
+      "status": 200,
+      "headers": [
+        [
+          "Server",
+          "Hyperf"
+        ],
+        [
+          "X-Layer",
+          "endpoint"
+        ],
+        [
+          "X-Layer",
+          "version"
+        ],
+        [
+          "X-Layer",
+          "tenant"
+        ],
+        [
+          "X-Layer",
+          "outer"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Type",
+          "text/html"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ]
+      ],
+      "body": "",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "show",
+        "endpoint.out",
+        "version.out",
+        "tenant.out",
+        "outer.out",
+        "handled/200/ok",
+        "terminated/200/ok"
+      ]
+    },
+    "group_miss": {
+      "status": 404,
+      "headers": [
+        [
+          "Server",
+          "swoole-http-server"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Type",
+          "text/html"
+        ],
+        [
+          "Content-Length",
+          "9"
+        ]
+      ],
+      "body": "Not Found",
+      "steps": [
+        "received",
+        "outer.in",
+        "handled/404/error",
+        "terminated/404/error"
+      ]
+    },
+    "empty_segment": {
+      "status": 404,
+      "headers": [
+        [
+          "Server",
+          "swoole-http-server"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Type",
+          "text/html"
+        ],
+        [
+          "Content-Length",
+          "9"
+        ]
+      ],
+      "body": "Not Found",
+      "steps": [
+        "received",
+        "outer.in",
+        "handled/404/error",
+        "terminated/404/error"
+      ]
+    },
+    "trailing_slash": {
+      "status": 404,
+      "headers": [
+        [
+          "Server",
+          "swoole-http-server"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Type",
+          "text/html"
+        ],
+        [
+          "Content-Length",
+          "9"
+        ]
+      ],
+      "body": "Not Found",
+      "steps": [
+        "received",
+        "outer.in",
+        "handled/404/error",
+        "terminated/404/error"
+      ]
+    },
+    "allow_overlap": {
+      "status": 405,
+      "headers": [
+        [
+          "Server",
+          "swoole-http-server"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Type",
+          "text/html"
+        ],
+        [
+          "Content-Length",
+          "27"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ]
+      ],
+      "body": "Allow: GET, HEAD, GET, POST",
+      "steps": [
+        "received",
+        "outer.in",
+        "handled/405/error",
+        "terminated/405/error"
+      ]
+    },
+    "allow_dynamic": {
+      "status": 405,
+      "headers": [
+        [
+          "Server",
+          "swoole-http-server"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Type",
+          "text/html"
+        ],
+        [
+          "Content-Length",
+          "16"
+        ]
+      ],
+      "body": "Allow: GET, POST",
+      "steps": [
+        "received",
+        "outer.in",
+        "handled/405/error",
+        "terminated/405/error"
+      ]
+    },
+    "allow_same_method": {
+      "status": 405,
+      "headers": [
+        [
+          "Server",
+          "swoole-http-server"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Type",
+          "text/html"
+        ],
+        [
+          "Content-Length",
+          "10"
+        ]
+      ],
+      "body": "Allow: GET",
+      "steps": [
+        "received",
+        "outer.in",
+        "handled/405/error",
+        "terminated/405/error"
+      ]
+    },
+    "fail_received": {
+      "status": 409,
+      "headers": [
+        [
+          "Server",
+          "swoole-http-server"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Type",
+          "text/html"
+        ],
+        [
+          "Content-Length",
+          "8"
+        ]
+      ],
+      "body": "received",
+      "steps": [
+        "received",
+        "fail.received",
+        "trap",
+        "handled/409/error",
+        "terminated/409/error"
+      ]
+    },
+    "fail_controller": {
+      "status": 409,
+      "headers": [
+        [
+          "Server",
+          "swoole-http-server"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Type",
+          "text/html"
+        ],
+        [
+          "Content-Length",
+          "10"
+        ]
+      ],
+      "body": "controller",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "show",
+        "trap",
+        "handled/409/error",
+        "terminated/409/error"
+      ]
+    },
+    "fail_trap": {
+      "status": 400,
+      "headers": [
+        [
+          "Server",
+          "swoole-http-server"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Type",
+          "text/html"
+        ],
+        [
+          "Content-Length",
+          "0"
+        ]
+      ],
+      "body": "",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "show",
+        "trap",
+        "handled/400/error",
+        "terminated/400/error"
+      ]
+    },
+    "fail_outer.in": {
+      "status": 409,
+      "headers": [
+        [
+          "Server",
+          "swoole-http-server"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Type",
+          "text/html"
+        ],
+        [
+          "Content-Length",
+          "8"
+        ]
+      ],
+      "body": "outer.in",
+      "steps": [
+        "received",
+        "outer.in",
+        "trap",
+        "handled/409/error",
+        "terminated/409/error"
+      ]
+    },
+    "fail_outer.out": {
+      "status": 409,
+      "headers": [
+        [
+          "Server",
+          "swoole-http-server"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Type",
+          "text/html"
+        ],
+        [
+          "Content-Length",
+          "9"
+        ]
+      ],
+      "body": "outer.out",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "show",
+        "endpoint.out",
+        "version.out",
+        "tenant.out",
+        "outer.out",
+        "trap",
+        "handled/409/error",
+        "terminated/409/error"
+      ]
+    },
+    "fail_tenant.in": {
+      "status": 409,
+      "headers": [
+        [
+          "Server",
+          "swoole-http-server"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Type",
+          "text/html"
+        ],
+        [
+          "Content-Length",
+          "9"
+        ]
+      ],
+      "body": "tenant.in",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "trap",
+        "handled/409/error",
+        "terminated/409/error"
+      ]
+    },
+    "fail_tenant.out": {
+      "status": 409,
+      "headers": [
+        [
+          "Server",
+          "swoole-http-server"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Type",
+          "text/html"
+        ],
+        [
+          "Content-Length",
+          "10"
+        ]
+      ],
+      "body": "tenant.out",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "show",
+        "endpoint.out",
+        "version.out",
+        "tenant.out",
+        "trap",
+        "handled/409/error",
+        "terminated/409/error"
+      ]
+    },
+    "fail_version.in": {
+      "status": 409,
+      "headers": [
+        [
+          "Server",
+          "swoole-http-server"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Type",
+          "text/html"
+        ],
+        [
+          "Content-Length",
+          "10"
+        ]
+      ],
+      "body": "version.in",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "trap",
+        "handled/409/error",
+        "terminated/409/error"
+      ]
+    },
+    "fail_version.out": {
+      "status": 409,
+      "headers": [
+        [
+          "Server",
+          "swoole-http-server"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Type",
+          "text/html"
+        ],
+        [
+          "Content-Length",
+          "11"
+        ]
+      ],
+      "body": "version.out",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "show",
+        "endpoint.out",
+        "version.out",
+        "trap",
+        "handled/409/error",
+        "terminated/409/error"
+      ]
+    },
+    "fail_endpoint.in": {
+      "status": 409,
+      "headers": [
+        [
+          "Server",
+          "swoole-http-server"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Type",
+          "text/html"
+        ],
+        [
+          "Content-Length",
+          "11"
+        ]
+      ],
+      "body": "endpoint.in",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "trap",
+        "handled/409/error",
+        "terminated/409/error"
+      ]
+    },
+    "fail_endpoint.out": {
+      "status": 409,
+      "headers": [
+        [
+          "Server",
+          "swoole-http-server"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Type",
+          "text/html"
+        ],
+        [
+          "Content-Length",
+          "12"
+        ]
+      ],
+      "body": "endpoint.out",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "show",
+        "endpoint.out",
+        "trap",
+        "handled/409/error",
+        "terminated/409/error"
+      ]
+    },
+    "early_response": {
+      "status": 403,
+      "headers": [
+        [
+          "X-Layer",
+          "outer"
+        ],
+        [
+          "Server",
+          "swoole-http-server"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Type",
+          "text/html"
+        ],
+        [
+          "Content-Length",
+          "6"
+        ]
+      ],
+      "body": "denied",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "deny",
+        "outer.out",
+        "handled/403/ok",
+        "terminated/403/ok"
+      ]
+    },
+    "fail_terminated": {
+      "status": 200,
+      "headers": [
+        [
+          "Server",
+          "Hyperf"
+        ],
+        [
+          "X-Layer",
+          "endpoint"
+        ],
+        [
+          "X-Layer",
+          "version"
+        ],
+        [
+          "X-Layer",
+          "tenant"
+        ],
+        [
+          "X-Layer",
+          "outer"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Type",
+          "text/html"
+        ],
+        [
+          "Content-Length",
+          "21"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ]
+      ],
+      "body": "/api/v1/users/new|-|-",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "show",
+        "endpoint.out",
+        "version.out",
+        "tenant.out",
+        "outer.out",
+        "handled/200/ok",
+        "terminated/200/ok",
+        "fail.terminated"
+      ]
+    },
+    "after_terminated": {
+      "status": 200,
+      "headers": [
+        [
+          "Server",
+          "Hyperf"
+        ],
+        [
+          "X-Layer",
+          "outer"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Type",
+          "text/html"
+        ],
+        [
+          "Content-Length",
+          "12"
+        ]
+      ],
+      "body": "/outside|-|-",
+      "steps": [
+        "received",
+        "outer.in",
+        "show",
+        "outer.out",
+        "handled/200/ok",
+        "terminated/200/ok"
+      ]
+    },
+    "empty_body": {
+      "status": 200,
+      "headers": [
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Server",
+          "Hyperf"
+        ],
+        [
+          "X-Layer",
+          "endpoint"
+        ],
+        [
+          "X-Layer",
+          "version"
+        ],
+        [
+          "X-Layer",
+          "tenant"
+        ],
+        [
+          "X-Layer",
+          "outer"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Length",
+          "19"
+        ]
+      ],
+      "body": "[false,\"-\",\"-\",\"-\"]",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "body",
+        "endpoint.out",
+        "version.out",
+        "tenant.out",
+        "outer.out",
+        "handled/200/ok",
+        "terminated/200/ok"
+      ]
+    },
+    "missing": {
+      "status": 200,
+      "headers": [
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Server",
+          "Hyperf"
+        ],
+        [
+          "X-Layer",
+          "endpoint"
+        ],
+        [
+          "X-Layer",
+          "version"
+        ],
+        [
+          "X-Layer",
+          "tenant"
+        ],
+        [
+          "X-Layer",
+          "outer"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Length",
+          "19"
+        ]
+      ],
+      "body": "[false,\"-\",\"-\",\"-\"]",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "body",
+        "endpoint.out",
+        "version.out",
+        "tenant.out",
+        "outer.out",
+        "handled/200/ok",
+        "terminated/200/ok"
+      ]
+    },
+    "scalar_number": {
+      "status": 200,
+      "headers": [
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Server",
+          "Hyperf"
+        ],
+        [
+          "X-Layer",
+          "endpoint"
+        ],
+        [
+          "X-Layer",
+          "version"
+        ],
+        [
+          "X-Layer",
+          "tenant"
+        ],
+        [
+          "X-Layer",
+          "outer"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Length",
+          "19"
+        ]
+      ],
+      "body": "[false,\"-\",\"-\",\"-\"]",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "body",
+        "endpoint.out",
+        "version.out",
+        "tenant.out",
+        "outer.out",
+        "handled/200/ok",
+        "terminated/200/ok"
+      ]
+    },
+    "scalar_false": {
+      "status": 200,
+      "headers": [
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Server",
+          "Hyperf"
+        ],
+        [
+          "X-Layer",
+          "endpoint"
+        ],
+        [
+          "X-Layer",
+          "version"
+        ],
+        [
+          "X-Layer",
+          "tenant"
+        ],
+        [
+          "X-Layer",
+          "outer"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Length",
+          "19"
+        ]
+      ],
+      "body": "[false,\"-\",\"-\",\"-\"]",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "body",
+        "endpoint.out",
+        "version.out",
+        "tenant.out",
+        "outer.out",
+        "handled/200/ok",
+        "terminated/200/ok"
+      ]
+    },
+    "scalar_null": {
+      "status": 200,
+      "headers": [
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Server",
+          "Hyperf"
+        ],
+        [
+          "X-Layer",
+          "endpoint"
+        ],
+        [
+          "X-Layer",
+          "version"
+        ],
+        [
+          "X-Layer",
+          "tenant"
+        ],
+        [
+          "X-Layer",
+          "outer"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Length",
+          "19"
+        ]
+      ],
+      "body": "[false,\"-\",\"-\",\"-\"]",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "body",
+        "endpoint.out",
+        "version.out",
+        "tenant.out",
+        "outer.out",
+        "handled/200/ok",
+        "terminated/200/ok"
+      ]
+    },
+    "raw_zero": {
+      "status": 200,
+      "headers": [
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Server",
+          "Hyperf"
+        ],
+        [
+          "X-Layer",
+          "endpoint"
+        ],
+        [
+          "X-Layer",
+          "version"
+        ],
+        [
+          "X-Layer",
+          "tenant"
+        ],
+        [
+          "X-Layer",
+          "outer"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Length",
+          "19"
+        ]
+      ],
+      "body": "[false,\"-\",\"-\",\"-\"]",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "body",
+        "endpoint.out",
+        "version.out",
+        "tenant.out",
+        "outer.out",
+        "handled/200/ok",
+        "terminated/200/ok"
+      ]
+    },
+    "value_null": {
+      "status": 200,
+      "headers": [
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Server",
+          "Hyperf"
+        ],
+        [
+          "X-Layer",
+          "endpoint"
+        ],
+        [
+          "X-Layer",
+          "version"
+        ],
+        [
+          "X-Layer",
+          "tenant"
+        ],
+        [
+          "X-Layer",
+          "outer"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Length",
+          "20"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ]
+      ],
+      "body": "[true,null,\"-\",null]",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "body",
+        "endpoint.out",
+        "version.out",
+        "tenant.out",
+        "outer.out",
+        "handled/200/ok",
+        "terminated/200/ok"
+      ]
+    },
+    "value_empty_string": {
+      "status": 200,
+      "headers": [
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Server",
+          "Hyperf"
+        ],
+        [
+          "X-Layer",
+          "endpoint"
+        ],
+        [
+          "X-Layer",
+          "version"
+        ],
+        [
+          "X-Layer",
+          "tenant"
+        ],
+        [
+          "X-Layer",
+          "outer"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Length",
+          "16"
+        ]
+      ],
+      "body": "[true,\"\",\"-\",\"\"]",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "body",
+        "endpoint.out",
+        "version.out",
+        "tenant.out",
+        "outer.out",
+        "handled/200/ok",
+        "terminated/200/ok"
+      ]
+    },
+    "value_zero": {
+      "status": 200,
+      "headers": [
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Server",
+          "Hyperf"
+        ],
+        [
+          "X-Layer",
+          "endpoint"
+        ],
+        [
+          "X-Layer",
+          "version"
+        ],
+        [
+          "X-Layer",
+          "tenant"
+        ],
+        [
+          "X-Layer",
+          "outer"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Length",
+          "14"
+        ]
+      ],
+      "body": "[true,0,\"-\",0]",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "body",
+        "endpoint.out",
+        "version.out",
+        "tenant.out",
+        "outer.out",
+        "handled/200/ok",
+        "terminated/200/ok"
+      ]
+    },
+    "value_string_zero": {
+      "status": 200,
+      "headers": [
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Server",
+          "Hyperf"
+        ],
+        [
+          "X-Layer",
+          "endpoint"
+        ],
+        [
+          "X-Layer",
+          "version"
+        ],
+        [
+          "X-Layer",
+          "tenant"
+        ],
+        [
+          "X-Layer",
+          "outer"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Length",
+          "18"
+        ]
+      ],
+      "body": "[true,\"0\",\"-\",\"0\"]",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "body",
+        "endpoint.out",
+        "version.out",
+        "tenant.out",
+        "outer.out",
+        "handled/200/ok",
+        "terminated/200/ok"
+      ]
+    },
+    "value_false": {
+      "status": 200,
+      "headers": [
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Server",
+          "Hyperf"
+        ],
+        [
+          "X-Layer",
+          "endpoint"
+        ],
+        [
+          "X-Layer",
+          "version"
+        ],
+        [
+          "X-Layer",
+          "tenant"
+        ],
+        [
+          "X-Layer",
+          "outer"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Length",
+          "22"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ]
+      ],
+      "body": "[true,false,\"-\",false]",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "body",
+        "endpoint.out",
+        "version.out",
+        "tenant.out",
+        "outer.out",
+        "handled/200/ok",
+        "terminated/200/ok"
+      ]
+    },
+    "value_empty_list": {
+      "status": 200,
+      "headers": [
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Server",
+          "Hyperf"
+        ],
+        [
+          "X-Layer",
+          "endpoint"
+        ],
+        [
+          "X-Layer",
+          "version"
+        ],
+        [
+          "X-Layer",
+          "tenant"
+        ],
+        [
+          "X-Layer",
+          "outer"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Length",
+          "16"
+        ]
+      ],
+      "body": "[true,[],\"-\",[]]",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "body",
+        "endpoint.out",
+        "version.out",
+        "tenant.out",
+        "outer.out",
+        "handled/200/ok",
+        "terminated/200/ok"
+      ]
+    },
+    "value_utf8": {
+      "status": 200,
+      "headers": [
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Server",
+          "Hyperf"
+        ],
+        [
+          "X-Layer",
+          "endpoint"
+        ],
+        [
+          "X-Layer",
+          "version"
+        ],
+        [
+          "X-Layer",
+          "tenant"
+        ],
+        [
+          "X-Layer",
+          "outer"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Length",
+          "28"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ]
+      ],
+      "body": "[true,\"你好\",\"-\",\"你好\"]",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "body",
+        "endpoint.out",
+        "version.out",
+        "tenant.out",
+        "outer.out",
+        "handled/200/ok",
+        "terminated/200/ok"
+      ]
+    },
+    "value_integer_53bit": {
+      "status": 200,
+      "headers": [
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Server",
+          "Hyperf"
+        ],
+        [
+          "X-Layer",
+          "endpoint"
+        ],
+        [
+          "X-Layer",
+          "version"
+        ],
+        [
+          "X-Layer",
+          "tenant"
+        ],
+        [
+          "X-Layer",
+          "outer"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Length",
+          "44"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ]
+      ],
+      "body": "[true,9007199254740993,\"-\",9007199254740993]",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "body",
+        "endpoint.out",
+        "version.out",
+        "tenant.out",
+        "outer.out",
+        "handled/200/ok",
+        "terminated/200/ok"
+      ]
+    },
+    "empty_object": {
+      "status": 200,
+      "headers": [
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Server",
+          "Hyperf"
+        ],
+        [
+          "X-Layer",
+          "endpoint"
+        ],
+        [
+          "X-Layer",
+          "version"
+        ],
+        [
+          "X-Layer",
+          "tenant"
+        ],
+        [
+          "X-Layer",
+          "outer"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Length",
+          "16"
+        ]
+      ],
+      "body": "[true,[],\"-\",[]]",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "body",
+        "endpoint.out",
+        "version.out",
+        "tenant.out",
+        "outer.out",
+        "handled/200/ok",
+        "terminated/200/ok"
+      ]
+    },
+    "duplicate_key": {
+      "status": 200,
+      "headers": [
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Server",
+          "Hyperf"
+        ],
+        [
+          "X-Layer",
+          "endpoint"
+        ],
+        [
+          "X-Layer",
+          "version"
+        ],
+        [
+          "X-Layer",
+          "tenant"
+        ],
+        [
+          "X-Layer",
+          "outer"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Length",
+          "14"
+        ]
+      ],
+      "body": "[true,0,\"-\",0]",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "body",
+        "endpoint.out",
+        "version.out",
+        "tenant.out",
+        "outer.out",
+        "handled/200/ok",
+        "terminated/200/ok"
+      ]
+    },
+    "nested_null": {
+      "status": 200,
+      "headers": [
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Server",
+          "Hyperf"
+        ],
+        [
+          "X-Layer",
+          "endpoint"
+        ],
+        [
+          "X-Layer",
+          "version"
+        ],
+        [
+          "X-Layer",
+          "tenant"
+        ],
+        [
+          "X-Layer",
+          "outer"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Length",
+          "20"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ]
+      ],
+      "body": "[true,null,\"-\",null]",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "body",
+        "endpoint.out",
+        "version.out",
+        "tenant.out",
+        "outer.out",
+        "handled/200/ok",
+        "terminated/200/ok"
+      ]
+    },
+    "nested_missing": {
+      "status": 200,
+      "headers": [
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Server",
+          "Hyperf"
+        ],
+        [
+          "X-Layer",
+          "endpoint"
+        ],
+        [
+          "X-Layer",
+          "version"
+        ],
+        [
+          "X-Layer",
+          "tenant"
+        ],
+        [
+          "X-Layer",
+          "outer"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Length",
+          "19"
+        ]
+      ],
+      "body": "[false,\"-\",\"-\",\"-\"]",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "body",
+        "endpoint.out",
+        "version.out",
+        "tenant.out",
+        "outer.out",
+        "handled/200/ok",
+        "terminated/200/ok"
+      ]
+    },
+    "array_root": {
+      "status": 200,
+      "headers": [
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Server",
+          "Hyperf"
+        ],
+        [
+          "X-Layer",
+          "endpoint"
+        ],
+        [
+          "X-Layer",
+          "version"
+        ],
+        [
+          "X-Layer",
+          "tenant"
+        ],
+        [
+          "X-Layer",
+          "outer"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Length",
+          "22"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ]
+      ],
+      "body": "[true,false,\"-\",false]",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "body",
+        "endpoint.out",
+        "version.out",
+        "tenant.out",
+        "outer.out",
+        "handled/200/ok",
+        "terminated/200/ok"
+      ]
+    },
+    "query_precedence": {
+      "status": 200,
+      "headers": [
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Server",
+          "Hyperf"
+        ],
+        [
+          "X-Layer",
+          "endpoint"
+        ],
+        [
+          "X-Layer",
+          "version"
+        ],
+        [
+          "X-Layer",
+          "tenant"
+        ],
+        [
+          "X-Layer",
+          "outer"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Length",
+          "19"
+        ]
+      ],
+      "body": "[true,\"\",\"\",\"body\"]",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "body",
+        "endpoint.out",
+        "version.out",
+        "tenant.out",
+        "outer.out",
+        "handled/200/ok",
+        "terminated/200/ok"
+      ]
+    },
+    "query_last": {
+      "status": 200,
+      "headers": [
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Server",
+          "Hyperf"
+        ],
+        [
+          "X-Layer",
+          "endpoint"
+        ],
+        [
+          "X-Layer",
+          "version"
+        ],
+        [
+          "X-Layer",
+          "tenant"
+        ],
+        [
+          "X-Layer",
+          "outer"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Length",
+          "20"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ]
+      ],
+      "body": "[true,\"0\",\"0\",false]",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "body",
+        "endpoint.out",
+        "version.out",
+        "tenant.out",
+        "outer.out",
+        "handled/200/ok",
+        "terminated/200/ok"
+      ]
+    },
+    "query_only": {
+      "status": 200,
+      "headers": [
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Server",
+          "Hyperf"
+        ],
+        [
+          "X-Layer",
+          "endpoint"
+        ],
+        [
+          "X-Layer",
+          "version"
+        ],
+        [
+          "X-Layer",
+          "tenant"
+        ],
+        [
+          "X-Layer",
+          "outer"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Length",
+          "22"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ]
+      ],
+      "body": "[true,\"a b\",\"a b\",\"-\"]",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "body",
+        "endpoint.out",
+        "version.out",
+        "tenant.out",
+        "outer.out",
+        "handled/200/ok",
+        "terminated/200/ok"
+      ]
+    },
+    "query_subtree": {
+      "status": 200,
+      "headers": [
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Server",
+          "Hyperf"
+        ],
+        [
+          "X-Layer",
+          "endpoint"
+        ],
+        [
+          "X-Layer",
+          "version"
+        ],
+        [
+          "X-Layer",
+          "tenant"
+        ],
+        [
+          "X-Layer",
+          "outer"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Length",
+          "22"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ]
+      ],
+      "body": "[false,\"-\",\"-\",\"body\"]",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "body",
+        "endpoint.out",
+        "version.out",
+        "tenant.out",
+        "outer.out",
+        "handled/200/ok",
+        "terminated/200/ok"
+      ]
+    },
+    "media_charset": {
+      "status": 200,
+      "headers": [
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Server",
+          "Hyperf"
+        ],
+        [
+          "X-Layer",
+          "endpoint"
+        ],
+        [
+          "X-Layer",
+          "version"
+        ],
+        [
+          "X-Layer",
+          "tenant"
+        ],
+        [
+          "X-Layer",
+          "outer"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Length",
+          "14"
+        ]
+      ],
+      "body": "[true,3,\"-\",3]",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "body",
+        "endpoint.out",
+        "version.out",
+        "tenant.out",
+        "outer.out",
+        "handled/200/ok",
+        "terminated/200/ok"
+      ]
+    },
+    "text_json": {
+      "status": 200,
+      "headers": [
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Server",
+          "Hyperf"
+        ],
+        [
+          "X-Layer",
+          "endpoint"
+        ],
+        [
+          "X-Layer",
+          "version"
+        ],
+        [
+          "X-Layer",
+          "tenant"
+        ],
+        [
+          "X-Layer",
+          "outer"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Length",
+          "14"
+        ]
+      ],
+      "body": "[true,1,\"-\",1]",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "body",
+        "endpoint.out",
+        "version.out",
+        "tenant.out",
+        "outer.out",
+        "handled/200/ok",
+        "terminated/200/ok"
+      ]
+    },
+    "unparsed": {
+      "status": 200,
+      "headers": [
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Server",
+          "Hyperf"
+        ],
+        [
+          "X-Layer",
+          "endpoint"
+        ],
+        [
+          "X-Layer",
+          "version"
+        ],
+        [
+          "X-Layer",
+          "tenant"
+        ],
+        [
+          "X-Layer",
+          "outer"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Length",
+          "19"
+        ]
+      ],
+      "body": "[false,\"-\",\"-\",\"-\"]",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "body",
+        "endpoint.out",
+        "version.out",
+        "tenant.out",
+        "outer.out",
+        "handled/200/ok",
+        "terminated/200/ok"
+      ]
+    },
+    "media_missing": {
+      "status": 200,
+      "headers": [
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Server",
+          "Hyperf"
+        ],
+        [
+          "X-Layer",
+          "endpoint"
+        ],
+        [
+          "X-Layer",
+          "version"
+        ],
+        [
+          "X-Layer",
+          "tenant"
+        ],
+        [
+          "X-Layer",
+          "outer"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Length",
+          "19"
+        ]
+      ],
+      "body": "[false,\"-\",\"-\",\"-\"]",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "body",
+        "endpoint.out",
+        "version.out",
+        "tenant.out",
+        "outer.out",
+        "handled/200/ok",
+        "terminated/200/ok"
+      ]
+    },
+    "suffix_json": {
+      "status": 200,
+      "headers": [
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Server",
+          "Hyperf"
+        ],
+        [
+          "X-Layer",
+          "endpoint"
+        ],
+        [
+          "X-Layer",
+          "version"
+        ],
+        [
+          "X-Layer",
+          "tenant"
+        ],
+        [
+          "X-Layer",
+          "outer"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Length",
+          "19"
+        ]
+      ],
+      "body": "[false,\"-\",\"-\",\"-\"]",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "body",
+        "endpoint.out",
+        "version.out",
+        "tenant.out",
+        "outer.out",
+        "handled/200/ok",
+        "terminated/200/ok"
+      ]
+    },
+    "invalid_json": {
+      "status": 400,
+      "headers": [
+        [
+          "Server",
+          "swoole-http-server"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Type",
+          "text/html"
+        ],
+        [
+          "Content-Length",
+          "47"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ]
+      ],
+      "body": "Invalid JSON data in request body: Syntax error",
+      "steps": []
+    },
+    "trailing_json": {
+      "status": 400,
+      "headers": [
+        [
+          "Server",
+          "swoole-http-server"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Type",
+          "text/html"
+        ],
+        [
+          "Content-Length",
+          "47"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ]
+      ],
+      "body": "Invalid JSON data in request body: Syntax error",
+      "steps": []
+    },
+    "invalid_before_route": {
+      "status": 400,
+      "headers": [
+        [
+          "Server",
+          "swoole-http-server"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Type",
+          "text/html"
+        ],
+        [
+          "Content-Length",
+          "47"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ]
+      ],
+      "body": "Invalid JSON data in request body: Syntax error",
+      "steps": []
+    },
+    "after_parse_error": {
+      "status": 200,
+      "headers": [
+        [
+          "Server",
+          "Hyperf"
+        ],
+        [
+          "X-Layer",
+          "endpoint"
+        ],
+        [
+          "X-Layer",
+          "version"
+        ],
+        [
+          "X-Layer",
+          "tenant"
+        ],
+        [
+          "X-Layer",
+          "outer"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:30 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Type",
+          "text/html"
+        ],
+        [
+          "Content-Length",
+          "21"
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ]
+      ],
+      "body": "/api/v1/users/new|-|-",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "show",
+        "endpoint.out",
+        "version.out",
+        "tenant.out",
+        "outer.out",
+        "handled/200/ok",
+        "terminated/200/ok"
+      ]
+    },
+    "fail_handled": {
+      "status": 500,
+      "headers": [
+        [
+          "Server",
+          "swoole-http-server"
+        ],
+        [
+          "Date",
+          "Wed, 23 Dec 2026 16:24:31 GMT"
+        ],
+        [
+          "Connection",
+          "close"
+        ],
+        [
+          "Content-Type",
+          "text/html"
+        ],
+        [
+          "Content-Length",
+          "0"
+        ]
+      ],
+      "body": "",
+      "steps": [
+        "received",
+        "outer.in",
+        "tenant.in",
+        "version.in",
+        "endpoint.in",
+        "show",
+        "endpoint.out",
+        "version.out",
+        "tenant.out",
+        "outer.out",
+        "handled/200/ok",
+        "fail.handled",
+        "terminated/200/ok"
+      ]
+    }
+  },
+  "host": {
+    "exit": -15,
+    "handled": {
+      "exit": 255,
+      "diagnostic": [
+        "Fatal error: Uncaught DomainException: handled in <app>/app/Lifecycle.php:38",
+        "Stack trace:",
+        "#0 <app>/vendor/hyperf/event/src/EventDispatcher.php(37): App\\Lifecycle->process(Object(Hyperf\\HttpServer\\Event\\RequestHandled))",
+        "#1 <app>/vendor/hyperf/http-server/src/Server.php(130): Hyperf\\Event\\EventDispatcher->dispatch(Object(Hyperf\\HttpServer\\Event\\RequestHandled))",
+        "#2 <app>/vendor/hyperf/server/src/CoroutineServer.php(143): Hyperf\\HttpServer\\Server->onRequest(Object(Swoole\\Http\\Request), Object(Swoole\\Http\\Response))",
+        "#3 [internal function]: Hyperf\\Server\\CoroutineServer::{closure:{closure:Hyperf\\Server\\CoroutineServer::bindServerCallbacks():142}:143}()",
+        "#4 {main}",
+        "  thrown in <app>/app/Lifecycle.php on line 38",
+        "[2026-12-23 16:24:31.181] [DEBUG] Event Hyperf\\HttpServer\\Event\\RequestTerminated handled by App\\Lifecycle listener.",
+        "[2026-12-23 16:24:31 %4791.0]\tWARNING\tChannel::~Channel() (ERRNO 10003): channel is destroyed, 1 consumers will be discarded"
+      ]
+    }
+  },
+  "registration": {
+    "static_then_parameter": {
+      "ok": true
+    },
+    "later_static_shadowed": {
+      "ok": false,
+      "error": "Static route \"/root/x/new\" is shadowed by previously defined variable route \"/root/x/([^/]+)\" for method \"GET\""
+    },
+    "distinct_methods": {
+      "ok": true
+    },
+    "duplicate_method_uppercase": {
+      "ok": false,
+      "error": "Cannot register two routes matching \"/root/x\" for method \"GET\""
+    },
+    "duplicate_shape": {
+      "ok": false,
+      "error": "Cannot register two routes matching \"/root/([^/]+)/x\" for method \"GET\""
+    },
+    "parameter_repeated": {
+      "ok": false,
+      "error": "Cannot use the same placeholder \"id\" twice"
+    },
+    "partial_overlap": {
+      "ok": true
+    }
+  },
+  "versions": {
+    "php": "8.4.27",
+    "swoole": "6.3.2",
+    "hyperf/http-server": "3.2.9",
+    "hyperf/http-message": "3.2.9",
+    "hyperf/event": "3.2.9",
+    "nikic/fast-route": "1.4.0"
+  }
+}

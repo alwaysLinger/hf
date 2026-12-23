@@ -1,0 +1,346 @@
+[
+  {
+    "writer": "php",
+    "input": {
+      "price": "0.0001",
+      "title": "商铺"
+    },
+    "own": {
+      "hit": true,
+      "value": {
+        "price": "0.0001",
+        "title": "商铺"
+      },
+      "ttl": 120,
+      "raw": "{\"price\":\"0.0001\",\"title\":\"商铺\"}"
+    },
+    "peer": {
+      "hit": true,
+      "raw": "{\"price\":\"0.0001\",\"title\":\"商铺\"}",
+      "ttl": 120,
+      "value": {
+        "price": "0.0001",
+        "title": "商铺"
+      }
+    },
+    "deleted": {
+      "hit": false,
+      "raw": null,
+      "ttl": -2,
+      "value": null
+    }
+  },
+  {
+    "writer": "php",
+    "input": false,
+    "own": {
+      "hit": true,
+      "value": false,
+      "ttl": 120,
+      "raw": "false"
+    },
+    "peer": {
+      "hit": true,
+      "raw": "false",
+      "ttl": 120,
+      "value": false
+    },
+    "deleted": {
+      "hit": false,
+      "raw": null,
+      "ttl": -2,
+      "value": null
+    }
+  },
+  {
+    "writer": "php",
+    "input": 0,
+    "own": {
+      "hit": true,
+      "value": 0,
+      "ttl": 120,
+      "raw": "0"
+    },
+    "peer": {
+      "hit": true,
+      "raw": "0",
+      "ttl": 120,
+      "value": 0
+    },
+    "deleted": {
+      "hit": false,
+      "raw": null,
+      "ttl": -2,
+      "value": null
+    }
+  },
+  {
+    "writer": "php",
+    "input": [],
+    "own": {
+      "hit": true,
+      "value": [],
+      "ttl": 120,
+      "raw": "[]"
+    },
+    "peer": {
+      "hit": true,
+      "raw": "[]",
+      "ttl": 120,
+      "value": []
+    },
+    "deleted": {
+      "hit": false,
+      "raw": null,
+      "ttl": -2,
+      "value": null
+    }
+  },
+  {
+    "writer": "php",
+    "input": {},
+    "own": {
+      "hit": true,
+      "value": [],
+      "ttl": 120,
+      "raw": "{}"
+    },
+    "peer": {
+      "hit": true,
+      "raw": "{}",
+      "ttl": 120,
+      "value": {}
+    },
+    "deleted": {
+      "hit": false,
+      "raw": null,
+      "ttl": -2,
+      "value": null
+    }
+  },
+  {
+    "writer": "php",
+    "input": [
+      "x",
+      1
+    ],
+    "own": {
+      "hit": true,
+      "value": [
+        "x",
+        1
+      ],
+      "ttl": 120,
+      "raw": "[\"x\",1]"
+    },
+    "peer": {
+      "hit": true,
+      "raw": "[\"x\",1]",
+      "ttl": 120,
+      "value": [
+        "x",
+        1
+      ]
+    },
+    "deleted": {
+      "hit": false,
+      "raw": null,
+      "ttl": -2,
+      "value": null
+    }
+  },
+  {
+    "writer": "php",
+    "input": null,
+    "own": {
+      "hit": true,
+      "value": null,
+      "ttl": 120,
+      "raw": "null"
+    },
+    "peer": {
+      "hit": true,
+      "raw": "null",
+      "ttl": 120,
+      "value": null
+    },
+    "deleted": {
+      "hit": false,
+      "raw": null,
+      "ttl": -2,
+      "value": null
+    }
+  },
+  {
+    "writer": "go",
+    "input": {
+      "price": "0.0001",
+      "title": "商铺"
+    },
+    "own": {
+      "hit": true,
+      "raw": "{\"price\":\"0.0001\",\"title\":\"商铺\"}",
+      "ttl": 120,
+      "value": {
+        "price": "0.0001",
+        "title": "商铺"
+      }
+    },
+    "peer": {
+      "hit": true,
+      "value": {
+        "price": "0.0001",
+        "title": "商铺"
+      },
+      "ttl": 120,
+      "raw": "{\"price\":\"0.0001\",\"title\":\"商铺\"}"
+    },
+    "deleted": {
+      "hit": false,
+      "value": null,
+      "ttl": -2,
+      "raw": null
+    }
+  },
+  {
+    "writer": "go",
+    "input": false,
+    "own": {
+      "hit": true,
+      "raw": "false",
+      "ttl": 120,
+      "value": false
+    },
+    "peer": {
+      "hit": true,
+      "value": false,
+      "ttl": 120,
+      "raw": "false"
+    },
+    "deleted": {
+      "hit": false,
+      "value": null,
+      "ttl": -2,
+      "raw": null
+    }
+  },
+  {
+    "writer": "go",
+    "input": 0,
+    "own": {
+      "hit": true,
+      "raw": "0",
+      "ttl": 120,
+      "value": 0
+    },
+    "peer": {
+      "hit": true,
+      "value": 0,
+      "ttl": 120,
+      "raw": "0"
+    },
+    "deleted": {
+      "hit": false,
+      "value": null,
+      "ttl": -2,
+      "raw": null
+    }
+  },
+  {
+    "writer": "go",
+    "input": [],
+    "own": {
+      "hit": true,
+      "raw": "[]",
+      "ttl": 120,
+      "value": []
+    },
+    "peer": {
+      "hit": true,
+      "value": [],
+      "ttl": 120,
+      "raw": "[]"
+    },
+    "deleted": {
+      "hit": false,
+      "value": null,
+      "ttl": -2,
+      "raw": null
+    }
+  },
+  {
+    "writer": "go",
+    "input": {},
+    "own": {
+      "hit": true,
+      "raw": "{}",
+      "ttl": 120,
+      "value": {}
+    },
+    "peer": {
+      "hit": true,
+      "value": [],
+      "ttl": 120,
+      "raw": "{}"
+    },
+    "deleted": {
+      "hit": false,
+      "value": null,
+      "ttl": -2,
+      "raw": null
+    }
+  },
+  {
+    "writer": "go",
+    "input": [
+      "x",
+      1
+    ],
+    "own": {
+      "hit": true,
+      "raw": "[\"x\",1]",
+      "ttl": 120,
+      "value": [
+        "x",
+        1
+      ]
+    },
+    "peer": {
+      "hit": true,
+      "value": [
+        "x",
+        1
+      ],
+      "ttl": 120,
+      "raw": "[\"x\",1]"
+    },
+    "deleted": {
+      "hit": false,
+      "value": null,
+      "ttl": -2,
+      "raw": null
+    }
+  },
+  {
+    "writer": "go",
+    "input": null,
+    "own": {
+      "hit": true,
+      "raw": "null",
+      "ttl": 120,
+      "value": null
+    },
+    "peer": {
+      "hit": true,
+      "value": null,
+      "ttl": 120,
+      "raw": "null"
+    },
+    "deleted": {
+      "hit": false,
+      "value": null,
+      "ttl": -2,
+      "raw": null
+    }
+  }
+]

@@ -1,0 +1,116 @@
+[
+  {
+    "writer": "go",
+    "input": {},
+    "own": {
+      "hit": true,
+      "raw": "{}",
+      "ttl": 120,
+      "value": {}
+    },
+    "peer": {
+      "hit": true,
+      "value": {},
+      "ttl": 120,
+      "raw": "{}"
+    }
+  },
+  {
+    "writer": "go",
+    "input": [],
+    "own": {
+      "hit": true,
+      "raw": "[]",
+      "ttl": 120,
+      "value": []
+    },
+    "peer": {
+      "hit": true,
+      "value": [],
+      "ttl": 120,
+      "raw": "[]"
+    }
+  },
+  {
+    "writer": "go",
+    "input": {
+      "o": {},
+      "a": []
+    },
+    "own": {
+      "hit": true,
+      "raw": "{\"o\":{},\"a\":[]}",
+      "ttl": 120,
+      "value": {
+        "o": {},
+        "a": []
+      }
+    },
+    "peer": {
+      "hit": true,
+      "value": {
+        "o": {},
+        "a": []
+      },
+      "ttl": 120,
+      "raw": "{\"o\":{},\"a\":[]}"
+    }
+  },
+  {
+    "writer": "php",
+    "input": {},
+    "own": {
+      "hit": true,
+      "value": {},
+      "ttl": 120,
+      "raw": "{}"
+    },
+    "peer": {
+      "hit": true,
+      "raw": "{}",
+      "ttl": 120,
+      "value": {}
+    }
+  },
+  {
+    "writer": "php",
+    "input": [],
+    "own": {
+      "hit": true,
+      "value": [],
+      "ttl": 120,
+      "raw": "[]"
+    },
+    "peer": {
+      "hit": true,
+      "raw": "[]",
+      "ttl": 120,
+      "value": []
+    }
+  },
+  {
+    "writer": "php",
+    "input": {
+      "o": {},
+      "a": []
+    },
+    "own": {
+      "hit": true,
+      "value": {
+        "o": {},
+        "a": []
+      },
+      "ttl": 120,
+      "raw": "{\"o\":{},\"a\":[]}"
+    },
+    "peer": {
+      "hit": true,
+      "raw": "{\"o\":{},\"a\":[]}",
+      "ttl": 120,
+      "value": {
+        "o": {},
+        "a": []
+      }
+    }
+  }
+]

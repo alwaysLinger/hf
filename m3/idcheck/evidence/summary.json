@@ -1,0 +1,9 @@
+{
+  "php_origin": "live",
+  "fixed_vectors": 8,
+  "clock_checks": 7,
+  "go_read_php": true,
+  "php_read_go": true,
+  "js_checked": true,
+  "ok": true
+}

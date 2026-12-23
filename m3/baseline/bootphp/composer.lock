@@ -1,0 +1,63 @@
+{
+    "_readme": [
+        "This file locks the dependencies of your project to a known state",
+        "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
+        "This file is @generated automatically"
+    ],
+    "content-hash": "622f7b5ae31a4719f8ac1b7f8a2574de",
+    "packages": [
+        {
+            "name": "probe/order",
+            "version": "1.0.0",
+            "dist": {
+                "type": "path",
+                "url": "packages/order"
+            },
+            "type": "library",
+            "extra": {
+                "hyperf": {
+                    "config": "Probe\\Order\\ConfigProvider"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Probe\\Order\\": "src/"
+                }
+            },
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
+            "name": "probe/region",
+            "version": "1.0.0",
+            "dist": {
+                "type": "path",
+                "url": "packages/region"
+            },
+            "type": "library",
+            "extra": {
+                "hyperf": {
+                    "config": "Probe\\Region\\ConfigProvider"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Probe\\Region\\": "src/"
+                }
+            },
+            "transport-options": {
+                "relative": true
+            }
+        }
+    ],
+    "packages-dev": [],
+    "aliases": [],
+    "minimum-stability": "stable",
+    "stability-flags": {},
+    "prefer-stable": false,
+    "prefer-lowest": false,
+    "platform": {},
+    "platform-dev": {},
+    "plugin-api-version": "2.11.0"
+}

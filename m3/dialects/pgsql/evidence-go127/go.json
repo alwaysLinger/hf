@@ -1,0 +1,56 @@
+{
+  "cases": {
+    "after_savepoint": "outer",
+    "final": [
+      {
+        "id": 1,
+        "title": "订购 O'Neil",
+        "note": "outer",
+        "price": "12345678901234.5600",
+        "local_time": "2026-12-23 17:02:03.123456+00",
+        "kind": "object"
+      },
+      {
+        "id": 3,
+        "title": "订购 O'Neil",
+        "note": null,
+        "price": "12345678901234.5600",
+        "local_time": "2026-12-23 17:02:03.123456+00",
+        "kind": "object"
+      }
+    ],
+    "isolation": "read committed",
+    "nested": "inner",
+    "next_id": 3,
+    "other_after_commit": "outer",
+    "returning": 1,
+    "rolled_back_id": 2,
+    "rows_after_rollback": 1,
+    "shanghai": [
+      {
+        "id": 1,
+        "title": "订购 O'Neil",
+        "note": null,
+        "price": "12345678901234.5600",
+        "local_time": "2026-12-24 01:02:03.123456+08",
+        "kind": "object"
+      }
+    ],
+    "uncommitted": [
+      "outer",
+      null
+    ],
+    "utc": [
+      {
+        "id": 1,
+        "title": "订购 O'Neil",
+        "note": null,
+        "price": "12345678901234.5600",
+        "local_time": "2026-12-23 17:02:03.123456+00",
+        "kind": "object"
+      }
+    ]
+  },
+  "go": "go1.27.0",
+  "postgres": "17.12 (Debian 17.12-0+deb13u1)"
+}

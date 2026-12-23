@@ -1,0 +1,194 @@
+[
+  {
+    "case": "plain_container_direct_ok",
+    "value": {
+      "trace": [
+        "body"
+      ],
+      "result": "ok",
+      "throw": null
+    }
+  },
+  {
+    "case": "plain_container_direct_throw",
+    "value": {
+      "trace": [
+        "body"
+      ],
+      "result": null,
+      "throw": "same_exception"
+    }
+  },
+  {
+    "case": "plain_container_self_ok",
+    "value": {
+      "trace": [
+        "outer",
+        "body"
+      ],
+      "result": "ok",
+      "throw": null
+    }
+  },
+  {
+    "case": "plain_container_self_throw",
+    "value": {
+      "trace": [
+        "outer",
+        "body"
+      ],
+      "result": null,
+      "throw": "same_exception"
+    }
+  },
+  {
+    "case": "plain_new_after_init_direct_ok",
+    "value": {
+      "trace": [
+        "body"
+      ],
+      "result": "ok",
+      "throw": null
+    }
+  },
+  {
+    "case": "plain_new_after_init_direct_throw",
+    "value": {
+      "trace": [
+        "body"
+      ],
+      "result": null,
+      "throw": "same_exception"
+    }
+  },
+  {
+    "case": "plain_new_after_init_self_ok",
+    "value": {
+      "trace": [
+        "outer",
+        "body"
+      ],
+      "result": "ok",
+      "throw": null
+    }
+  },
+  {
+    "case": "plain_new_after_init_self_throw",
+    "value": {
+      "trace": [
+        "outer",
+        "body"
+      ],
+      "result": null,
+      "throw": "same_exception"
+    }
+  },
+  {
+    "case": "woven_container_direct_ok",
+    "value": {
+      "trace": [
+        "before:step",
+        "body",
+        "after:ok",
+        "finally"
+      ],
+      "result": "ok",
+      "throw": null
+    }
+  },
+  {
+    "case": "woven_container_direct_throw",
+    "value": {
+      "trace": [
+        "before:step",
+        "body",
+        "catch:abort",
+        "finally"
+      ],
+      "result": null,
+      "throw": "same_exception"
+    }
+  },
+  {
+    "case": "woven_container_self_ok",
+    "value": {
+      "trace": [
+        "outer",
+        "before:step",
+        "body",
+        "after:ok",
+        "finally"
+      ],
+      "result": "ok",
+      "throw": null
+    }
+  },
+  {
+    "case": "woven_container_self_throw",
+    "value": {
+      "trace": [
+        "outer",
+        "before:step",
+        "body",
+        "catch:abort",
+        "finally"
+      ],
+      "result": null,
+      "throw": "same_exception"
+    }
+  },
+  {
+    "case": "woven_new_after_init_direct_ok",
+    "value": {
+      "trace": [
+        "before:step",
+        "body",
+        "after:ok",
+        "finally"
+      ],
+      "result": "ok",
+      "throw": null
+    }
+  },
+  {
+    "case": "woven_new_after_init_direct_throw",
+    "value": {
+      "trace": [
+        "before:step",
+        "body",
+        "catch:abort",
+        "finally"
+      ],
+      "result": null,
+      "throw": "same_exception"
+    }
+  },
+  {
+    "case": "woven_new_after_init_self_ok",
+    "value": {
+      "trace": [
+        "outer",
+        "before:step",
+        "body",
+        "after:ok",
+        "finally"
+      ],
+      "result": "ok",
+      "throw": null
+    }
+  },
+  {
+    "case": "woven_new_after_init_self_throw",
+    "value": {
+      "trace": [
+        "outer",
+        "before:step",
+        "body",
+        "catch:abort",
+        "finally"
+      ],
+      "result": null,
+      "throw": "same_exception"
+    }
+  }
+]

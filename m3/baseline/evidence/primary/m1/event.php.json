@@ -1,0 +1,88 @@
+[
+  {
+    "case": "event_empty",
+    "value": []
+  },
+  {
+    "case": "event_priority",
+    "value": [
+      "B",
+      "C",
+      "D",
+      "A"
+    ]
+  },
+  {
+    "case": "event_equal_order",
+    "value": [
+      "A",
+      "B",
+      "C"
+    ]
+  },
+  {
+    "case": "event_duplicate",
+    "value": [
+      "A",
+      "A",
+      "B"
+    ]
+  },
+  {
+    "case": "event_pre_stopped",
+    "value": [
+      "A"
+    ]
+  },
+  {
+    "case": "event_stop",
+    "value": [
+      "A",
+      "set"
+    ]
+  },
+  {
+    "case": "event_resume",
+    "value": [
+      "set",
+      "B"
+    ]
+  },
+  {
+    "case": "event_mutation",
+    "value": [
+      [
+        "changed"
+      ],
+      "changed"
+    ]
+  },
+  {
+    "case": "event_error",
+    "value": [
+      [
+        "A",
+        "throw"
+      ],
+      true
+    ]
+  },
+  {
+    "case": "event_cached",
+    "value": [
+      [
+        "A"
+      ],
+      [
+        "A"
+      ]
+    ]
+  },
+  {
+    "case": "event_cached_empty",
+    "value": [
+      [],
+      []
+    ]
+  }
+]

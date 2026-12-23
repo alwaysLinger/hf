@@ -1,0 +1,58 @@
+{
+    "php": "8.4.27",
+    "hyperf_database": "3.2.9",
+    "postgres": "17.12 (Debian 17.12-0+deb13u1)",
+    "connector_sha256": "b1c407340e245564f32735ca8e3f5aa236e0cda7105ab01361a8f239a1f123a8",
+    "cases": {
+        "returning": 1,
+        "utc": [
+            {
+                "id": 1,
+                "title": "订购 O'Neil",
+                "note": null,
+                "price": "12345678901234.5600",
+                "local_time": "2026-12-23 17:02:03.123456+00",
+                "kind": "object"
+            }
+        ],
+        "shanghai": [
+            {
+                "id": 1,
+                "title": "订购 O'Neil",
+                "note": null,
+                "price": "12345678901234.5600",
+                "local_time": "2026-12-24 01:02:03.123456+08",
+                "kind": "object"
+            }
+        ],
+        "isolation": "read committed",
+        "uncommitted": [
+            "outer",
+            null
+        ],
+        "nested": "inner",
+        "after_savepoint": "outer",
+        "other_after_commit": "outer",
+        "rolled_back_id": 2,
+        "rows_after_rollback": 1,
+        "next_id": 3,
+        "final": [
+            {
+                "id": 1,
+                "title": "订购 O'Neil",
+                "note": "outer",
+                "price": "12345678901234.5600",
+                "local_time": "2026-12-23 17:02:03.123456+00",
+                "kind": "object"
+            },
+            {
+                "id": 3,
+                "title": "订购 O'Neil",
+                "note": null,
+                "price": "12345678901234.5600",
+                "local_time": "2026-12-23 17:02:03.123456+00",
+                "kind": "object"
+            }
+        ]
+    }
+}
