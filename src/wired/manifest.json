@@ -2,6 +2,84 @@
   "format": "hf/v1",
   "entries": [
     {
+      "kind": "config",
+      "symbol": "github.com/huangdijia/hyperf-go/src/modules/checkout.ConfigProvider",
+      "source": "modules/checkout/jobs.go:39"
+    },
+    {
+      "kind": "provide",
+      "symbol": "github.com/huangdijia/hyperf-go/src/modules/checkout.NewJobs",
+      "source": "modules/checkout/jobs.go:78",
+      "inputs": [
+        "*database/sql.DB \u003c- github.com/huangdijia/hyperf-go/src/modules/checkout.Database",
+        "*github.com/redis/go-redis/v9.Client \u003c- github.com/huangdijia/hyperf-go/src/modules/checkout.Cache",
+        "*github.com/huangdijia/hyperf-go/src/config.Repository \u003c- config.Repository"
+      ]
+    },
+    {
+      "kind": "command",
+      "symbol": "github.com/huangdijia/hyperf-go/src/modules/checkout.Worker",
+      "source": "modules/checkout/jobs.go:127",
+      "arguments": [
+        "worker"
+      ],
+      "inputs": [
+        "*github.com/huangdijia/hyperf-go/src/modules/checkout.Jobs \u003c- github.com/huangdijia/hyperf-go/src/modules/checkout.NewJobs"
+      ]
+    },
+    {
+      "kind": "command",
+      "symbol": "github.com/huangdijia/hyperf-go/src/modules/checkout.Reconcile",
+      "source": "modules/checkout/jobs.go:199",
+      "arguments": [
+        "reconcile"
+      ],
+      "inputs": [
+        "*github.com/huangdijia/hyperf-go/src/modules/checkout.Jobs \u003c- github.com/huangdijia/hyperf-go/src/modules/checkout.NewJobs"
+      ]
+    },
+    {
+      "kind": "command",
+      "symbol": "github.com/huangdijia/hyperf-go/src/modules/checkout.Schedule",
+      "source": "modules/checkout/jobs.go:207",
+      "arguments": [
+        "schedule"
+      ],
+      "inputs": [
+        "*github.com/huangdijia/hyperf-go/src/modules/checkout.Jobs \u003c- github.com/huangdijia/hyperf-go/src/modules/checkout.NewJobs"
+      ]
+    },
+    {
+      "kind": "command",
+      "symbol": "github.com/huangdijia/hyperf-go/src/modules/checkout.Supervise",
+      "source": "modules/checkout/jobs.go:215",
+      "arguments": [
+        "supervise"
+      ]
+    },
+    {
+      "kind": "command",
+      "symbol": "github.com/huangdijia/hyperf-go/src/modules/checkout.JobStatus",
+      "source": "modules/checkout/jobs.go:229",
+      "arguments": [
+        "job-status"
+      ],
+      "inputs": [
+        "*database/sql.DB \u003c- github.com/huangdijia/hyperf-go/src/modules/checkout.Database"
+      ]
+    },
+    {
+      "kind": "command",
+      "symbol": "github.com/huangdijia/hyperf-go/src/modules/checkout.Replay",
+      "source": "modules/checkout/jobs.go:248",
+      "arguments": [
+        "replay"
+      ],
+      "inputs": [
+        "*database/sql.DB \u003c- github.com/huangdijia/hyperf-go/src/modules/checkout.Database"
+      ]
+    },
+    {
       "kind": "provide",
       "symbol": "github.com/huangdijia/hyperf-go/src/modules/checkout.Database",
       "source": "modules/checkout/orders.go:22"
@@ -53,7 +131,7 @@
     {
       "kind": "route",
       "symbol": "github.com/huangdijia/hyperf-go/src/modules/checkout.Post",
-      "source": "modules/checkout/orders.go:167",
+      "source": "modules/checkout/orders.go:172",
       "arguments": [
         "POST",
         "/orders"
@@ -65,7 +143,7 @@
     {
       "kind": "command",
       "symbol": "github.com/huangdijia/hyperf-go/src/modules/checkout.Drain",
-      "source": "modules/checkout/orders.go:188",
+      "source": "modules/checkout/orders.go:193",
       "arguments": [
         "drain"
       ],
@@ -108,6 +186,7 @@
   "construction": [
     "github.com/huangdijia/hyperf-go/src/modules/checkout.Database",
     "github.com/huangdijia/hyperf-go/src/modules/checkout.Cache",
+    "github.com/huangdijia/hyperf-go/src/modules/checkout.NewJobs",
     "github.com/huangdijia/hyperf-go/src/modules/checkout.NewService",
     "github.com/huangdijia/hyperf-go/src/modules/checkout.OrderQueue"
   ]

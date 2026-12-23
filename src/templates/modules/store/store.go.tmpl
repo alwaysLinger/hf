@@ -13,6 +13,7 @@ type State struct {
  Booted atomic.Int32
  Opens atomic.Int32
  Closes atomic.Int32
+ Notifications atomic.Int32
 }
 func NewState() *State {return &State{}}
 

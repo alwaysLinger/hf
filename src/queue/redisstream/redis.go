@@ -1,0 +1,211 @@
+// Package redisstream implements a Redis Streams consumer group for queue.Driver.
+// It requires Redis 6.2+ and borrows its client's lifetime from the caller.
+package redisstream
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"strings"
+	"sync/atomic"
+	"time"
+
+	"github.com/huangdijia/hyperf-go/src/queue"
+	"github.com/redis/go-redis/v9"
+)
+
+var ErrLost = errors.New("redisstream: delivery belongs to another consumer")
+
+type Config struct {
+	Client        redis.UniversalClient
+	Stream, Group string
+	Idle          time.Duration // Time before another consumer may take over. Default 30s.
+}
+type Driver struct {
+	cfg            Config
+	active, closed atomic.Bool
+}
+
+var _ queue.Driver = (*Driver)(nil)
+
+func New(c Config) (*Driver, error) {
+	if c.Idle == 0 {
+		c.Idle = 30 * time.Second
+	}
+	if c.Client == nil || strings.TrimSpace(c.Stream) == "" || strings.TrimSpace(c.Group) == "" || c.Idle < 100*time.Millisecond {
+		return nil, errors.New("redisstream: missing client/stream/group or idle below 100ms")
+	}
+	c.Idle = c.Idle.Truncate(time.Millisecond) // Redis stores idle times in milliseconds.
+	return &Driver{cfg: c}, nil
+}
+func (d *Driver) Close() error { d.closed.Store(true); return nil }
+func (d *Driver) Publish(ctx context.Context, m queue.Message) error {
+	if d.closed.Load() {
+		return queue.ErrClosed
+	}
+	raw, e := queue.Encode(m)
+	if e != nil {
+		return e
+	}
+	return d.cfg.Client.XAdd(ctx, &redis.XAddArgs{Stream: d.cfg.Stream, Values: map[string]any{"message": raw}}).Err()
+}
+
+// Never acknowledge a delivery claimed by a successor. The lookup, renewal and
+// acknowledgment must be atomic relative to XAUTOCLAIM.
+var owned = redis.NewScript(`
+local p=redis.call('XPENDING', KEYS[1],ARGV[1],ARGV[3],ARGV[3],1)
+if #p~=1 or p[1][2]~=ARGV[2] then return 0 end
+if ARGV[4]=='ack' then return redis.call('XACK',KEYS[1],ARGV[1],ARGV[3]) end
+return #redis.call('XCLAIM',KEYS[1],ARGV[1],ARGV[2],0,ARGV[3],'JUSTID')
+`)
+
+func (d *Driver) action(ctx context.Context, owner, id, op string) error {
+	c := d.cfg
+	n, err := owned.Run(ctx, c.Client, []string{c.Stream}, c.Group, owner, id, op).Int()
+	if err != nil {
+		return err
+	}
+	if n != 1 {
+		return ErrLost
+	}
+	return nil
+}
+
+// maintain cancels work independently of the Redis socket timeout. Each
+// confirmed renewal starts a new conservative lease at the request start.
+func (d *Driver) maintain(ctx context.Context, owner, id string, start time.Time, lost context.CancelCauseFunc) error {
+	for {
+		expiry := start.Add(d.cfg.Idle)
+		guard := time.AfterFunc(time.Until(expiry), func() { lost(ErrLost) })
+		next := time.NewTimer(time.Until(start.Add(d.cfg.Idle / 3)))
+		select {
+		case <-ctx.Done():
+			next.Stop()
+			if !guard.Stop() {
+				return ErrLost
+			}
+			return nil
+		case <-next.C:
+		}
+		start = time.Now()
+		req, stop := context.WithDeadline(ctx, expiry)
+		err := d.action(req, owner, id, "renew")
+		stop()
+		if !guard.Stop() || !time.Now().Before(expiry) {
+			return ErrLost
+		}
+		if ctx.Err() != nil {
+			return nil
+		}
+		if err != nil {
+			return errors.Join(ErrLost, err)
+		}
+	}
+}
+
+func (d *Driver) deliver(ctx context.Context, owner string, item redis.XMessage, h queue.Handler) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	raw, ok := item.Values["message"].(string)
+	if !ok {
+		return fmt.Errorf("%w: missing stream field on %s", queue.ErrInvalid, item.ID)
+	}
+	m, err := queue.Decode([]byte(raw))
+	if err != nil {
+		return fmt.Errorf("stream entry %s: %w", item.ID, err)
+	}
+	// XREADGROUP may have blocked before returning. Confirm current ownership
+	// and start a fresh lease before allowing application code to run.
+	start := time.Now()
+	if err := d.action(ctx, owner, item.ID, "renew"); err != nil {
+		return err
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if time.Since(start) >= d.cfg.Idle {
+		return ErrLost
+	}
+	work, cancel := context.WithCancelCause(ctx)
+	defer cancel(nil)
+	// Retain ownership until the handler exits, even during graceful shutdown.
+	watch, stop := context.WithCancel(context.WithoutCancel(ctx))
+	done := make(chan error, 1)
+	go func() {
+		e := d.maintain(watch, owner, item.ID, start, cancel)
+		if e != nil {
+			cancel(e)
+		}
+		done <- e
+	}()
+	defer stop()
+	err = h(work, m)
+	stop()
+	if e := <-done; e != nil {
+		return errors.Join(e, err)
+	}
+	if err != nil {
+		return err
+	}
+	// A successful handler authorizes ACK even if shutdown raced its commit.
+	ack, finish := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
+	defer finish()
+	return d.action(ack, owner, item.ID, "ack")
+}
+
+func (d *Driver) Consume(ctx context.Context, h queue.Handler) error {
+	if d.closed.Load() {
+		return queue.ErrClosed
+	}
+	if h == nil || !d.active.CompareAndSwap(false, true) {
+		return errors.New("redisstream: missing handler or consumer busy")
+	}
+	defer d.active.Store(false)
+	c := d.cfg
+	if err := c.Client.XGroupCreateMkStream(ctx, c.Stream, c.Group, "0").Err(); err != nil && !redis.HasErrorPrefix(err, "BUSYGROUP") {
+		return err
+	}
+	var nonce [16]byte
+	if _, err := rand.Read(nonce[:]); err != nil {
+		return err
+	}
+	owner := "hf-" + hex.EncodeToString(nonce[:])
+	cursor := "0-0"
+	for ctx.Err() == nil {
+		if d.closed.Load() {
+			return queue.ErrClosed
+		}
+		pending, next, e := c.Client.XAutoClaim(ctx, &redis.XAutoClaimArgs{Stream: c.Stream, Group: c.Group, Consumer: owner, Start: cursor, Count: 1, MinIdle: c.Idle}).Result()
+		if e != nil {
+			return e
+		}
+		cursor = next
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		if len(pending) > 0 {
+			if e = d.deliver(ctx, owner, pending[0], h); e != nil {
+				return e
+			}
+			continue
+		}
+		result, e := c.Client.XReadGroup(ctx, &redis.XReadGroupArgs{Group: c.Group, Consumer: owner, Count: 1, Block: 100 * time.Millisecond, Streams: []string{c.Stream, ">"}}).Result()
+		if errors.Is(e, redis.Nil) {
+			continue
+		}
+		if e != nil {
+			return e
+		}
+		for _, s := range result {
+			for _, item := range s.Messages {
+				if e = d.deliver(ctx, owner, item, h); e != nil {
+					return e
+				}
+			}
+		}
+	}
+	return ctx.Err()
+}

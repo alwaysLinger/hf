@@ -36,7 +36,7 @@ cleanup(){
 }
 trap cleanup EXIT
 id=$(python3 -c 'import uuid,base64; print(base64.urlsafe_b64encode(uuid.uuid4().bytes).decode().strip("="))')
-"$home/bin/kafka-storage.sh" format -t "$id" -c "$lab/broker.properties" >"$lab/format.log"
+"$home/bin/kafka-storage.sh" format --cluster-id="$id" -c "$lab/broker.properties" >"$lab/format.log"
 "$home/bin/kafka-server-start.sh" "$lab/broker.properties" > "$lab/kafka.log" 2>&1 &
 pid=$!
 for n in {1..200};do

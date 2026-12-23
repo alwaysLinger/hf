@@ -5,13 +5,13 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"github.com/go-sql-driver/mysql"
 	"github.com/huangdijia/hyperf-go/src/aspect"
 	"github.com/huangdijia/hyperf-go/src/data"
 	"github.com/huangdijia/hyperf-go/src/event"
 	"github.com/huangdijia/hyperf-go/src/kernel"
 	"github.com/huangdijia/hyperf-go/src/web"
-	"fmt"
-	"github.com/go-sql-driver/mysql"
 	"github.com/redis/go-redis/v9"
 	"io"
 	"net/http"
@@ -122,6 +122,11 @@ func (s *Service) submit(c context.Context, in *Request) (*Result, error) {
 		}
 		if _, err := t.ExecContext(c, "INSERT INTO m4_outbox(event_id,order_id,tenant,version,amount,note) VALUES(?,?,?,?,?,?)", "order:"+r.ID+":1", r.ID, r.Tenant, r.Version, r.Amount, r.Note); err != nil {
 			return err
+		}
+		if os.Getenv("HF_AUDIT_JOBS") == "1" {
+			if err := enqueueAudit(c, t, r.ID); err != nil {
+				return err
+			}
 		}
 		step("outbox")
 		if in.Fault == "before" {

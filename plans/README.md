@@ -12,5 +12,6 @@
 | M2 | [组件进度](m2/Hyperf_Go_M2_108组件迁移进度.csv) · [验证全景](m2/Hyperf_Go_M2验证全景.html) · [记录](m2/evidence) |
 | M3 | [组件进度](m3/Hyperf_Go_M3_108组件迁移进度.csv) · [验证全景](m3/Hyperf_Go_M3验证全景.html) · [记录](m3/evidence) |
 | M4 | [组件进度](m4/Hyperf_Go_M4_108组件迁移进度.csv) · [验证全景](m4/Hyperf_Go_M4验证全景.html) · [记录](m4/evidence) |
+| M4-B | [组件进度](m4-b/Hyperf_Go_M4-B_108组件迁移进度.csv) · [双版本实测与复核](m4-b/README.md) |
 
 历史清单按复测目录的原始布局记录相对路径。执行 `make verify` 会在临时目录组合分散在源码、文档和产物中的文件，再执行对应清单校验。R2 仅保留汇总和原始数据摘要，省略 90 份逐请求压缩表。

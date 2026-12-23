@@ -2,9 +2,9 @@
 
 [![CI](https://github.com/huangdijia/hyperf-go/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/huangdijia/hyperf-go/actions/workflows/ci.yml)
 
-一个 Go monorepo，面向 Hyperf 框架能力迁移。当前处于 M4 验证阶段。所有新增框架能力进入同一条主线，由同一个应用容器和命令行装配。现有示例使用隔离实验实例和合成订单。
+一个 Go monorepo，面向 Hyperf 框架能力迁移。当前已进入 M4-B，提供可复用的消息驱动、任务调度与进程管理。所有新增框架能力进入同一条主线，由同一个应用容器和命令行装配。现有示例使用隔离实验实例和合成订单。
 
-[框架源码](src) · [阶段产物](plans/README.md) · [项目文档](docs/README.md) · [M4 验证全景](plans/m4/Hyperf_Go_M4验证全景.html)
+[框架源码](src) · [阶段产物](plans/README.md) · [项目文档](docs/README.md) · [M4-B 接入指南](docs/m4-b/README.md) · [M4 验证全景](plans/m4/Hyperf_Go_M4验证全景.html)
 
 ## 从这里开始
 
@@ -15,7 +15,7 @@ make check
 go run ./src/cmd/hf inspect .
 go build -o /tmp/hf ./src/cmd/hf
 /tmp/hf new /tmp/hf-demo example.org/demo
-(cd /tmp/hf-demo && go test ./...)
+(cd /tmp/hf-demo && go test ./... && go run . notify 42)
 ~~~
 
 `hf new` 创建一个可独立编译的基础项目。完整订单演示在本仓库的 `src/modules/checkout`，依赖 MySQL 和 Redis。使用[隔离环境](docs/m4/infra/README.md)准备空实例后，执行 `make live`。测试会初始化表、重复提交订单、发布和消费事件，并验证重复投递只产生一次数据库效果。不要对已有数据库执行。
@@ -27,7 +27,9 @@ go build -o /tmp/hf ./src/cmd/hf
 | [运行时](src/kernel) | 配置、容器、事件、HTTP 生命周期和命令调度 |
 | [开发工具](src/cmd/hf) | 生成项目、分析声明、装配检查和切面生成 |
 | [HTTP](src/web) · [数据](src/data) · [异步](src/async) | 主模块内的可组合能力。订单数据和消息部分目前为限定场景的原型 |
-| [订单应用](src/modules/checkout) · [生成结果](src/wired) | 同一应用支持 `serve`、`drain`、`relay` 和 `consume` |
+| [通用队列](src/queue) · [任务池](src/task) · [进程](src/process) · [计数器](src/memory) | Redis Streams、RabbitMQ、Kafka、JetStream 和 NSQ，共用任务注册、确认和失败处理 |
+| [调度](src/schedule) · [任务图](src/dag) | 定时执行、租约续期、依赖校验和有界并发 |
+| [订单应用](src/modules/checkout) · [生成结果](src/wired) | 原有订单命令和新增的 `worker`、`supervise`、`schedule`、`reconcile`、`job-status`、`replay` |
 | [验证模块](src/labs) · [指南](docs/m4/README.md) | 七个独立子模块与真实 PHP、数据库和消息代理的对照实验 |
 | [历史归档](src/archive) · [复查说明](docs/README.md) | 初期评估与 M1–M3 的复测快照，排除在工作区之外 |
 
@@ -42,6 +44,7 @@ go build -o /tmp/hf ./src/cmd/hf
 | M2 装配与开发工具 | [源码与复测](docs/m2/README.md) |
 | M3 数据、事务和缓存 | [源码与复测](docs/m3/README.md) |
 | M4 消息与进程 | [评估](docs/m4/Hyperf_Go_M4框架迁移评估.md) · [跨语言复测](docs/m4/README.md) · [原始记录](plans/m4/evidence) |
+| M4-B 公共组件与应用接入 | [指南](docs/m4-b/README.md) · [验收记录](plans/m4-b/README.md) · [组件进度](plans/m4-b/Hyperf_Go_M4-B_108组件迁移进度.csv) |
 
 ## 验证与提交
 

@@ -10,10 +10,11 @@
 | 请求与扩展 | [HTTP](components/web/README.md) · [上下文](components/contextx/README.md) · [中间件](components/pipeline/README.md) · [事件](components/event/README.md) |
 | 代码生成 | [切面](components/aspect/README.md) · [方法织入](components/weaving/README.md) |
 | 持久化与消息 | [连接池](components/poolguard/README.md) · [PHP 对照](components/php/README.md) · [订单、消息与进程复测](m4/README.md) |
+| 后台任务 | [M4-B 接入指南](m4-b/README.md) · [RabbitMQ 与 Kafka](m4-b/brokers.md) · [JetStream 与 NSQ](m4-b/nats-nsq.md) · [DAG 与调度](m4-b/dag-schedule.md) |
 
 ## 评估与报告
 
-[最初计划](plan/Hyperf_Go重写评估计划与交付物.md) · [前三轮及 G0 系列](assessment.md) · [M1](m1/Hyperf_Go_M1框架迁移评估.md) · [M2](m2/Hyperf_Go_M2框架迁移评估.md) · [M3](m3/Hyperf_Go_M3框架迁移评估.md) · [M4](m4/Hyperf_Go_M4框架迁移评估.md)
+[最初计划](plan/Hyperf_Go重写评估计划与交付物.md) · [前三轮及 G0 系列](assessment.md) · [M1](m1/Hyperf_Go_M1框架迁移评估.md) · [M2](m2/Hyperf_Go_M2框架迁移评估.md) · [M3](m3/Hyperf_Go_M3框架迁移评估.md) · [M4](m4/Hyperf_Go_M4框架迁移评估.md) · [M4-B](m4-b/README.md)
 
 ## 复查旧版本
 
@@ -25,4 +26,4 @@ python3 scripts/stage.py m3 "$work"
 (cd "$work/m3" && python3 verify/recorded.py)
 ~~~
 
-当前 M4 和后续新能力直接从主线运行。生成或查看 M4 页面时，在根目录执行 `python3 scripts/build-view.py`，再打开 [HTML 产物](../plans/m4/Hyperf_Go_M4验证全景.html)。
+当前 M4、M4-B 和后续新能力直接从主线运行。生成或查看 M4 页面时，在根目录执行 `python3 scripts/build-view.py`，再打开 [HTML 产物](../plans/m4/Hyperf_Go_M4验证全景.html)。

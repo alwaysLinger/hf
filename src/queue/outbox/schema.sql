@@ -1,0 +1,10 @@
+CREATE TABLE IF NOT EXISTS hf_jobs (
+  job_id VARBINARY(255) PRIMARY KEY,
+  envelope LONGBLOB NOT NULL,
+  state VARCHAR(12) NOT NULL DEFAULT 'pending',
+  generation BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  sends INT UNSIGNED NOT NULL DEFAULT 0,
+  next_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  failed_attempts INT NOT NULL DEFAULT 0,
+  KEY hf_ready (state,next_at,job_id)
+) ENGINE=InnoDB

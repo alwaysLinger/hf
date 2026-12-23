@@ -1,0 +1,41 @@
+package transport
+
+import (
+ "context"
+ "errors"
+ "strconv"
+
+ "github.com/huangdijia/hyperf-go/src/queue"
+ "{{module}}/modules/store"
+)
+
+const notificationJob = "order.notify"
+type notification struct {
+ OrderID string `json:"order_id"`
+}
+
+// Register once per app. This demo counts local deliveries without external I/O.
+//hyperf:provide
+func NewNotificationWorker(state *store.State)(*queue.Worker,error){
+ var registry queue.Registry
+ err:=queue.Register(&registry,notificationJob,func(ctx context.Context,id string,n notification)error{
+  if err:=ctx.Err(); err!=nil{return err}
+  order,err:=strconv.ParseUint(n.OrderID,10,64)
+  if err!=nil||order==0||strconv.FormatUint(order,10)!=n.OrderID||id!="notify:"+n.OrderID{
+   return queue.Permanent(errors.New("invalid notification"))
+  }
+  state.Notifications.Add(1)
+  return nil
+ })
+ if err!=nil{return nil,err}
+ return queue.NewWorker(&registry,queue.Policy{})
+}
+
+//hyperf:command notify
+func Notify(ctx context.Context,args []string,worker *queue.Worker)(string,error){
+ if len(args)!=1{return "",errors.New("usage: notify ID")}
+ m,err:=queue.NewMessage("notify:"+args[0],notificationJob,notification{OrderID:args[0]})
+ if err!=nil{return "",err}
+ if err=worker.Handle(ctx,m);err!=nil{return "",err}
+ return "handled "+m.ID,nil
+}

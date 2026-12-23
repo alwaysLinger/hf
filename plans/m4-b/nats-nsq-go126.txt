@@ -1,0 +1,10 @@
+go version go1.26.12 linux/amd64
+nats-server 2.11.8 + nsqd 1.3.0
+--- PASS: TestRequireExactSubject (0.00s)
+    driver_test.go:126: live jetstream: delivered=3 ack_floor=2 pending=0 retry=order-1 idle_cancel=true
+--- PASS: TestLiveJetStream (1.23s)
+ok  	github.com/huangdijia/hyperf-go/src/queue/nats	2.254s
+--- PASS: TestPersistentNames (0.00s)
+    driver_test.go:130: live nsqd: messages=2 requeues=1 in_flight=0 depth=0 retry=order-1 idle_cancel=true
+--- PASS: TestLiveNSQ (0.57s)
+ok  	github.com/huangdijia/hyperf-go/src/queue/nsq	1.586s

@@ -78,3 +78,43 @@ jobs:
           go-version: '1.26.12'
           cache: false
       - run: bash scripts/live.sh
+
+  m4b-nats-nsq:
+    name: M4-B / NATS JetStream and NSQ
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[broker-live]'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.26.12'
+          cache: false
+      - run: bash scripts/m4b-nats-nsq.sh
+
+  m4b-rabbit-kafka:
+    name: M4-B / RabbitMQ and Kafka
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[broker-live]'))
+    runs-on: ubuntu-24.04
+    # The pinned Erlang crypto NIF needs OpenSSL 3.4 symbols from Debian 13.
+    container: debian:trixie-slim
+    timeout-minutes: 25
+    steps:
+      - name: Install broker and race-test prerequisites
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get -o Acquire::Retries=3 update
+          apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
+            bash ca-certificates curl gcc git gzip libc6-dev libssl3t64 libstdc++6 \
+            libsystemd0 libtinfo6 openjdk-21-jdk-headless procps python3 tar zlib1g
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.26.12'
+          cache: false
+      - run: bash scripts/m4b-rabbit-kafka.sh

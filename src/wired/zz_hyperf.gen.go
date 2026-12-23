@@ -3,14 +3,14 @@ package wired
 
 import (
 	context "context"
-	mod9 "database/sql"
+	mod10 "database/sql"
 	fmt "fmt"
 	mod12 "github.com/huangdijia/hyperf-go/src/async"
 	config "github.com/huangdijia/hyperf-go/src/config"
 	di "github.com/huangdijia/hyperf-go/src/di"
 	event "github.com/huangdijia/hyperf-go/src/event"
 	kernel "github.com/huangdijia/hyperf-go/src/kernel"
-	mod10 "github.com/huangdijia/hyperf-go/src/modules/checkout"
+	mod9 "github.com/huangdijia/hyperf-go/src/modules/checkout"
 	provider "github.com/huangdijia/hyperf-go/src/provider"
 	web "github.com/huangdijia/hyperf-go/src/web"
 	mod11 "github.com/redis/go-redis/v9"
@@ -18,7 +18,9 @@ import (
 )
 
 func Build() (*kernel.App, error) {
-	values, err := provider.Assemble()
+	values, err := provider.Assemble(
+		provider.Source{Name: "modules/checkout/jobs.go:39", Load: mod9.ConfigProvider},
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -31,8 +33,8 @@ func Build() (*kernel.App, error) {
 	return kernel.Build(config.New(values), bus, []di.Provider{
 		// modules/checkout/orders.go:22
 		func(r *di.Registry) error {
-			return di.Provide(r, func(c *di.Container) (*mod9.DB, error) {
-				v, release, err := mod10.Database()
+			return di.Provide(r, func(c *di.Container) (*mod10.DB, error) {
+				v, release, err := mod9.Database()
 				if release != nil {
 					if ownErr := c.Own(release); ownErr != nil {
 						return nil, ownErr
@@ -44,7 +46,7 @@ func Build() (*kernel.App, error) {
 		// modules/checkout/orders.go:25
 		func(r *di.Registry) error {
 			return di.Provide(r, func(c *di.Container) (*mod11.Client, error) {
-				v, release, err := mod10.Cache()
+				v, release, err := mod9.Cache()
 				if release != nil {
 					if ownErr := c.Own(release); ownErr != nil {
 						return nil, ownErr
@@ -53,24 +55,10 @@ func Build() (*kernel.App, error) {
 				return v, err
 			})
 		},
-		// modules/checkout/orders.go:32
+		// modules/checkout/jobs.go:78
 		func(r *di.Registry) error {
-			return di.Provide(r, func(c *di.Container) (*mod10.Service, error) {
-				dep0, err := di.Get[*mod9.DB](c)
-				if err != nil {
-					return nil, err
-				}
-				dep1, err := di.Get[*event.NamedDispatcher](c)
-				if err != nil {
-					return nil, err
-				}
-				return mod10.NewService(dep0, dep1), nil
-			})
-		},
-		// modules/checkout/queue.go:20
-		func(r *di.Registry) error {
-			return di.Provide(r, func(c *di.Container) (*mod12.Queue, error) {
-				dep0, err := di.Get[*mod9.DB](c)
+			return di.Provide(r, func(c *di.Container) (*mod9.Jobs, error) {
+				dep0, err := di.Get[*mod10.DB](c)
 				if err != nil {
 					return nil, err
 				}
@@ -78,10 +66,86 @@ func Build() (*kernel.App, error) {
 				if err != nil {
 					return nil, err
 				}
-				return mod10.OrderQueue(dep0, dep1), nil
+				dep2, err := di.Get[*config.Repository](c)
+				if err != nil {
+					return nil, err
+				}
+				return mod9.NewJobs(dep0, dep1, dep2), nil
+			})
+		},
+		// modules/checkout/orders.go:32
+		func(r *di.Registry) error {
+			return di.Provide(r, func(c *di.Container) (*mod9.Service, error) {
+				dep0, err := di.Get[*mod10.DB](c)
+				if err != nil {
+					return nil, err
+				}
+				dep1, err := di.Get[*event.NamedDispatcher](c)
+				if err != nil {
+					return nil, err
+				}
+				return mod9.NewService(dep0, dep1), nil
+			})
+		},
+		// modules/checkout/queue.go:20
+		func(r *di.Registry) error {
+			return di.Provide(r, func(c *di.Container) (*mod12.Queue, error) {
+				dep0, err := di.Get[*mod10.DB](c)
+				if err != nil {
+					return nil, err
+				}
+				dep1, err := di.Get[*mod11.Client](c)
+				if err != nil {
+					return nil, err
+				}
+				return mod9.OrderQueue(dep0, dep1), nil
 			})
 		},
 	}, func(app *kernel.App) error {
+		// modules/checkout/jobs.go:127
+		{
+			dep0, err := di.Get[*mod9.Jobs](app.Container)
+			if err != nil {
+				return err
+			}
+			app.Commands["worker"] = func(ctx context.Context, args []string) (string, error) { return mod9.Worker(ctx, args, dep0) }
+		}
+		// modules/checkout/jobs.go:199
+		{
+			dep0, err := di.Get[*mod9.Jobs](app.Container)
+			if err != nil {
+				return err
+			}
+			app.Commands["reconcile"] = func(ctx context.Context, args []string) (string, error) { return mod9.Reconcile(ctx, args, dep0) }
+		}
+		// modules/checkout/jobs.go:207
+		{
+			dep0, err := di.Get[*mod9.Jobs](app.Container)
+			if err != nil {
+				return err
+			}
+			app.Commands["schedule"] = func(ctx context.Context, args []string) (string, error) { return mod9.Schedule(ctx, args, dep0) }
+		}
+		// modules/checkout/jobs.go:215
+		{
+			app.Commands["supervise"] = func(ctx context.Context, args []string) (string, error) { return mod9.Supervise(ctx, args) }
+		}
+		// modules/checkout/jobs.go:229
+		{
+			dep0, err := di.Get[*mod10.DB](app.Container)
+			if err != nil {
+				return err
+			}
+			app.Commands["job-status"] = func(ctx context.Context, args []string) (string, error) { return mod9.JobStatus(ctx, args, dep0) }
+		}
+		// modules/checkout/jobs.go:248
+		{
+			dep0, err := di.Get[*mod10.DB](app.Container)
+			if err != nil {
+				return err
+			}
+			app.Commands["replay"] = func(ctx context.Context, args []string) (string, error) { return mod9.Replay(ctx, args, dep0) }
+		}
 		// modules/checkout/orders.go:53
 		{
 			dep0, err := di.Get[*mod11.Client](app.Container)
@@ -89,30 +153,30 @@ func Build() (*kernel.App, error) {
 				return err
 			}
 			if err := app.Bus.On("github.com/huangdijia/hyperf-go/src/modules/checkout.Committed", 20, func(ctx context.Context, v any) error {
-				payload, ok := v.(*mod10.Committed)
+				payload, ok := v.(*mod9.Committed)
 				if !ok {
 					return fmt.Errorf("invalid payload for github.com/huangdijia/hyperf-go/src/modules/checkout.Invalidate: %T", v)
 				}
-				return mod10.Invalidate(ctx, payload, dep0)
+				return mod9.Invalidate(ctx, payload, dep0)
 			}); err != nil {
 				return err
 			}
 		}
-		// modules/checkout/orders.go:167
+		// modules/checkout/orders.go:172
 		{
-			dep0, err := di.Get[*mod10.Service](app.Container)
+			dep0, err := di.Get[*mod9.Service](app.Container)
 			if err != nil {
 				return err
 			}
-			app.Routes = append(app.Routes, web.Route{Method: "POST", Pattern: "/orders", Handle: func(r *http.Request) (web.Response, error) { return mod10.Post(r, dep0) }})
+			app.Routes = append(app.Routes, web.Route{Method: "POST", Pattern: "/orders", Handle: func(r *http.Request) (web.Response, error) { return mod9.Post(r, dep0) }})
 		}
-		// modules/checkout/orders.go:188
+		// modules/checkout/orders.go:193
 		{
-			dep0, err := di.Get[*mod10.Service](app.Container)
+			dep0, err := di.Get[*mod9.Service](app.Container)
 			if err != nil {
 				return err
 			}
-			app.Commands["drain"] = func(ctx context.Context, args []string) (string, error) { return mod10.Drain(ctx, args, dep0) }
+			app.Commands["drain"] = func(ctx context.Context, args []string) (string, error) { return mod9.Drain(ctx, args, dep0) }
 		}
 		// modules/checkout/queue.go:52
 		{
@@ -120,7 +184,7 @@ func Build() (*kernel.App, error) {
 			if err != nil {
 				return err
 			}
-			app.Commands["relay"] = func(ctx context.Context, args []string) (string, error) { return mod10.Relay(ctx, args, dep0) }
+			app.Commands["relay"] = func(ctx context.Context, args []string) (string, error) { return mod9.Relay(ctx, args, dep0) }
 		}
 		// modules/checkout/queue.go:66
 		{
@@ -128,7 +192,7 @@ func Build() (*kernel.App, error) {
 			if err != nil {
 				return err
 			}
-			app.Commands["consume"] = func(ctx context.Context, args []string) (string, error) { return mod10.Consume(ctx, args, dep0) }
+			app.Commands["consume"] = func(ctx context.Context, args []string) (string, error) { return mod9.Consume(ctx, args, dep0) }
 		}
 		return nil
 	})

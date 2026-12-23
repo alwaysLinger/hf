@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../src"
 export GOWORK=off GOTOOLCHAIN=local GORACE=atexit_sleep_ms=0 PYTHONDONTWRITEBYTECODE=1
-unset M4_LIVE M3_LIVE M3_DSN M3_POOL_TEST_DSN M3_REDIS_POOL_TEST M3_INJECT
+unset M4B_TEST_NATS M4B_TEST_NSQ M4B_TEST_NSQ_HTTP M4B_BROKER M4B_LIVE HF_AUDIT_JOBS HF_AUDIT_FAIL HF_JOB_DRIVER HF_JOB_RULE HF_JOB_ENDPOINT M4_LIVE M3_LIVE M3_DSN M3_POOL_TEST_DSN M3_REDIS_POOL_TEST M3_INJECT
 case "${1:-all}" in
   all|workspace|core|adapters|records) suite=${1:-all} ;;
   *) echo "usage: bash scripts/check.sh [all|workspace|core|adapters|records]" >&2; exit 2;;
@@ -36,6 +36,7 @@ if [[ $suite == all || $suite == core ]];then
   go build -o "$tmp/hf" ./cmd/hf
   "$tmp/hf" new "$tmp/demo" example.org/demo
   (cd "$tmp/demo" && go test -race ./...)
+  bash ../scripts/check-consumer.sh
 fi
 if [[ $suite == all || $suite == adapters ]];then
   for mod in labs/*/go.mod;do
@@ -49,6 +50,7 @@ fi
 if [[ $suite == all || $suite == records ]];then
   python3 ../scripts/stage.py verify
   python3 ../scripts/check-layout.py
+  python3 ../scripts/m4b-records.py --check
   python3 labs/verify/recorded.py
   for script in ../scripts/*.sh labs/run.sh labs/*/*.sh;do bash -n "$script";done
 fi

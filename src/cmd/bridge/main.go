@@ -6,8 +6,9 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"github.com/huangdijia/hyperf-go/src/data"
 	"fmt"
+	"github.com/huangdijia/hyperf-go/src/data"
+	"github.com/huangdijia/hyperf-go/src/queue/outbox"
 	"github.com/redis/go-redis/v9"
 	"os"
 	"runtime"
@@ -39,7 +40,7 @@ func main() {
 	case "init":
 		buf, err := os.ReadFile("fixtures/schema.sql")
 		must(err)
-		for _, q := range strings.Split(string(buf), ";") {
+		for _, q := range strings.Split(string(buf)+";"+outbox.Schema, ";") {
 			if strings.TrimSpace(q) != "" {
 				_, err = db.ExecContext(c, q)
 				must(err)
