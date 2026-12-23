@@ -1,0 +1,130 @@
+{
+  "result": {
+    "group": "gotify",
+    "id": "httpcode",
+    "kind": "injected",
+    "label": "HTTP 存储失败却返回 200",
+    "want": 1,
+    "layer": "HTTP 响应代理",
+    "first": 1,
+    "rows": 0,
+    "strict": 1,
+    "local": 1,
+    "golden": 1,
+    "number": 1,
+    "review": 1,
+    "changed": 0,
+    "golden_rule": 1,
+    "number_rule": 1,
+    "paths": [
+      "http[failed]/status status"
+    ]
+  },
+  "commands": {
+    "strict": [
+      {
+        "mode": "http",
+        "outcome": "different",
+        "source_rows": 3,
+        "target_rows": 3,
+        "issues": 1,
+        "details": [
+          {
+            "code": "status",
+            "source": 3,
+            "target": 3,
+            "pointer": "/status"
+          }
+        ]
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 2,
+        "target_rows": 2,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "local": {
+      "rc": 1,
+      "out": "failed status/media",
+      "err": ""
+    },
+    "golden": {
+      "rc": 1,
+      "out": "http differs",
+      "err": ""
+    },
+    "number": {
+      "rc": 1,
+      "out": "http differs",
+      "err": ""
+    },
+    "golden_rule": {
+      "rc": 1,
+      "out": "http differs",
+      "err": ""
+    },
+    "number_rule": {
+      "rc": 1,
+      "out": "http differs",
+      "err": ""
+    },
+    "recheck": [
+      {
+        "mode": "http",
+        "outcome": "different",
+        "source_rows": 3,
+        "target_rows": 3,
+        "issues": 1,
+        "details": [
+          {
+            "code": "status",
+            "source": 3,
+            "target": 3,
+            "pointer": "/status"
+          }
+        ]
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 2,
+        "target_rows": 2,
+        "issues": 0,
+        "details": []
+      },
+      0,
+      {
+        "mode": "http",
+        "outcome": "different",
+        "source_rows": 3,
+        "target_rows": 3,
+        "issues": 1,
+        "details": [
+          {
+            "code": "status",
+            "source": 3,
+            "target": 3,
+            "pointer": "/status"
+          }
+        ]
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 2,
+        "target_rows": 2,
+        "issues": 0,
+        "details": []
+      }
+    ]
+  },
+  "inputs": {
+    "gotify/expect/http.json": "c3030c3c5df50734730f90eb1ffad190d81b8fc09d1c98c83409836f24fe92f8",
+    "gotify/expect/rows.json": "91e2a708a67a580b9eae5bce53bfe172a32a2d3f92caad213762ee15a7fc2904",
+    "gotify/cases/httpcode/http.json": "50c51bb516e80bb8249203188e2065373f23b7425cd91f389ffce1a257b867c9",
+    "gotify/cases/httpcode/rows.json": "cef96507c3bb1b573bd5bf4af57cabe8eefd58cd5278a9b437ac5a700e1b84c4"
+  }
+}

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hyperf Go · G0-F 跨服务验收实测</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f4;color:#152928;font:16px/1.6 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}main{max-width:1100px;margin:auto;padding:28px 36px 50px}
+header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{font:600 13px ui-monospace,monospace;border-bottom:1px solid #ccd9d3;padding-bottom:16px;color:#24574e}header b:before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;background:#107566;margin-right:9px}
+h1{font-size:clamp(28px,4vw,44px);letter-spacing:-.035em;line-height:1.25;margin:26px 0 10px}
+h2{font-size:23px;line-height:1.4;margin:0 0 10px}h3{font-size:17px;margin:18px 0 9px}p{margin:6px 0 12px}
+.lead{color:#3f5654;max-width:860px}.cards,.pair{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:20px 0}.cards div,.card,section{padding:18px 20px;background:white;border-radius:15px;border:1px solid #d9e3de}
+.cards b{display:block;font:600 32px/1.3 ui-monospace,monospace;color:#0a6555}.cards small,small,footer{color:#536966;font-size:13px}nav{display:flex;flex-wrap:wrap;gap:7px;margin:24px 0 13px}
+button,select{background:white;color:#203e3a;font:inherit;font-size:15px;cursor:pointer;padding:9px 16px;border-radius:10px;border:1px solid #c8d6d1}button[aria-pressed=true]{background:#155349;color:white;border-color:#155349}
+select{width:100%;min-width:0;text-overflow:ellipsis;margin-top:4px}label{font-size:13px;color:#43605a;font-weight:600;min-width:0}section{padding:25px}.pair{grid-template-columns:1fr 1fr;margin:15px 0}.card{padding:14px;background:#f8faf9;min-width:0}
+.stat{font:600 20px ui-monospace,monospace;color:#0b6454}.note{border-left:3px solid #1a7a65;background:#eef7f4;color:#1d5149;border-radius:2px 10px 10px 2px;padding:13px 16px;margin:14px 0}.muted{color:#516967;font-size:14px}.orange{color:#914614!important}.ok{color:#0e6957}.ink{font-weight:650}
+.table{display:grid;grid-template-columns:minmax(0,1.15fr) repeat(3,minmax(0,.7fr));align-items:center}.table div{border-bottom:1px solid #e4e9e7;padding:10px 0;align-self:stretch;font-size:14px;overflow-wrap:anywhere}.table div:nth-child(-n+4){font-size:13px;color:#596b6a;font-weight:600}.table div:not(:nth-child(4n+1)){text-align:right}
+.line{display:grid;grid-template-columns:minmax(110px,25%) 1fr 55px;gap:10px;align-items:center;margin-top:13px;font-size:14px}.line b{text-align:right;color:#195548}.track{border-radius:5px;background:#e7efeb;height:14px;overflow:hidden}.bar{background:#198572;height:100%;border-radius:5px}
+pre{background:#f2f5f3;padding:14px;color:#25423e;border-radius:10px;white-space:pre-wrap;word-break:break-word;font:13px/1.55 ui-monospace,monospace;max-height:390px;overflow:auto;margin:8px 0}details{margin:9px 0}summary{cursor:pointer;font-size:14px;font-weight:600}.mini{font-size:13px;padding:6px 9px;margin:4px 5px 0 0;text-align:left}.step{display:block;font-size:15px;color:#3e5855;margin:5px 0}.tail{margin-top:18px;overflow-wrap:anywhere}footer{margin-top:18px}.chips{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}.chips span{padding:5px 10px;background:#f1f5f3;border-radius:7px;font-size:13px}input{accent-color:#0b6857;width:100%;margin:16px 0}#hist .card b{font-size:24px}#hist .card small{display:block}#state{font-weight:bold;font-size:14px}
+@media(max-width:680px){main{padding:20px 15px}header{font-size:11px}h1{font-size:29px}section{padding:15px}h2{font-size:20px}.cards{gap:6px}.cards div{padding:10px 7px}.cards small{font-size:12px;display:block}.cards b{font-size:22px}.pair{grid-template-columns:1fr;gap:10px}.line{grid-template-columns:104px 1fr 46px;font-size:13px;gap:6px}nav{display:grid;grid-template-columns:1fr 1fr}nav button{padding:8px 5px}select{font-size:16px;padding:10px 8px}.table div{font-size:13px}.table div:nth-child(-n+4){font-size:12px}#hist{grid-template-columns:1fr 1fr;gap:6px}#hist .card{padding:9px}#hist .card b{font-size:19px}#state{width:100%;text-align:center;order:-1}}
+</style></head><body><main>
+<header><b>HYPERF GO　/　G0-F</b><span>2026.12.23 · 实测回放</span></header>
+<h1>工具多发现了什么？</h1>
+<p class="lead">在 Gotify 和 New API 的 27 组测试中，项目内 Go 测试与 hfdiff 都找到了全部 20 组违规。把落库、回调和中间状态加入验收，才补上了只看 HTTP 会漏掉的 14 组。</p>
+<div class="cards"><div><b>6 / 20</b><small>仅查 HTTP 命中</small></div><div><b>20 / 20</b><small>两层合并命中</small></div><div><b class="orange">2 / 7</b><small>严格比较误拦</small></div></div>
+<nav aria-label="选择主题"><button>看覆盖率</button><button>逐案比对</button><button>同终态反例</button><button>接入与误判</button></nav>
+<section><h2>去掉一项观测，会漏掉什么？</h2>
+<p class="muted">切换项目和检查方式。每个数字来自同一批样本的实际重跑，重复执行不增加样本数。</p>
+<div class="pair"><label>验证范围<select id="scope"><option value="services">两个开源服务</option><option value="gotify">Gotify · 消息通知</option><option value="newapi">New API · 软删除</option><option value="delivery">独立实验 · 事务与投递</option></select></label><label>比较方式<select id="mode"></select></label></div>
+<div id="bars"></div><div class="note" id="summary" aria-live="polite"></div><div id="missed"></div>
+<h3>同组方案对照</h3><div id="scores" class="table"></div>
+<p class="muted tail" id="bounds"></p>
+</section>
+<section hidden><h2>从差异路径回到业务证据</h2>
+<label for="case">选取主试验中的一组</label><select id="case"></select><p class="muted" id="layer"></p>
+<div class="chips" id="verdict"></div><div id="why" class="note"></div>
+<h3>严格比对定位</h3><pre id="paths"></pre><div id="inplace"><h3>项目进程内的首次提示</h3><pre id="message"></pre></div>
+<label for="file">选择原始输入</label><select id="file"></select>
+<div class="pair"><div><b>预期或待发清单</b><pre id="left"></pre></div><div><b>实际采集</b><pre id="right"></pre></div></div>
+<details><summary>查看比对器输出和复核记录</summary><pre id="cmd"></pre></details>
+<small>HTTP 的 raw 是原始响应文本。rows 按 case 对齐，组内数组保序。drain 的左侧是待处理清单，目标允许重试。</small></section>
+<section hidden><h2>六张表完全相同，只有一条路径符合要求</h2>
+<p>两条路径都经历了一次写入失败和重新提交。观察回滚后立刻读到的通知效果，再比较最后一步。</p>
+<div class="row"><button id="prev">上一步</button><span id="state"></span><button id="next">下一步</button></div>
+<input aria-label="调整观察时点" id="slider" type="range" min="0" max="4" value="1" step="1">
+<div class="pair" id="hist"></div><div id="analysis" class="note"></div><div class="table" id="tables"></div>
+<details><summary>对照此刻两个库的所有数据</summary><div class="pair"><pre id="ha"></pre><pre id="hb"></pre></div></details>
+<small>每一步一个 Go 子进程，退出后由 Python 重新读库。这里使用两个本地 SQLite 文件，通知效果是一条记录。补充实验共 20 个进程，不计入 14 个投递场景。</small></section>
+<section hidden><h2>在第二个项目接入，仍要付出什么？</h2>
+<p>New API 的进程内 Go 测试用 59 行完成发请求、查库和业务判断。离线方案用 48 行采集，另需 10 条预期记录和一个文案例外。两者都能发现 9 组受控违规。</p>
+<div class="note">每个项目都要定义业务预期。复用的是比较器和诊断格式。这里未计真人学习、排查和维护时间。</div>
+<h3>采集质量单独检验</h3>
+<p>另有 38 组文件变体，涵盖不可比请求、重复字段、允许改写和大整数。只在文件上构造，不算成上游服务故障。</p>
+<label for="probe">逐个查看文件级测试</label><select id="probe"></select><div id="validation"></div>
+<p class="muted">“不同”代表发现值差异。“无效”要求修正文件或采集程序。严格比较遵循值相等，追加的文案规则仅影响明确列出的响应字段。加规则的版本来自本轮外部脚本。</p>
+<h3>旧版能否直接当标准答案？</h3><p>用 Gotify 原版采集和自身比对会通过，修正写入失败后仍通知的行为却会被标为不同。改用“成功入库后才能通知”这一独立约定，原版被拦截，保护版通过。该约定由本次评估选定。</p></section>
+<footer>G0 阶段 · 本地离线记录 · 19 组人为故障、1 组已知策略分歧、7 组合格样本。两个开源项目未提供团队工时或采用承诺。</footer></main>
+<script>
+const D=/*BUNDLE*/;
+const $=id=>document.getElementById(id),set=(id,t)=>$(id).textContent=t,op=(id,val,txt)=>$(id).add(new Option(txt,val)),pretty=x=>JSON.stringify(x,null,2);
+const pages=[...document.querySelectorAll('section')],nav=[...document.querySelectorAll('nav button')];
+function show(n){pages.forEach((s,i)=>{s.hidden=n!==i;nav[i].setAttribute('aria-pressed',i===n)})}nav.forEach((b,n)=>b.onclick=()=>show(n));show(0);
+const titles={gotify:'Gotify',newapi:'New API',delivery:'独立投递'},kinds={observed:'原版观察',injected:'受控故障',benign:'允许变化',control:'正常对照'},names={first:'只查 HTTP',rows:'只查记录',strict:'两项严格合并',inline:'进程内 Go',local:'专用 Go 离线',golden:'Go 快照',review:'合并加复核',golden_rule:'Go 快照加复核',stored:'HTTP + 存储，去掉通知',no_present:'去掉回调时的查库结果',end_counts:'只保留末态行数',end:'只保留最终状态',counts:'逐步只查数量',visible:'只查可见记录',no_effects:'去掉通知效果'};
+const groupNames={services:[],gotify:['stored','no_present'],newapi:['end_counts','end','counts','visible'],delivery:['end','no_effects']};
+function label(k,g){if(g==='delivery'&&k==='first')return '只查 drain';return names[k]}
+const candidates=()=>D.rows.filter(r=>$('scope').value==='services'?r.group!=='delivery':r.group===$('scope').value);
+const value=(r,k)=>k in r?r[k]:D.abl.find(a=>a.group===r.group&&a.id===r.id&&a.variant===k).strict;
+function options(){let g=$('scope').value;$('mode').length=0;
+let modes=['first','rows','strict',...groupNames[g],'local'];if(g!=='delivery')modes.push('inline','golden','review','golden_rule');
+modes.forEach(k=>op('mode',k,label(k,g)));$('mode').value=({services:'strict',gotify:'no_present',newapi:'end',delivery:'first'})[g];rates()}
+function rates(){
+let g=$('scope').value,mode=$('mode').value,c=candidates(),bad=c.filter(r=>r.want),ok=c.filter(r=>!r.want),mt=k=>bad.filter(r=>value(r,k)===1),fp=k=>ok.filter(r=>value(r,k)===1);
+let line=(t,n,total)=>'<div class="line"><span>'+t+'</span><div class="track"><div class="bar" style="width:'+n*100/total+'%"></div></div><b>'+n+'/'+total+'</b></div>';
+$('bars').innerHTML=line('违规被发现',mt(mode).length,bad.length)+line('合格被放行',ok.length-fp(mode).length,ok.length);
+let missed=c.filter(r=>value(r,mode)!==r.want);set('summary',label(mode,g)+'　·　漏报 '+(bad.length-mt(mode).length)+' 组，误拦 '+fp(mode).length+' 组。'+(missed.length?'点击下方样本查看具体差异。':'本组与预设要求完全一致。'));
+$('missed').replaceChildren();for(let r of missed){let b=document.createElement('button');b.className='mini';b.textContent=(r.want?'漏报 · ':'误拦 · ')+titles[r.group]+' / '+r.label;b.onclick=()=>{show(1);document.querySelector('nav').scrollIntoView({block:'start'});$('case').value=D.rows.indexOf(r);one()};$('missed').appendChild(b)}
+let cells=['核对方式','命中','漏报','误拦'];
+for(let o of $('mode').options){let k=o.value;cells.push(o.text,mt(k).length+'/'+bad.length,bad.length-mt(k).length,fp(k).length)}
+$('scores').innerHTML=cells.map((v,i)=>'<div class="'+(i>3&&$('mode').options[Math.floor(i/4)-1].value===mode?'ink ok':'')+'">'+v+'</div>').join('');
+set('bounds',g==='delivery'?'独立投递实验共 14 组。删减字段时保留 drain。单用 drain 或 rows 的两行则只执行相应命令。':'删减存储字段时仍保留 HTTP。严格比较中的文案差异按业务要求记为误拦。复核采用相同外部条件。')}
+$('scope').onchange=options;$('mode').onchange=rates;options();
+D.rows.forEach((r,i)=>op('case',i,titles[r.group]+' · '+r.label));
+function one(){
+let r=D.rows[+$('case').value];set('layer',kinds[r.kind]+' · '+r.layer+' · '+r.id);
+$('verdict').replaceChildren();for(let [k,v] of Object.entries({want:'预期',inline:'进程内 Go',local:'离线 Go',first:r.group==='delivery'?'drain':'HTTP',rows:'记录',strict:'合并',review:'复核'})){if(r[k]==null)continue;let z=document.createElement('span');z.textContent=v+' '+['通过','拦截','无效'][r[k]];if(r[k]!==r.want)z.className='orange';$('verdict').appendChild(z)}
+set('why',r.changed?'文案符合该项目的特定约定。复核用临时副本只处理获准字段，再次比对完整内容。':r.want&&r.first===0?'第一项未发现问题，差异出现在存储、通知或时点记录。':r.want?'包含可由第一项发现的违规，请查看原始数据。':'本组符合约定，未发现需阻断的差异。');
+set('paths',r.paths.join('\n')||'无差异');$('inplace').hidden=r.inline===null;set('message',r.inline_note||'通过');
+$('file').length=0;Object.keys(r.actual).forEach(k=>op('file',k,k==='rows'?'rows · 存储或回调':k==='http'?'http · 接口响应':'drain · 排空条件'));if(r.rows)$('file').value='rows';files();set('cmd',pretty(r.command))}
+function files(){let r=D.rows[+$('case').value],k=$('file').value;set('left',pretty(D.ref[r.group][k]));set('right',pretty(r.actual[k]))}
+$('case').onchange=one;$('file').onchange=files;$('case').value=D.rows.findIndex(r=>r.id==='early');one();
+function hist(n){
+n=Math.min(4,Math.max(0,+n));$('slider').value=n;$('prev').disabled=n===0;$('next').disabled=n===4;
+let a=D.witness.accepted[n],b=D.witness.violated[n];set('state',(n+1)+'/5　'+['初始化','回滚后','正式提交','首次处理','重试完成'][n]);
+const expl=['初始数据库均为空。','路径 B 在回滚后仍有一条通知效果。发送端事务无法撤回接收端已经提交的记录。','两条路径现在都只有一个待发事件，接收端却已经出现差异。','A 在接收成功、写回确认前退出。B 的索引步骤失败。','两条路径的六张表完全相同。只看这些终态记录，无法判断早先是否发生过回滚泄漏。'];
+set('analysis',expl[n]);
+$('hist').innerHTML=[a,b].map((r,i)=>'<div class="card"><small>'+(i?'B · 提前通知':'A · 正常重试')+'</small><b class="'+(i===1&&(n===1||n===2)?'orange':'ok')+'">效果 '+r.tables.effects.length+' 条</b><small style="overflow-wrap:anywhere">'+r.step+'</small></div>').join('');
+let top=['当前读表','A 行数','B 行数','内容比较'];let tableNames={jobs:'业务记录',outbox:'待发表',receipts:'回执',effects:'通知效果',deliveries:'投递记录',indexed:'索引'};
+for(let [k,v] of Object.entries(a.tables)){let u=b.tables[k];top.push(tableNames[k],v.length,u.length,pretty(v)===pretty(u)?'一致':'不同')}
+$('tables').innerHTML=top.map(t=>'<div class="'+(t==='不同'?'orange ink':'')+'">'+t+'</div>').join('');set('ha',pretty(a.tables));set('hb',pretty(b.tables))}
+$('slider').oninput=()=>hist($('slider').value);$('prev').onclick=()=>hist(+$('slider').value-1);$('next').onclick=()=>hist(+$('slider').value+1);hist(1);
+D.aux.forEach((r,i)=>op('probe',i,titles[r.group]+' · '+r.title));
+function validation(){
+let r=D.aux[+$('probe').value];let labels={want:'预期',strict:'原版 hfdiff',review:'hfdiff 加复核',golden:'Go 快照',number:'Go 快照加 UseNumber',local:'离线专用 Go 断言'};
+$('validation').replaceChildren();for(let [k,name] of Object.entries(labels)){if(r[k]==null)continue;
+let v=document.createElement('div');v.className='row';v.style='border-bottom:1px solid #dce4e1;padding:9px 0';
+v.innerHTML='<span>'+name+'</span><b class="'+(r[k]===r.want?'ok':'orange')+'">'+['通过','不同','无效'][r[k]]+'</b>';$('validation').appendChild(v)}
+}
+$('probe').onchange=validation;$('probe').value=6;validation();
+</script></body></html>

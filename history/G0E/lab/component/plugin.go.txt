@@ -1,0 +1,12 @@
+package metric
+
+import "context"
+
+//hf:provide
+func New() *Recorder {return &Recorder{}}
+
+type Recorder struct{}
+func (*Recorder) OnChange(ctx context.Context, id, operation string, note func(context.Context, string)) bool {
+ note(ctx, "metric:"+operation)
+ return id=="quiet"
+}

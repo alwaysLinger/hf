@@ -1,0 +1,110 @@
+{
+  "go": "go version go1.27.0 linux/amd64",
+  "control_retest_cached": {
+    "manual": true,
+    "kit": true
+  },
+  "cases": [
+    {
+      "case": "control",
+      "before_gen_exit": {
+        "build": 0,
+        "test": 0,
+        "check": 0
+      },
+      "manual": "pass",
+      "kit": "pass"
+    },
+    {
+      "case": "missing_delete",
+      "before_gen_exit": {
+        "build": 0,
+        "test": 1,
+        "check": 1
+      },
+      "manual": "test",
+      "kit": "gen"
+    },
+    {
+      "case": "typo_rule",
+      "before_gen_exit": {
+        "build": 0,
+        "test": 1,
+        "check": 1
+      },
+      "manual": "build",
+      "kit": "build"
+    },
+    {
+      "case": "duplicate",
+      "before_gen_exit": {
+        "build": 0,
+        "test": 1,
+        "check": 1
+      },
+      "manual": "test",
+      "kit": "gen"
+    },
+    {
+      "case": "omitted",
+      "before_gen_exit": {
+        "build": 0,
+        "test": 1,
+        "check": 1
+      },
+      "manual": "test",
+      "kit": "test"
+    },
+    {
+      "case": "wrong_rule",
+      "before_gen_exit": {
+        "build": 0,
+        "test": 1,
+        "check": 1
+      },
+      "manual": "test",
+      "kit": "test"
+    },
+    {
+      "case": "renamed",
+      "before_gen_exit": {
+        "build": 0,
+        "test": 1,
+        "check": 1
+      },
+      "manual": "test",
+      "kit": "test"
+    },
+    {
+      "case": "reserved_extra",
+      "before_gen_exit": {
+        "build": 0,
+        "test": 1,
+        "check": 1
+      },
+      "manual": "test",
+      "kit": "gen"
+    },
+    {
+      "case": "alias_extra",
+      "before_gen_exit": {
+        "build": 0,
+        "test": 1,
+        "check": 1
+      },
+      "manual": "test",
+      "kit": "test"
+    }
+  ],
+  "normal_excluding_control": {
+    "manual": {
+      "test": 7,
+      "build": 1
+    },
+    "kit": {
+      "gen": 3,
+      "build": 1,
+      "test": 4
+    }
+  }
+}

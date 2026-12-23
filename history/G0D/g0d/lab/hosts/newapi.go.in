@@ -1,0 +1,59 @@
+package controller
+
+import (
+	"os"
+	"testing"
+
+	"github.com/QuantumNous/new-api/model"
+	"github.com/gin-gonic/gin"
+	"github.com/glebarez/sqlite"
+	"gorm.io/gorm"
+)
+
+func TestHFDCapture(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	handle, err := db.DB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer handle.Close()
+	handle.SetMaxOpenConns(1)
+	saved := model.DB
+	model.DB = db
+	defer func() { model.DB = saved }()
+	if err := db.AutoMigrate(&model.PrefillGroup{}); err != nil {
+		t.Fatal(err)
+	}
+	items := model.JSONValue(`["A","B"]`)
+	if os.Getenv("HF_SCENARIO") == "drift" {
+		items = model.JSONValue(`["A","变更"]`)
+	}
+	row := model.PrefillGroup{Id: 1, Name: "public-models", Type: "model", Items: items, CreatedTime: 1700000000, UpdatedTime: 1700000001}
+	if err := db.Create(&row).Error; err != nil {
+		t.Fatal(err)
+	}
+	r := gin.New()
+	const base = "/api/prefill_group/"
+	r.GET(base, GetPrefillGroups)
+	r.POST(base, CreatePrefillGroup)
+	r.DELETE(base+":id", DeletePrefillGroup)
+	recordSamples(t, r, []sample{
+		{"group-list", "GET", base + "?type=model", ""},
+		{"group-empty", "GET", base + "?type=tag", ""},
+		{"group-duplicate", "POST", base, `{"name":"public-models","type":"model","items":["N"]}`},
+		{"group-incomplete", "POST", base, `{"name":"missing-type"}`},
+		{"group-delete", "DELETE", base + "1", ""},
+		{"group-after", "GET", base + "?type=model", ""},
+	})
+	var n int64
+	if err := db.Model(&model.PrefillGroup{}).Count(&n).Error; err != nil || n != 0 {
+		t.Fatalf("remaining %d, err %v", n, err)
+	}
+	if err := db.Unscoped().Model(&model.PrefillGroup{}).Count(&n).Error; err != nil || n != 1 {
+		t.Fatalf("physical count %d, err %v", n, err)
+	}
+}

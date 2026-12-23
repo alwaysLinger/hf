@@ -1,0 +1,113 @@
+{
+  "go": "go version go1.27.0 linux/amd64",
+  "assemblies": [
+    "manual",
+    "generated"
+  ],
+  "contract_cases": [
+    "submit",
+    "retry",
+    "invalid",
+    "malformed",
+    "unknown",
+    "backend",
+    "panic",
+    "canceled",
+    "expired",
+    "consumer",
+    "consumeInvalid",
+    "consumeStore",
+    "consumePanic",
+    "consumeCanceled",
+    "cross",
+    "instance",
+    "stop",
+    "listener_failure",
+    "concurrent"
+  ],
+  "hosts": {
+    "std": {
+      "counts": {
+        "regular": {
+          "contract_pass": 114,
+          "probe_pass": 3
+        },
+        "race": {
+          "contract_pass": 38,
+          "probe_pass": 1
+        }
+      },
+      "traces": {
+        "TestHTTPBoundary": "before,action:first:marked,after,before,action:second:marked,after,action:third:unmarked"
+      }
+    },
+    "kratos": {
+      "counts": {
+        "regular": {
+          "contract_pass": 114,
+          "probe_pass": 3
+        },
+        "race": {
+          "contract_pass": 38,
+          "probe_pass": 1
+        }
+      },
+      "traces": {
+        "TestHTTPBoundary": "before,action:first:marked,after,before,action:second:marked,after,action:third:unmarked"
+      }
+    },
+    "gf": {
+      "counts": {
+        "regular": {
+          "contract_pass": 114,
+          "probe_pass": 3
+        },
+        "race": {
+          "contract_pass": 38,
+          "probe_pass": 1
+        }
+      },
+      "traces": {
+        "TestHTTPBoundary": "before,action:first:marked,after,before,action:second:marked,after,action:third:unmarked"
+      }
+    },
+    "zero": {
+      "counts": {
+        "regular": {
+          "contract_pass": 114,
+          "probe_pass": 3
+        },
+        "race": {
+          "contract_pass": 38,
+          "probe_pass": 1
+        }
+      },
+      "traces": {
+        "TestHTTPBoundary": "before,action:first:marked,after,before,action:second:marked,after,action:third:unmarked"
+      }
+    },
+    "laravel": {
+      "counts": {
+        "regular": {
+          "contract_pass": 114,
+          "probe_pass": 9
+        },
+        "race": {
+          "contract_pass": 38,
+          "probe_pass": 3
+        }
+      },
+      "traces": {
+        "TestHTTPBoundary": "before,after,action:first:unmarked,before,after,action:second:unmarked,action:third:unmarked",
+        "TestNativeContext": "before,after,action:first:marked,before,after,action:second:marked,action:third:unmarked",
+        "TestOuterHTTP": "before,action:first:marked,after,before,action:second:marked,after,action:third:unmarked"
+      }
+    }
+  },
+  "unique_contract_cells": 190,
+  "unique_transport_probes": 7,
+  "runs": {
+    "regular": 3,
+    "race": 1
+  }
+}

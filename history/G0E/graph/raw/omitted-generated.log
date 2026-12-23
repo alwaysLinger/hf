@@ -1,0 +1,59 @@
+$ gofmt -w model.go policies.go resources.go zz_wire.go
+exit=0
+$ go build .
+exit=0
+$ go test -count=1 -v .
+=== RUN   TestBusiness
+=== RUN   TestBusiness/submit
+=== RUN   TestBusiness/retry
+=== RUN   TestBusiness/consume
+=== RUN   TestBusiness/invalid
+=== RUN   TestBusiness/panic
+=== RUN   TestBusiness/stop
+=== RUN   TestBusiness/failed
+--- PASS: TestBusiness (0.00s)
+    --- PASS: TestBusiness/submit (0.00s)
+    --- PASS: TestBusiness/retry (0.00s)
+    --- PASS: TestBusiness/consume (0.00s)
+    --- PASS: TestBusiness/invalid (0.00s)
+    --- PASS: TestBusiness/panic (0.00s)
+    --- PASS: TestBusiness/stop (0.00s)
+    --- PASS: TestBusiness/failed (0.00s)
+PASS
+ok  	g0e.local/core	0.005s
+exit=0
+$ hfgen -check
+zz_wire.go stale or missing
+exit=1
+$ hfgen
+exit=0
+$ hfgen -check
+exit=0
+$ hfgen
+exit=0
+$ go build .
+exit=0
+$ go test -count=1 -v .
+=== RUN   TestBusiness
+=== RUN   TestBusiness/submit
+    check_test.go:25: got {a submit true} <nil> [enter validate save index:submit audit:ok] want enter validate save index:submit notify:submit audit:ok <nil>
+=== RUN   TestBusiness/retry
+    check_test.go:25: got {a retry true} <nil> [enter validate save index:retry audit:ok] want enter validate save index:retry notify:retry audit:ok <nil>
+=== RUN   TestBusiness/consume
+    check_test.go:25: got {a submit true} <nil> [enter validate save index:submit audit:ok] want enter validate save index:submit notify:submit audit:ok <nil>
+=== RUN   TestBusiness/invalid
+=== RUN   TestBusiness/panic
+=== RUN   TestBusiness/stop
+=== RUN   TestBusiness/failed
+--- FAIL: TestBusiness (0.00s)
+    --- FAIL: TestBusiness/submit (0.00s)
+    --- FAIL: TestBusiness/retry (0.00s)
+    --- FAIL: TestBusiness/consume (0.00s)
+    --- PASS: TestBusiness/invalid (0.00s)
+    --- PASS: TestBusiness/panic (0.00s)
+    --- PASS: TestBusiness/stop (0.00s)
+    --- PASS: TestBusiness/failed (0.00s)
+FAIL
+FAIL	g0e.local/core	0.006s
+FAIL
+exit=1

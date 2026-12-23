@@ -1,0 +1,1 @@
+用标准库 net/http 实现 func New(s core.Store, o core.Observer) core.App。POST /v1/leads 提交，POST /v1/leads/retry 重试，Consume 作为消息入口提交。HTTP 沿用公共 JSON 与状态码合约。每个入口透传 ctx，存储、幂等、审计和变更通知语义与 core.Service 一致。未注册路径与错误方法拒绝。实例隔离。

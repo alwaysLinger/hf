@@ -1,0 +1,67 @@
+package api
+
+import (
+	"encoding/json"
+	"github.com/gotify/server/v3/database"
+	"github.com/gotify/server/v3/model"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+)
+
+type item map[string]any
+
+func row(id, app uint, text string) item { return item{"id": id, "app": app, "text": text} }
+
+type recorder struct {
+	db      *database.GormDatabase
+	notices []item
+	done    chan struct{}
+	err     error
+}
+
+func (r *recorder) Notify(user uint, m *model.MessageExternal) {
+	record := row(m.ID, m.ApplicationID, m.Message)
+	found, err := r.db.GetMessageByID(m.ID)
+	if err != nil {
+		r.err = err
+	}
+	record["user"] = user
+	record["present"] = m.ID != 0 && found != nil && found.ID == m.ID
+	r.notices = append(r.notices, record)
+	if m.Message == "barrier" {
+		close(r.done)
+	}
+}
+func (r *recorder) read(t *testing.T) []item {
+	saved, err := r.db.GetMessagesByUser(1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	slices.Reverse(saved)
+	rows := []item{}
+	for _, msg := range saved {
+		rows = append(rows, row(msg.ID, msg.ApplicationID, msg.Message))
+	}
+	return []item{{"case": "stored", "items": rows}, {"case": "notified", "items": r.notices}}
+}
+func post(h http.Handler, name, body string) item {
+	req := httptest.NewRequest("POST", "/message", strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, req)
+	return item{"case": name, "method": "POST", "path": "/message", "body": body, "status": w.Code, "content_type": w.Header().Get("Content-Type"), "raw": w.Body.String()}
+}
+func export(t *testing.T, name string, values []item) {
+	b, err := json.MarshalIndent(values, "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = os.WriteFile(filepath.Join(os.Getenv("HF_OUT"), name+".json"), append(b, '\n'), 0600); err != nil {
+		t.Fatal(err)
+	}
+}

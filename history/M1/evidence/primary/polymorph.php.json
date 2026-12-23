@@ -1,0 +1,80 @@
+[
+  {
+    "case": "polymorph_order_paid",
+    "value": [
+      "audit",
+      "update_order",
+      "send_receipt"
+    ]
+  },
+  {
+    "case": "polymorph_order_refunded",
+    "value": [
+      "audit",
+      "update_order"
+    ]
+  },
+  {
+    "case": "polymorph_parent_only",
+    "value": [
+      "update_order"
+    ]
+  },
+  {
+    "case": "polymorph_interface_only",
+    "value": [
+      "audit"
+    ]
+  },
+  {
+    "case": "polymorph_unrelated",
+    "value": []
+  },
+  {
+    "case": "polymorph_exact_fallback",
+    "value": [
+      "welcome"
+    ]
+  },
+  {
+    "case": "polymorph_interleaved",
+    "value": [
+      "priority",
+      "parent_first",
+      "specific",
+      "interface",
+      "parent_last"
+    ]
+  },
+  {
+    "case": "polymorph_duplicate",
+    "value": [
+      "repeat",
+      "repeat",
+      "repeat"
+    ]
+  },
+  {
+    "case": "polymorph_late_cached",
+    "value": [
+      "base"
+    ]
+  },
+  {
+    "case": "polymorph_late_new_child",
+    "value": [
+      "late",
+      "base"
+    ]
+  },
+  {
+    "case": "polymorph_late_empty",
+    "value": []
+  },
+  {
+    "case": "polymorph_late_sibling",
+    "value": [
+      "late_parent"
+    ]
+  }
+]

@@ -1,0 +1,1065 @@
+[
+  {
+    "mode": "http",
+    "case": "identical",
+    "expected": 0,
+    "jq": 0,
+    "python": 0,
+    "python_message": "missing=0 extra=0 changed=0",
+    "hfdiff": 0,
+    "report": {
+      "mode": "http",
+      "outcome": "pass",
+      "source_rows": 2,
+      "target_rows": 2,
+      "issues": 0,
+      "details": []
+    }
+  },
+  {
+    "mode": "http",
+    "case": "object_order",
+    "expected": 0,
+    "jq": 0,
+    "python": 0,
+    "python_message": "missing=0 extra=0 changed=0",
+    "hfdiff": 0,
+    "report": {
+      "mode": "http",
+      "outcome": "pass",
+      "source_rows": 2,
+      "target_rows": 2,
+      "issues": 0,
+      "details": []
+    }
+  },
+  {
+    "mode": "http",
+    "case": "whitespace",
+    "expected": 0,
+    "jq": 0,
+    "python": 0,
+    "python_message": "missing=0 extra=0 changed=0",
+    "hfdiff": 0,
+    "report": {
+      "mode": "http",
+      "outcome": "pass",
+      "source_rows": 2,
+      "target_rows": 2,
+      "issues": 0,
+      "details": []
+    }
+  },
+  {
+    "mode": "http",
+    "case": "plus_json",
+    "expected": 0,
+    "jq": 0,
+    "python": 0,
+    "python_message": "missing=0 extra=0 changed=0",
+    "hfdiff": 0,
+    "report": {
+      "mode": "http",
+      "outcome": "pass",
+      "source_rows": 2,
+      "target_rows": 2,
+      "issues": 0,
+      "details": []
+    }
+  },
+  {
+    "mode": "http",
+    "case": "text_format",
+    "expected": 1,
+    "jq": 1,
+    "python": 1,
+    "python_message": "missing=0 extra=0 changed=1",
+    "hfdiff": 1,
+    "report": {
+      "mode": "http",
+      "outcome": "different",
+      "source_rows": 2,
+      "target_rows": 2,
+      "issues": 1,
+      "details": [
+        {
+          "code": "response_body",
+          "source": 2,
+          "target": 2,
+          "pointer": "/raw"
+        }
+      ]
+    }
+  },
+  {
+    "mode": "http",
+    "case": "header_param",
+    "expected": 1,
+    "jq": 1,
+    "python": 1,
+    "python_message": "missing=0 extra=0 changed=1",
+    "hfdiff": 1,
+    "report": {
+      "mode": "http",
+      "outcome": "different",
+      "source_rows": 2,
+      "target_rows": 2,
+      "issues": 1,
+      "details": [
+        {
+          "code": "content_type",
+          "source": 1,
+          "target": 1,
+          "pointer": "/content_type"
+        }
+      ]
+    }
+  },
+  {
+    "mode": "http",
+    "case": "status",
+    "expected": 1,
+    "jq": 1,
+    "python": 1,
+    "python_message": "missing=0 extra=0 changed=1",
+    "hfdiff": 1,
+    "report": {
+      "mode": "http",
+      "outcome": "different",
+      "source_rows": 2,
+      "target_rows": 2,
+      "issues": 1,
+      "details": [
+        {
+          "code": "status",
+          "source": 1,
+          "target": 1,
+          "pointer": "/status"
+        }
+      ]
+    }
+  },
+  {
+    "mode": "http",
+    "case": "bool_number",
+    "expected": 1,
+    "jq": 1,
+    "python": 1,
+    "python_message": "missing=0 extra=0 changed=1",
+    "hfdiff": 1,
+    "report": {
+      "mode": "http",
+      "outcome": "different",
+      "source_rows": 2,
+      "target_rows": 2,
+      "issues": 1,
+      "details": [
+        {
+          "code": "response_body",
+          "source": 1,
+          "target": 1,
+          "pointer": "/raw/flag"
+        }
+      ]
+    }
+  },
+  {
+    "mode": "http",
+    "case": "missing_null",
+    "expected": 1,
+    "jq": 1,
+    "python": 1,
+    "python_message": "missing=0 extra=0 changed=1",
+    "hfdiff": 1,
+    "report": {
+      "mode": "http",
+      "outcome": "different",
+      "source_rows": 2,
+      "target_rows": 2,
+      "issues": 1,
+      "details": [
+        {
+          "code": "response_body",
+          "source": 1,
+          "target": 1,
+          "pointer": "/raw/note"
+        }
+      ]
+    }
+  },
+  {
+    "mode": "http",
+    "case": "array_swap",
+    "expected": 1,
+    "jq": 1,
+    "python": 1,
+    "python_message": "missing=0 extra=0 changed=1",
+    "hfdiff": 1,
+    "report": {
+      "mode": "http",
+      "outcome": "different",
+      "source_rows": 2,
+      "target_rows": 2,
+      "issues": 1,
+      "details": [
+        {
+          "code": "response_body",
+          "source": 1,
+          "target": 1,
+          "pointer": "/raw/ids/0"
+        }
+      ]
+    }
+  },
+  {
+    "mode": "http",
+    "case": "large_integer",
+    "expected": 1,
+    "jq": 1,
+    "python": 1,
+    "python_message": "missing=0 extra=0 changed=1",
+    "hfdiff": 1,
+    "report": {
+      "mode": "http",
+      "outcome": "different",
+      "source_rows": 2,
+      "target_rows": 2,
+      "issues": 1,
+      "details": [
+        {
+          "code": "response_body",
+          "source": 1,
+          "target": 1,
+          "pointer": "/raw"
+        }
+      ]
+    }
+  },
+  {
+    "mode": "http",
+    "case": "numeric_notation",
+    "expected": 1,
+    "jq": 1,
+    "python": 1,
+    "python_message": "missing=0 extra=0 changed=1",
+    "hfdiff": 1,
+    "report": {
+      "mode": "http",
+      "outcome": "different",
+      "source_rows": 2,
+      "target_rows": 2,
+      "issues": 1,
+      "details": [
+        {
+          "code": "response_body",
+          "source": 1,
+          "target": 1,
+          "pointer": "/raw"
+        }
+      ]
+    }
+  },
+  {
+    "mode": "http",
+    "case": "method",
+    "expected": 2,
+    "jq": 1,
+    "python": 2,
+    "python_message": "invalid or incomparable input",
+    "hfdiff": 2,
+    "report": {
+      "mode": "http",
+      "outcome": "invalid",
+      "source_rows": 2,
+      "target_rows": 2,
+      "issues": 1,
+      "details": [
+        {
+          "code": "request_mismatch",
+          "source": 1,
+          "target": 1,
+          "pointer": "/method"
+        }
+      ]
+    }
+  },
+  {
+    "mode": "http",
+    "case": "path",
+    "expected": 2,
+    "jq": 1,
+    "python": 2,
+    "python_message": "invalid or incomparable input",
+    "hfdiff": 2,
+    "report": {
+      "mode": "http",
+      "outcome": "invalid",
+      "source_rows": 2,
+      "target_rows": 2,
+      "issues": 1,
+      "details": [
+        {
+          "code": "request_mismatch",
+          "source": 1,
+          "target": 1,
+          "pointer": "/path"
+        }
+      ]
+    }
+  },
+  {
+    "mode": "http",
+    "case": "request_body",
+    "expected": 2,
+    "jq": 1,
+    "python": 2,
+    "python_message": "invalid or incomparable input",
+    "hfdiff": 2,
+    "report": {
+      "mode": "http",
+      "outcome": "invalid",
+      "source_rows": 2,
+      "target_rows": 2,
+      "issues": 1,
+      "details": [
+        {
+          "code": "request_mismatch",
+          "source": 1,
+          "target": 1,
+          "pointer": "/body"
+        }
+      ]
+    }
+  },
+  {
+    "mode": "http",
+    "case": "order",
+    "expected": 2,
+    "jq": 1,
+    "python": 2,
+    "python_message": "invalid or incomparable input",
+    "hfdiff": 2,
+    "report": {
+      "mode": "http",
+      "outcome": "invalid",
+      "source_rows": 2,
+      "target_rows": 2,
+      "issues": 1,
+      "details": [
+        {
+          "code": "request_order",
+          "source": 2,
+          "target": 1
+        }
+      ]
+    }
+  },
+  {
+    "mode": "http",
+    "case": "case_missing",
+    "expected": 1,
+    "jq": 1,
+    "python": 1,
+    "python_message": "missing=1 extra=0 changed=0",
+    "hfdiff": 1,
+    "report": {
+      "mode": "http",
+      "outcome": "different",
+      "source_rows": 2,
+      "target_rows": 1,
+      "issues": 1,
+      "details": [
+        {
+          "code": "missing",
+          "source": 2
+        }
+      ]
+    }
+  },
+  {
+    "mode": "http",
+    "case": "case_extra",
+    "expected": 1,
+    "jq": 1,
+    "python": 1,
+    "python_message": "missing=0 extra=1 changed=0",
+    "hfdiff": 1,
+    "report": {
+      "mode": "http",
+      "outcome": "different",
+      "source_rows": 1,
+      "target_rows": 2,
+      "issues": 1,
+      "details": [
+        {
+          "code": "extra",
+          "target": 2
+        }
+      ]
+    }
+  },
+  {
+    "mode": "http",
+    "case": "duplicate_case",
+    "expected": 2,
+    "jq": 1,
+    "python": 2,
+    "python_message": "invalid or incomparable input",
+    "hfdiff": 2,
+    "report": {
+      "mode": "http",
+      "outcome": "invalid",
+      "source_rows": 2,
+      "target_rows": 3,
+      "issues": 1,
+      "details": [
+        {
+          "code": "duplicate_key",
+          "target": 3
+        }
+      ]
+    }
+  },
+  {
+    "mode": "http",
+    "case": "malformed_json",
+    "expected": 2,
+    "jq": 2,
+    "python": 2,
+    "python_message": "invalid or incomparable input",
+    "hfdiff": 2,
+    "report": {
+      "mode": "http",
+      "outcome": "invalid",
+      "source_rows": 2,
+      "target_rows": 2,
+      "issues": 1,
+      "details": [
+        {
+          "code": "invalid_http",
+          "target": 1
+        }
+      ]
+    }
+  },
+  {
+    "mode": "http",
+    "case": "duplicate_key",
+    "expected": 2,
+    "jq": 0,
+    "python": 2,
+    "python_message": "invalid or incomparable input",
+    "hfdiff": 2,
+    "report": {
+      "mode": "http",
+      "outcome": "invalid",
+      "source_rows": 2,
+      "target_rows": 2,
+      "issues": 1,
+      "details": [
+        {
+          "code": "invalid_http",
+          "target": 1
+        }
+      ]
+    }
+  },
+  {
+    "mode": "http",
+    "case": "unpaired_surrogate",
+    "expected": 2,
+    "jq": 2,
+    "python": 2,
+    "python_message": "invalid or incomparable input",
+    "hfdiff": 2,
+    "report": {
+      "mode": "http",
+      "outcome": "invalid",
+      "source_rows": 2,
+      "target_rows": 2,
+      "issues": 1,
+      "details": [
+        {
+          "code": "invalid_http",
+          "target": 1
+        }
+      ]
+    }
+  },
+  {
+    "mode": "http",
+    "case": "wrong_status_type",
+    "expected": 2,
+    "jq": 1,
+    "python": 2,
+    "python_message": "invalid or incomparable input",
+    "hfdiff": 2,
+    "report": {
+      "mode": "http",
+      "outcome": "invalid",
+      "source_rows": 2,
+      "target_rows": 2,
+      "issues": 1,
+      "details": [
+        {
+          "code": "invalid_http",
+          "target": 1
+        }
+      ]
+    }
+  },
+  {
+    "mode": "http",
+    "case": "unknown_field",
+    "expected": 2,
+    "jq": 1,
+    "python": 2,
+    "python_message": "invalid or incomparable input",
+    "hfdiff": 2,
+    "report": {
+      "mode": "http",
+      "outcome": "invalid",
+      "source_rows": 2,
+      "target_rows": 2,
+      "issues": 1,
+      "details": [
+        {
+          "code": "invalid_http",
+          "target": 1
+        }
+      ]
+    }
+  },
+  {
+    "mode": "http",
+    "case": "empty_source",
+    "expected": 2,
+    "jq": 0,
+    "python": 2,
+    "python_message": "invalid or incomparable input",
+    "hfdiff": 2,
+    "report": {
+      "mode": "http",
+      "outcome": "invalid",
+      "source_rows": 0,
+      "target_rows": 0,
+      "issues": 1,
+      "details": [
+        {
+          "code": "empty_source"
+        }
+      ]
+    }
+  },
+  {
+    "mode": "rows",
+    "case": "identical",
+    "expected": 0,
+    "jq": 0,
+    "python": 0,
+    "python_message": "missing=0 extra=0 changed=0",
+    "hfdiff": 0,
+    "report": {
+      "mode": "rows",
+      "outcome": "pass",
+      "source_rows": 2,
+      "target_rows": 2,
+      "issues": 0,
+      "details": []
+    }
+  },
+  {
+    "mode": "rows",
+    "case": "reorder",
+    "expected": 0,
+    "jq": 0,
+    "python": 0,
+    "python_message": "missing=0 extra=0 changed=0",
+    "hfdiff": 0,
+    "report": {
+      "mode": "rows",
+      "outcome": "pass",
+      "source_rows": 2,
+      "target_rows": 2,
+      "issues": 0,
+      "details": []
+    }
+  },
+  {
+    "mode": "rows",
+    "case": "delimiter_pair",
+    "expected": 0,
+    "jq": 0,
+    "python": 0,
+    "python_message": "missing=0 extra=0 changed=0",
+    "hfdiff": 0,
+    "report": {
+      "mode": "rows",
+      "outcome": "pass",
+      "source_rows": 2,
+      "target_rows": 2,
+      "issues": 0,
+      "details": []
+    }
+  },
+  {
+    "mode": "rows",
+    "case": "changed_tenant",
+    "expected": 1,
+    "jq": 1,
+    "python": 1,
+    "python_message": "missing=1 extra=1 changed=0",
+    "hfdiff": 1,
+    "report": {
+      "mode": "rows",
+      "outcome": "different",
+      "source_rows": 2,
+      "target_rows": 2,
+      "issues": 2,
+      "details": [
+        {
+          "code": "missing",
+          "source": 1
+        },
+        {
+          "code": "extra",
+          "target": 1
+        }
+      ]
+    }
+  },
+  {
+    "mode": "rows",
+    "case": "swap_values",
+    "expected": 1,
+    "jq": 1,
+    "python": 1,
+    "python_message": "missing=0 extra=0 changed=2",
+    "hfdiff": 1,
+    "report": {
+      "mode": "rows",
+      "outcome": "different",
+      "source_rows": 2,
+      "target_rows": 2,
+      "issues": 2,
+      "details": [
+        {
+          "code": "row_value",
+          "source": 1,
+          "target": 1,
+          "pointer": "/flag"
+        },
+        {
+          "code": "row_value",
+          "source": 2,
+          "target": 2,
+          "pointer": "/flag"
+        }
+      ]
+    }
+  },
+  {
+    "mode": "rows",
+    "case": "missing",
+    "expected": 1,
+    "jq": 1,
+    "python": 1,
+    "python_message": "missing=2 extra=0 changed=0",
+    "hfdiff": 1,
+    "report": {
+      "mode": "rows",
+      "outcome": "different",
+      "source_rows": 2,
+      "target_rows": 0,
+      "issues": 2,
+      "details": [
+        {
+          "code": "missing",
+          "source": 1
+        },
+        {
+          "code": "missing",
+          "source": 2
+        }
+      ]
+    }
+  },
+  {
+    "mode": "rows",
+    "case": "extra",
+    "expected": 1,
+    "jq": 1,
+    "python": 1,
+    "python_message": "missing=0 extra=1 changed=0",
+    "hfdiff": 1,
+    "report": {
+      "mode": "rows",
+      "outcome": "different",
+      "source_rows": 2,
+      "target_rows": 3,
+      "issues": 1,
+      "details": [
+        {
+          "code": "extra",
+          "target": 3
+        }
+      ]
+    }
+  },
+  {
+    "mode": "rows",
+    "case": "blank_vs_empty",
+    "expected": 1,
+    "jq": 1,
+    "python": 1,
+    "python_message": "missing=0 extra=0 changed=1",
+    "hfdiff": 1,
+    "report": {
+      "mode": "rows",
+      "outcome": "different",
+      "source_rows": 2,
+      "target_rows": 2,
+      "issues": 1,
+      "details": [
+        {
+          "code": "row_value",
+          "source": 2,
+          "target": 2,
+          "pointer": "/name"
+        }
+      ]
+    }
+  },
+  {
+    "mode": "rows",
+    "case": "unicode_normalization",
+    "expected": 1,
+    "jq": 1,
+    "python": 1,
+    "python_message": "missing=0 extra=0 changed=1",
+    "hfdiff": 1,
+    "report": {
+      "mode": "rows",
+      "outcome": "different",
+      "source_rows": 2,
+      "target_rows": 2,
+      "issues": 1,
+      "details": [
+        {
+          "code": "row_value",
+          "source": 1,
+          "target": 1,
+          "pointer": "/name"
+        }
+      ]
+    }
+  },
+  {
+    "mode": "rows",
+    "case": "duplicate_key",
+    "expected": 2,
+    "jq": 1,
+    "python": 2,
+    "python_message": "invalid or incomparable input",
+    "hfdiff": 2,
+    "report": {
+      "mode": "rows",
+      "outcome": "invalid",
+      "source_rows": 2,
+      "target_rows": 3,
+      "issues": 1,
+      "details": [
+        {
+          "code": "duplicate_key",
+          "target": 3
+        }
+      ]
+    }
+  },
+  {
+    "mode": "rows",
+    "case": "missing_key",
+    "expected": 2,
+    "jq": 1,
+    "python": 2,
+    "python_message": "invalid or incomparable input",
+    "hfdiff": 2,
+    "report": {
+      "mode": "rows",
+      "outcome": "invalid",
+      "source_rows": 2,
+      "target_rows": 2,
+      "issues": 1,
+      "details": [
+        {
+          "code": "invalid_key",
+          "target": 1
+        }
+      ]
+    }
+  },
+  {
+    "mode": "rows",
+    "case": "numeric_key",
+    "expected": 2,
+    "jq": 1,
+    "python": 2,
+    "python_message": "invalid or incomparable input",
+    "hfdiff": 2,
+    "report": {
+      "mode": "rows",
+      "outcome": "invalid",
+      "source_rows": 2,
+      "target_rows": 2,
+      "issues": 1,
+      "details": [
+        {
+          "code": "invalid_key",
+          "target": 1
+        }
+      ]
+    }
+  },
+  {
+    "mode": "drain",
+    "case": "normal",
+    "expected": 0,
+    "jq": 0,
+    "python": 0,
+    "python_message": "missing=0 extra=0 changed=0",
+    "hfdiff": 0,
+    "report": {
+      "mode": "drain",
+      "outcome": "pass",
+      "source_rows": 2,
+      "target_rows": 2,
+      "issues": 0,
+      "details": []
+    }
+  },
+  {
+    "mode": "drain",
+    "case": "retry",
+    "expected": 0,
+    "jq": 0,
+    "python": 0,
+    "python_message": "missing=0 extra=0 changed=0",
+    "hfdiff": 0,
+    "report": {
+      "mode": "drain",
+      "outcome": "pass",
+      "source_rows": 2,
+      "target_rows": 2,
+      "issues": 0,
+      "details": []
+    }
+  },
+  {
+    "mode": "drain",
+    "case": "old_redelivered",
+    "expected": 1,
+    "jq": 0,
+    "python": 1,
+    "python_message": "missing=0 extra=0 changed=1",
+    "hfdiff": 1,
+    "report": {
+      "mode": "drain",
+      "outcome": "different",
+      "source_rows": 2,
+      "target_rows": 2,
+      "issues": 1,
+      "details": [
+        {
+          "code": "historical_retry",
+          "source": 1,
+          "target": 1,
+          "pointer": "/attempts"
+        }
+      ]
+    }
+  },
+  {
+    "mode": "drain",
+    "case": "never_attempted",
+    "expected": 1,
+    "jq": 0,
+    "python": 1,
+    "python_message": "missing=0 extra=0 changed=1",
+    "hfdiff": 1,
+    "report": {
+      "mode": "drain",
+      "outcome": "different",
+      "source_rows": 2,
+      "target_rows": 2,
+      "issues": 1,
+      "details": [
+        {
+          "code": "not_claimed",
+          "source": 2,
+          "target": 2,
+          "pointer": "/attempts"
+        }
+      ]
+    }
+  },
+  {
+    "mode": "drain",
+    "case": "incomplete",
+    "expected": 1,
+    "jq": 1,
+    "python": 1,
+    "python_message": "missing=0 extra=0 changed=1",
+    "hfdiff": 1,
+    "report": {
+      "mode": "drain",
+      "outcome": "different",
+      "source_rows": 2,
+      "target_rows": 2,
+      "issues": 1,
+      "details": [
+        {
+          "code": "pending",
+          "source": 2,
+          "target": 2,
+          "pointer": "/done"
+        }
+      ]
+    }
+  },
+  {
+    "mode": "drain",
+    "case": "missing_receipt",
+    "expected": 1,
+    "jq": 0,
+    "python": 1,
+    "python_message": "missing=0 extra=0 changed=1",
+    "hfdiff": 1,
+    "report": {
+      "mode": "drain",
+      "outcome": "different",
+      "source_rows": 2,
+      "target_rows": 2,
+      "issues": 1,
+      "details": [
+        {
+          "code": "receipt_count",
+          "source": 2,
+          "target": 2,
+          "pointer": "/receipts"
+        }
+      ]
+    }
+  },
+  {
+    "mode": "drain",
+    "case": "double_receipt",
+    "expected": 1,
+    "jq": 0,
+    "python": 1,
+    "python_message": "missing=0 extra=0 changed=1",
+    "hfdiff": 1,
+    "report": {
+      "mode": "drain",
+      "outcome": "different",
+      "source_rows": 2,
+      "target_rows": 2,
+      "issues": 1,
+      "details": [
+        {
+          "code": "receipt_count",
+          "source": 2,
+          "target": 2,
+          "pointer": "/receipts"
+        }
+      ]
+    }
+  },
+  {
+    "mode": "drain",
+    "case": "missing_event",
+    "expected": 1,
+    "jq": 1,
+    "python": 1,
+    "python_message": "missing=1 extra=0 changed=0",
+    "hfdiff": 1,
+    "report": {
+      "mode": "drain",
+      "outcome": "different",
+      "source_rows": 2,
+      "target_rows": 1,
+      "issues": 1,
+      "details": [
+        {
+          "code": "missing",
+          "source": 2
+        }
+      ]
+    }
+  },
+  {
+    "mode": "drain",
+    "case": "unknown_done",
+    "expected": 2,
+    "jq": 0,
+    "python": 2,
+    "python_message": "invalid or incomparable input",
+    "hfdiff": 2,
+    "report": {
+      "mode": "drain",
+      "outcome": "invalid",
+      "source_rows": 2,
+      "target_rows": 2,
+      "issues": 1,
+      "details": [
+        {
+          "code": "invalid_event",
+          "source": 2
+        }
+      ]
+    }
+  },
+  {
+    "mode": "drain",
+    "case": "negative_attempts",
+    "expected": 2,
+    "jq": 0,
+    "python": 2,
+    "python_message": "invalid or incomparable input",
+    "hfdiff": 2,
+    "report": {
+      "mode": "drain",
+      "outcome": "invalid",
+      "source_rows": 2,
+      "target_rows": 2,
+      "issues": 1,
+      "details": [
+        {
+          "code": "invalid_event",
+          "target": 2
+        }
+      ]
+    }
+  },
+  {
+    "mode": "drain",
+    "case": "duplicate_row",
+    "expected": 2,
+    "jq": 1,
+    "python": 2,
+    "python_message": "invalid or incomparable input",
+    "hfdiff": 2,
+    "report": {
+      "mode": "drain",
+      "outcome": "invalid",
+      "source_rows": 2,
+      "target_rows": 3,
+      "issues": 1,
+      "details": [
+        {
+          "code": "duplicate_key",
+          "target": 3
+        }
+      ]
+    }
+  }
+]

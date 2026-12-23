@@ -1,0 +1,7 @@
+[
+ {"case":"bad","visible":[1,2,3],"physical":[1,2,3]},
+ {"case":"closed","visible":[1,2,3],"physical":[1,2,3]},
+ {"case":"first","visible":[2,3],"physical":[1,2,3]},
+ {"case":"repeat","visible":[2,3],"physical":[1,2,3]},
+ {"case":"last","visible":[3],"physical":[1,2,3]}
+]

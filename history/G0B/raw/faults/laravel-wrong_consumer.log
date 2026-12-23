@@ -1,0 +1,18 @@
+$ go build .
+
+exit 0
+$ go test -count=1 -timeout=20s .
+--- FAIL: TestContract (0.08s)
+    --- FAIL: TestContract/consumer (0.00s)
+        check.go:210: unexpected output {L true retry}
+    --- FAIL: TestContract/cross (0.00s)
+        check.go:210: unexpected output {L false retry}
+    --- FAIL: TestContract/consumeError (0.00s)
+        check.go:227: [{save retry fail consumeError <nil>} {audit retry fail consumeError 0x119f470}] want [{save submit fail consumeError <nil>} {audit submit fail consumeError 0x119f470}]
+    --- FAIL: TestContract/consumeCancel (0.00s)
+        check.go:227: [{audit retry L consumeCancel 0x119eb40}] want [{audit submit L consumeCancel 0x119eb40}]
+FAIL
+FAIL	g0b.local/laravel/probesglodupb	0.102s
+FAIL
+
+exit 1

@@ -1,0 +1,130 @@
+{
+  "result": {
+    "group": "newapi",
+    "id": "wrong_target",
+    "kind": "injected",
+    "label": "末次删错目标，行数仍然正确",
+    "want": 1,
+    "layer": "测试路由替换模型入参",
+    "first": 0,
+    "rows": 1,
+    "strict": 1,
+    "local": 1,
+    "golden": 1,
+    "number": 1,
+    "review": 1,
+    "changed": 0,
+    "golden_rule": 1,
+    "number_rule": 1,
+    "paths": [
+      "rows[last]/visible/0 row_value"
+    ]
+  },
+  "commands": {
+    "strict": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "different",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 1,
+        "details": [
+          {
+            "code": "row_value",
+            "source": 5,
+            "target": 5,
+            "pointer": "/visible/0"
+          }
+        ]
+      }
+    ],
+    "local": {
+      "rc": 1,
+      "out": "last visible",
+      "err": ""
+    },
+    "golden": {
+      "rc": 1,
+      "out": "rows differs",
+      "err": ""
+    },
+    "number": {
+      "rc": 1,
+      "out": "rows differs",
+      "err": ""
+    },
+    "golden_rule": {
+      "rc": 1,
+      "out": "rows differs",
+      "err": ""
+    },
+    "number_rule": {
+      "rc": 1,
+      "out": "rows differs",
+      "err": ""
+    },
+    "recheck": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "different",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 1,
+        "details": [
+          {
+            "code": "row_value",
+            "source": 5,
+            "target": 5,
+            "pointer": "/visible/0"
+          }
+        ]
+      },
+      0,
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "different",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 1,
+        "details": [
+          {
+            "code": "row_value",
+            "source": 5,
+            "target": 5,
+            "pointer": "/visible/0"
+          }
+        ]
+      }
+    ]
+  },
+  "inputs": {
+    "newapi/expect/http.json": "0e33333b9b29f0f807c5b99abfe414ab4abb4a3190224af34b05f0ed6d37ffe0",
+    "newapi/expect/rows.json": "f9e8eb4887c50339dd1dbf67b7d58a73886ff7d76fc28ea46be645c3dd9dfe88",
+    "newapi/cases/wrong_target/http.json": "b6d5e420a05ab99f2384c96fb182d33a5b88d0690ddf660c593c5c308306b08d",
+    "newapi/cases/wrong_target/rows.json": "16852c2c13109eca81c445a7da48211213d09afb52e8c66abc7b257f752d13db"
+  }
+}

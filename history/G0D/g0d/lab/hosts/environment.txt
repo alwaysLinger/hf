@@ -1,0 +1,4 @@
+go version go1.26.12 linux/amd64
+Python 3.12.16
+313db893ea5a43d42d155f765c466ac3b66a5d2e503fe550b1fbb67cae64304b  QuantumNous/new-api@v1.0.0-rc.53
+01ea264aac7ac98f527a9417e14eb86eac37a20ec4835e1fed5f3ecdd7650aa0  gotify/server@v3.2.0

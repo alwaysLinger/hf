@@ -1,0 +1,31 @@
+plan.json: OK
+policy.md: OK
+expect/http.json: OK
+expect/rows.json: OK
+baseline.go: OK
+bridge.go.in: OK
+capture.go.in: OK
+fault.go.in: OK
+scenario.go.in: OK
+patch.py: OK
+run.sh: OK
+src.tgz: OK
+compiling original
+compiling guard
+compiling skip
+guard on guard
+original on original
+skip on skip
+drop on guard
+duplicate on guard
+wrongid on guard
+recipient on guard
+reorder on guard
+early on guard
+body on guard
+httpcode on guard
+httpbody on guard
+jsonorder on guard
+roworder on guard
+wording on guard
+OK 15 cases with DB, notification sequence, callback visibility and response controls

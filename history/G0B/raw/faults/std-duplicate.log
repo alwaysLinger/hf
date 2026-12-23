@@ -1,0 +1,34 @@
+$ go build .
+
+exit 0
+$ go test -count=1 -timeout=20s .
+--- FAIL: TestContract (0.00s)
+    --- FAIL: TestContract/submit (0.00s)
+panic: pattern "POST /v1/leads" (registered at /work/lab/g0b/std/probe2w87zgje/adapter.go:12) conflicts with pattern "POST /v1/leads" (registered at /work/lab/g0b/std/probe2w87zgje/adapter.go:11):
+	POST /v1/leads matches the same requests as POST /v1/leads [recovered, repanicked]
+
+goroutine 9 [running]:
+testing.tRunner.func1.2({0x8c6e70, 0x3261445f65d0})
+	/home/lab/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.0.linux-amd64/src/testing/testing.go:2123 +0x232
+testing.tRunner.func1()
+	/home/lab/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.0.linux-amd64/src/testing/testing.go:2126 +0x329
+panic({0x8c6e70?, 0x3261445f65d0?})
+	/home/lab/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.0.linux-amd64/src/runtime/panic.go:859 +0x125
+net/http.(*ServeMux).register(...)
+	/home/lab/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.0.linux-amd64/src/net/http/server.go:2957
+net/http.(*ServeMux).HandleFunc(0x10?, {0x6956af?, 0x0?}, 0x0?)
+	/home/lab/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.0.linux-amd64/src/net/http/server.go:2931 +0x5e
+g0b.local/std/probe2w87zgje.New({0x93b178, 0x32614464eff0}, {0x93be00, 0x32614464eff0})
+	/work/lab/g0b/std/probe2w87zgje/adapter.go:12 +0x1d9
+g0b.local/std/probe2w87zgje.TestContract.func1({0x93b178?, 0x32614464eff0?}, {0x93be00?, 0x32614464eff0?})
+	/work/lab/g0b/std/probe2w87zgje/check_test.go:11 +0x34
+g0b.local/common/check.Run.func1(0x3261446786c8)
+	/work/lab/g0b/common/check/check.go:85 +0xa2
+testing.tRunner(0x3261446786c8, 0x32614464ef90)
+	/home/lab/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.0.linux-amd64/src/testing/testing.go:2193 +0xea
+created by testing.(*T).Run in goroutine 8
+	/home/lab/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.0.linux-amd64/src/testing/testing.go:2258 +0x4d4
+FAIL	g0b.local/std/probe2w87zgje	0.012s
+FAIL
+
+exit 1

@@ -1,0 +1,16 @@
+{
+  "raw_sha256": {
+    "plain.json": "dddb3534ce3f435660cfdf80e4355eb5801d695a1efcdb464986cb17e0d8723c",
+    "woven.json": "9c09f8c794a90a114cac801dd48ba28dabc9625ba832a0985beb71ab4974c752",
+    "generated.php": "62137594ffb0b2e4045c507c6381ff80482bf2ce4be02247a284ea8b3c2aa554"
+  },
+  "calls_checked": {
+    "plain": 8,
+    "woven": 8
+  },
+  "self_calls_with_advice": {
+    "plain": 0,
+    "woven": 4
+  },
+  "status": "observed_as_expected"
+}

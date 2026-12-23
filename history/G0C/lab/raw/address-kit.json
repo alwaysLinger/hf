@@ -1,0 +1,150 @@
+{
+  "legacy_header_status": 400,
+  "rows": [
+    {
+      "tenant": " shop",
+      "id": "X",
+      "get": 200,
+      "returned_tenant": " shop",
+      "exact": true,
+      "patch": 200
+    },
+    {
+      "tenant": "0",
+      "id": "0",
+      "get": 200,
+      "returned_tenant": "0",
+      "exact": true,
+      "patch": 200
+    },
+    {
+      "tenant": "Shop",
+      "id": "X",
+      "get": 200,
+      "returned_tenant": "Shop",
+      "exact": true,
+      "patch": 200
+    },
+    {
+      "tenant": "other",
+      "id": "X",
+      "get": 200,
+      "returned_tenant": "other",
+      "exact": true,
+      "patch": 200
+    },
+    {
+      "tenant": "shop",
+      "id": "\f",
+      "get": 200,
+      "returned_tenant": "shop",
+      "exact": true,
+      "patch": 200
+    },
+    {
+      "tenant": "shop",
+      "id": "X",
+      "get": 200,
+      "returned_tenant": "shop",
+      "exact": true,
+      "patch": 200
+    },
+    {
+      "tenant": "shop",
+      "id": "X ",
+      "get": 200,
+      "returned_tenant": "shop",
+      "exact": true,
+      "patch": 200
+    },
+    {
+      "tenant": "shop",
+      "id": "extra",
+      "get": 200,
+      "returned_tenant": "shop",
+      "exact": true,
+      "patch": 200
+    },
+    {
+      "tenant": "shop",
+      "id": "null",
+      "get": 200,
+      "returned_tenant": "shop",
+      "exact": true,
+      "patch": 200
+    },
+    {
+      "tenant": "shop",
+      "id": "retry",
+      "get": 200,
+      "returned_tenant": "shop",
+      "exact": true,
+      "patch": 200
+    },
+    {
+      "tenant": "shop",
+      "id": "x",
+      "get": 200,
+      "returned_tenant": "shop",
+      "exact": true,
+      "patch": 200
+    },
+    {
+      "tenant": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "id": "🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵",
+      "get": 200,
+      "returned_tenant": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "exact": true,
+      "patch": 200
+    },
+    {
+      "tenant": " ",
+      "id": "X",
+      "get": 200,
+      "returned_tenant": " ",
+      "exact": true,
+      "patch": 200
+    },
+    {
+      "tenant": "租户甲",
+      "id": "单号🍵",
+      "get": 200,
+      "returned_tenant": "租户甲",
+      "exact": true,
+      "patch": 200
+    }
+  ],
+  "exact_reads": 14,
+  "bad_batches": [
+    {
+      "input": {},
+      "accepted": false,
+      "leads": 0,
+      "events": 0
+    },
+    {
+      "input": {
+        "done": null
+      },
+      "accepted": false,
+      "leads": 0,
+      "events": 0
+    },
+    {
+      "input": {
+        "done": 0
+      },
+      "accepted": false,
+      "leads": 0,
+      "events": 0
+    },
+    {
+      "input": {
+        "done": "false"
+      },
+      "accepted": false,
+      "leads": 0,
+      "events": 0
+    }
+  ]
+}

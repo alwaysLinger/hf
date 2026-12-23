@@ -1,0 +1,11 @@
+--- controller/prefill_group.go
++++ wrapped
+@@ -82,7 +82,7 @@
+ 		common.ApiError(c, err)
+ 		return
+ 	}
+-	if err := model.DeletePrefillGroupByID(id); err != nil {
++	if err := deleteEntry(id); err != nil {
+ 		common.ApiError(c, err)
+ 		return
+ 	}

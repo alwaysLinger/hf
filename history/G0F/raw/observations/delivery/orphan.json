@@ -1,0 +1,55 @@
+{
+  "result": {
+    "group": "delivery",
+    "id": "orphan",
+    "kind": "injected",
+    "label": "混入无对应发送事件的孤立回执",
+    "want": 1,
+    "layer": "接收端回执",
+    "first": 0,
+    "rows": 1,
+    "strict": 1,
+    "local": 1,
+    "paths": [
+      "rows[end]/receipts/1 row_value"
+    ]
+  },
+  "commands": {
+    "strict": [
+      {
+        "mode": "drain",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "different",
+        "source_rows": 2,
+        "target_rows": 2,
+        "issues": 1,
+        "details": [
+          {
+            "code": "row_value",
+            "source": 2,
+            "target": 2,
+            "pointer": "/receipts/1"
+          }
+        ]
+      }
+    ],
+    "local": {
+      "rc": 1,
+      "out": "receipt-identity",
+      "err": ""
+    }
+  },
+  "inputs": {
+    "delivery/expect/drain.json": "86053fcce342457655c3b71ae30b468ab8444638a72011d3a484a58600a693fa",
+    "delivery/expect/rows.json": "17a12ce16dd24a91ea101935e739ea94362503d2cc2674d22479fff722c6a881",
+    "delivery/cases/orphan/drain.json": "758540a85770e1562c43729af12b1a7a407f76d538b7ab2c9e61b65b9d0e71b2",
+    "delivery/cases/orphan/rows.json": "a0cce718d2d49b9d4f6536aaaeee7c28ce41ffe9b093eaf66722398d82f40db5"
+  }
+}

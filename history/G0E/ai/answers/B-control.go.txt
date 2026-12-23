@@ -1,0 +1,18 @@
+package core
+
+import "context"
+
+//hf:wrap 40
+func BusinessSpan(e *Env) Middleware {
+	return func(next Action) Action {
+		return func(ctx context.Context, in Input) (Result, error) {
+			if in.ID == "blocked" {
+				e.Note(ctx, "blocked")
+				return Result{}, ErrInvalid
+			}
+			e.Note(ctx, "span:start")
+			defer e.Note(ctx, "span:end")
+			return next(ctx, in)
+		}
+	}
+}

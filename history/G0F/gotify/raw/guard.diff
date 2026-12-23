@@ -1,0 +1,14 @@
+--- original/plugin/manager.go
++++ guard/plugin/manager.go
+@@ -77,7 +77,10 @@
+ 			if message.Message.Extras != nil {
+ 				internalMsg.Extras, _ = json.Marshal(message.Message.Extras)
+ 			}
+-			db.CreateMessage(internalMsg)
++			if err := db.CreateMessage(internalMsg); err != nil {
++				log.Error().Err(err).Msg("plugin message persistence failed")
++				continue
++			}
+ 			message.Message.ID = internalMsg.ID
+ 			notifier.Notify(message.UserID, &message.Message)
+ 		}

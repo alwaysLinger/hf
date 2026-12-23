@@ -1,0 +1,9 @@
+=== RUN   TestHFDCapture
+    zz_hfd_capture_test.go:36: page-first GET /message?limit=2 -> 200 "application/json; charset=utf-8"
+    zz_hfd_capture_test.go:36: page-next GET /message?limit=2&since=3 -> 200 "application/json; charset=utf-8"
+    zz_hfd_capture_test.go:36: page-min GET /message?limit=1 -> 200 "application/json; charset=utf-8"
+    zz_hfd_capture_test.go:36: page-empty GET /message?limit=2&since=1 -> 200 "application/json; charset=utf-8"
+    zz_hfd_capture_test.go:36: page-zero GET /message?limit=0 -> 400 ""
+    zz_hfd_capture_test.go:36: page-over GET /message?limit=201 -> 400 ""
+--- PASS: TestHFDCapture (0.00s)
+PASS

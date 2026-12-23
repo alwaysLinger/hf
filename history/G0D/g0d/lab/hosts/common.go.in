@@ -1,0 +1,50 @@
+package adapter
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"strings"
+	"testing"
+)
+
+type specimen struct {
+	Case        string `json:"case"`
+	Method      string `json:"method"`
+	Path        string `json:"path"`
+	Body        string `json:"body"`
+	Status      int    `json:"status"`
+	ContentType string `json:"content_type"`
+	Raw         string `json:"raw"`
+}
+
+type sample struct {
+	name, method, path, body string
+}
+
+func recordSamples(t *testing.T, handler http.Handler, requests []sample) {
+	t.Helper()
+	rows := make([]specimen, 0, len(requests))
+	for _, c := range requests {
+		r := httptest.NewRequest(c.method, c.path, strings.NewReader(c.body))
+		if c.body != "" {
+			r.Header.Set("Content-Type", "application/json")
+		}
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, r)
+		ct := w.Result().Header.Get("Content-Type")
+		if !json.Valid(w.Body.Bytes()) || (ct != "" && !strings.HasPrefix(ct, "application/json")) {
+			t.Fatalf("%s: unexpected media type %q or non-JSON body", c.name, ct)
+		}
+		rows = append(rows, specimen{c.name, c.method, c.path, c.body, w.Code, ct, w.Body.String()})
+		t.Logf("%s %s %s -> %d %q", c.name, c.method, c.path, w.Code, ct)
+	}
+	b, err := json.MarshalIndent(rows, "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(os.Getenv("HF_OUT"), append(b, '\n'), 0600); err != nil {
+		t.Fatal(err)
+	}
+}

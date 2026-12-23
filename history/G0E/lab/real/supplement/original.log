@@ -1,0 +1,5 @@
+=== RUN   TestRecoverableWrite
+    zz_check_test.go:72: attempts=3 stored=2 notifications=[1 0 2]
+--- PASS: TestRecoverableWrite (0.00s)
+PASS
+ok  	command-line-arguments	0.015s

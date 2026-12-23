@@ -1,0 +1,29 @@
+$ go build .
+
+exit 0
+$ go test -count=1 -timeout=20s .
+--- FAIL: TestContract (0.00s)
+    --- FAIL: TestContract/submit (0.00s)
+panic: duplicated item for /v1/leads [recovered, repanicked]
+
+goroutine 10 [running]:
+testing.tRunner.func1.2({0xa58be8, 0xc9b35a50760})
+	/home/lab/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.0.linux-amd64/src/testing/testing.go:2123 +0x232
+testing.tRunner.func1()
+	/home/lab/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.0.linux-amd64/src/testing/testing.go:2126 +0x329
+panic({0xa58be8?, 0xc9b35a50760?})
+	/home/lab/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.0.linux-amd64/src/runtime/panic.go:859 +0x125
+g0b.local/zero/probe9y4x4ll6.New({0xafc540, 0xc9b35aa9aa0}, {0xafd468, 0xc9b35aa9aa0})
+	/work/lab/g0b/zero/probe9y4x4ll6/adapter.go:17 +0x305
+g0b.local/zero/probe9y4x4ll6.TestContract.func1({0xafc540?, 0xc9b35aa9aa0?}, {0xafd468?, 0xc9b35aa9aa0?})
+	/work/lab/g0b/zero/probe9y4x4ll6/check_test.go:11 +0x34
+g0b.local/common/check.Run.func1(0xc9b35aec6c8)
+	/work/lab/g0b/common/check/check.go:85 +0xa2
+testing.tRunner(0xc9b35aec6c8, 0xc9b35aa9a40)
+	/home/lab/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.0.linux-amd64/src/testing/testing.go:2193 +0xea
+created by testing.(*T).Run in goroutine 9
+	/home/lab/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.0.linux-amd64/src/testing/testing.go:2258 +0x4d4
+FAIL	g0b.local/zero/probe9y4x4ll6	0.016s
+FAIL
+
+exit 1

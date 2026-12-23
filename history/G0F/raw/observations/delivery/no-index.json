@@ -1,0 +1,55 @@
+{
+  "result": {
+    "group": "delivery",
+    "id": "no-index",
+    "kind": "injected",
+    "label": "漏建索引，仍有回执与通知效果",
+    "want": 1,
+    "layer": "索引步骤",
+    "first": 0,
+    "rows": 1,
+    "strict": 1,
+    "local": 1,
+    "paths": [
+      "rows[end]/index/0 row_value"
+    ]
+  },
+  "commands": {
+    "strict": [
+      {
+        "mode": "drain",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "different",
+        "source_rows": 2,
+        "target_rows": 2,
+        "issues": 1,
+        "details": [
+          {
+            "code": "row_value",
+            "source": 2,
+            "target": 2,
+            "pointer": "/index/0"
+          }
+        ]
+      }
+    ],
+    "local": {
+      "rc": 1,
+      "out": "index",
+      "err": ""
+    }
+  },
+  "inputs": {
+    "delivery/expect/drain.json": "86053fcce342457655c3b71ae30b468ab8444638a72011d3a484a58600a693fa",
+    "delivery/expect/rows.json": "17a12ce16dd24a91ea101935e739ea94362503d2cc2674d22479fff722c6a881",
+    "delivery/cases/no-index/drain.json": "758540a85770e1562c43729af12b1a7a407f76d538b7ab2c9e61b65b9d0e71b2",
+    "delivery/cases/no-index/rows.json": "28dc1ffac1936629abe768c71a34dfa338fc0b670daeed6c2375bd56b6828cca"
+  }
+}

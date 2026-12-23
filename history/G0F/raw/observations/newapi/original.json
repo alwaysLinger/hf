@@ -1,0 +1,72 @@
+{
+  "result": {
+    "group": "newapi",
+    "id": "original",
+    "kind": "control",
+    "label": "原接口按顺序执行五次删除请求",
+    "want": 0,
+    "layer": "控制器与数据库原样",
+    "first": 0,
+    "rows": 0,
+    "strict": 0,
+    "local": 0,
+    "golden": 0,
+    "number": 0,
+    "review": 0,
+    "changed": 0,
+    "golden_rule": 0,
+    "number_rule": 0,
+    "paths": []
+  },
+  "commands": {
+    "strict": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "local": {
+      "rc": 0,
+      "out": "",
+      "err": ""
+    },
+    "golden": {
+      "rc": 0,
+      "out": "",
+      "err": ""
+    },
+    "number": {
+      "rc": 0,
+      "out": "",
+      "err": ""
+    },
+    "golden_rule": {
+      "rc": 0,
+      "out": "",
+      "err": ""
+    },
+    "number_rule": {
+      "rc": 0,
+      "out": "",
+      "err": ""
+    }
+  },
+  "inputs": {
+    "newapi/expect/http.json": "0e33333b9b29f0f807c5b99abfe414ab4abb4a3190224af34b05f0ed6d37ffe0",
+    "newapi/expect/rows.json": "f9e8eb4887c50339dd1dbf67b7d58a73886ff7d76fc28ea46be645c3dd9dfe88",
+    "newapi/cases/original/http.json": "b6d5e420a05ab99f2384c96fb182d33a5b88d0690ddf660c593c5c308306b08d",
+    "newapi/cases/original/rows.json": "895533f27779a7e6c2ae093cc187b83bab7d958a086d9e37b71252b171cf28e7"
+  }
+}

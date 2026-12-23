@@ -1,0 +1,75 @@
+=== RUN   TestChannelPriorityPlan
+=== RUN   TestChannelPriorityPlan/midpoint
+=== RUN   TestChannelPriorityPlan/top_preserves_peers
+=== RUN   TestChannelPriorityPlan/bottom
+=== RUN   TestChannelPriorityPlan/same_tier
+=== RUN   TestChannelPriorityPlan/same_slot
+=== RUN   TestChannelPriorityPlan/same_tier_no_op
+=== RUN   TestChannelPriorityPlan/shift_smaller_upper_tier
+=== RUN   TestChannelPriorityPlan/shift_smaller_lower_tier
+=== RUN   TestChannelPriorityPlan/shift_complete_adjacent_tiers
+=== RUN   TestChannelPriorityPlan/upper_safe_bound
+=== RUN   TestChannelPriorityPlan/lower_safe_bound
+--- PASS: TestChannelPriorityPlan (0.00s)
+    --- PASS: TestChannelPriorityPlan/midpoint (0.00s)
+    --- PASS: TestChannelPriorityPlan/top_preserves_peers (0.00s)
+    --- PASS: TestChannelPriorityPlan/bottom (0.00s)
+    --- PASS: TestChannelPriorityPlan/same_tier (0.00s)
+    --- PASS: TestChannelPriorityPlan/same_slot (0.00s)
+    --- PASS: TestChannelPriorityPlan/same_tier_no_op (0.00s)
+    --- PASS: TestChannelPriorityPlan/shift_smaller_upper_tier (0.00s)
+    --- PASS: TestChannelPriorityPlan/shift_smaller_lower_tier (0.00s)
+    --- PASS: TestChannelPriorityPlan/shift_complete_adjacent_tiers (0.00s)
+    --- PASS: TestChannelPriorityPlan/upper_safe_bound (0.00s)
+    --- PASS: TestChannelPriorityPlan/lower_safe_bound (0.00s)
+=== RUN   TestChannelPriorityDatabaseMatrix
+=== RUN   TestChannelPriorityDatabaseMatrix/sqlite
+    channel_priority_test.go:101: database version: 3.50.4
+
+2026/12/23 14:06:18 [31;1m<temp>/new-api-1.0.0-rc.53/model/system_sync_task.go:77 [35;1mSQL logic error: no such table: priority_test_system_tasks (1)
+[0m[33m[0.250ms] [34;1m[rows:0][0m INSERT INTO `priority_test_system_tasks` (`task_id`,`type`,`status`,`active_key`,`payload`,`state`,`result`,`error`,`locked_by`,`created_at`,`updated_at`) VALUES ("systask_XFKP6RibqDdyLEgc3uht3Lt7AoBDCmoW","sync_channels","pending",NULL,"{""node"":""""}","","","","",1798034778,1798034778) RETURNING `id`
+[SYS] 2026/12/23 - 14:06:18 | failed to bump sync topic channels: SQL logic error: no such table: priority_test_system_tasks (1) 
+    channel_priority_test.go:134: 
+        	Error Trace:	<temp>/new-api-1.0.0-rc.53/model/channel_priority_test.go:134
+        	Error:      	Not equal: 
+        	            	expected: (*int64)(0x3efd82f301f0)
+        	            	actual  : (*int64)(0x3efd82f30bf0)
+        	Test:       	TestChannelPriorityDatabaseMatrix/sqlite
+    channel_priority_test.go:134: 
+        	Error Trace:	<temp>/new-api-1.0.0-rc.53/model/channel_priority_test.go:134
+        	Error:      	Not equal: 
+        	            	expected: (*int64)(0x3efd82f30208)
+        	            	actual  : (*int64)(0x3efd82f30d70)
+        	Test:       	TestChannelPriorityDatabaseMatrix/sqlite
+
+2026/12/23 14:06:18 [31;1m<temp>/new-api-1.0.0-rc.53/model/system_sync_task.go:77 [35;1mSQL logic error: no such table: priority_test_system_tasks (1)
+[0m[33m[0.152ms] [34;1m[rows:0][0m INSERT INTO `priority_test_system_tasks` (`task_id`,`type`,`status`,`active_key`,`payload`,`state`,`result`,`error`,`locked_by`,`created_at`,`updated_at`) VALUES ("systask_Rra6XvMnwOLfs4tQqfZjQPLaBKoWCIfJ","sync_channels","pending",NULL,"{""node"":""""}","","","","",1798034778,1798034778) RETURNING `id`
+[SYS] 2026/12/23 - 14:06:18 | failed to bump sync topic channels: SQL logic error: no such table: priority_test_system_tasks (1) 
+
+2026/12/23 14:06:18 [31;1m<temp>/new-api-1.0.0-rc.53/model/system_sync_task.go:77 [35;1mSQL logic error: no such table: priority_test_system_tasks (1)
+[0m[33m[0.103ms] [34;1m[rows:0][0m INSERT INTO `priority_test_system_tasks` (`task_id`,`type`,`status`,`active_key`,`payload`,`state`,`result`,`error`,`locked_by`,`created_at`,`updated_at`) VALUES ("systask_xYwsImgj5n0NNyV3gGVcZdMHW5kZU8AS","sync_channels","pending",NULL,"{""node"":""""}","","","","",1798034778,1798034778) RETURNING `id`
+[SYS] 2026/12/23 - 14:06:18 | failed to bump sync topic channels: SQL logic error: no such table: priority_test_system_tasks (1) 
+
+2026/12/23 14:06:18 [31;1m<temp>/new-api-1.0.0-rc.53/model/system_sync_task.go:77 [35;1mSQL logic error: no such table: priority_test_system_tasks (1)
+[0m[33m[0.032ms] [34;1m[rows:0][0m INSERT INTO `priority_test_system_tasks` (`task_id`,`type`,`status`,`active_key`,`payload`,`state`,`result`,`error`,`locked_by`,`created_at`,`updated_at`) VALUES ("systask_JPVsrHHkTKF6XnRKrumJl3azYkLa6cJL","sync_channels","pending",NULL,"{""node"":""""}","","","","",1798034778,1798034778) RETURNING `id`
+[SYS] 2026/12/23 - 14:06:18 | failed to bump sync topic channels: SQL logic error: no such table: priority_test_system_tasks (1) 
+
+2026/12/23 14:06:18 [34;1m<temp>/new-api-1.0.0-rc.53/model/channel_priority_test.go:186
+[0m[35m[warn] [0mremoving callback `priority_test_failure` from <temp>/new-api-1.0.0-rc.53/model/channel_priority_test.go:186
+
+2026/12/23 14:06:18 [31;1m<temp>/new-api-1.0.0-rc.53/model/system_sync_task.go:77 [35;1mSQL logic error: no such table: priority_test_system_tasks (1)
+[0m[33m[0.030ms] [34;1m[rows:0][0m INSERT INTO `priority_test_system_tasks` (`task_id`,`type`,`status`,`active_key`,`payload`,`state`,`result`,`error`,`locked_by`,`created_at`,`updated_at`) VALUES ("systask_SYcKky3wqCJFzhBgliCOWeznNP8FdZcW","sync_channels","pending",NULL,"{""node"":""""}","","","","",1798034778,1798034778) RETURNING `id`
+[SYS] 2026/12/23 - 14:06:18 | failed to bump sync topic channels: SQL logic error: no such table: priority_test_system_tasks (1) 
+
+2026/12/23 14:06:18 [31;1m<temp>/new-api-1.0.0-rc.53/model/system_sync_task.go:77 [35;1mSQL logic error: no such table: priority_test_system_tasks (1)
+[0m[33m[0.042ms] [34;1m[rows:0][0m INSERT INTO `priority_test_system_tasks` (`task_id`,`type`,`status`,`active_key`,`payload`,`state`,`result`,`error`,`locked_by`,`created_at`,`updated_at`) VALUES ("systask_QQTF6glIeZwR8pH69dINzezpk8JE9bdQ","sync_channels","pending",NULL,"{""node"":""""}","","","","",1798034778,1798034778) RETURNING `id`
+[SYS] 2026/12/23 - 14:06:18 | failed to bump sync topic channels: SQL logic error: no such table: priority_test_system_tasks (1) 
+=== RUN   TestChannelPriorityDatabaseMatrix/mysql
+    channel_priority_test.go:68: TEST_MYSQL_DSN not configured
+=== RUN   TestChannelPriorityDatabaseMatrix/postgres
+    channel_priority_test.go:74: TEST_POSTGRES_DSN not configured
+--- FAIL: TestChannelPriorityDatabaseMatrix (0.01s)
+    --- FAIL: TestChannelPriorityDatabaseMatrix/sqlite (0.01s)
+    --- SKIP: TestChannelPriorityDatabaseMatrix/mysql (0.00s)
+    --- SKIP: TestChannelPriorityDatabaseMatrix/postgres (0.00s)
+FAIL

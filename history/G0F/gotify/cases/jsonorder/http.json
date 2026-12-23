@@ -1,0 +1,29 @@
+[
+  {
+    "body": "{\"message\":\"hello\"}",
+    "case": "success",
+    "content_type": "application/json; charset=utf-8",
+    "method": "POST",
+    "path": "/message",
+    "raw": "{\"appid\":1,\"date\":\"2020-01-01T00:00:00Z\",\"id\":1,\"message\":\"hello\",\"priority\":0,\"title\":\"test\"}",
+    "status": 200
+  },
+  {
+    "body": "{}",
+    "case": "invalid",
+    "content_type": "application/json; charset=utf-8",
+    "method": "POST",
+    "path": "/message",
+    "raw": "{\"error\":\"Bad Request\",\"errorCode\":400,\"errorDescription\":\"Field 'message' is required\"}",
+    "status": 400
+  },
+  {
+    "body": "{\"message\":\"http-fail\"}",
+    "case": "failed",
+    "content_type": "application/json; charset=utf-8",
+    "method": "POST",
+    "path": "/message",
+    "raw": "{\"error\":\"Internal Server Error\",\"errorCode\":500,\"errorDescription\":\"temporary write failure\"}",
+    "status": 500
+  }
+]

@@ -1,0 +1,21 @@
+{
+  "Data": [
+    {
+      "Name": "notify-ids",
+      "Code": 0,
+      "MediaType": "",
+      "Body": "[1 0 2]"
+    }
+  ],
+  "Trace": [
+    "enter",
+    "ok",
+    "notify-1",
+    "enter",
+    "error",
+    "notify-0",
+    "enter",
+    "ok",
+    "notify-2"
+  ]
+}

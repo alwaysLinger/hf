@@ -1,0 +1,859 @@
+{
+  "cases": {
+    "standard": {
+      "tenant": "A",
+      "id": "1"
+    },
+    "blank": {
+      "tenant": " ",
+      "id": "2"
+    },
+    "wide_space": {
+      "tenant": "　",
+      "id": "3"
+    },
+    "capital_keys": {
+      "Tenant": "A",
+      "ID": "4"
+    },
+    "nul": {
+      "tenant": "\u0000",
+      "id": "5"
+    },
+    "form_feed": {
+      "tenant": "\f",
+      "id": "6"
+    },
+    "null": {
+      "tenant": "A",
+      "id": "7",
+      "fail": null
+    },
+    "fail_type": {
+      "tenant": "A",
+      "id": "8",
+      "fail": "true"
+    },
+    "unknown": {
+      "tenant": "A",
+      "id": "9",
+      "extra": 1
+    },
+    "constraint": {
+      "tenant": "A",
+      "id": "10",
+      "fail": true
+    },
+    "case_override": {
+      "tenant": "A",
+      "Tenant": "B",
+      "id": "11"
+    },
+    "byte_limit": {
+      "tenant": "A",
+      "id": "甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲"
+    },
+    "mixed": {
+      "tenant": "A",
+      "id": "13",
+      "Fail": true
+    }
+  },
+  "original": {
+    "php": {
+      "standard": [
+        200,
+        {
+          "tenant": "A",
+          "id": "1",
+          "created": true
+        }
+      ],
+      "blank": [
+        400,
+        {
+          "error": "invalid"
+        }
+      ],
+      "wide_space": [
+        200,
+        {
+          "tenant": "　",
+          "id": "3",
+          "created": true
+        }
+      ],
+      "capital_keys": [
+        400,
+        {
+          "error": "invalid"
+        }
+      ],
+      "nul": [
+        400,
+        {
+          "error": "invalid"
+        }
+      ],
+      "form_feed": [
+        200,
+        {
+          "tenant": "\f",
+          "id": "6",
+          "created": true
+        }
+      ],
+      "null": [
+        200,
+        {
+          "tenant": "A",
+          "id": "7",
+          "created": true
+        }
+      ],
+      "fail_type": [
+        400,
+        {
+          "error": "invalid"
+        }
+      ],
+      "unknown": [
+        200,
+        {
+          "tenant": "A",
+          "id": "9",
+          "created": true
+        }
+      ],
+      "constraint": [
+        500,
+        {
+          "error": "write failed"
+        }
+      ],
+      "case_override": [
+        200,
+        {
+          "tenant": "A",
+          "id": "11",
+          "created": true
+        }
+      ],
+      "byte_limit": [
+        400,
+        {
+          "error": "invalid"
+        }
+      ],
+      "mixed": [
+        200,
+        {
+          "tenant": "A",
+          "id": "13",
+          "created": true
+        }
+      ],
+      "committed_before_consumption": [
+        7,
+        7,
+        0,
+        0
+      ],
+      "lead_keys": [
+        [
+          "A",
+          "1"
+        ],
+        [
+          "A",
+          "11"
+        ],
+        [
+          "A",
+          "13"
+        ],
+        [
+          "　",
+          "3"
+        ],
+        [
+          "\f",
+          "6"
+        ],
+        [
+          "A",
+          "7"
+        ],
+        [
+          "A",
+          "9"
+        ]
+      ],
+      "outbox_keys": [
+        [
+          "A",
+          "1"
+        ],
+        [
+          "A",
+          "11"
+        ],
+        [
+          "A",
+          "13"
+        ],
+        [
+          "　",
+          "3"
+        ],
+        [
+          "\f",
+          "6"
+        ],
+        [
+          "A",
+          "7"
+        ],
+        [
+          "A",
+          "9"
+        ]
+      ]
+    },
+    "manual": {
+      "standard": [
+        200,
+        {
+          "tenant": "A",
+          "id": "1",
+          "created": true
+        }
+      ],
+      "blank": [
+        400,
+        {
+          "error": "invalid"
+        }
+      ],
+      "wide_space": [
+        400,
+        {
+          "error": "invalid"
+        }
+      ],
+      "capital_keys": [
+        200,
+        {
+          "tenant": "A",
+          "id": "4",
+          "created": true
+        }
+      ],
+      "nul": [
+        200,
+        {
+          "tenant": "\u0000",
+          "id": "5",
+          "created": true
+        }
+      ],
+      "form_feed": [
+        400,
+        {
+          "error": "invalid"
+        }
+      ],
+      "null": [
+        200,
+        {
+          "tenant": "A",
+          "id": "7",
+          "created": true
+        }
+      ],
+      "fail_type": [
+        400,
+        {
+          "error": "invalid"
+        }
+      ],
+      "unknown": [
+        200,
+        {
+          "tenant": "A",
+          "id": "9",
+          "created": true
+        }
+      ],
+      "constraint": [
+        500,
+        {
+          "error": "write"
+        }
+      ],
+      "case_override": [
+        200,
+        {
+          "tenant": "B",
+          "id": "11",
+          "created": true
+        }
+      ],
+      "byte_limit": [
+        400,
+        {
+          "error": "invalid"
+        }
+      ],
+      "mixed": [
+        500,
+        {
+          "error": "write"
+        }
+      ],
+      "committed_before_consumption": [
+        6,
+        6,
+        0,
+        0
+      ],
+      "lead_keys": [
+        [
+          "A",
+          "1"
+        ],
+        [
+          "B",
+          "11"
+        ],
+        [
+          "A",
+          "4"
+        ],
+        [
+          "\u0000",
+          "5"
+        ],
+        [
+          "A",
+          "7"
+        ],
+        [
+          "A",
+          "9"
+        ]
+      ],
+      "outbox_keys": [
+        [
+          "A",
+          "1"
+        ],
+        [
+          "B",
+          "11"
+        ],
+        [
+          "A",
+          "4"
+        ],
+        [
+          "\u0000",
+          "5"
+        ],
+        [
+          "A",
+          "7"
+        ],
+        [
+          "A",
+          "9"
+        ]
+      ]
+    },
+    "generated": {
+      "standard": [
+        200,
+        {
+          "tenant": "A",
+          "id": "1",
+          "created": true
+        }
+      ],
+      "blank": [
+        400,
+        {
+          "error": "invalid"
+        }
+      ],
+      "wide_space": [
+        400,
+        {
+          "error": "invalid"
+        }
+      ],
+      "capital_keys": [
+        200,
+        {
+          "tenant": "A",
+          "id": "4",
+          "created": true
+        }
+      ],
+      "nul": [
+        200,
+        {
+          "tenant": "\u0000",
+          "id": "5",
+          "created": true
+        }
+      ],
+      "form_feed": [
+        400,
+        {
+          "error": "invalid"
+        }
+      ],
+      "null": [
+        200,
+        {
+          "tenant": "A",
+          "id": "7",
+          "created": true
+        }
+      ],
+      "fail_type": [
+        400,
+        {
+          "error": "invalid"
+        }
+      ],
+      "unknown": [
+        200,
+        {
+          "tenant": "A",
+          "id": "9",
+          "created": true
+        }
+      ],
+      "constraint": [
+        500,
+        {
+          "error": "write"
+        }
+      ],
+      "case_override": [
+        200,
+        {
+          "tenant": "B",
+          "id": "11",
+          "created": true
+        }
+      ],
+      "byte_limit": [
+        400,
+        {
+          "error": "invalid"
+        }
+      ],
+      "mixed": [
+        500,
+        {
+          "error": "write"
+        }
+      ],
+      "committed_before_consumption": [
+        6,
+        6,
+        0,
+        0
+      ],
+      "lead_keys": [
+        [
+          "A",
+          "1"
+        ],
+        [
+          "B",
+          "11"
+        ],
+        [
+          "A",
+          "4"
+        ],
+        [
+          "\u0000",
+          "5"
+        ],
+        [
+          "A",
+          "7"
+        ],
+        [
+          "A",
+          "9"
+        ]
+      ],
+      "outbox_keys": [
+        [
+          "A",
+          "1"
+        ],
+        [
+          "B",
+          "11"
+        ],
+        [
+          "A",
+          "4"
+        ],
+        [
+          "\u0000",
+          "5"
+        ],
+        [
+          "A",
+          "7"
+        ],
+        [
+          "A",
+          "9"
+        ]
+      ]
+    }
+  },
+  "original_diff": [
+    "wide_space",
+    "capital_keys",
+    "nul",
+    "form_feed",
+    "constraint",
+    "case_override",
+    "mixed",
+    "committed_before_consumption",
+    "lead_keys",
+    "outbox_keys"
+  ],
+  "after": {
+    "manual": {
+      "standard": [
+        200,
+        {
+          "tenant": "A",
+          "id": "1",
+          "created": true
+        }
+      ],
+      "blank": [
+        400,
+        {
+          "error": "invalid"
+        }
+      ],
+      "wide_space": [
+        200,
+        {
+          "tenant": "　",
+          "id": "3",
+          "created": true
+        }
+      ],
+      "capital_keys": [
+        400,
+        {
+          "error": "invalid"
+        }
+      ],
+      "nul": [
+        400,
+        {
+          "error": "invalid"
+        }
+      ],
+      "form_feed": [
+        200,
+        {
+          "tenant": "\f",
+          "id": "6",
+          "created": true
+        }
+      ],
+      "null": [
+        200,
+        {
+          "tenant": "A",
+          "id": "7",
+          "created": true
+        }
+      ],
+      "fail_type": [
+        400,
+        {
+          "error": "invalid"
+        }
+      ],
+      "unknown": [
+        200,
+        {
+          "tenant": "A",
+          "id": "9",
+          "created": true
+        }
+      ],
+      "constraint": [
+        500,
+        {
+          "error": "write failed"
+        }
+      ],
+      "case_override": [
+        200,
+        {
+          "tenant": "A",
+          "id": "11",
+          "created": true
+        }
+      ],
+      "byte_limit": [
+        400,
+        {
+          "error": "invalid"
+        }
+      ],
+      "mixed": [
+        200,
+        {
+          "tenant": "A",
+          "id": "13",
+          "created": true
+        }
+      ],
+      "committed_before_consumption": [
+        7,
+        7,
+        0,
+        0
+      ],
+      "lead_keys": [
+        [
+          "A",
+          "1"
+        ],
+        [
+          "A",
+          "11"
+        ],
+        [
+          "A",
+          "13"
+        ],
+        [
+          "　",
+          "3"
+        ],
+        [
+          "\f",
+          "6"
+        ],
+        [
+          "A",
+          "7"
+        ],
+        [
+          "A",
+          "9"
+        ]
+      ],
+      "outbox_keys": [
+        [
+          "A",
+          "1"
+        ],
+        [
+          "A",
+          "11"
+        ],
+        [
+          "A",
+          "13"
+        ],
+        [
+          "　",
+          "3"
+        ],
+        [
+          "\f",
+          "6"
+        ],
+        [
+          "A",
+          "7"
+        ],
+        [
+          "A",
+          "9"
+        ]
+      ]
+    },
+    "generated": {
+      "standard": [
+        200,
+        {
+          "tenant": "A",
+          "id": "1",
+          "created": true
+        }
+      ],
+      "blank": [
+        400,
+        {
+          "error": "invalid"
+        }
+      ],
+      "wide_space": [
+        200,
+        {
+          "tenant": "　",
+          "id": "3",
+          "created": true
+        }
+      ],
+      "capital_keys": [
+        400,
+        {
+          "error": "invalid"
+        }
+      ],
+      "nul": [
+        400,
+        {
+          "error": "invalid"
+        }
+      ],
+      "form_feed": [
+        200,
+        {
+          "tenant": "\f",
+          "id": "6",
+          "created": true
+        }
+      ],
+      "null": [
+        200,
+        {
+          "tenant": "A",
+          "id": "7",
+          "created": true
+        }
+      ],
+      "fail_type": [
+        400,
+        {
+          "error": "invalid"
+        }
+      ],
+      "unknown": [
+        200,
+        {
+          "tenant": "A",
+          "id": "9",
+          "created": true
+        }
+      ],
+      "constraint": [
+        500,
+        {
+          "error": "write failed"
+        }
+      ],
+      "case_override": [
+        200,
+        {
+          "tenant": "A",
+          "id": "11",
+          "created": true
+        }
+      ],
+      "byte_limit": [
+        400,
+        {
+          "error": "invalid"
+        }
+      ],
+      "mixed": [
+        200,
+        {
+          "tenant": "A",
+          "id": "13",
+          "created": true
+        }
+      ],
+      "committed_before_consumption": [
+        7,
+        7,
+        0,
+        0
+      ],
+      "lead_keys": [
+        [
+          "A",
+          "1"
+        ],
+        [
+          "A",
+          "11"
+        ],
+        [
+          "A",
+          "13"
+        ],
+        [
+          "　",
+          "3"
+        ],
+        [
+          "\f",
+          "6"
+        ],
+        [
+          "A",
+          "7"
+        ],
+        [
+          "A",
+          "9"
+        ]
+      ],
+      "outbox_keys": [
+        [
+          "A",
+          "1"
+        ],
+        [
+          "A",
+          "11"
+        ],
+        [
+          "A",
+          "13"
+        ],
+        [
+          "　",
+          "3"
+        ],
+        [
+          "\f",
+          "6"
+        ],
+        [
+          "A",
+          "7"
+        ],
+        [
+          "A",
+          "9"
+        ]
+      ]
+    }
+  },
+  "after_diff": []
+}

@@ -1,0 +1,32 @@
+package fixture
+
+type Store struct{}
+type Request struct{ Audit, Executions int }
+type Service interface{
+    Submit(*Request)int
+    Retry(*Request)int
+}
+type Core struct{self, safe Service}
+
+//hf:provider
+func NewCore(st *Store)*Core{
+    c:=&Core{}
+    c.self=c
+    c.safe=wrapped{c}
+    return c
+}
+
+//hf:around Audit
+func(c *Core)Submit(r *Request)int{r.Executions++;return 7}
+func Audit(r *Request, next func(*Request)int)int{r.Audit++;return next(r)}
+
+type wrapped struct{next Service}
+func (w wrapped)Submit(r *Request)int{return Audit(r,w.next.Submit)}
+func (w wrapped)Retry(r *Request)int{return w.next.Retry(r)}
+
+func dispatch(s Service,r *Request)int{return s.Submit(r)}
+func relay(s Service,r *Request)int{return s.Submit(r)}
+
+func (c *Core) Retry(r *Request) int {
+    BODY
+}

@@ -1,0 +1,7 @@
+$ go build .
+# g0b.local/zero/probetjo6zjab
+./adapter.go:11:25: not enough arguments in call to core.NewService
+	have (core.Store)
+	want (core.Store, core.Observer)
+
+exit 1

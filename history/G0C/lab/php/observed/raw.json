@@ -1,0 +1,1161 @@
+{
+  "runtime": {
+    "php": "8.4.27",
+    "swoole": "6.3.2",
+    "pdo_sqlite": "3.43.2"
+  },
+  "summary": {
+    "submits": 36,
+    "consumes": 15,
+    "final_done": 14,
+    "snapshot_done": 2,
+    "snapshot_pending": 3
+  },
+  "baseline": {
+    "requests": [
+      {
+        "case": "first",
+        "path": "/submit",
+        "body": "{\"tenant\":\"shop\",\"id\":\"X\",\"fail\":false}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"tenant\":\"shop\",\"id\":\"X\",\"created\":true}",
+        "counts": {
+          "leads": 1,
+          "outbox": 1,
+          "notifications": 0
+        },
+        "pending": 1
+      },
+      {
+        "case": "duplicate",
+        "path": "/submit",
+        "body": "{\"tenant\":\"shop\",\"id\":\"X\"}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"tenant\":\"shop\",\"id\":\"X\",\"created\":false}",
+        "counts": {
+          "leads": 1,
+          "outbox": 1,
+          "notifications": 0
+        },
+        "pending": 1
+      },
+      {
+        "case": "duplicate-skips-second-write",
+        "path": "/submit",
+        "body": "{\"tenant\":\"shop\",\"id\":\"X\",\"fail\":true}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"tenant\":\"shop\",\"id\":\"X\",\"created\":false}",
+        "counts": {
+          "leads": 1,
+          "outbox": 1,
+          "notifications": 0
+        },
+        "pending": 1
+      },
+      {
+        "case": "other-tenant",
+        "path": "/submit",
+        "body": "{\"tenant\":\"other\",\"id\":\"X\"}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"tenant\":\"other\",\"id\":\"X\",\"created\":true}",
+        "counts": {
+          "leads": 2,
+          "outbox": 2,
+          "notifications": 0
+        },
+        "pending": 2
+      },
+      {
+        "case": "case-tenant",
+        "path": "/submit",
+        "body": "{\"tenant\":\"Shop\",\"id\":\"X\"}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"tenant\":\"Shop\",\"id\":\"X\",\"created\":true}",
+        "counts": {
+          "leads": 3,
+          "outbox": 3,
+          "notifications": 0
+        },
+        "pending": 3
+      },
+      {
+        "case": "case-id",
+        "path": "/submit",
+        "body": "{\"tenant\":\"shop\",\"id\":\"x\"}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"tenant\":\"shop\",\"id\":\"x\",\"created\":true}",
+        "counts": {
+          "leads": 4,
+          "outbox": 4,
+          "notifications": 0
+        },
+        "pending": 4
+      },
+      {
+        "case": "leading-space",
+        "path": "/submit",
+        "body": "{\"tenant\":\" shop\",\"id\":\"X\"}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"tenant\":\" shop\",\"id\":\"X\",\"created\":true}",
+        "counts": {
+          "leads": 5,
+          "outbox": 5,
+          "notifications": 0
+        },
+        "pending": 5
+      },
+      {
+        "case": "trailing-space",
+        "path": "/submit",
+        "body": "{\"tenant\":\"shop\",\"id\":\"X \"}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"tenant\":\"shop\",\"id\":\"X \",\"created\":true}",
+        "counts": {
+          "leads": 6,
+          "outbox": 6,
+          "notifications": 0
+        },
+        "pending": 6
+      },
+      {
+        "case": "unicode",
+        "path": "/submit",
+        "body": "{\"tenant\":\"租户甲\",\"id\":\"单号🍵\"}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"tenant\":\"租户甲\",\"id\":\"单号🍵\",\"created\":true}",
+        "counts": {
+          "leads": 7,
+          "outbox": 7,
+          "notifications": 0
+        },
+        "pending": 7
+      },
+      {
+        "case": "zero-strings",
+        "path": "/submit",
+        "body": "{\"tenant\":\"0\",\"id\":\"0\"}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"tenant\":\"0\",\"id\":\"0\",\"created\":true}",
+        "counts": {
+          "leads": 8,
+          "outbox": 8,
+          "notifications": 0
+        },
+        "pending": 8
+      },
+      {
+        "case": "null-fail",
+        "path": "/submit",
+        "body": "{\"tenant\":\"shop\",\"id\":\"null\",\"fail\":null}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"tenant\":\"shop\",\"id\":\"null\",\"created\":true}",
+        "counts": {
+          "leads": 9,
+          "outbox": 9,
+          "notifications": 0
+        },
+        "pending": 9
+      },
+      {
+        "case": "ignored-field",
+        "path": "/submit",
+        "body": "{\"tenant\":\"shop\",\"id\":\"extra\",\"metadata\":[\"extra\"]}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"tenant\":\"shop\",\"id\":\"extra\",\"created\":true}",
+        "counts": {
+          "leads": 10,
+          "outbox": 10,
+          "notifications": 0
+        },
+        "pending": 10
+      },
+      {
+        "case": "nonbreaking-space",
+        "path": "/submit",
+        "body": "{\"tenant\":\" \",\"id\":\"X\"}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"tenant\":\" \",\"id\":\"X\",\"created\":true}",
+        "counts": {
+          "leads": 11,
+          "outbox": 11,
+          "notifications": 0
+        },
+        "pending": 11
+      },
+      {
+        "case": "form-feed",
+        "path": "/submit",
+        "body": "{\"tenant\":\"shop\",\"id\":\"\\f\"}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"tenant\":\"shop\",\"id\":\"\\f\",\"created\":true}",
+        "counts": {
+          "leads": 12,
+          "outbox": 12,
+          "notifications": 0
+        },
+        "pending": 12
+      },
+      {
+        "case": "128-bytes",
+        "path": "/submit",
+        "body": "{\"tenant\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"id\":\"🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵\"}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"tenant\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"id\":\"🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵\",\"created\":true}",
+        "counts": {
+          "leads": 13,
+          "outbox": 13,
+          "notifications": 0
+        },
+        "pending": 13
+      },
+      {
+        "case": "rollback",
+        "path": "/submit",
+        "body": "{\"tenant\":\"shop\",\"id\":\"retry\",\"fail\":true}",
+        "status": 500,
+        "content_type": "application/json; charset=utf-8",
+        "raw": "{\"error\":\"write failed\"}",
+        "counts": {
+          "leads": 13,
+          "outbox": 13,
+          "notifications": 0
+        },
+        "pending": 13
+      },
+      {
+        "case": "retry-after-rollback",
+        "path": "/submit",
+        "body": "{\"tenant\":\"shop\",\"id\":\"retry\"}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"tenant\":\"shop\",\"id\":\"retry\",\"created\":true}",
+        "counts": {
+          "leads": 14,
+          "outbox": 14,
+          "notifications": 0
+        },
+        "pending": 14
+      },
+      {
+        "case": "rollback-without-retry",
+        "path": "/submit",
+        "body": "{\"tenant\":\"shop\",\"id\":\"gone\",\"fail\":true}",
+        "status": 500,
+        "content_type": "application/json; charset=utf-8",
+        "raw": "{\"error\":\"write failed\"}",
+        "counts": {
+          "leads": 14,
+          "outbox": 14,
+          "notifications": 0
+        },
+        "pending": 14
+      },
+      {
+        "case": "empty",
+        "path": "/submit",
+        "body": "{\"tenant\":\"shop\",\"id\":\"\"}",
+        "status": 400,
+        "content_type": "application/json; charset=utf-8",
+        "raw": "{\"error\":\"invalid\"}",
+        "counts": {
+          "leads": 14,
+          "outbox": 14,
+          "notifications": 0
+        },
+        "pending": 14
+      },
+      {
+        "case": "ascii-blank",
+        "path": "/submit",
+        "body": "{\"tenant\":\" \\t\\r\\n\",\"id\":\"X\"}",
+        "status": 400,
+        "content_type": "application/json; charset=utf-8",
+        "raw": "{\"error\":\"invalid\"}",
+        "counts": {
+          "leads": 14,
+          "outbox": 14,
+          "notifications": 0
+        },
+        "pending": 14
+      },
+      {
+        "case": "vertical-tab",
+        "path": "/submit",
+        "body": "{\"tenant\":\"shop\",\"id\":\"\\u000b\"}",
+        "status": 400,
+        "content_type": "application/json; charset=utf-8",
+        "raw": "{\"error\":\"invalid\"}",
+        "counts": {
+          "leads": 14,
+          "outbox": 14,
+          "notifications": 0
+        },
+        "pending": 14
+      },
+      {
+        "case": "nul",
+        "path": "/submit",
+        "body": "{\"tenant\":\"\\u0000\",\"id\":\"X\"}",
+        "status": 400,
+        "content_type": "application/json; charset=utf-8",
+        "raw": "{\"error\":\"invalid\"}",
+        "counts": {
+          "leads": 14,
+          "outbox": 14,
+          "notifications": 0
+        },
+        "pending": 14
+      },
+      {
+        "case": "129-byte-tenant",
+        "path": "/submit",
+        "body": "{\"tenant\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"id\":\"X\"}",
+        "status": 400,
+        "content_type": "application/json; charset=utf-8",
+        "raw": "{\"error\":\"invalid\"}",
+        "counts": {
+          "leads": 14,
+          "outbox": 14,
+          "notifications": 0
+        },
+        "pending": 14
+      },
+      {
+        "case": "129-byte-id",
+        "path": "/submit",
+        "body": "{\"tenant\":\"shop\",\"id\":\"🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵x\"}",
+        "status": 400,
+        "content_type": "application/json; charset=utf-8",
+        "raw": "{\"error\":\"invalid\"}",
+        "counts": {
+          "leads": 14,
+          "outbox": 14,
+          "notifications": 0
+        },
+        "pending": 14
+      },
+      {
+        "case": "missing-id",
+        "path": "/submit",
+        "body": "{\"tenant\":\"shop\"}",
+        "status": 400,
+        "content_type": "application/json; charset=utf-8",
+        "raw": "{\"error\":\"invalid\"}",
+        "counts": {
+          "leads": 14,
+          "outbox": 14,
+          "notifications": 0
+        },
+        "pending": 14
+      },
+      {
+        "case": "field-case",
+        "path": "/submit",
+        "body": "{\"Tenant\":\"shop\",\"id\":\"X\"}",
+        "status": 400,
+        "content_type": "application/json; charset=utf-8",
+        "raw": "{\"error\":\"invalid\"}",
+        "counts": {
+          "leads": 14,
+          "outbox": 14,
+          "notifications": 0
+        },
+        "pending": 14
+      },
+      {
+        "case": "null-tenant",
+        "path": "/submit",
+        "body": "{\"tenant\":null,\"id\":\"X\"}",
+        "status": 400,
+        "content_type": "application/json; charset=utf-8",
+        "raw": "{\"error\":\"invalid\"}",
+        "counts": {
+          "leads": 14,
+          "outbox": 14,
+          "notifications": 0
+        },
+        "pending": 14
+      },
+      {
+        "case": "number-id",
+        "path": "/submit",
+        "body": "{\"tenant\":\"shop\",\"id\":1}",
+        "status": 400,
+        "content_type": "application/json; charset=utf-8",
+        "raw": "{\"error\":\"invalid\"}",
+        "counts": {
+          "leads": 14,
+          "outbox": 14,
+          "notifications": 0
+        },
+        "pending": 14
+      },
+      {
+        "case": "list-tenant",
+        "path": "/submit",
+        "body": "{\"tenant\":[\"shop\"],\"id\":\"X\"}",
+        "status": 400,
+        "content_type": "application/json; charset=utf-8",
+        "raw": "{\"error\":\"invalid\"}",
+        "counts": {
+          "leads": 14,
+          "outbox": 14,
+          "notifications": 0
+        },
+        "pending": 14
+      },
+      {
+        "case": "object-id",
+        "path": "/submit",
+        "body": "{\"tenant\":\"shop\",\"id\":{\"id\":\"X\"}}",
+        "status": 400,
+        "content_type": "application/json; charset=utf-8",
+        "raw": "{\"error\":\"invalid\"}",
+        "counts": {
+          "leads": 14,
+          "outbox": 14,
+          "notifications": 0
+        },
+        "pending": 14
+      },
+      {
+        "case": "bool-id",
+        "path": "/submit",
+        "body": "{\"tenant\":\"shop\",\"id\":false}",
+        "status": 400,
+        "content_type": "application/json; charset=utf-8",
+        "raw": "{\"error\":\"invalid\"}",
+        "counts": {
+          "leads": 14,
+          "outbox": 14,
+          "notifications": 0
+        },
+        "pending": 14
+      },
+      {
+        "case": "string-fail",
+        "path": "/submit",
+        "body": "{\"tenant\":\"shop\",\"id\":\"X\",\"fail\":\"true\"}",
+        "status": 400,
+        "content_type": "application/json; charset=utf-8",
+        "raw": "{\"error\":\"invalid\"}",
+        "counts": {
+          "leads": 14,
+          "outbox": 14,
+          "notifications": 0
+        },
+        "pending": 14
+      },
+      {
+        "case": "number-fail",
+        "path": "/submit",
+        "body": "{\"tenant\":\"shop\",\"id\":\"X\",\"fail\":1}",
+        "status": 400,
+        "content_type": "application/json; charset=utf-8",
+        "raw": "{\"error\":\"invalid\"}",
+        "counts": {
+          "leads": 14,
+          "outbox": 14,
+          "notifications": 0
+        },
+        "pending": 14
+      },
+      {
+        "case": "array-body",
+        "path": "/submit",
+        "body": "[]",
+        "status": 400,
+        "content_type": "application/json; charset=utf-8",
+        "raw": "{\"error\":\"invalid\"}",
+        "counts": {
+          "leads": 14,
+          "outbox": 14,
+          "notifications": 0
+        },
+        "pending": 14
+      },
+      {
+        "case": "missing-tenant",
+        "path": "/submit",
+        "body": "{\"id\":\"X\"}",
+        "status": 400,
+        "content_type": "application/json; charset=utf-8",
+        "raw": "{\"error\":\"invalid\"}",
+        "counts": {
+          "leads": 14,
+          "outbox": 14,
+          "notifications": 0
+        },
+        "pending": 14
+      },
+      {
+        "case": "null-id",
+        "path": "/submit",
+        "body": "{\"tenant\":\"shop\",\"id\":null}",
+        "status": 400,
+        "content_type": "application/json; charset=utf-8",
+        "raw": "{\"error\":\"invalid\"}",
+        "counts": {
+          "leads": 14,
+          "outbox": 14,
+          "notifications": 0
+        },
+        "pending": 14
+      },
+      {
+        "case": "consume-1",
+        "path": "/consume",
+        "body": "",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"handled\":true}",
+        "counts": {
+          "leads": 14,
+          "outbox": 14,
+          "notifications": 1
+        },
+        "pending": 13
+      },
+      {
+        "case": "consume-2",
+        "path": "/consume",
+        "body": "",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"handled\":true}",
+        "counts": {
+          "leads": 14,
+          "outbox": 14,
+          "notifications": 2
+        },
+        "pending": 12
+      },
+      {
+        "case": "consume-3",
+        "path": "/consume",
+        "body": "",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"handled\":true}",
+        "counts": {
+          "leads": 14,
+          "outbox": 14,
+          "notifications": 3
+        },
+        "pending": 11
+      },
+      {
+        "case": "consume-4",
+        "path": "/consume",
+        "body": "",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"handled\":true}",
+        "counts": {
+          "leads": 14,
+          "outbox": 14,
+          "notifications": 4
+        },
+        "pending": 10
+      },
+      {
+        "case": "consume-5",
+        "path": "/consume",
+        "body": "",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"handled\":true}",
+        "counts": {
+          "leads": 14,
+          "outbox": 14,
+          "notifications": 5
+        },
+        "pending": 9
+      },
+      {
+        "case": "consume-6",
+        "path": "/consume",
+        "body": "",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"handled\":true}",
+        "counts": {
+          "leads": 14,
+          "outbox": 14,
+          "notifications": 6
+        },
+        "pending": 8
+      },
+      {
+        "case": "consume-7",
+        "path": "/consume",
+        "body": "",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"handled\":true}",
+        "counts": {
+          "leads": 14,
+          "outbox": 14,
+          "notifications": 7
+        },
+        "pending": 7
+      },
+      {
+        "case": "consume-8",
+        "path": "/consume",
+        "body": "",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"handled\":true}",
+        "counts": {
+          "leads": 14,
+          "outbox": 14,
+          "notifications": 8
+        },
+        "pending": 6
+      },
+      {
+        "case": "consume-9",
+        "path": "/consume",
+        "body": "",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"handled\":true}",
+        "counts": {
+          "leads": 14,
+          "outbox": 14,
+          "notifications": 9
+        },
+        "pending": 5
+      },
+      {
+        "case": "consume-10",
+        "path": "/consume",
+        "body": "",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"handled\":true}",
+        "counts": {
+          "leads": 14,
+          "outbox": 14,
+          "notifications": 10
+        },
+        "pending": 4
+      },
+      {
+        "case": "consume-11",
+        "path": "/consume",
+        "body": "",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"handled\":true}",
+        "counts": {
+          "leads": 14,
+          "outbox": 14,
+          "notifications": 11
+        },
+        "pending": 3
+      },
+      {
+        "case": "consume-12",
+        "path": "/consume",
+        "body": "",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"handled\":true}",
+        "counts": {
+          "leads": 14,
+          "outbox": 14,
+          "notifications": 12
+        },
+        "pending": 2
+      },
+      {
+        "case": "consume-13",
+        "path": "/consume",
+        "body": "",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"handled\":true}",
+        "counts": {
+          "leads": 14,
+          "outbox": 14,
+          "notifications": 13
+        },
+        "pending": 1
+      },
+      {
+        "case": "consume-14",
+        "path": "/consume",
+        "body": "",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"handled\":true}",
+        "counts": {
+          "leads": 14,
+          "outbox": 14,
+          "notifications": 14
+        },
+        "pending": 0
+      },
+      {
+        "case": "empty",
+        "path": "/consume",
+        "body": "",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"handled\":false}",
+        "counts": {
+          "leads": 14,
+          "outbox": 14,
+          "notifications": 14
+        },
+        "pending": 0
+      }
+    ],
+    "non_json": [
+      {
+        "case": "truncated-json",
+        "path": "/submit",
+        "body": "{\"tenant\":",
+        "status": 400,
+        "content_type": "text/html",
+        "raw": "Invalid JSON data in request body: Syntax error"
+      },
+      {
+        "case": "trailing-object",
+        "path": "/submit",
+        "body": "{\"tenant\":\"shop\",\"id\":\"tail\"}{}",
+        "status": 400,
+        "content_type": "text/html",
+        "raw": "Invalid JSON data in request body: Syntax error"
+      }
+    ],
+    "tables_after_stop": {
+      "leads": [
+        [
+          " shop",
+          "X"
+        ],
+        [
+          "0",
+          "0"
+        ],
+        [
+          "Shop",
+          "X"
+        ],
+        [
+          "other",
+          "X"
+        ],
+        [
+          "shop",
+          "\f"
+        ],
+        [
+          "shop",
+          "X"
+        ],
+        [
+          "shop",
+          "X "
+        ],
+        [
+          "shop",
+          "extra"
+        ],
+        [
+          "shop",
+          "null"
+        ],
+        [
+          "shop",
+          "retry"
+        ],
+        [
+          "shop",
+          "x"
+        ],
+        [
+          "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵"
+        ],
+        [
+          " ",
+          "X"
+        ],
+        [
+          "租户甲",
+          "单号🍵"
+        ]
+      ],
+      "outbox": [
+        [
+          " shop",
+          "X",
+          1,
+          1,
+          0,
+          1
+        ],
+        [
+          "0",
+          "0",
+          1,
+          1,
+          0,
+          1
+        ],
+        [
+          "Shop",
+          "X",
+          1,
+          1,
+          0,
+          1
+        ],
+        [
+          "other",
+          "X",
+          1,
+          1,
+          0,
+          1
+        ],
+        [
+          "shop",
+          "\f",
+          1,
+          1,
+          0,
+          1
+        ],
+        [
+          "shop",
+          "X",
+          1,
+          1,
+          0,
+          1
+        ],
+        [
+          "shop",
+          "X ",
+          1,
+          1,
+          0,
+          1
+        ],
+        [
+          "shop",
+          "extra",
+          1,
+          1,
+          0,
+          1
+        ],
+        [
+          "shop",
+          "null",
+          1,
+          1,
+          0,
+          1
+        ],
+        [
+          "shop",
+          "retry",
+          1,
+          1,
+          0,
+          1
+        ],
+        [
+          "shop",
+          "x",
+          1,
+          1,
+          0,
+          1
+        ],
+        [
+          "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵",
+          1,
+          1,
+          0,
+          1
+        ],
+        [
+          " ",
+          "X",
+          1,
+          1,
+          0,
+          1
+        ],
+        [
+          "租户甲",
+          "单号🍵",
+          1,
+          1,
+          0,
+          1
+        ]
+      ],
+      "notifications": [
+        [
+          " shop",
+          "X"
+        ],
+        [
+          "0",
+          "0"
+        ],
+        [
+          "Shop",
+          "X"
+        ],
+        [
+          "other",
+          "X"
+        ],
+        [
+          "shop",
+          "\f"
+        ],
+        [
+          "shop",
+          "X"
+        ],
+        [
+          "shop",
+          "X "
+        ],
+        [
+          "shop",
+          "extra"
+        ],
+        [
+          "shop",
+          "null"
+        ],
+        [
+          "shop",
+          "retry"
+        ],
+        [
+          "shop",
+          "x"
+        ],
+        [
+          "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵"
+        ],
+        [
+          " ",
+          "X"
+        ],
+        [
+          "租户甲",
+          "单号🍵"
+        ]
+      ]
+    }
+  },
+  "offline": {
+    "requests": [
+      {
+        "case": "first",
+        "path": "/submit",
+        "body": "{\"tenant\":\"t1\",\"id\":\"1\"}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"tenant\":\"t1\",\"id\":\"1\",\"created\":true}",
+        "counts": {
+          "leads": 1,
+          "outbox": 1,
+          "notifications": 0
+        },
+        "pending": 1
+      },
+      {
+        "case": "other-tenant",
+        "path": "/submit",
+        "body": "{\"tenant\":\"t2\",\"id\":\"1\"}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"tenant\":\"t2\",\"id\":\"1\",\"created\":true}",
+        "counts": {
+          "leads": 2,
+          "outbox": 2,
+          "notifications": 0
+        },
+        "pending": 2
+      },
+      {
+        "case": "second",
+        "path": "/submit",
+        "body": "{\"tenant\":\"t1\",\"id\":\"2\"}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"tenant\":\"t1\",\"id\":\"2\",\"created\":true}",
+        "counts": {
+          "leads": 3,
+          "outbox": 3,
+          "notifications": 0
+        },
+        "pending": 3
+      },
+      {
+        "case": "unicode",
+        "path": "/submit",
+        "body": "{\"tenant\":\"租户甲\",\"id\":\"订单-42\"}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"tenant\":\"租户甲\",\"id\":\"订单-42\",\"created\":true}",
+        "counts": {
+          "leads": 4,
+          "outbox": 4,
+          "notifications": 0
+        },
+        "pending": 4
+      },
+      {
+        "case": "third",
+        "path": "/submit",
+        "body": "{\"tenant\":\"t3\",\"id\":\"3\"}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"tenant\":\"t3\",\"id\":\"3\",\"created\":true}",
+        "counts": {
+          "leads": 5,
+          "outbox": 5,
+          "notifications": 0
+        },
+        "pending": 5
+      },
+      {
+        "case": "consume-1",
+        "path": "/consume",
+        "body": "",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"handled\":true}",
+        "counts": {
+          "leads": 5,
+          "outbox": 5,
+          "notifications": 1
+        },
+        "pending": 4
+      },
+      {
+        "case": "consume-2",
+        "path": "/consume",
+        "body": "",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"handled\":true}",
+        "counts": {
+          "leads": 5,
+          "outbox": 5,
+          "notifications": 2
+        },
+        "pending": 3
+      }
+    ],
+    "non_json": [],
+    "tables_after_stop": {
+      "leads": [
+        [
+          "t1",
+          "1"
+        ],
+        [
+          "t1",
+          "2"
+        ],
+        [
+          "t2",
+          "1"
+        ],
+        [
+          "t3",
+          "3"
+        ],
+        [
+          "租户甲",
+          "订单-42"
+        ]
+      ],
+      "outbox": [
+        [
+          "t1",
+          "1",
+          1,
+          1,
+          0,
+          1
+        ],
+        [
+          "t1",
+          "2",
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          "t2",
+          "1",
+          1,
+          1,
+          0,
+          1
+        ],
+        [
+          "t3",
+          "3",
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          "租户甲",
+          "订单-42",
+          0,
+          1,
+          0,
+          0
+        ]
+      ],
+      "notifications": [
+        [
+          "t1",
+          "1"
+        ],
+        [
+          "t2",
+          "1"
+        ]
+      ]
+    }
+  }
+}

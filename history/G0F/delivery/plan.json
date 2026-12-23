@@ -1,0 +1,16 @@
+[
+  {"id":"clean","kind":"control","label":"正常提交并确认","want":0,"layer":"正常路径"},
+  {"id":"src-restart","kind":"benign","label":"提交前后分别退出，重启并重复提交","want":0,"layer":"发送事务"},
+  {"id":"index-retry","kind":"benign","label":"索引失败两次，第三次恢复","want":0,"layer":"索引重试"},
+  {"id":"sink-retry","kind":"benign","label":"接收事务回滚，再次送达","want":0,"layer":"接收事务"},
+  {"id":"ack-retry","kind":"benign","label":"接收成功未确认退出，重投由回执去重","want":0,"layer":"确认重试"},
+  {"id":"no-resume","kind":"injected","label":"确认前退出，未恢复就判定排空","want":1,"layer":"提前停机"},
+  {"id":"missing-receipt","kind":"injected","label":"提交效果后未保留回执却确认","want":1,"layer":"回执保留"},
+  {"id":"missed-claim","kind":"injected","label":"未登记领取次数就处理并确认","want":1,"layer":"发送端领取"},
+  {"id":"no-effect","kind":"injected","label":"接收端只写回执，遗漏实际效果","want":1,"layer":"接收端写入"},
+  {"id":"twice","kind":"injected","label":"重投命中已有回执却仍追加效果","want":1,"layer":"接收端幂等"},
+  {"id":"wrong-job","kind":"injected","label":"通知效果关联了其他业务 ID","want":1,"layer":"接收端归属"},
+  {"id":"orphan","kind":"injected","label":"混入无对应发送事件的孤立回执","want":1,"layer":"接收端回执"},
+  {"id":"no-index","kind":"injected","label":"漏建索引，仍有回执与通知效果","want":1,"layer":"索引步骤"},
+  {"id":"rollback-leak","kind":"injected","label":"提交前先通知，发送事务回滚仍留下效果","want":1,"layer":"发送事务边界"}
+]

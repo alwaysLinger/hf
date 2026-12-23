@@ -1,0 +1,20 @@
+{
+  "server_cpu": 0,
+  "client_cpu": 1,
+  "ticks_per_second": 100,
+  "rounds": 3,
+  "seconds": 8,
+  "modes": [
+    "php",
+    "manual",
+    "generated"
+  ],
+  "workers": 4,
+  "per_process_rlimit_as_bytes": 2147483648,
+  "exploratory_budget": {
+    "submit_us": 10000,
+    "delivery_us": 20000,
+    "error_rate": 0.001,
+    "unacked_end": 0
+  }
+}

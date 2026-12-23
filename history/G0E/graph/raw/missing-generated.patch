@@ -1,0 +1,19 @@
+--- old/resources.go
++++ new/resources.go
+@@ -9,16 +9,6 @@
+ 		return nil, nil, ErrOpen
+ 	}
+ 	return &Journal{e}, func() { e.Note(context.Background(), "close:journal") }, nil
+-}
+-
+-//hf:provide
+-func OpenStore(j *Journal) (*Store, func(), error) {
+-	e := j.env
+-	e.Note(context.Background(), "open:store")
+-	if e.Fail == "store" {
+-		return nil, nil, ErrOpen
+-	}
+-	return &Store{env: e, seen: map[string]bool{}}, func() { e.Note(context.Background(), "close:store") }, nil
+ }
+ 
+ //hf:provide

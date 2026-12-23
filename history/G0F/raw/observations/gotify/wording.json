@@ -1,0 +1,123 @@
+{
+  "result": {
+    "group": "gotify",
+    "id": "wording",
+    "kind": "benign",
+    "label": "错误说明非空且代码相同，措辞变化",
+    "want": 0,
+    "layer": "存储适配器返回同类错误的另一说明",
+    "first": 1,
+    "rows": 0,
+    "strict": 1,
+    "local": 0,
+    "golden": 1,
+    "number": 1,
+    "review": 0,
+    "changed": 1,
+    "golden_rule": 0,
+    "number_rule": 0,
+    "paths": [
+      "http[failed]/raw/errorDescription response_body"
+    ]
+  },
+  "commands": {
+    "strict": [
+      {
+        "mode": "http",
+        "outcome": "different",
+        "source_rows": 3,
+        "target_rows": 3,
+        "issues": 1,
+        "details": [
+          {
+            "code": "response_body",
+            "source": 3,
+            "target": 3,
+            "pointer": "/raw/errorDescription"
+          }
+        ]
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 2,
+        "target_rows": 2,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "local": {
+      "rc": 0,
+      "out": "pass",
+      "err": ""
+    },
+    "golden": {
+      "rc": 1,
+      "out": "http differs",
+      "err": ""
+    },
+    "number": {
+      "rc": 1,
+      "out": "http differs",
+      "err": ""
+    },
+    "golden_rule": {
+      "rc": 0,
+      "out": "",
+      "err": ""
+    },
+    "number_rule": {
+      "rc": 0,
+      "out": "",
+      "err": ""
+    },
+    "recheck": [
+      {
+        "mode": "http",
+        "outcome": "different",
+        "source_rows": 3,
+        "target_rows": 3,
+        "issues": 1,
+        "details": [
+          {
+            "code": "response_body",
+            "source": 3,
+            "target": 3,
+            "pointer": "/raw/errorDescription"
+          }
+        ]
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 2,
+        "target_rows": 2,
+        "issues": 0,
+        "details": []
+      },
+      1,
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 3,
+        "target_rows": 3,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 2,
+        "target_rows": 2,
+        "issues": 0,
+        "details": []
+      }
+    ]
+  },
+  "inputs": {
+    "gotify/expect/http.json": "c3030c3c5df50734730f90eb1ffad190d81b8fc09d1c98c83409836f24fe92f8",
+    "gotify/expect/rows.json": "91e2a708a67a580b9eae5bce53bfe172a32a2d3f92caad213762ee15a7fc2904",
+    "gotify/cases/wording/http.json": "d05cc59aff059d38febfcfef1e0ac58a405ed5b2588ffb89bb41c1b2d79a06a7",
+    "gotify/cases/wording/rows.json": "cef96507c3bb1b573bd5bf4af57cabe8eefd58cd5278a9b437ac5a700e1b84c4"
+  }
+}

@@ -1,0 +1,427 @@
+[starter-obs1asc5] $ go version
+go version go1.27.0 linux/amd64
+exit=0
+[source] $ go build -o <tmp>/hgc ./cmd/hgc
+exit=0
+[source] $ <tmp>/hgc new manual manual
+exit=0
+[source] $ go build -o <tmp>/from-parent ./manual
+exit=0
+[external-manual] $ go mod init example.net/external/manual
+go: creating new go.mod: module example.net/external/manual
+go: to add module requirements and sums:
+	go mod tidy
+exit=0
+[external-manual] $ <tmp>/hgc new extra manual
+hgc: run hgc from the example.org/hgc module root
+exit=1
+[external-manual] $ go build -o <tmp>/no-parent .
+routes.go:3:8: cannot find module providing package example.org/hgc/domain: import lookup disabled by -mod=readonly
+main.go:3:8: cannot find module providing package example.org/hgc/engine: import lookup disabled by -mod=readonly
+exit=1
+[source] $ <tmp>/hgc new kit kit
+exit=0
+[source] $ go build -o <tmp>/from-parent ./kit
+exit=0
+[external-kit] $ go mod init example.net/external/kit
+go: creating new go.mod: module example.net/external/kit
+go: to add module requirements and sums:
+	go mod tidy
+exit=0
+[external-kit] $ <tmp>/hgc new extra kit
+hgc: run hgc from the example.org/hgc module root
+exit=1
+[external-kit] $ go build -o <tmp>/no-parent .
+zz_routes.go:5:8: cannot find module providing package example.org/hgc/domain: import lookup disabled by -mod=readonly
+main.go:3:8: cannot find module providing package example.org/hgc/engine: import lookup disabled by -mod=readonly
+exit=1
+[project-0] $ go mod verify
+all modules verified
+exit=0
+[project-0] $ go build -o <tmp>/leads ./cmd/leads
+exit=0
+[project-0] $ go vet ./...
+exit=0
+[project-0] $ go version -m <tmp>/leads
+<tmp>/leads: go1.27.0
+	path	example.net/pricing/inquiry/cmd/leads
+	mod	example.net/pricing/inquiry	(devel)	
+	dep	filippo.io/edwards25519	v1.2.0	h1:crnVqOiS4jqYleHd9vaKZ+HKtHfllngJIiOpNpoJsjo=
+	dep	github.com/cespare/xxhash/v2	v2.3.0	h1:UL815xU9SqsFlibzuggzjXhog7bL6oX9BbNZnL2UFvs=
+	dep	github.com/go-sql-driver/mysql	v1.10.1	h1:arlSnNLq6a5yxGxV7qg9lF4j0C+KwD6NbQyKr9QL6ME=
+	dep	github.com/redis/go-redis/v9	v9.23.0	h1:/TTVdJa8BRNsybwwGGnmiYktHNlUXtbOQxlWpHBPL3s=
+	dep	go.uber.org/atomic	v1.12.0	h1:BvcXdFKuviU4fTL/f+SxdQ5qJX/Jix8pAkgdUcb3XOE=
+	dep	golang.org/x/sys	v0.48.0	h1:bbX/i/6MgT9BVLM9RT1thmxL04yeTAhbEz4SyadbXoo=
+	build	-buildmode=exe
+	build	-compiler=gc
+	build	CGO_ENABLED=1
+	build	CGO_CFLAGS=
+	build	CGO_CPPFLAGS=
+	build	CGO_CXXFLAGS=
+	build	CGO_LDFLAGS=
+	build	GOARCH=amd64
+	build	GOOS=linux
+	build	GOAMD64=v1
+exit=0
+[project-0] $ go test -count=1 -v ./...
+=== RUN   TestBehavior
+=== RUN   TestBehavior/withdraw/valid
+=== RUN   TestBehavior/withdraw/ascii
+=== RUN   TestBehavior/withdraw/unicode
+=== RUN   TestBehavior/withdraw/limit
+=== RUN   TestBehavior/withdraw/long
+=== RUN   TestBehavior/withdraw/short
+=== RUN   TestBehavior/withdraw/empty
+=== RUN   TestBehavior/withdraw/wrong
+=== RUN   TestBehavior/withdraw/order
+=== RUN   TestBehavior/withdraw/reserved
+=== RUN   TestBehavior/restore/valid
+=== RUN   TestBehavior/restore/ascii
+=== RUN   TestBehavior/restore/unicode
+=== RUN   TestBehavior/restore/limit
+=== RUN   TestBehavior/restore/long
+=== RUN   TestBehavior/restore/short
+=== RUN   TestBehavior/restore/empty
+=== RUN   TestBehavior/restore/wrong
+=== RUN   TestBehavior/restore/order
+=== RUN   TestBehavior/restore/reserved
+--- PASS: TestBehavior (0.00s)
+    --- PASS: TestBehavior/withdraw/valid (0.00s)
+    --- PASS: TestBehavior/withdraw/ascii (0.00s)
+    --- PASS: TestBehavior/withdraw/unicode (0.00s)
+    --- PASS: TestBehavior/withdraw/limit (0.00s)
+    --- PASS: TestBehavior/withdraw/long (0.00s)
+    --- PASS: TestBehavior/withdraw/short (0.00s)
+    --- PASS: TestBehavior/withdraw/empty (0.00s)
+    --- PASS: TestBehavior/withdraw/wrong (0.00s)
+    --- PASS: TestBehavior/withdraw/order (0.00s)
+    --- PASS: TestBehavior/withdraw/reserved (0.00s)
+    --- PASS: TestBehavior/restore/valid (0.00s)
+    --- PASS: TestBehavior/restore/ascii (0.00s)
+    --- PASS: TestBehavior/restore/unicode (0.00s)
+    --- PASS: TestBehavior/restore/limit (0.00s)
+    --- PASS: TestBehavior/restore/long (0.00s)
+    --- PASS: TestBehavior/restore/short (0.00s)
+    --- PASS: TestBehavior/restore/empty (0.00s)
+    --- PASS: TestBehavior/restore/wrong (0.00s)
+    --- PASS: TestBehavior/restore/order (0.00s)
+    --- PASS: TestBehavior/restore/reserved (0.00s)
+=== RUN   TestBehaviorSurface
+--- PASS: TestBehaviorSurface (0.00s)
+PASS
+ok  	example.net/pricing/inquiry/cmd/leads	0.005s
+?   	example.net/pricing/inquiry/domain	[no test files]
+?   	example.net/pricing/inquiry/engine	[no test files]
+exit=0
+[project-0] $ go test -count=1 -run ^TestRefusalBlocksRestore$ ./cmd/leads
+--- FAIL: TestRefusalBlocksRestore (0.00s)
+    change_test.go:13: expected restore conflict, got <nil>
+FAIL
+FAIL	example.net/pricing/inquiry/cmd/leads	0.004s
+FAIL
+exit=1
+[project-0] $ go build -o <tmp>/updated ./cmd/leads
+exit=0
+[project-0] $ go test -count=1 -v ./...
+=== RUN   TestBehavior
+=== RUN   TestBehavior/withdraw/valid
+=== RUN   TestBehavior/withdraw/ascii
+=== RUN   TestBehavior/withdraw/unicode
+=== RUN   TestBehavior/withdraw/limit
+=== RUN   TestBehavior/withdraw/long
+=== RUN   TestBehavior/withdraw/short
+=== RUN   TestBehavior/withdraw/empty
+=== RUN   TestBehavior/withdraw/wrong
+=== RUN   TestBehavior/withdraw/order
+=== RUN   TestBehavior/withdraw/reserved
+=== RUN   TestBehavior/restore/valid
+=== RUN   TestBehavior/restore/ascii
+=== RUN   TestBehavior/restore/unicode
+=== RUN   TestBehavior/restore/limit
+=== RUN   TestBehavior/restore/long
+=== RUN   TestBehavior/restore/short
+=== RUN   TestBehavior/restore/empty
+=== RUN   TestBehavior/restore/wrong
+=== RUN   TestBehavior/restore/order
+=== RUN   TestBehavior/restore/reserved
+--- PASS: TestBehavior (0.00s)
+    --- PASS: TestBehavior/withdraw/valid (0.00s)
+    --- PASS: TestBehavior/withdraw/ascii (0.00s)
+    --- PASS: TestBehavior/withdraw/unicode (0.00s)
+    --- PASS: TestBehavior/withdraw/limit (0.00s)
+    --- PASS: TestBehavior/withdraw/long (0.00s)
+    --- PASS: TestBehavior/withdraw/short (0.00s)
+    --- PASS: TestBehavior/withdraw/empty (0.00s)
+    --- PASS: TestBehavior/withdraw/wrong (0.00s)
+    --- PASS: TestBehavior/withdraw/order (0.00s)
+    --- PASS: TestBehavior/withdraw/reserved (0.00s)
+    --- PASS: TestBehavior/restore/valid (0.00s)
+    --- PASS: TestBehavior/restore/ascii (0.00s)
+    --- PASS: TestBehavior/restore/unicode (0.00s)
+    --- PASS: TestBehavior/restore/limit (0.00s)
+    --- PASS: TestBehavior/restore/long (0.00s)
+    --- PASS: TestBehavior/restore/short (0.00s)
+    --- PASS: TestBehavior/restore/empty (0.00s)
+    --- PASS: TestBehavior/restore/wrong (0.00s)
+    --- PASS: TestBehavior/restore/order (0.00s)
+    --- PASS: TestBehavior/restore/reserved (0.00s)
+=== RUN   TestRefusalBlocksRestore
+--- PASS: TestRefusalBlocksRestore (0.00s)
+=== RUN   TestBehaviorSurface
+--- PASS: TestBehaviorSurface (0.00s)
+PASS
+ok  	example.net/pricing/inquiry/cmd/leads	0.009s
+?   	example.net/pricing/inquiry/domain	[no test files]
+?   	example.net/pricing/inquiry/engine	[no test files]
+exit=0
+[project-0] $ go build ./...
+exit=0
+[project-0] $ go test -count=1 -v ./...
+=== RUN   TestBehavior
+=== RUN   TestBehavior/withdraw/valid
+=== RUN   TestBehavior/withdraw/ascii
+=== RUN   TestBehavior/withdraw/unicode
+=== RUN   TestBehavior/withdraw/limit
+=== RUN   TestBehavior/withdraw/long
+=== RUN   TestBehavior/withdraw/short
+=== RUN   TestBehavior/withdraw/empty
+=== RUN   TestBehavior/withdraw/wrong
+=== RUN   TestBehavior/withdraw/order
+=== RUN   TestBehavior/withdraw/reserved
+=== RUN   TestBehavior/restore/valid
+=== RUN   TestBehavior/restore/ascii
+=== RUN   TestBehavior/restore/unicode
+=== RUN   TestBehavior/restore/limit
+=== RUN   TestBehavior/restore/long
+=== RUN   TestBehavior/restore/short
+=== RUN   TestBehavior/restore/empty
+=== RUN   TestBehavior/restore/wrong
+=== RUN   TestBehavior/restore/order
+=== RUN   TestBehavior/restore/reserved
+--- PASS: TestBehavior (0.00s)
+    --- PASS: TestBehavior/withdraw/valid (0.00s)
+    --- PASS: TestBehavior/withdraw/ascii (0.00s)
+    --- PASS: TestBehavior/withdraw/unicode (0.00s)
+    --- PASS: TestBehavior/withdraw/limit (0.00s)
+    --- PASS: TestBehavior/withdraw/long (0.00s)
+    --- PASS: TestBehavior/withdraw/short (0.00s)
+    --- PASS: TestBehavior/withdraw/empty (0.00s)
+    --- PASS: TestBehavior/withdraw/wrong (0.00s)
+    --- PASS: TestBehavior/withdraw/order (0.00s)
+    --- PASS: TestBehavior/withdraw/reserved (0.00s)
+    --- PASS: TestBehavior/restore/valid (0.00s)
+    --- PASS: TestBehavior/restore/ascii (0.00s)
+    --- PASS: TestBehavior/restore/unicode (0.00s)
+    --- PASS: TestBehavior/restore/limit (0.00s)
+    --- PASS: TestBehavior/restore/long (0.00s)
+    --- PASS: TestBehavior/restore/short (0.00s)
+    --- PASS: TestBehavior/restore/empty (0.00s)
+    --- PASS: TestBehavior/restore/wrong (0.00s)
+    --- PASS: TestBehavior/restore/order (0.00s)
+    --- PASS: TestBehavior/restore/reserved (0.00s)
+=== RUN   TestRefusalBlocksRestore
+--- PASS: TestRefusalBlocksRestore (0.00s)
+=== RUN   TestBehaviorSurface
+--- PASS: TestBehaviorSurface (0.00s)
+PASS
+ok  	example.net/pricing/inquiry/cmd/leads	0.003s
+?   	example.net/pricing/inquiry/domain	[no test files]
+exit=0
+[project-0] $ go list -m all
+example.net/pricing/inquiry
+exit=0
+[project-1] $ go mod verify
+all modules verified
+exit=0
+[project-1] $ go build -o <tmp>/leads ./cmd/leads
+exit=0
+[project-1] $ go vet ./...
+exit=0
+[project-1] $ go version -m <tmp>/leads
+<tmp>/leads: go1.27.0
+	path	corp.example.org/customer/contact/v2/cmd/leads
+	mod	corp.example.org/customer/contact/v2	(devel)	
+	dep	filippo.io/edwards25519	v1.2.0	h1:crnVqOiS4jqYleHd9vaKZ+HKtHfllngJIiOpNpoJsjo=
+	dep	github.com/cespare/xxhash/v2	v2.3.0	h1:UL815xU9SqsFlibzuggzjXhog7bL6oX9BbNZnL2UFvs=
+	dep	github.com/go-sql-driver/mysql	v1.10.1	h1:arlSnNLq6a5yxGxV7qg9lF4j0C+KwD6NbQyKr9QL6ME=
+	dep	github.com/redis/go-redis/v9	v9.23.0	h1:/TTVdJa8BRNsybwwGGnmiYktHNlUXtbOQxlWpHBPL3s=
+	dep	go.uber.org/atomic	v1.12.0	h1:BvcXdFKuviU4fTL/f+SxdQ5qJX/Jix8pAkgdUcb3XOE=
+	dep	golang.org/x/sys	v0.48.0	h1:bbX/i/6MgT9BVLM9RT1thmxL04yeTAhbEz4SyadbXoo=
+	build	-buildmode=exe
+	build	-compiler=gc
+	build	CGO_ENABLED=1
+	build	CGO_CFLAGS=
+	build	CGO_CPPFLAGS=
+	build	CGO_CXXFLAGS=
+	build	CGO_LDFLAGS=
+	build	GOARCH=amd64
+	build	GOOS=linux
+	build	GOAMD64=v1
+exit=0
+[project-1] $ go test -count=1 -v ./...
+=== RUN   TestBehavior
+=== RUN   TestBehavior/withdraw/valid
+=== RUN   TestBehavior/withdraw/ascii
+=== RUN   TestBehavior/withdraw/unicode
+=== RUN   TestBehavior/withdraw/limit
+=== RUN   TestBehavior/withdraw/long
+=== RUN   TestBehavior/withdraw/short
+=== RUN   TestBehavior/withdraw/empty
+=== RUN   TestBehavior/withdraw/wrong
+=== RUN   TestBehavior/withdraw/order
+=== RUN   TestBehavior/withdraw/reserved
+=== RUN   TestBehavior/restore/valid
+=== RUN   TestBehavior/restore/ascii
+=== RUN   TestBehavior/restore/unicode
+=== RUN   TestBehavior/restore/limit
+=== RUN   TestBehavior/restore/long
+=== RUN   TestBehavior/restore/short
+=== RUN   TestBehavior/restore/empty
+=== RUN   TestBehavior/restore/wrong
+=== RUN   TestBehavior/restore/order
+=== RUN   TestBehavior/restore/reserved
+--- PASS: TestBehavior (0.00s)
+    --- PASS: TestBehavior/withdraw/valid (0.00s)
+    --- PASS: TestBehavior/withdraw/ascii (0.00s)
+    --- PASS: TestBehavior/withdraw/unicode (0.00s)
+    --- PASS: TestBehavior/withdraw/limit (0.00s)
+    --- PASS: TestBehavior/withdraw/long (0.00s)
+    --- PASS: TestBehavior/withdraw/short (0.00s)
+    --- PASS: TestBehavior/withdraw/empty (0.00s)
+    --- PASS: TestBehavior/withdraw/wrong (0.00s)
+    --- PASS: TestBehavior/withdraw/order (0.00s)
+    --- PASS: TestBehavior/withdraw/reserved (0.00s)
+    --- PASS: TestBehavior/restore/valid (0.00s)
+    --- PASS: TestBehavior/restore/ascii (0.00s)
+    --- PASS: TestBehavior/restore/unicode (0.00s)
+    --- PASS: TestBehavior/restore/limit (0.00s)
+    --- PASS: TestBehavior/restore/long (0.00s)
+    --- PASS: TestBehavior/restore/short (0.00s)
+    --- PASS: TestBehavior/restore/empty (0.00s)
+    --- PASS: TestBehavior/restore/wrong (0.00s)
+    --- PASS: TestBehavior/restore/order (0.00s)
+    --- PASS: TestBehavior/restore/reserved (0.00s)
+=== RUN   TestBehaviorSurface
+--- PASS: TestBehaviorSurface (0.00s)
+PASS
+ok  	corp.example.org/customer/contact/v2/cmd/leads	0.005s
+?   	corp.example.org/customer/contact/v2/domain	[no test files]
+?   	corp.example.org/customer/contact/v2/engine	[no test files]
+exit=0
+[project-1] $ go test -count=1 -run ^TestRefusalBlocksRestore$ ./cmd/leads
+--- FAIL: TestRefusalBlocksRestore (0.00s)
+    change_test.go:13: expected restore conflict, got <nil>
+FAIL
+FAIL	corp.example.org/customer/contact/v2/cmd/leads	0.006s
+FAIL
+exit=1
+[project-1] $ go build -o <tmp>/updated ./cmd/leads
+exit=0
+[project-1] $ go test -count=1 -v ./...
+=== RUN   TestBehavior
+=== RUN   TestBehavior/withdraw/valid
+=== RUN   TestBehavior/withdraw/ascii
+=== RUN   TestBehavior/withdraw/unicode
+=== RUN   TestBehavior/withdraw/limit
+=== RUN   TestBehavior/withdraw/long
+=== RUN   TestBehavior/withdraw/short
+=== RUN   TestBehavior/withdraw/empty
+=== RUN   TestBehavior/withdraw/wrong
+=== RUN   TestBehavior/withdraw/order
+=== RUN   TestBehavior/withdraw/reserved
+=== RUN   TestBehavior/restore/valid
+=== RUN   TestBehavior/restore/ascii
+=== RUN   TestBehavior/restore/unicode
+=== RUN   TestBehavior/restore/limit
+=== RUN   TestBehavior/restore/long
+=== RUN   TestBehavior/restore/short
+=== RUN   TestBehavior/restore/empty
+=== RUN   TestBehavior/restore/wrong
+=== RUN   TestBehavior/restore/order
+=== RUN   TestBehavior/restore/reserved
+--- PASS: TestBehavior (0.00s)
+    --- PASS: TestBehavior/withdraw/valid (0.00s)
+    --- PASS: TestBehavior/withdraw/ascii (0.00s)
+    --- PASS: TestBehavior/withdraw/unicode (0.00s)
+    --- PASS: TestBehavior/withdraw/limit (0.00s)
+    --- PASS: TestBehavior/withdraw/long (0.00s)
+    --- PASS: TestBehavior/withdraw/short (0.00s)
+    --- PASS: TestBehavior/withdraw/empty (0.00s)
+    --- PASS: TestBehavior/withdraw/wrong (0.00s)
+    --- PASS: TestBehavior/withdraw/order (0.00s)
+    --- PASS: TestBehavior/withdraw/reserved (0.00s)
+    --- PASS: TestBehavior/restore/valid (0.00s)
+    --- PASS: TestBehavior/restore/ascii (0.00s)
+    --- PASS: TestBehavior/restore/unicode (0.00s)
+    --- PASS: TestBehavior/restore/limit (0.00s)
+    --- PASS: TestBehavior/restore/long (0.00s)
+    --- PASS: TestBehavior/restore/short (0.00s)
+    --- PASS: TestBehavior/restore/empty (0.00s)
+    --- PASS: TestBehavior/restore/wrong (0.00s)
+    --- PASS: TestBehavior/restore/order (0.00s)
+    --- PASS: TestBehavior/restore/reserved (0.00s)
+=== RUN   TestRefusalBlocksRestore
+--- PASS: TestRefusalBlocksRestore (0.00s)
+=== RUN   TestBehaviorSurface
+--- PASS: TestBehaviorSurface (0.00s)
+PASS
+ok  	corp.example.org/customer/contact/v2/cmd/leads	0.007s
+?   	corp.example.org/customer/contact/v2/domain	[no test files]
+?   	corp.example.org/customer/contact/v2/engine	[no test files]
+exit=0
+[project-1] $ go build ./...
+exit=0
+[project-1] $ go test -count=1 -v ./...
+=== RUN   TestBehavior
+=== RUN   TestBehavior/withdraw/valid
+=== RUN   TestBehavior/withdraw/ascii
+=== RUN   TestBehavior/withdraw/unicode
+=== RUN   TestBehavior/withdraw/limit
+=== RUN   TestBehavior/withdraw/long
+=== RUN   TestBehavior/withdraw/short
+=== RUN   TestBehavior/withdraw/empty
+=== RUN   TestBehavior/withdraw/wrong
+=== RUN   TestBehavior/withdraw/order
+=== RUN   TestBehavior/withdraw/reserved
+=== RUN   TestBehavior/restore/valid
+=== RUN   TestBehavior/restore/ascii
+=== RUN   TestBehavior/restore/unicode
+=== RUN   TestBehavior/restore/limit
+=== RUN   TestBehavior/restore/long
+=== RUN   TestBehavior/restore/short
+=== RUN   TestBehavior/restore/empty
+=== RUN   TestBehavior/restore/wrong
+=== RUN   TestBehavior/restore/order
+=== RUN   TestBehavior/restore/reserved
+--- PASS: TestBehavior (0.00s)
+    --- PASS: TestBehavior/withdraw/valid (0.00s)
+    --- PASS: TestBehavior/withdraw/ascii (0.00s)
+    --- PASS: TestBehavior/withdraw/unicode (0.00s)
+    --- PASS: TestBehavior/withdraw/limit (0.00s)
+    --- PASS: TestBehavior/withdraw/long (0.00s)
+    --- PASS: TestBehavior/withdraw/short (0.00s)
+    --- PASS: TestBehavior/withdraw/empty (0.00s)
+    --- PASS: TestBehavior/withdraw/wrong (0.00s)
+    --- PASS: TestBehavior/withdraw/order (0.00s)
+    --- PASS: TestBehavior/withdraw/reserved (0.00s)
+    --- PASS: TestBehavior/restore/valid (0.00s)
+    --- PASS: TestBehavior/restore/ascii (0.00s)
+    --- PASS: TestBehavior/restore/unicode (0.00s)
+    --- PASS: TestBehavior/restore/limit (0.00s)
+    --- PASS: TestBehavior/restore/long (0.00s)
+    --- PASS: TestBehavior/restore/short (0.00s)
+    --- PASS: TestBehavior/restore/empty (0.00s)
+    --- PASS: TestBehavior/restore/wrong (0.00s)
+    --- PASS: TestBehavior/restore/order (0.00s)
+    --- PASS: TestBehavior/restore/reserved (0.00s)
+=== RUN   TestRefusalBlocksRestore
+--- PASS: TestRefusalBlocksRestore (0.00s)
+=== RUN   TestBehaviorSurface
+--- PASS: TestBehaviorSurface (0.00s)
+PASS
+ok  	corp.example.org/customer/contact/v2/cmd/leads	0.004s
+?   	corp.example.org/customer/contact/v2/domain	[no test files]
+exit=0
+[project-1] $ go list -m all
+corp.example.org/customer/contact/v2
+exit=0

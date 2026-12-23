@@ -1,0 +1,57 @@
+package main
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+)
+
+type Config struct {
+	ReadDSN, WriteDSN string
+	Fail              string
+	Events            *[]string
+}
+type Endpoint struct{ DSN string }
+type Read Endpoint
+type Write Endpoint
+type Observer struct{ Enabled bool }
+type Service struct {
+	Read     Read
+	Write    Write
+	Observer Observer
+}
+
+func serve(r Read, w Write, o Observer) Service { return Service{r, w, o} }
+func (c Config) mark(s string)                  { *c.Events = append(*c.Events, s) }
+func (c Config) start(who string) error {
+	if c.Fail == who {
+		c.mark("!" + who)
+		return errors.New("start " + who)
+	}
+	c.mark("+" + who)
+	return nil
+}
+func (c Config) end(who string) { c.mark("-" + who) }
+func main() {
+	log := []string{}
+	c := Config{"replica", "primary", os.Getenv("CASE_FAIL"), &log}
+	service, cleanup, stage, err := boot(c)
+	if err == nil && stage != "validate" {
+		if service.Read.DSN != "replica" || service.Write.DSN != "primary" || !service.Observer.Enabled {
+			stage = "behavior"
+			err = fmt.Errorf("wrong binding %q %q", service.Read.DSN, service.Write.DSN)
+		}
+		cleanup()
+		if os.Getenv("TWICE") == "yes" {
+			cleanup()
+		}
+	}
+	message := ""
+	if err != nil {
+		message = err.Error()
+	}
+	if e := json.NewEncoder(os.Stdout).Encode(map[string]any{"stage": stage, "message": message, "events": log}); e != nil {
+		panic(e)
+	}
+}

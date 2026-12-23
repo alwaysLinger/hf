@@ -1,0 +1,72 @@
+{
+  "result": {
+    "group": "gotify",
+    "id": "jsonorder",
+    "kind": "benign",
+    "label": "响应 JSON 对象的键重排",
+    "want": 0,
+    "layer": "HTTP 响应代理",
+    "first": 0,
+    "rows": 0,
+    "strict": 0,
+    "local": 0,
+    "golden": 0,
+    "number": 0,
+    "review": 0,
+    "changed": 0,
+    "golden_rule": 0,
+    "number_rule": 0,
+    "paths": []
+  },
+  "commands": {
+    "strict": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 3,
+        "target_rows": 3,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 2,
+        "target_rows": 2,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "local": {
+      "rc": 0,
+      "out": "pass",
+      "err": ""
+    },
+    "golden": {
+      "rc": 0,
+      "out": "",
+      "err": ""
+    },
+    "number": {
+      "rc": 0,
+      "out": "",
+      "err": ""
+    },
+    "golden_rule": {
+      "rc": 0,
+      "out": "",
+      "err": ""
+    },
+    "number_rule": {
+      "rc": 0,
+      "out": "",
+      "err": ""
+    }
+  },
+  "inputs": {
+    "gotify/expect/http.json": "c3030c3c5df50734730f90eb1ffad190d81b8fc09d1c98c83409836f24fe92f8",
+    "gotify/expect/rows.json": "91e2a708a67a580b9eae5bce53bfe172a32a2d3f92caad213762ee15a7fc2904",
+    "gotify/cases/jsonorder/http.json": "7f25b23f5b2f7ef499d0ff14cae6efd6e9e211825d371d89540f1c7e0aa20c7d",
+    "gotify/cases/jsonorder/rows.json": "cef96507c3bb1b573bd5bf4af57cabe8eefd58cd5278a9b437ac5a700e1b84c4"
+  }
+}

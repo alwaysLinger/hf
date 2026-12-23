@@ -1,0 +1,14 @@
+package core
+
+import "context"
+
+//hf:listener 20
+func Metric(e *Env) Listener {
+	return func(ctx context.Context, v Result) (bool, error) {
+		if !v.Changed {
+			return false, nil
+		}
+		e.Note(ctx, "metric:"+v.Operation)
+		return v.ID == "quiet", nil
+	}
+}

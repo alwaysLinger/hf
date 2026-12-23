@@ -1,0 +1,711 @@
+{
+  "services": {
+    "local": {
+      "tp": [
+        "gotify/original",
+        "gotify/skip",
+        "gotify/drop",
+        "gotify/duplicate",
+        "gotify/wrongid",
+        "gotify/recipient",
+        "gotify/reorder",
+        "gotify/early",
+        "gotify/body",
+        "gotify/httpcode",
+        "gotify/httpbody",
+        "newapi/false_ok",
+        "newapi/wrong_message",
+        "newapi/wrong_code",
+        "newapi/retry_reject",
+        "newapi/hard_delete",
+        "newapi/skip",
+        "newapi/wrong_target",
+        "newapi/converge",
+        "newapi/leak"
+      ],
+      "tn": [
+        "gotify/guard",
+        "gotify/jsonorder",
+        "gotify/roworder",
+        "gotify/wording",
+        "newapi/original",
+        "newapi/wording",
+        "newapi/reorder"
+      ],
+      "fp": [],
+      "fn": [],
+      "bad_positive": [],
+      "bad_negative": []
+    },
+    "golden": {
+      "tp": [
+        "gotify/original",
+        "gotify/skip",
+        "gotify/drop",
+        "gotify/duplicate",
+        "gotify/wrongid",
+        "gotify/recipient",
+        "gotify/reorder",
+        "gotify/early",
+        "gotify/body",
+        "gotify/httpcode",
+        "gotify/httpbody",
+        "newapi/false_ok",
+        "newapi/wrong_message",
+        "newapi/wrong_code",
+        "newapi/retry_reject",
+        "newapi/hard_delete",
+        "newapi/skip",
+        "newapi/wrong_target",
+        "newapi/converge",
+        "newapi/leak"
+      ],
+      "tn": [
+        "gotify/guard",
+        "gotify/jsonorder",
+        "gotify/roworder",
+        "newapi/original",
+        "newapi/reorder"
+      ],
+      "fp": [
+        "gotify/wording",
+        "newapi/wording"
+      ],
+      "fn": [],
+      "bad_positive": [],
+      "bad_negative": []
+    },
+    "first": {
+      "tp": [
+        "gotify/httpcode",
+        "gotify/httpbody",
+        "newapi/false_ok",
+        "newapi/wrong_message",
+        "newapi/wrong_code",
+        "newapi/retry_reject"
+      ],
+      "tn": [
+        "gotify/guard",
+        "gotify/jsonorder",
+        "gotify/roworder",
+        "newapi/original",
+        "newapi/reorder"
+      ],
+      "fp": [
+        "gotify/wording",
+        "newapi/wording"
+      ],
+      "fn": [
+        "gotify/original",
+        "gotify/skip",
+        "gotify/drop",
+        "gotify/duplicate",
+        "gotify/wrongid",
+        "gotify/recipient",
+        "gotify/reorder",
+        "gotify/early",
+        "gotify/body",
+        "newapi/hard_delete",
+        "newapi/skip",
+        "newapi/wrong_target",
+        "newapi/converge",
+        "newapi/leak"
+      ],
+      "bad_positive": [],
+      "bad_negative": []
+    },
+    "rows": {
+      "tp": [
+        "gotify/original",
+        "gotify/skip",
+        "gotify/drop",
+        "gotify/duplicate",
+        "gotify/wrongid",
+        "gotify/recipient",
+        "gotify/reorder",
+        "gotify/early",
+        "gotify/body",
+        "newapi/hard_delete",
+        "newapi/skip",
+        "newapi/wrong_target",
+        "newapi/converge",
+        "newapi/leak"
+      ],
+      "tn": [
+        "gotify/guard",
+        "gotify/jsonorder",
+        "gotify/roworder",
+        "gotify/wording",
+        "newapi/original",
+        "newapi/wording",
+        "newapi/reorder"
+      ],
+      "fp": [],
+      "fn": [
+        "gotify/httpcode",
+        "gotify/httpbody",
+        "newapi/false_ok",
+        "newapi/wrong_message",
+        "newapi/wrong_code",
+        "newapi/retry_reject"
+      ],
+      "bad_positive": [],
+      "bad_negative": []
+    },
+    "strict": {
+      "tp": [
+        "gotify/original",
+        "gotify/skip",
+        "gotify/drop",
+        "gotify/duplicate",
+        "gotify/wrongid",
+        "gotify/recipient",
+        "gotify/reorder",
+        "gotify/early",
+        "gotify/body",
+        "gotify/httpcode",
+        "gotify/httpbody",
+        "newapi/false_ok",
+        "newapi/wrong_message",
+        "newapi/wrong_code",
+        "newapi/retry_reject",
+        "newapi/hard_delete",
+        "newapi/skip",
+        "newapi/wrong_target",
+        "newapi/converge",
+        "newapi/leak"
+      ],
+      "tn": [
+        "gotify/guard",
+        "gotify/jsonorder",
+        "gotify/roworder",
+        "newapi/original",
+        "newapi/reorder"
+      ],
+      "fp": [
+        "gotify/wording",
+        "newapi/wording"
+      ],
+      "fn": [],
+      "bad_positive": [],
+      "bad_negative": []
+    },
+    "review": {
+      "tp": [
+        "gotify/original",
+        "gotify/skip",
+        "gotify/drop",
+        "gotify/duplicate",
+        "gotify/wrongid",
+        "gotify/recipient",
+        "gotify/reorder",
+        "gotify/early",
+        "gotify/body",
+        "gotify/httpcode",
+        "gotify/httpbody",
+        "newapi/false_ok",
+        "newapi/wrong_message",
+        "newapi/wrong_code",
+        "newapi/retry_reject",
+        "newapi/hard_delete",
+        "newapi/skip",
+        "newapi/wrong_target",
+        "newapi/converge",
+        "newapi/leak"
+      ],
+      "tn": [
+        "gotify/guard",
+        "gotify/jsonorder",
+        "gotify/roworder",
+        "gotify/wording",
+        "newapi/original",
+        "newapi/wording",
+        "newapi/reorder"
+      ],
+      "fp": [],
+      "fn": [],
+      "bad_positive": [],
+      "bad_negative": []
+    },
+    "golden_rule": {
+      "tp": [
+        "gotify/original",
+        "gotify/skip",
+        "gotify/drop",
+        "gotify/duplicate",
+        "gotify/wrongid",
+        "gotify/recipient",
+        "gotify/reorder",
+        "gotify/early",
+        "gotify/body",
+        "gotify/httpcode",
+        "gotify/httpbody",
+        "newapi/false_ok",
+        "newapi/wrong_message",
+        "newapi/wrong_code",
+        "newapi/retry_reject",
+        "newapi/hard_delete",
+        "newapi/skip",
+        "newapi/wrong_target",
+        "newapi/converge",
+        "newapi/leak"
+      ],
+      "tn": [
+        "gotify/guard",
+        "gotify/jsonorder",
+        "gotify/roworder",
+        "gotify/wording",
+        "newapi/original",
+        "newapi/wording",
+        "newapi/reorder"
+      ],
+      "fp": [],
+      "fn": [],
+      "bad_positive": [],
+      "bad_negative": []
+    }
+  },
+  "gotify": {
+    "local": {
+      "tp": [
+        "gotify/original",
+        "gotify/skip",
+        "gotify/drop",
+        "gotify/duplicate",
+        "gotify/wrongid",
+        "gotify/recipient",
+        "gotify/reorder",
+        "gotify/early",
+        "gotify/body",
+        "gotify/httpcode",
+        "gotify/httpbody"
+      ],
+      "tn": [
+        "gotify/guard",
+        "gotify/jsonorder",
+        "gotify/roworder",
+        "gotify/wording"
+      ],
+      "fp": [],
+      "fn": [],
+      "bad_positive": [],
+      "bad_negative": []
+    },
+    "golden": {
+      "tp": [
+        "gotify/original",
+        "gotify/skip",
+        "gotify/drop",
+        "gotify/duplicate",
+        "gotify/wrongid",
+        "gotify/recipient",
+        "gotify/reorder",
+        "gotify/early",
+        "gotify/body",
+        "gotify/httpcode",
+        "gotify/httpbody"
+      ],
+      "tn": [
+        "gotify/guard",
+        "gotify/jsonorder",
+        "gotify/roworder"
+      ],
+      "fp": [
+        "gotify/wording"
+      ],
+      "fn": [],
+      "bad_positive": [],
+      "bad_negative": []
+    },
+    "first": {
+      "tp": [
+        "gotify/httpcode",
+        "gotify/httpbody"
+      ],
+      "tn": [
+        "gotify/guard",
+        "gotify/jsonorder",
+        "gotify/roworder"
+      ],
+      "fp": [
+        "gotify/wording"
+      ],
+      "fn": [
+        "gotify/original",
+        "gotify/skip",
+        "gotify/drop",
+        "gotify/duplicate",
+        "gotify/wrongid",
+        "gotify/recipient",
+        "gotify/reorder",
+        "gotify/early",
+        "gotify/body"
+      ],
+      "bad_positive": [],
+      "bad_negative": []
+    },
+    "rows": {
+      "tp": [
+        "gotify/original",
+        "gotify/skip",
+        "gotify/drop",
+        "gotify/duplicate",
+        "gotify/wrongid",
+        "gotify/recipient",
+        "gotify/reorder",
+        "gotify/early",
+        "gotify/body"
+      ],
+      "tn": [
+        "gotify/guard",
+        "gotify/jsonorder",
+        "gotify/roworder",
+        "gotify/wording"
+      ],
+      "fp": [],
+      "fn": [
+        "gotify/httpcode",
+        "gotify/httpbody"
+      ],
+      "bad_positive": [],
+      "bad_negative": []
+    },
+    "strict": {
+      "tp": [
+        "gotify/original",
+        "gotify/skip",
+        "gotify/drop",
+        "gotify/duplicate",
+        "gotify/wrongid",
+        "gotify/recipient",
+        "gotify/reorder",
+        "gotify/early",
+        "gotify/body",
+        "gotify/httpcode",
+        "gotify/httpbody"
+      ],
+      "tn": [
+        "gotify/guard",
+        "gotify/jsonorder",
+        "gotify/roworder"
+      ],
+      "fp": [
+        "gotify/wording"
+      ],
+      "fn": [],
+      "bad_positive": [],
+      "bad_negative": []
+    },
+    "review": {
+      "tp": [
+        "gotify/original",
+        "gotify/skip",
+        "gotify/drop",
+        "gotify/duplicate",
+        "gotify/wrongid",
+        "gotify/recipient",
+        "gotify/reorder",
+        "gotify/early",
+        "gotify/body",
+        "gotify/httpcode",
+        "gotify/httpbody"
+      ],
+      "tn": [
+        "gotify/guard",
+        "gotify/jsonorder",
+        "gotify/roworder",
+        "gotify/wording"
+      ],
+      "fp": [],
+      "fn": [],
+      "bad_positive": [],
+      "bad_negative": []
+    },
+    "golden_rule": {
+      "tp": [
+        "gotify/original",
+        "gotify/skip",
+        "gotify/drop",
+        "gotify/duplicate",
+        "gotify/wrongid",
+        "gotify/recipient",
+        "gotify/reorder",
+        "gotify/early",
+        "gotify/body",
+        "gotify/httpcode",
+        "gotify/httpbody"
+      ],
+      "tn": [
+        "gotify/guard",
+        "gotify/jsonorder",
+        "gotify/roworder",
+        "gotify/wording"
+      ],
+      "fp": [],
+      "fn": [],
+      "bad_positive": [],
+      "bad_negative": []
+    }
+  },
+  "newapi": {
+    "local": {
+      "tp": [
+        "newapi/false_ok",
+        "newapi/wrong_message",
+        "newapi/wrong_code",
+        "newapi/retry_reject",
+        "newapi/hard_delete",
+        "newapi/skip",
+        "newapi/wrong_target",
+        "newapi/converge",
+        "newapi/leak"
+      ],
+      "tn": [
+        "newapi/original",
+        "newapi/wording",
+        "newapi/reorder"
+      ],
+      "fp": [],
+      "fn": [],
+      "bad_positive": [],
+      "bad_negative": []
+    },
+    "golden": {
+      "tp": [
+        "newapi/false_ok",
+        "newapi/wrong_message",
+        "newapi/wrong_code",
+        "newapi/retry_reject",
+        "newapi/hard_delete",
+        "newapi/skip",
+        "newapi/wrong_target",
+        "newapi/converge",
+        "newapi/leak"
+      ],
+      "tn": [
+        "newapi/original",
+        "newapi/reorder"
+      ],
+      "fp": [
+        "newapi/wording"
+      ],
+      "fn": [],
+      "bad_positive": [],
+      "bad_negative": []
+    },
+    "first": {
+      "tp": [
+        "newapi/false_ok",
+        "newapi/wrong_message",
+        "newapi/wrong_code",
+        "newapi/retry_reject"
+      ],
+      "tn": [
+        "newapi/original",
+        "newapi/reorder"
+      ],
+      "fp": [
+        "newapi/wording"
+      ],
+      "fn": [
+        "newapi/hard_delete",
+        "newapi/skip",
+        "newapi/wrong_target",
+        "newapi/converge",
+        "newapi/leak"
+      ],
+      "bad_positive": [],
+      "bad_negative": []
+    },
+    "rows": {
+      "tp": [
+        "newapi/hard_delete",
+        "newapi/skip",
+        "newapi/wrong_target",
+        "newapi/converge",
+        "newapi/leak"
+      ],
+      "tn": [
+        "newapi/original",
+        "newapi/wording",
+        "newapi/reorder"
+      ],
+      "fp": [],
+      "fn": [
+        "newapi/false_ok",
+        "newapi/wrong_message",
+        "newapi/wrong_code",
+        "newapi/retry_reject"
+      ],
+      "bad_positive": [],
+      "bad_negative": []
+    },
+    "strict": {
+      "tp": [
+        "newapi/false_ok",
+        "newapi/wrong_message",
+        "newapi/wrong_code",
+        "newapi/retry_reject",
+        "newapi/hard_delete",
+        "newapi/skip",
+        "newapi/wrong_target",
+        "newapi/converge",
+        "newapi/leak"
+      ],
+      "tn": [
+        "newapi/original",
+        "newapi/reorder"
+      ],
+      "fp": [
+        "newapi/wording"
+      ],
+      "fn": [],
+      "bad_positive": [],
+      "bad_negative": []
+    },
+    "review": {
+      "tp": [
+        "newapi/false_ok",
+        "newapi/wrong_message",
+        "newapi/wrong_code",
+        "newapi/retry_reject",
+        "newapi/hard_delete",
+        "newapi/skip",
+        "newapi/wrong_target",
+        "newapi/converge",
+        "newapi/leak"
+      ],
+      "tn": [
+        "newapi/original",
+        "newapi/wording",
+        "newapi/reorder"
+      ],
+      "fp": [],
+      "fn": [],
+      "bad_positive": [],
+      "bad_negative": []
+    },
+    "golden_rule": {
+      "tp": [
+        "newapi/false_ok",
+        "newapi/wrong_message",
+        "newapi/wrong_code",
+        "newapi/retry_reject",
+        "newapi/hard_delete",
+        "newapi/skip",
+        "newapi/wrong_target",
+        "newapi/converge",
+        "newapi/leak"
+      ],
+      "tn": [
+        "newapi/original",
+        "newapi/wording",
+        "newapi/reorder"
+      ],
+      "fp": [],
+      "fn": [],
+      "bad_positive": [],
+      "bad_negative": []
+    }
+  },
+  "delivery": {
+    "local": {
+      "tp": [
+        "delivery/no-resume",
+        "delivery/missing-receipt",
+        "delivery/missed-claim",
+        "delivery/no-effect",
+        "delivery/twice",
+        "delivery/wrong-job",
+        "delivery/orphan",
+        "delivery/no-index",
+        "delivery/rollback-leak"
+      ],
+      "tn": [
+        "delivery/clean",
+        "delivery/src-restart",
+        "delivery/index-retry",
+        "delivery/sink-retry",
+        "delivery/ack-retry"
+      ],
+      "fp": [],
+      "fn": [],
+      "bad_positive": [],
+      "bad_negative": []
+    },
+    "first": {
+      "tp": [
+        "delivery/no-resume",
+        "delivery/missing-receipt",
+        "delivery/missed-claim"
+      ],
+      "tn": [
+        "delivery/clean",
+        "delivery/src-restart",
+        "delivery/index-retry",
+        "delivery/sink-retry",
+        "delivery/ack-retry"
+      ],
+      "fp": [],
+      "fn": [
+        "delivery/no-effect",
+        "delivery/twice",
+        "delivery/wrong-job",
+        "delivery/orphan",
+        "delivery/no-index",
+        "delivery/rollback-leak"
+      ],
+      "bad_positive": [],
+      "bad_negative": []
+    },
+    "rows": {
+      "tp": [
+        "delivery/missing-receipt",
+        "delivery/no-effect",
+        "delivery/twice",
+        "delivery/wrong-job",
+        "delivery/orphan",
+        "delivery/no-index",
+        "delivery/rollback-leak"
+      ],
+      "tn": [
+        "delivery/clean",
+        "delivery/src-restart",
+        "delivery/index-retry",
+        "delivery/sink-retry",
+        "delivery/ack-retry"
+      ],
+      "fp": [],
+      "fn": [
+        "delivery/no-resume",
+        "delivery/missed-claim"
+      ],
+      "bad_positive": [],
+      "bad_negative": []
+    },
+    "strict": {
+      "tp": [
+        "delivery/no-resume",
+        "delivery/missing-receipt",
+        "delivery/missed-claim",
+        "delivery/no-effect",
+        "delivery/twice",
+        "delivery/wrong-job",
+        "delivery/orphan",
+        "delivery/no-index",
+        "delivery/rollback-leak"
+      ],
+      "tn": [
+        "delivery/clean",
+        "delivery/src-restart",
+        "delivery/index-retry",
+        "delivery/sink-retry",
+        "delivery/ack-retry"
+      ],
+      "fp": [],
+      "fn": [],
+      "bad_positive": [],
+      "bad_negative": []
+    }
+  }
+}

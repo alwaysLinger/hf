@@ -1,0 +1,38 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"os"
+	"time"
+)
+
+func main() {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	db := openDB()
+	defer db.Close()
+	ns := os.Getenv("HGC_NS")
+	switch os.Args[1] {
+	case "install":
+		_, e := db.ExecContext(ctx, stockDDL)
+		check(e)
+	case "detached-write":
+		check(record(ctx, db, Change{ns, "store", "A", 3, 2}, nil))
+	case "read":
+	default:
+		panic("unknown native operation")
+	}
+	rows, e := db.QueryContext(ctx, "SELECT sku,SUM(delta) FROM g0d_stock_changes WHERE ns=? AND tenant='store' GROUP BY sku ORDER BY sku", ns)
+	check(e)
+	defer rows.Close()
+	balances := map[string]int{}
+	for rows.Next() {
+		var sku string
+		var value int
+		check(rows.Scan(&sku, &value))
+		balances[sku] = value
+	}
+	check(rows.Err())
+	check(json.NewEncoder(os.Stdout).Encode(balances))
+}

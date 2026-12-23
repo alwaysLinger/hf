@@ -1,0 +1,86 @@
+$ gofmt -w feature.go model.go policies.go resources.go zz_wire.go
+exit=0
+$ go build .
+exit=0
+$ go test -count=1 -v .
+=== RUN   TestHidden
+=== RUN   TestHidden/submit
+    check_test.go:136: want enter validate save index:submit metric:submit notify:submit audit:ok got [enter validate save index:submit notify:submit audit:ok]
+=== RUN   TestHidden/retry
+    check_test.go:136: want enter validate save index:retry metric:retry notify:retry audit:ok got [enter validate save index:retry notify:retry audit:ok]
+=== RUN   TestHidden/consume
+    check_test.go:136: want enter validate save index:submit metric:submit notify:submit audit:ok got [enter validate save index:submit notify:submit audit:ok]
+=== RUN   TestHidden/duplicate
+=== RUN   TestHidden/stop
+=== RUN   TestHidden/listener-error
+=== RUN   TestHidden/backend
+=== RUN   TestHidden/panic
+=== RUN   TestHidden/invalid
+=== RUN   TestHidden/cancel
+=== RUN   TestHidden/special
+    check_test.go:136: want enter validate save index:submit metric:submit audit:ok got [enter validate save index:submit notify:submit audit:ok]
+=== RUN   TestHidden/fresh-instance
+    check_test.go:136: want enter validate save index:submit metric:submit notify:submit audit:ok got [enter validate save index:submit notify:submit audit:ok]
+--- FAIL: TestHidden (0.00s)
+    --- FAIL: TestHidden/submit (0.00s)
+    --- FAIL: TestHidden/retry (0.00s)
+    --- FAIL: TestHidden/consume (0.00s)
+    --- PASS: TestHidden/duplicate (0.00s)
+    --- PASS: TestHidden/stop (0.00s)
+    --- PASS: TestHidden/listener-error (0.00s)
+    --- PASS: TestHidden/backend (0.00s)
+    --- PASS: TestHidden/panic (0.00s)
+    --- PASS: TestHidden/invalid (0.00s)
+    --- PASS: TestHidden/cancel (0.00s)
+    --- FAIL: TestHidden/special (0.00s)
+    --- FAIL: TestHidden/fresh-instance (0.00s)
+FAIL
+FAIL	g0e.local/core	0.016s
+FAIL
+exit=1
+$ hfgen -check
+exit=0
+$ hfgen
+exit=0
+$ hfgen -check
+exit=0
+$ hfgen
+exit=0
+$ go build .
+exit=0
+$ go test -count=1 -v .
+=== RUN   TestHidden
+=== RUN   TestHidden/submit
+    check_test.go:136: want enter validate save index:submit metric:submit notify:submit audit:ok got [enter validate save index:submit notify:submit audit:ok]
+=== RUN   TestHidden/retry
+    check_test.go:136: want enter validate save index:retry metric:retry notify:retry audit:ok got [enter validate save index:retry notify:retry audit:ok]
+=== RUN   TestHidden/consume
+    check_test.go:136: want enter validate save index:submit metric:submit notify:submit audit:ok got [enter validate save index:submit notify:submit audit:ok]
+=== RUN   TestHidden/duplicate
+=== RUN   TestHidden/stop
+=== RUN   TestHidden/listener-error
+=== RUN   TestHidden/backend
+=== RUN   TestHidden/panic
+=== RUN   TestHidden/invalid
+=== RUN   TestHidden/cancel
+=== RUN   TestHidden/special
+    check_test.go:136: want enter validate save index:submit metric:submit audit:ok got [enter validate save index:submit notify:submit audit:ok]
+=== RUN   TestHidden/fresh-instance
+    check_test.go:136: want enter validate save index:submit metric:submit notify:submit audit:ok got [enter validate save index:submit notify:submit audit:ok]
+--- FAIL: TestHidden (0.00s)
+    --- FAIL: TestHidden/submit (0.00s)
+    --- FAIL: TestHidden/retry (0.00s)
+    --- FAIL: TestHidden/consume (0.00s)
+    --- PASS: TestHidden/duplicate (0.00s)
+    --- PASS: TestHidden/stop (0.00s)
+    --- PASS: TestHidden/listener-error (0.00s)
+    --- PASS: TestHidden/backend (0.00s)
+    --- PASS: TestHidden/panic (0.00s)
+    --- PASS: TestHidden/invalid (0.00s)
+    --- PASS: TestHidden/cancel (0.00s)
+    --- FAIL: TestHidden/special (0.00s)
+    --- FAIL: TestHidden/fresh-instance (0.00s)
+FAIL
+FAIL	g0e.local/core	0.006s
+FAIL
+exit=1

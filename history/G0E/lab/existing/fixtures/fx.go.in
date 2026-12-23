@@ -1,0 +1,47 @@
+package main
+
+import (
+	"context"
+	"go.uber.org/fx"
+	"os"
+)
+
+func track(c Config, lc fx.Lifecycle, who string) {
+	lc.Append(fx.Hook{
+		OnStart: func(context.Context) error { return c.start(who) },
+		OnStop:  func(context.Context) error { c.end(who); return nil },
+	})
+}
+func reader(c Config, lc fx.Lifecycle) Read {
+	track(c, lc, "read")
+	return Read{c.ReadDSN}
+}
+func writer(c Config, lc fx.Lifecycle) Write {
+	track(c, lc, "write")
+	return Write{c.WriteDSN}
+}
+func observer(c Config, lc fx.Lifecycle) Observer {
+	track(c, lc, "observer")
+	return Observer{true}
+}
+func boot(c Config) (s Service, close func(), stage string, err error) {
+	opts := []fx.Option{fx.NopLogger, fx.Supply(c),
+		fx.Provide(reader, writer, observer, serve),
+		fx.Invoke(func(app Service) { s = app }),
+	}
+	if os.Getenv("VALIDATE") == "yes" {
+		return s, nil, "validate", fx.ValidateApp(opts...)
+	}
+	a := fx.New(opts...)
+	if err = a.Err(); err != nil {
+		return s, nil, "new", err
+	}
+	if err = a.Start(context.Background()); err != nil {
+		return s, nil, "start", err
+	}
+	return s, func() {
+		if err := a.Stop(context.Background()); err != nil {
+			panic(err)
+		}
+	}, "ok", nil
+}

@@ -1,0 +1,8 @@
+=== RUN   TestMigratePrefillGroupUniquenessSQLite
+    prefill_group_migration_test.go:62: sqlite version: 3.50.4
+
+2026/12/23 15:01:36 [31;1m/tmp/tmp.H2ofr4pEGo/new-api-1.0.0-rc.53/model/prefill_group_migration_test.go:56 [35;1mconstraint failed: UNIQUE constraint failed: prefill_group_migration_1798038096624934272.name (2067)
+[0m[33m[0.193ms] [34;1m[rows:0][0m INSERT INTO `prefill_group_migration_1798038096624934272` (`name`,`type`,`items`,`description`,`created_time`,`updated_time`,`deleted_at`) VALUES ("preserved-name","model",NULL,"",0,0,NULL) RETURNING `id`
+--- PASS: TestMigratePrefillGroupUniquenessSQLite (0.01s)
+PASS
+ok  	github.com/QuantumNous/new-api/model	0.241s

@@ -1,0 +1,15 @@
+{
+  "before": {
+    "files": 2885,
+    "sha256": "3db14005f488a45ccfaccd2d3864604c5842881eeaa7eb2a31529ee6aa6f1062"
+  },
+  "expected_test": "TestMigratePrefillGroupUniquenessSQLite",
+  "added": [
+    "zz_hfd_capture_test.go",
+    "zz_hfd_record_test.go"
+  ],
+  "after": {
+    "files": 2885,
+    "sha256": "3db14005f488a45ccfaccd2d3864604c5842881eeaa7eb2a31529ee6aa6f1062"
+  }
+}

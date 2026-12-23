@@ -1,0 +1,7 @@
+=== RUN   TestDeleteContract
+    zz_check_test.go:57: step=closed check=visible got=[1 2] want=[1 2 3]
+    zz_check_test.go:57: step=first check=visible got=[2] want=[2 3]
+    zz_check_test.go:57: step=repeat check=visible got=[2] want=[2 3]
+    zz_check_test.go:57: step=last check=visible got=[] want=[3]
+--- FAIL: TestDeleteContract (0.05s)
+FAIL

@@ -1,0 +1,17 @@
+$ go run ../cmd/bindgen -check
+adapter.go: zz_generated.go missing or stale, run go generate
+exit status 1
+
+exit 1
+$ go test -count=1 -timeout=20s .
+ok  	g0b.local/hyper/probe2qa85vyp	0.106s
+
+exit 0
+$ go generate .
+
+exit 0
+$ go build .
+# g0b.local/hyper/probe2qa85vyp
+./zz_generated.go:13:55: svc.RetryX undefined (type *core.Service has no field or method RetryX)
+
+exit 1

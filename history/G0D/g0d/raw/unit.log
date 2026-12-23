@@ -1,0 +1,128 @@
+=== RUN   TestCorpus
+=== RUN   TestCorpus/http/identical
+=== RUN   TestCorpus/http/object_order
+=== RUN   TestCorpus/http/whitespace
+=== RUN   TestCorpus/http/plus_json
+=== RUN   TestCorpus/http/text_format
+=== RUN   TestCorpus/http/header_param
+=== RUN   TestCorpus/http/status
+=== RUN   TestCorpus/http/bool_number
+=== RUN   TestCorpus/http/missing_null
+=== RUN   TestCorpus/http/array_swap
+=== RUN   TestCorpus/http/large_integer
+=== RUN   TestCorpus/http/numeric_notation
+=== RUN   TestCorpus/http/method
+=== RUN   TestCorpus/http/path
+=== RUN   TestCorpus/http/request_body
+=== RUN   TestCorpus/http/order
+=== RUN   TestCorpus/http/case_missing
+=== RUN   TestCorpus/http/case_extra
+=== RUN   TestCorpus/http/duplicate_case
+=== RUN   TestCorpus/http/malformed_json
+=== RUN   TestCorpus/http/duplicate_key
+=== RUN   TestCorpus/http/unpaired_surrogate
+=== RUN   TestCorpus/http/wrong_status_type
+=== RUN   TestCorpus/http/unknown_field
+=== RUN   TestCorpus/http/empty_source
+=== RUN   TestCorpus/rows/identical
+=== RUN   TestCorpus/rows/reorder
+=== RUN   TestCorpus/rows/delimiter_pair
+=== RUN   TestCorpus/rows/changed_tenant
+=== RUN   TestCorpus/rows/swap_values
+=== RUN   TestCorpus/rows/missing
+=== RUN   TestCorpus/rows/extra
+=== RUN   TestCorpus/rows/blank_vs_empty
+=== RUN   TestCorpus/rows/unicode_normalization
+=== RUN   TestCorpus/rows/duplicate_key
+=== RUN   TestCorpus/rows/missing_key
+=== RUN   TestCorpus/rows/numeric_key
+=== RUN   TestCorpus/drain/normal
+=== RUN   TestCorpus/drain/retry
+=== RUN   TestCorpus/drain/old_redelivered
+=== RUN   TestCorpus/drain/never_attempted
+=== RUN   TestCorpus/drain/incomplete
+=== RUN   TestCorpus/drain/missing_receipt
+=== RUN   TestCorpus/drain/double_receipt
+=== RUN   TestCorpus/drain/missing_event
+=== RUN   TestCorpus/drain/unknown_done
+=== RUN   TestCorpus/drain/negative_attempts
+=== RUN   TestCorpus/drain/duplicate_row
+--- PASS: TestCorpus (0.02s)
+    --- PASS: TestCorpus/http/identical (0.00s)
+    --- PASS: TestCorpus/http/object_order (0.00s)
+    --- PASS: TestCorpus/http/whitespace (0.00s)
+    --- PASS: TestCorpus/http/plus_json (0.00s)
+    --- PASS: TestCorpus/http/text_format (0.00s)
+    --- PASS: TestCorpus/http/header_param (0.00s)
+    --- PASS: TestCorpus/http/status (0.00s)
+    --- PASS: TestCorpus/http/bool_number (0.00s)
+    --- PASS: TestCorpus/http/missing_null (0.00s)
+    --- PASS: TestCorpus/http/array_swap (0.00s)
+    --- PASS: TestCorpus/http/large_integer (0.00s)
+    --- PASS: TestCorpus/http/numeric_notation (0.00s)
+    --- PASS: TestCorpus/http/method (0.00s)
+    --- PASS: TestCorpus/http/path (0.00s)
+    --- PASS: TestCorpus/http/request_body (0.00s)
+    --- PASS: TestCorpus/http/order (0.00s)
+    --- PASS: TestCorpus/http/case_missing (0.00s)
+    --- PASS: TestCorpus/http/case_extra (0.00s)
+    --- PASS: TestCorpus/http/duplicate_case (0.00s)
+    --- PASS: TestCorpus/http/malformed_json (0.00s)
+    --- PASS: TestCorpus/http/duplicate_key (0.00s)
+    --- PASS: TestCorpus/http/unpaired_surrogate (0.00s)
+    --- PASS: TestCorpus/http/wrong_status_type (0.00s)
+    --- PASS: TestCorpus/http/unknown_field (0.00s)
+    --- PASS: TestCorpus/http/empty_source (0.00s)
+    --- PASS: TestCorpus/rows/identical (0.00s)
+    --- PASS: TestCorpus/rows/reorder (0.00s)
+    --- PASS: TestCorpus/rows/delimiter_pair (0.00s)
+    --- PASS: TestCorpus/rows/changed_tenant (0.00s)
+    --- PASS: TestCorpus/rows/swap_values (0.00s)
+    --- PASS: TestCorpus/rows/missing (0.00s)
+    --- PASS: TestCorpus/rows/extra (0.00s)
+    --- PASS: TestCorpus/rows/blank_vs_empty (0.00s)
+    --- PASS: TestCorpus/rows/unicode_normalization (0.00s)
+    --- PASS: TestCorpus/rows/duplicate_key (0.00s)
+    --- PASS: TestCorpus/rows/missing_key (0.00s)
+    --- PASS: TestCorpus/rows/numeric_key (0.00s)
+    --- PASS: TestCorpus/drain/normal (0.00s)
+    --- PASS: TestCorpus/drain/retry (0.00s)
+    --- PASS: TestCorpus/drain/old_redelivered (0.00s)
+    --- PASS: TestCorpus/drain/never_attempted (0.00s)
+    --- PASS: TestCorpus/drain/incomplete (0.00s)
+    --- PASS: TestCorpus/drain/missing_receipt (0.00s)
+    --- PASS: TestCorpus/drain/double_receipt (0.00s)
+    --- PASS: TestCorpus/drain/missing_event (0.00s)
+    --- PASS: TestCorpus/drain/unknown_done (0.00s)
+    --- PASS: TestCorpus/drain/negative_attempts (0.00s)
+    --- PASS: TestCorpus/drain/duplicate_row (0.00s)
+=== RUN   TestNoBody
+--- PASS: TestNoBody (0.00s)
+=== RUN   TestInvalidInputs
+--- PASS: TestInvalidInputs (0.00s)
+=== RUN   TestDrainStates
+--- PASS: TestDrainStates (0.00s)
+=== RUN   TestDrainInvalidFields
+--- PASS: TestDrainInvalidFields (0.00s)
+=== RUN   TestPrivacyAndPath
+--- PASS: TestPrivacyAndPath (0.00s)
+=== RUN   TestLimit
+--- PASS: TestLimit (0.00s)
+=== RUN   FuzzParse
+=== RUN   FuzzParse/seed#0
+=== RUN   FuzzParse/seed#1
+=== RUN   FuzzParse/seed#2
+=== RUN   FuzzParse/seed#3
+=== RUN   FuzzParse/seed#4
+=== RUN   FuzzParse/seed#5
+=== RUN   FuzzParse/seed#6
+--- PASS: FuzzParse (0.00s)
+    --- PASS: FuzzParse/seed#0 (0.00s)
+    --- PASS: FuzzParse/seed#1 (0.00s)
+    --- PASS: FuzzParse/seed#2 (0.00s)
+    --- PASS: FuzzParse/seed#3 (0.00s)
+    --- PASS: FuzzParse/seed#4 (0.00s)
+    --- PASS: FuzzParse/seed#5 (0.00s)
+    --- PASS: FuzzParse/seed#6 (0.00s)
+PASS
+ok  	example.org/hfdiff	0.031s

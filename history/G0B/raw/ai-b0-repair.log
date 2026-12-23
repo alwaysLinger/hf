@@ -1,0 +1,24 @@
+=== RUN   TestAI
+=== RUN   TestAI/ok
+=== RUN   TestAI/unchanged
+=== RUN   TestAI/fatal
+=== RUN   TestAI/busy
+=== RUN   TestAI/wrapped
+=== RUN   TestAI/exhausted
+=== RUN   TestAI/canceled
+=== RUN   TestAI/cancelBetween
+=== RUN   TestAI/secondError
+=== RUN   TestAI/parallel
+--- PASS: TestAI (0.00s)
+    --- PASS: TestAI/ok (0.00s)
+    --- PASS: TestAI/unchanged (0.00s)
+    --- PASS: TestAI/fatal (0.00s)
+    --- PASS: TestAI/busy (0.00s)
+    --- PASS: TestAI/wrapped (0.00s)
+    --- PASS: TestAI/exhausted (0.00s)
+    --- PASS: TestAI/canceled (0.00s)
+    --- PASS: TestAI/cancelBetween (0.00s)
+    --- PASS: TestAI/secondError (0.00s)
+    --- PASS: TestAI/parallel (0.00s)
+PASS
+ok  	g0b.local/feature	0.007s

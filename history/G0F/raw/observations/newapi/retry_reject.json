@@ -1,0 +1,130 @@
+{
+  "result": {
+    "group": "newapi",
+    "id": "retry_reject",
+    "kind": "injected",
+    "label": "对已删除 ID 的重复调用改报错误",
+    "want": 1,
+    "layer": "测试路由重复请求分支",
+    "first": 1,
+    "rows": 0,
+    "strict": 1,
+    "local": 1,
+    "golden": 1,
+    "number": 1,
+    "review": 1,
+    "changed": 0,
+    "golden_rule": 1,
+    "number_rule": 1,
+    "paths": [
+      "http[repeat]/raw/data response_body"
+    ]
+  },
+  "commands": {
+    "strict": [
+      {
+        "mode": "http",
+        "outcome": "different",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 1,
+        "details": [
+          {
+            "code": "response_body",
+            "source": 4,
+            "target": 4,
+            "pointer": "/raw/data"
+          }
+        ]
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "local": {
+      "rc": 1,
+      "out": "repeat response",
+      "err": ""
+    },
+    "golden": {
+      "rc": 1,
+      "out": "http differs",
+      "err": ""
+    },
+    "number": {
+      "rc": 1,
+      "out": "http differs",
+      "err": ""
+    },
+    "golden_rule": {
+      "rc": 1,
+      "out": "http differs",
+      "err": ""
+    },
+    "number_rule": {
+      "rc": 1,
+      "out": "http differs",
+      "err": ""
+    },
+    "recheck": [
+      {
+        "mode": "http",
+        "outcome": "different",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 1,
+        "details": [
+          {
+            "code": "response_body",
+            "source": 4,
+            "target": 4,
+            "pointer": "/raw/data"
+          }
+        ]
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      },
+      0,
+      {
+        "mode": "http",
+        "outcome": "different",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 1,
+        "details": [
+          {
+            "code": "response_body",
+            "source": 4,
+            "target": 4,
+            "pointer": "/raw/data"
+          }
+        ]
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      }
+    ]
+  },
+  "inputs": {
+    "newapi/expect/http.json": "0e33333b9b29f0f807c5b99abfe414ab4abb4a3190224af34b05f0ed6d37ffe0",
+    "newapi/expect/rows.json": "f9e8eb4887c50339dd1dbf67b7d58a73886ff7d76fc28ea46be645c3dd9dfe88",
+    "newapi/cases/retry_reject/http.json": "93369ee410a549dc3ba9b61b51411e40b04841b5036503a72b9e4ada955b552b",
+    "newapi/cases/retry_reject/rows.json": "895533f27779a7e6c2ae093cc187b83bab7d958a086d9e37b71252b171cf28e7"
+  }
+}

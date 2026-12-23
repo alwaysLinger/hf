@@ -1,0 +1,51 @@
+package controller
+
+import (
+	"encoding/json"
+	"github.com/QuantumNous/new-api/model"
+	"gorm.io/gorm"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+type response struct {
+	Case        string `json:"case"`
+	Method      string `json:"method"`
+	Path        string `json:"path"`
+	Body        string `json:"body"`
+	Status      int    `json:"status"`
+	ContentType string `json:"content_type"`
+	Raw         string `json:"raw"`
+}
+type snapshot struct {
+	Case     string `json:"case"`
+	Visible  []int  `json:"visible"`
+	Physical []int  `json:"physical"`
+}
+
+func observe(t *testing.T, h http.Handler, db *gorm.DB, step, id string) (response, snapshot) {
+	w := httptest.NewRecorder()
+	req := httptest.NewRequest("DELETE", "/api/prefill_group/"+id, nil)
+	h.ServeHTTP(w, req)
+	rec := response{step, req.Method, req.URL.Path, "", w.Code, w.Header().Get("Content-Type"), w.Body.String()}
+	ids := func(query *gorm.DB) []int {
+		a := []int{}
+		if err := query.Model(&model.PrefillGroup{}).Order("id").Pluck("id", &a).Error; err != nil {
+			t.Fatal(err)
+		}
+		return a
+	}
+	return rec, snapshot{step, ids(db), ids(db.Unscoped())}
+}
+func writeJSON(t *testing.T, dir, file string, data any) {
+	b, err := json.MarshalIndent(data, "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = os.WriteFile(filepath.Join(dir, file+".json"), append(b, '\n'), 0600); err != nil {
+		t.Fatal(err)
+	}
+}

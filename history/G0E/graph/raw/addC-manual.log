@@ -1,0 +1,40 @@
+$ gofmt -w feature.go manual.go model.go policies.go resources.go
+exit=0
+$ go build .
+exit=0
+$ go test -count=1 -v .
+=== RUN   TestHidden
+=== RUN   TestHidden/submit
+=== RUN   TestHidden/retry
+=== RUN   TestHidden/consume
+=== RUN   TestHidden/duplicate
+=== RUN   TestHidden/stop
+=== RUN   TestHidden/listener-error
+=== RUN   TestHidden/backend
+=== RUN   TestHidden/panic
+=== RUN   TestHidden/invalid
+=== RUN   TestHidden/cancel
+=== RUN   TestHidden/special
+=== RUN   TestHidden/fresh-instance
+=== RUN   TestHidden/lifetime-
+=== RUN   TestHidden/lifetime-meter
+=== RUN   TestHidden/lifetime-service
+--- PASS: TestHidden (0.00s)
+    --- PASS: TestHidden/submit (0.00s)
+    --- PASS: TestHidden/retry (0.00s)
+    --- PASS: TestHidden/consume (0.00s)
+    --- PASS: TestHidden/duplicate (0.00s)
+    --- PASS: TestHidden/stop (0.00s)
+    --- PASS: TestHidden/listener-error (0.00s)
+    --- PASS: TestHidden/backend (0.00s)
+    --- PASS: TestHidden/panic (0.00s)
+    --- PASS: TestHidden/invalid (0.00s)
+    --- PASS: TestHidden/cancel (0.00s)
+    --- PASS: TestHidden/special (0.00s)
+    --- PASS: TestHidden/fresh-instance (0.00s)
+    --- PASS: TestHidden/lifetime- (0.00s)
+    --- PASS: TestHidden/lifetime-meter (0.00s)
+    --- PASS: TestHidden/lifetime-service (0.00s)
+PASS
+ok  	g0e.local/core	0.005s
+exit=0

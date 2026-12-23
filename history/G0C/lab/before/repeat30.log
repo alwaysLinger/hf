@@ -1,0 +1,89 @@
+=== RUN   TestQueueConcurrentClaimsAndOrdering
+    queue_integration_test.go:89: worker 0: event={Seq:0 Tenant: ID: Version:0 Operation: State: Attempts:0 Done:false Delivered:false} err=sql: no rows in result set
+--- FAIL: TestQueueConcurrentClaimsAndOrdering (0.08s)
+=== RUN   TestQueueConcurrentClaimsAndOrdering
+    queue_integration_test.go:89: worker 0: event={Seq:0 Tenant: ID: Version:0 Operation: State: Attempts:0 Done:false Delivered:false} err=sql: no rows in result set
+--- FAIL: TestQueueConcurrentClaimsAndOrdering (0.02s)
+=== RUN   TestQueueConcurrentClaimsAndOrdering
+    queue_integration_test.go:89: worker 1: event={Seq:0 Tenant: ID: Version:0 Operation: State: Attempts:0 Done:false Delivered:false} err=sql: no rows in result set
+--- FAIL: TestQueueConcurrentClaimsAndOrdering (0.01s)
+=== RUN   TestQueueConcurrentClaimsAndOrdering
+--- PASS: TestQueueConcurrentClaimsAndOrdering (0.03s)
+=== RUN   TestQueueConcurrentClaimsAndOrdering
+--- PASS: TestQueueConcurrentClaimsAndOrdering (0.06s)
+=== RUN   TestQueueConcurrentClaimsAndOrdering
+    queue_integration_test.go:89: worker 1: event={Seq:0 Tenant: ID: Version:0 Operation: State: Attempts:0 Done:false Delivered:false} err=sql: no rows in result set
+--- FAIL: TestQueueConcurrentClaimsAndOrdering (0.02s)
+=== RUN   TestQueueConcurrentClaimsAndOrdering
+    queue_integration_test.go:89: worker 0: event={Seq:0 Tenant: ID: Version:0 Operation: State: Attempts:0 Done:false Delivered:false} err=sql: no rows in result set
+--- FAIL: TestQueueConcurrentClaimsAndOrdering (0.01s)
+=== RUN   TestQueueConcurrentClaimsAndOrdering
+    queue_integration_test.go:89: worker 0: event={Seq:0 Tenant: ID: Version:0 Operation: State: Attempts:0 Done:false Delivered:false} err=sql: no rows in result set
+--- FAIL: TestQueueConcurrentClaimsAndOrdering (0.01s)
+=== RUN   TestQueueConcurrentClaimsAndOrdering
+--- PASS: TestQueueConcurrentClaimsAndOrdering (0.03s)
+=== RUN   TestQueueConcurrentClaimsAndOrdering
+    queue_integration_test.go:89: worker 1: event={Seq:0 Tenant: ID: Version:0 Operation: State: Attempts:0 Done:false Delivered:false} err=sql: no rows in result set
+--- FAIL: TestQueueConcurrentClaimsAndOrdering (0.01s)
+=== RUN   TestQueueConcurrentClaimsAndOrdering
+    queue_integration_test.go:89: worker 0: event={Seq:0 Tenant: ID: Version:0 Operation: State: Attempts:0 Done:false Delivered:false} err=sql: no rows in result set
+--- FAIL: TestQueueConcurrentClaimsAndOrdering (0.01s)
+=== RUN   TestQueueConcurrentClaimsAndOrdering
+    queue_integration_test.go:89: worker 0: event={Seq:0 Tenant: ID: Version:0 Operation: State: Attempts:0 Done:false Delivered:false} err=sql: no rows in result set
+--- FAIL: TestQueueConcurrentClaimsAndOrdering (0.02s)
+=== RUN   TestQueueConcurrentClaimsAndOrdering
+    queue_integration_test.go:89: worker 1: event={Seq:0 Tenant: ID: Version:0 Operation: State: Attempts:0 Done:false Delivered:false} err=sql: no rows in result set
+--- FAIL: TestQueueConcurrentClaimsAndOrdering (0.01s)
+=== RUN   TestQueueConcurrentClaimsAndOrdering
+    queue_integration_test.go:89: worker 0: event={Seq:0 Tenant: ID: Version:0 Operation: State: Attempts:0 Done:false Delivered:false} err=sql: no rows in result set
+--- FAIL: TestQueueConcurrentClaimsAndOrdering (0.01s)
+=== RUN   TestQueueConcurrentClaimsAndOrdering
+    queue_integration_test.go:89: worker 1: event={Seq:0 Tenant: ID: Version:0 Operation: State: Attempts:0 Done:false Delivered:false} err=sql: no rows in result set
+--- FAIL: TestQueueConcurrentClaimsAndOrdering (0.01s)
+=== RUN   TestQueueConcurrentClaimsAndOrdering
+    queue_integration_test.go:89: worker 0: event={Seq:0 Tenant: ID: Version:0 Operation: State: Attempts:0 Done:false Delivered:false} err=sql: no rows in result set
+--- FAIL: TestQueueConcurrentClaimsAndOrdering (0.01s)
+=== RUN   TestQueueConcurrentClaimsAndOrdering
+    queue_integration_test.go:89: worker 1: event={Seq:0 Tenant: ID: Version:0 Operation: State: Attempts:0 Done:false Delivered:false} err=sql: no rows in result set
+--- FAIL: TestQueueConcurrentClaimsAndOrdering (0.01s)
+=== RUN   TestQueueConcurrentClaimsAndOrdering
+    queue_integration_test.go:89: worker 0: event={Seq:0 Tenant: ID: Version:0 Operation: State: Attempts:0 Done:false Delivered:false} err=sql: no rows in result set
+--- FAIL: TestQueueConcurrentClaimsAndOrdering (0.01s)
+=== RUN   TestQueueConcurrentClaimsAndOrdering
+--- PASS: TestQueueConcurrentClaimsAndOrdering (0.02s)
+=== RUN   TestQueueConcurrentClaimsAndOrdering
+    queue_integration_test.go:89: worker 1: event={Seq:0 Tenant: ID: Version:0 Operation: State: Attempts:0 Done:false Delivered:false} err=sql: no rows in result set
+--- FAIL: TestQueueConcurrentClaimsAndOrdering (0.01s)
+=== RUN   TestQueueConcurrentClaimsAndOrdering
+    queue_integration_test.go:89: worker 1: event={Seq:0 Tenant: ID: Version:0 Operation: State: Attempts:0 Done:false Delivered:false} err=sql: no rows in result set
+--- FAIL: TestQueueConcurrentClaimsAndOrdering (0.01s)
+=== RUN   TestQueueConcurrentClaimsAndOrdering
+    queue_integration_test.go:89: worker 0: event={Seq:0 Tenant: ID: Version:0 Operation: State: Attempts:0 Done:false Delivered:false} err=sql: no rows in result set
+--- FAIL: TestQueueConcurrentClaimsAndOrdering (0.01s)
+=== RUN   TestQueueConcurrentClaimsAndOrdering
+    queue_integration_test.go:89: worker 1: event={Seq:0 Tenant: ID: Version:0 Operation: State: Attempts:0 Done:false Delivered:false} err=sql: no rows in result set
+--- FAIL: TestQueueConcurrentClaimsAndOrdering (0.01s)
+=== RUN   TestQueueConcurrentClaimsAndOrdering
+    queue_integration_test.go:89: worker 0: event={Seq:0 Tenant: ID: Version:0 Operation: State: Attempts:0 Done:false Delivered:false} err=sql: no rows in result set
+--- FAIL: TestQueueConcurrentClaimsAndOrdering (0.04s)
+=== RUN   TestQueueConcurrentClaimsAndOrdering
+    queue_integration_test.go:89: worker 1: event={Seq:0 Tenant: ID: Version:0 Operation: State: Attempts:0 Done:false Delivered:false} err=sql: no rows in result set
+--- FAIL: TestQueueConcurrentClaimsAndOrdering (0.02s)
+=== RUN   TestQueueConcurrentClaimsAndOrdering
+    queue_integration_test.go:89: worker 0: event={Seq:0 Tenant: ID: Version:0 Operation: State: Attempts:0 Done:false Delivered:false} err=sql: no rows in result set
+--- FAIL: TestQueueConcurrentClaimsAndOrdering (0.01s)
+=== RUN   TestQueueConcurrentClaimsAndOrdering
+    queue_integration_test.go:89: worker 1: event={Seq:0 Tenant: ID: Version:0 Operation: State: Attempts:0 Done:false Delivered:false} err=sql: no rows in result set
+--- FAIL: TestQueueConcurrentClaimsAndOrdering (0.01s)
+=== RUN   TestQueueConcurrentClaimsAndOrdering
+    queue_integration_test.go:89: worker 1: event={Seq:0 Tenant: ID: Version:0 Operation: State: Attempts:0 Done:false Delivered:false} err=sql: no rows in result set
+--- FAIL: TestQueueConcurrentClaimsAndOrdering (0.01s)
+=== RUN   TestQueueConcurrentClaimsAndOrdering
+    queue_integration_test.go:89: worker 1: event={Seq:0 Tenant: ID: Version:0 Operation: State: Attempts:0 Done:false Delivered:false} err=sql: no rows in result set
+--- FAIL: TestQueueConcurrentClaimsAndOrdering (0.01s)
+=== RUN   TestQueueConcurrentClaimsAndOrdering
+    queue_integration_test.go:89: worker 0: event={Seq:0 Tenant: ID: Version:0 Operation: State: Attempts:0 Done:false Delivered:false} err=sql: no rows in result set
+--- FAIL: TestQueueConcurrentClaimsAndOrdering (0.01s)
+FAIL
+FAIL	example.org/hgc/engine	0.552s
+FAIL

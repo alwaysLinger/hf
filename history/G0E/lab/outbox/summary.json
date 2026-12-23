@@ -1,0 +1,50 @@
+{
+  "runs": 2,
+  "event_id": "submit:job-42:v1",
+  "sqlite": "3.50.4",
+  "processes": 18,
+  "checked_steps": 14,
+  "final": {
+    "direct_ok": {
+      "jobs": 1,
+      "outbox": 0,
+      "attempts": 0,
+      "acked": 0,
+      "indexed": 1,
+      "deliveries": 1,
+      "receipts": 1,
+      "effects": 1
+    },
+    "direct_gap": {
+      "jobs": 1,
+      "outbox": 0,
+      "attempts": 0,
+      "acked": 0,
+      "indexed": 0,
+      "deliveries": 0,
+      "receipts": 0,
+      "effects": 0
+    },
+    "outbox_restart": {
+      "jobs": 1,
+      "outbox": 1,
+      "attempts": 3,
+      "acked": 1,
+      "indexed": 1,
+      "deliveries": 2,
+      "receipts": 1,
+      "effects": 1
+    },
+    "receiver_retry": {
+      "jobs": 1,
+      "outbox": 1,
+      "attempts": 2,
+      "acked": 1,
+      "indexed": 1,
+      "deliveries": 1,
+      "receipts": 1,
+      "effects": 1
+    }
+  },
+  "normalized_sha256": "e7a3bf8a723104e2d3382b191dc2aea30dd073050351a7e87bcef63b7528a6bc"
+}

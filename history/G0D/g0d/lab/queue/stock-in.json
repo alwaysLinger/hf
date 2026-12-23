@@ -1,0 +1,17 @@
+[
+  {
+    "sku": "A",
+    "revision": "1",
+    "done": false
+  },
+  {
+    "sku": "A",
+    "revision": "2",
+    "done": false
+  },
+  {
+    "sku": "B",
+    "revision": "1",
+    "done": false
+  }
+]

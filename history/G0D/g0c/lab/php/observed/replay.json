@@ -1,0 +1,442 @@
+[
+  {
+    "path": "/submit",
+    "body": "{\"tenant\":\"shop\",\"id\":\"X\",\"fail\":false}",
+    "status": 200,
+    "response": {
+      "tenant": "shop",
+      "id": "X",
+      "created": true
+    }
+  },
+  {
+    "path": "/submit",
+    "body": "{\"tenant\":\"shop\",\"id\":\"X\"}",
+    "status": 200,
+    "response": {
+      "tenant": "shop",
+      "id": "X",
+      "created": false
+    }
+  },
+  {
+    "path": "/submit",
+    "body": "{\"tenant\":\"shop\",\"id\":\"X\",\"fail\":true}",
+    "status": 200,
+    "response": {
+      "tenant": "shop",
+      "id": "X",
+      "created": false
+    }
+  },
+  {
+    "path": "/submit",
+    "body": "{\"tenant\":\"other\",\"id\":\"X\"}",
+    "status": 200,
+    "response": {
+      "tenant": "other",
+      "id": "X",
+      "created": true
+    }
+  },
+  {
+    "path": "/submit",
+    "body": "{\"tenant\":\"Shop\",\"id\":\"X\"}",
+    "status": 200,
+    "response": {
+      "tenant": "Shop",
+      "id": "X",
+      "created": true
+    }
+  },
+  {
+    "path": "/submit",
+    "body": "{\"tenant\":\"shop\",\"id\":\"x\"}",
+    "status": 200,
+    "response": {
+      "tenant": "shop",
+      "id": "x",
+      "created": true
+    }
+  },
+  {
+    "path": "/submit",
+    "body": "{\"tenant\":\" shop\",\"id\":\"X\"}",
+    "status": 200,
+    "response": {
+      "tenant": " shop",
+      "id": "X",
+      "created": true
+    }
+  },
+  {
+    "path": "/submit",
+    "body": "{\"tenant\":\"shop\",\"id\":\"X \"}",
+    "status": 200,
+    "response": {
+      "tenant": "shop",
+      "id": "X ",
+      "created": true
+    }
+  },
+  {
+    "path": "/submit",
+    "body": "{\"tenant\":\"租户甲\",\"id\":\"单号🍵\"}",
+    "status": 200,
+    "response": {
+      "tenant": "租户甲",
+      "id": "单号🍵",
+      "created": true
+    }
+  },
+  {
+    "path": "/submit",
+    "body": "{\"tenant\":\"0\",\"id\":\"0\"}",
+    "status": 200,
+    "response": {
+      "tenant": "0",
+      "id": "0",
+      "created": true
+    }
+  },
+  {
+    "path": "/submit",
+    "body": "{\"tenant\":\"shop\",\"id\":\"null\",\"fail\":null}",
+    "status": 200,
+    "response": {
+      "tenant": "shop",
+      "id": "null",
+      "created": true
+    }
+  },
+  {
+    "path": "/submit",
+    "body": "{\"tenant\":\"shop\",\"id\":\"extra\",\"metadata\":[\"extra\"]}",
+    "status": 200,
+    "response": {
+      "tenant": "shop",
+      "id": "extra",
+      "created": true
+    }
+  },
+  {
+    "path": "/submit",
+    "body": "{\"tenant\":\" \",\"id\":\"X\"}",
+    "status": 200,
+    "response": {
+      "tenant": " ",
+      "id": "X",
+      "created": true
+    }
+  },
+  {
+    "path": "/submit",
+    "body": "{\"tenant\":\"shop\",\"id\":\"\\f\"}",
+    "status": 200,
+    "response": {
+      "tenant": "shop",
+      "id": "\f",
+      "created": true
+    }
+  },
+  {
+    "path": "/submit",
+    "body": "{\"tenant\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"id\":\"🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵\"}",
+    "status": 200,
+    "response": {
+      "tenant": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "id": "🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵",
+      "created": true
+    }
+  },
+  {
+    "path": "/submit",
+    "body": "{\"tenant\":\"shop\",\"id\":\"retry\",\"fail\":true}",
+    "status": 500,
+    "response": {
+      "error": "write failed"
+    }
+  },
+  {
+    "path": "/submit",
+    "body": "{\"tenant\":\"shop\",\"id\":\"retry\"}",
+    "status": 200,
+    "response": {
+      "tenant": "shop",
+      "id": "retry",
+      "created": true
+    }
+  },
+  {
+    "path": "/submit",
+    "body": "{\"tenant\":\"shop\",\"id\":\"gone\",\"fail\":true}",
+    "status": 500,
+    "response": {
+      "error": "write failed"
+    }
+  },
+  {
+    "path": "/submit",
+    "body": "{\"tenant\":\"shop\",\"id\":\"\"}",
+    "status": 400,
+    "response": {
+      "error": "invalid"
+    }
+  },
+  {
+    "path": "/submit",
+    "body": "{\"tenant\":\" \\t\\r\\n\",\"id\":\"X\"}",
+    "status": 400,
+    "response": {
+      "error": "invalid"
+    }
+  },
+  {
+    "path": "/submit",
+    "body": "{\"tenant\":\"shop\",\"id\":\"\\u000b\"}",
+    "status": 400,
+    "response": {
+      "error": "invalid"
+    }
+  },
+  {
+    "path": "/submit",
+    "body": "{\"tenant\":\"\\u0000\",\"id\":\"X\"}",
+    "status": 400,
+    "response": {
+      "error": "invalid"
+    }
+  },
+  {
+    "path": "/submit",
+    "body": "{\"tenant\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"id\":\"X\"}",
+    "status": 400,
+    "response": {
+      "error": "invalid"
+    }
+  },
+  {
+    "path": "/submit",
+    "body": "{\"tenant\":\"shop\",\"id\":\"🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵🍵x\"}",
+    "status": 400,
+    "response": {
+      "error": "invalid"
+    }
+  },
+  {
+    "path": "/submit",
+    "body": "{\"tenant\":\"shop\"}",
+    "status": 400,
+    "response": {
+      "error": "invalid"
+    }
+  },
+  {
+    "path": "/submit",
+    "body": "{\"Tenant\":\"shop\",\"id\":\"X\"}",
+    "status": 400,
+    "response": {
+      "error": "invalid"
+    }
+  },
+  {
+    "path": "/submit",
+    "body": "{\"tenant\":null,\"id\":\"X\"}",
+    "status": 400,
+    "response": {
+      "error": "invalid"
+    }
+  },
+  {
+    "path": "/submit",
+    "body": "{\"tenant\":\"shop\",\"id\":1}",
+    "status": 400,
+    "response": {
+      "error": "invalid"
+    }
+  },
+  {
+    "path": "/submit",
+    "body": "{\"tenant\":[\"shop\"],\"id\":\"X\"}",
+    "status": 400,
+    "response": {
+      "error": "invalid"
+    }
+  },
+  {
+    "path": "/submit",
+    "body": "{\"tenant\":\"shop\",\"id\":{\"id\":\"X\"}}",
+    "status": 400,
+    "response": {
+      "error": "invalid"
+    }
+  },
+  {
+    "path": "/submit",
+    "body": "{\"tenant\":\"shop\",\"id\":false}",
+    "status": 400,
+    "response": {
+      "error": "invalid"
+    }
+  },
+  {
+    "path": "/submit",
+    "body": "{\"tenant\":\"shop\",\"id\":\"X\",\"fail\":\"true\"}",
+    "status": 400,
+    "response": {
+      "error": "invalid"
+    }
+  },
+  {
+    "path": "/submit",
+    "body": "{\"tenant\":\"shop\",\"id\":\"X\",\"fail\":1}",
+    "status": 400,
+    "response": {
+      "error": "invalid"
+    }
+  },
+  {
+    "path": "/submit",
+    "body": "[]",
+    "status": 400,
+    "response": {
+      "error": "invalid"
+    }
+  },
+  {
+    "path": "/submit",
+    "body": "{\"id\":\"X\"}",
+    "status": 400,
+    "response": {
+      "error": "invalid"
+    }
+  },
+  {
+    "path": "/submit",
+    "body": "{\"tenant\":\"shop\",\"id\":null}",
+    "status": 400,
+    "response": {
+      "error": "invalid"
+    }
+  },
+  {
+    "path": "/consume",
+    "body": "",
+    "status": 200,
+    "response": {
+      "handled": true
+    }
+  },
+  {
+    "path": "/consume",
+    "body": "",
+    "status": 200,
+    "response": {
+      "handled": true
+    }
+  },
+  {
+    "path": "/consume",
+    "body": "",
+    "status": 200,
+    "response": {
+      "handled": true
+    }
+  },
+  {
+    "path": "/consume",
+    "body": "",
+    "status": 200,
+    "response": {
+      "handled": true
+    }
+  },
+  {
+    "path": "/consume",
+    "body": "",
+    "status": 200,
+    "response": {
+      "handled": true
+    }
+  },
+  {
+    "path": "/consume",
+    "body": "",
+    "status": 200,
+    "response": {
+      "handled": true
+    }
+  },
+  {
+    "path": "/consume",
+    "body": "",
+    "status": 200,
+    "response": {
+      "handled": true
+    }
+  },
+  {
+    "path": "/consume",
+    "body": "",
+    "status": 200,
+    "response": {
+      "handled": true
+    }
+  },
+  {
+    "path": "/consume",
+    "body": "",
+    "status": 200,
+    "response": {
+      "handled": true
+    }
+  },
+  {
+    "path": "/consume",
+    "body": "",
+    "status": 200,
+    "response": {
+      "handled": true
+    }
+  },
+  {
+    "path": "/consume",
+    "body": "",
+    "status": 200,
+    "response": {
+      "handled": true
+    }
+  },
+  {
+    "path": "/consume",
+    "body": "",
+    "status": 200,
+    "response": {
+      "handled": true
+    }
+  },
+  {
+    "path": "/consume",
+    "body": "",
+    "status": 200,
+    "response": {
+      "handled": true
+    }
+  },
+  {
+    "path": "/consume",
+    "body": "",
+    "status": 200,
+    "response": {
+      "handled": true
+    }
+  },
+  {
+    "path": "/consume",
+    "body": "",
+    "status": 200,
+    "response": {
+      "handled": false
+    }
+  }
+]

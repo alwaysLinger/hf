@@ -1,0 +1,40 @@
+package main
+
+import (
+	"context"
+	"database/sql"
+	"example.org/hgc/engine"
+)
+
+const sinkDDL = `CREATE TABLE IF NOT EXISTS g0d_stock_receipts(
+ arrival BIGINT AUTO_INCREMENT PRIMARY KEY, seq BIGINT UNIQUE NOT NULL,
+ ns VARBINARY(48) NOT NULL, tenant VARBINARY(128) NOT NULL, sku VARBINARY(128) NOT NULL,
+ revision BIGINT NOT NULL, delta INT NOT NULL) ENGINE=InnoDB`
+
+// Store.enqueue is unexported. The application must know this SQL layout.
+func appendStock(ctx context.Context, tx *sql.Tx, c Change) error {
+	op := "stock_in"
+	if c.Delta < 0 {
+		op = "stock_out"
+	}
+	_, err := tx.ExecContext(ctx, `INSERT INTO hgc_events(ns,tenant,lead_id,revision,operation,state)
+ VALUES(?,?,?,?,?,'posted')`, c.NS, c.Tenant, c.SKU, c.Revision, op)
+	return err
+}
+
+type receiptSink struct {
+	db *sql.DB
+	ns string
+}
+
+func (s receiptSink) Deliver(ctx context.Context, e engine.Event) error {
+	var delta int
+	err := s.db.QueryRowContext(ctx, `SELECT delta FROM g0d_stock_changes
+ WHERE ns=? AND tenant=? AND sku=? AND revision=?`, s.ns, e.Tenant, e.ID, e.Version).Scan(&delta)
+	if err != nil {
+		return err
+	}
+	_, err = s.db.ExecContext(ctx, `INSERT INTO g0d_stock_receipts(seq,ns,tenant,sku,revision,delta)
+ VALUES(?,?,?,?,?,?) ON DUPLICATE KEY UPDATE seq=seq`, e.Seq, s.ns, e.Tenant, e.ID, e.Version, delta)
+	return err
+}

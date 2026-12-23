@@ -1,0 +1,27 @@
+package main
+
+func reader(c Config) (Read, func(), error) {
+	if err := c.start("read"); err != nil {
+		return Read{}, nil, err
+	}
+	return Read{c.ReadDSN}, func() { c.end("read") }, nil
+}
+func writer(c Config) (Write, func(), error) {
+	if err := c.start("write"); err != nil {
+		return Write{}, nil, err
+	}
+	return Write{c.WriteDSN}, func() { c.end("write") }, nil
+}
+func observer(c Config) (Observer, func(), error) {
+	if err := c.start("observer"); err != nil {
+		return Observer{}, nil, err
+	}
+	return Observer{true}, func() { c.end("observer") }, nil
+}
+func boot(c Config) (Service, func(), string, error) {
+	s, close, err := inject(c)
+	if err != nil {
+		return s, close, "start", err
+	}
+	return s, close, "ok", nil
+}

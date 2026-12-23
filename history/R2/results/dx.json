@@ -1,0 +1,745 @@
+{
+  "metadata": {
+    "go": "go version go1.25.5 linux/amd64",
+    "machine": "x86_64",
+    "GOMAXPROCS": 2,
+    "cpus": [
+      5,
+      6,
+      7,
+      8
+    ],
+    "tasks": {
+      "method": "接口新增 Preview 后遗漏实现",
+      "binding": "改用 Replica 时仍指向 Primary",
+      "audit": "另一业务方法 Save 未绑定审计",
+      "leak": "Retry 把原接收者传给 dispatch"
+    }
+  },
+  "runs": [
+    {
+      "row": {
+        "round": 1,
+        "order": "BC",
+        "task": "method",
+        "arm": "B",
+        "files": 3,
+        "added": 8,
+        "deleted": 5,
+        "gen_actions": 0,
+        "repeat_equal": "n/a",
+        "detected_by": "go build",
+        "detect_ms": 24.27,
+        "verify_ms": 362.486,
+        "total_ms": 386.756,
+        "generate_ms": 0,
+        "empty_cache_build_ms": 40.338,
+        "warm_build_ms": 10.006,
+        "added_nonblank": 3,
+        "deleted_nonblank": 0
+      },
+      "diagnostic": "# example.test/dx\n./manual.go:5:61: cannot use NewCore(Primary(st)) (value of type *Core) as Service value in struct literal: *Core does not implement Service (missing method Preview)",
+      "handwritten": {
+        "manual.go": {
+          "add": 4,
+          "delete": 3,
+          "diff": "--- a/manual.go\n+++ b/manual.go\n@@ -2,6 +2,7 @@\n \n type wrapped struct{ next Service }\n \n-func Build(st *Store) Service       { return wrapped{next: NewCore(Primary(st))} }\n-func (w wrapped) Submit(r *Req) int { return Audit(r, w.next.Submit) }\n-func (w wrapped) Save(r *Req) int   { return w.next.Save(r) }\n+func Build(st *Store) Service        { return wrapped{next: NewCore(Primary(st))} }\n+func (w wrapped) Submit(r *Req) int  { return Audit(r, w.next.Submit) }\n+func (w wrapped) Save(r *Req) int    { return w.next.Save(r) }\n+func (w wrapped) Preview(r *Req) int { return w.next.Preview(r) }"
+        },
+        "ports.go": {
+          "add": 1,
+          "delete": 0,
+          "diff": "--- a/ports.go\n+++ b/ports.go\n@@ -6,4 +6,5 @@\n type Service interface {\n \tSubmit(*Req) int\n \tSave(*Req) int\n+\tPreview(*Req) int\n }"
+        },
+        "service.go": {
+          "add": 3,
+          "delete": 2,
+          "diff": "--- a/service.go\n+++ b/service.go\n@@ -11,5 +11,6 @@\n \tr.Calls++\n \treturn c.repo.Offset()\n }\n-func (c *Core) Submit(r *Req) int { return c.run(r) }\n-func (c *Core) Save(r *Req) int   { return c.run(r) }\n+func (c *Core) Submit(r *Req) int  { return c.run(r) }\n+func (c *Core) Save(r *Req) int    { return c.run(r) }\n+func (c *Core) Preview(r *Req) int { return c.run(r) }"
+        }
+      },
+      "tests": {
+        "add": 1,
+        "delete": 0,
+        "diff": "--- a/dx_test.go\n+++ b/dx_test.go\n@@ -13,4 +13,5 @@\n \t}\n \tcheck(\"Submit\", s.Submit, 1)\n \tcheck(\"Save\", s.Save, 0)\n+\tcheck(\"Preview\", s.Preview, 0)\n }"
+      },
+      "generated": {},
+      "generated_sha256": null,
+      "source": {
+        "ports.go": "package dx\n\ntype Store struct{}\ntype Req struct{ Audit, Calls int }\ntype Repo interface{ Offset() int }\ntype Service interface {\n\tSubmit(*Req) int\n\tSave(*Req) int\n\tPreview(*Req) int\n}\n",
+        "deps.go": "package dx\n\ntype offset int\n\nfunc (n offset) Offset() int   { return int(n) }\nfunc Primary(st *Store) offset { return 10 }\nfunc Replica(st *Store) offset { return 20 }\n",
+        "service.go": "package dx\n\ntype Core struct{ repo Repo }\n\nfunc NewCore(r Repo) *Core { return &Core{repo: r} }\nfunc Audit(r *Req, next func(*Req) int) int {\n\tr.Audit++\n\treturn next(r)\n}\nfunc (c *Core) run(r *Req) int {\n\tr.Calls++\n\treturn c.repo.Offset()\n}\nfunc (c *Core) Submit(r *Req) int  { return c.run(r) }\nfunc (c *Core) Save(r *Req) int    { return c.run(r) }\nfunc (c *Core) Preview(r *Req) int { return c.run(r) }\n",
+        "manual.go": "package dx\n\ntype wrapped struct{ next Service }\n\nfunc Build(st *Store) Service        { return wrapped{next: NewCore(Primary(st))} }\nfunc (w wrapped) Submit(r *Req) int  { return Audit(r, w.next.Submit) }\nfunc (w wrapped) Save(r *Req) int    { return w.next.Save(r) }\nfunc (w wrapped) Preview(r *Req) int { return w.next.Preview(r) }\n",
+        "dx_test.go": "package dx\n\nimport \"testing\"\n\nfunc TestContract(t *testing.T) {\n\ts := Build(&Store{})\n\tcheck := func(name string, f func(*Req) int, a int) {\n\t\tr := &Req{}\n\t\tgot := f(r)\n\t\tif got != 10 || r.Audit != a || r.Calls != 1 {\n\t\t\tt.Fatalf(\"%s result=%d audit=%d calls=%d\", name, got, r.Audit, r.Calls)\n\t\t}\n\t}\n\tcheck(\"Submit\", s.Submit, 1)\n\tcheck(\"Save\", s.Save, 0)\n\tcheck(\"Preview\", s.Preview, 0)\n}\n"
+      }
+    },
+    {
+      "row": {
+        "round": 1,
+        "order": "BC",
+        "task": "method",
+        "arm": "C",
+        "files": 2,
+        "added": 4,
+        "deleted": 2,
+        "gen_actions": 1,
+        "repeat_equal": "yes",
+        "detected_by": "hfgen -strict",
+        "detect_ms": 5.524,
+        "verify_ms": 347.892,
+        "total_ms": 353.416,
+        "generate_ms": 3.09,
+        "empty_cache_build_ms": 46.837,
+        "warm_build_ms": 15.362,
+        "added_nonblank": 2,
+        "deleted_nonblank": 0
+      },
+      "diagnostic": "hfgen: missing provider: Service",
+      "handwritten": {
+        "ports.go": {
+          "add": 1,
+          "delete": 0,
+          "diff": "--- a/ports.go\n+++ b/ports.go\n@@ -6,4 +6,5 @@\n type Service interface {\n \tSubmit(*Req) int\n \tSave(*Req) int\n+\tPreview(*Req) int\n }"
+        },
+        "service.go": {
+          "add": 3,
+          "delete": 2,
+          "diff": "--- a/service.go\n+++ b/service.go\n@@ -14,5 +14,6 @@\n }\n \n //hf:around Audit\n-func (c *Core) Submit(r *Req) int { return c.run(r) }\n-func (c *Core) Save(r *Req) int   { return c.run(r) }\n+func (c *Core) Submit(r *Req) int  { return c.run(r) }\n+func (c *Core) Save(r *Req) int    { return c.run(r) }\n+func (c *Core) Preview(r *Req) int { return c.run(r) }"
+        }
+      },
+      "tests": {
+        "add": 1,
+        "delete": 0,
+        "diff": "--- a/dx_test.go\n+++ b/dx_test.go\n@@ -13,4 +13,5 @@\n \t}\n \tcheck(\"Submit\", s.Submit, 1)\n \tcheck(\"Save\", s.Save, 0)\n+\tcheck(\"Preview\", s.Preview, 0)\n }"
+      },
+      "generated": {
+        "zz_generated.go": {
+          "add": 5,
+          "delete": 0,
+          "diff": "--- a/zz_generated.go\n+++ b/zz_generated.go\n@@ -21,3 +21,8 @@\n func (w hfService) Save(arg0 *Req) int {\n \treturn w.next.Save(arg0)\n }\n+\n+// Preview: next.Preview\n+func (w hfService) Preview(arg0 *Req) int {\n+\treturn w.next.Preview(arg0)\n+}"
+        }
+      },
+      "generated_sha256": "4aeaec0a07d3102c82a94212a360cdaea58e5487dfeb16dfcc3bf72509081179",
+      "source": {
+        "ports.go": "package dx\n\ntype Store struct{}\ntype Req struct{ Audit, Calls int }\ntype Repo interface{ Offset() int }\ntype Service interface {\n\tSubmit(*Req) int\n\tSave(*Req) int\n\tPreview(*Req) int\n}\n",
+        "deps.go": "package dx\n\ntype offset int\n\nfunc (n offset) Offset() int { return int(n) }\n\n//hf:provider as=Repo\nfunc Primary(st *Store) offset { return 10 }\nfunc Replica(st *Store) offset { return 20 }\n",
+        "service.go": "package dx\n\ntype Core struct{ repo Repo }\n\n//hf:provider\nfunc NewCore(r Repo) *Core { return &Core{repo: r} }\nfunc Audit(r *Req, next func(*Req) int) int {\n\tr.Audit++\n\treturn next(r)\n}\nfunc (c *Core) run(r *Req) int {\n\tr.Calls++\n\treturn c.repo.Offset()\n}\n\n//hf:around Audit\nfunc (c *Core) Submit(r *Req) int  { return c.run(r) }\nfunc (c *Core) Save(r *Req) int    { return c.run(r) }\nfunc (c *Core) Preview(r *Req) int { return c.run(r) }\n",
+        "dx_test.go": "package dx\n\nimport \"testing\"\n\nfunc TestContract(t *testing.T) {\n\ts := Build(&Store{})\n\tcheck := func(name string, f func(*Req) int, a int) {\n\t\tr := &Req{}\n\t\tgot := f(r)\n\t\tif got != 10 || r.Audit != a || r.Calls != 1 {\n\t\t\tt.Fatalf(\"%s result=%d audit=%d calls=%d\", name, got, r.Audit, r.Calls)\n\t\t}\n\t}\n\tcheck(\"Submit\", s.Submit, 1)\n\tcheck(\"Save\", s.Save, 0)\n\tcheck(\"Preview\", s.Preview, 0)\n}\n"
+      }
+    },
+    {
+      "row": {
+        "round": 2,
+        "order": "CB",
+        "task": "method",
+        "arm": "C",
+        "files": 2,
+        "added": 4,
+        "deleted": 2,
+        "gen_actions": 1,
+        "repeat_equal": "yes",
+        "detected_by": "hfgen -strict",
+        "detect_ms": 7.44,
+        "verify_ms": 393.411,
+        "total_ms": 400.851,
+        "generate_ms": 8.604,
+        "empty_cache_build_ms": 35.001,
+        "warm_build_ms": 11.486,
+        "added_nonblank": 2,
+        "deleted_nonblank": 0
+      },
+      "diagnostic": "hfgen: missing provider: Service",
+      "handwritten": {
+        "ports.go": {
+          "add": 1,
+          "delete": 0,
+          "diff": "--- a/ports.go\n+++ b/ports.go\n@@ -6,4 +6,5 @@\n type Service interface {\n \tSubmit(*Req) int\n \tSave(*Req) int\n+\tPreview(*Req) int\n }"
+        },
+        "service.go": {
+          "add": 3,
+          "delete": 2,
+          "diff": "--- a/service.go\n+++ b/service.go\n@@ -14,5 +14,6 @@\n }\n \n //hf:around Audit\n-func (c *Core) Submit(r *Req) int { return c.run(r) }\n-func (c *Core) Save(r *Req) int   { return c.run(r) }\n+func (c *Core) Submit(r *Req) int  { return c.run(r) }\n+func (c *Core) Save(r *Req) int    { return c.run(r) }\n+func (c *Core) Preview(r *Req) int { return c.run(r) }"
+        }
+      },
+      "tests": {
+        "add": 1,
+        "delete": 0,
+        "diff": "--- a/dx_test.go\n+++ b/dx_test.go\n@@ -13,4 +13,5 @@\n \t}\n \tcheck(\"Submit\", s.Submit, 1)\n \tcheck(\"Save\", s.Save, 0)\n+\tcheck(\"Preview\", s.Preview, 0)\n }"
+      },
+      "generated": {
+        "zz_generated.go": {
+          "add": 5,
+          "delete": 0,
+          "diff": "--- a/zz_generated.go\n+++ b/zz_generated.go\n@@ -21,3 +21,8 @@\n func (w hfService) Save(arg0 *Req) int {\n \treturn w.next.Save(arg0)\n }\n+\n+// Preview: next.Preview\n+func (w hfService) Preview(arg0 *Req) int {\n+\treturn w.next.Preview(arg0)\n+}"
+        }
+      },
+      "generated_sha256": "4aeaec0a07d3102c82a94212a360cdaea58e5487dfeb16dfcc3bf72509081179",
+      "source": null
+    },
+    {
+      "row": {
+        "round": 2,
+        "order": "CB",
+        "task": "method",
+        "arm": "B",
+        "files": 3,
+        "added": 8,
+        "deleted": 5,
+        "gen_actions": 0,
+        "repeat_equal": "n/a",
+        "detected_by": "go build",
+        "detect_ms": 19.13,
+        "verify_ms": 418.975,
+        "total_ms": 438.105,
+        "generate_ms": 0,
+        "empty_cache_build_ms": 44.257,
+        "warm_build_ms": 11.104,
+        "added_nonblank": 3,
+        "deleted_nonblank": 0
+      },
+      "diagnostic": "# example.test/dx\n./manual.go:5:61: cannot use NewCore(Primary(st)) (value of type *Core) as Service value in struct literal: *Core does not implement Service (missing method Preview)",
+      "handwritten": {
+        "manual.go": {
+          "add": 4,
+          "delete": 3,
+          "diff": "--- a/manual.go\n+++ b/manual.go\n@@ -2,6 +2,7 @@\n \n type wrapped struct{ next Service }\n \n-func Build(st *Store) Service       { return wrapped{next: NewCore(Primary(st))} }\n-func (w wrapped) Submit(r *Req) int { return Audit(r, w.next.Submit) }\n-func (w wrapped) Save(r *Req) int   { return w.next.Save(r) }\n+func Build(st *Store) Service        { return wrapped{next: NewCore(Primary(st))} }\n+func (w wrapped) Submit(r *Req) int  { return Audit(r, w.next.Submit) }\n+func (w wrapped) Save(r *Req) int    { return w.next.Save(r) }\n+func (w wrapped) Preview(r *Req) int { return w.next.Preview(r) }"
+        },
+        "ports.go": {
+          "add": 1,
+          "delete": 0,
+          "diff": "--- a/ports.go\n+++ b/ports.go\n@@ -6,4 +6,5 @@\n type Service interface {\n \tSubmit(*Req) int\n \tSave(*Req) int\n+\tPreview(*Req) int\n }"
+        },
+        "service.go": {
+          "add": 3,
+          "delete": 2,
+          "diff": "--- a/service.go\n+++ b/service.go\n@@ -11,5 +11,6 @@\n \tr.Calls++\n \treturn c.repo.Offset()\n }\n-func (c *Core) Submit(r *Req) int { return c.run(r) }\n-func (c *Core) Save(r *Req) int   { return c.run(r) }\n+func (c *Core) Submit(r *Req) int  { return c.run(r) }\n+func (c *Core) Save(r *Req) int    { return c.run(r) }\n+func (c *Core) Preview(r *Req) int { return c.run(r) }"
+        }
+      },
+      "tests": {
+        "add": 1,
+        "delete": 0,
+        "diff": "--- a/dx_test.go\n+++ b/dx_test.go\n@@ -13,4 +13,5 @@\n \t}\n \tcheck(\"Submit\", s.Submit, 1)\n \tcheck(\"Save\", s.Save, 0)\n+\tcheck(\"Preview\", s.Preview, 0)\n }"
+      },
+      "generated": {},
+      "generated_sha256": null,
+      "source": null
+    },
+    {
+      "row": {
+        "round": 1,
+        "order": "CB",
+        "task": "binding",
+        "arm": "C",
+        "files": 1,
+        "added": 2,
+        "deleted": 2,
+        "gen_actions": 1,
+        "repeat_equal": "yes",
+        "detected_by": "go test",
+        "detect_ms": 448.315,
+        "verify_ms": 394.611,
+        "total_ms": 842.926,
+        "generate_ms": 4.008,
+        "empty_cache_build_ms": 32.917,
+        "warm_build_ms": 10.896,
+        "added_nonblank": 1,
+        "deleted_nonblank": 1
+      },
+      "diagnostic": "--- FAIL: TestContract (0.00s)\n    dx_test.go:11: Submit result=10 audit=1 calls=1\nFAIL\nFAIL\texample.test/dx\t0.003s\nFAIL",
+      "handwritten": {
+        "deps.go": {
+          "add": 2,
+          "delete": 2,
+          "diff": "--- a/deps.go\n+++ b/deps.go\n@@ -2,8 +2,8 @@\n \n type offset int\n \n-func (n offset) Offset() int { return int(n) }\n+func (n offset) Offset() int   { return int(n) }\n+func Primary(st *Store) offset { return 10 }\n \n //hf:provider as=Repo\n-func Primary(st *Store) offset { return 10 }\n func Replica(st *Store) offset { return 20 }"
+        }
+      },
+      "tests": {
+        "add": 1,
+        "delete": 1,
+        "diff": "--- a/dx_test.go\n+++ b/dx_test.go\n@@ -7,7 +7,7 @@\n \tcheck := func(name string, f func(*Req) int, a int) {\n \t\tr := &Req{}\n \t\tgot := f(r)\n-\t\tif got != 10 || r.Audit != a || r.Calls != 1 {\n+\t\tif got != 20 || r.Audit != a || r.Calls != 1 {\n \t\t\tt.Fatalf(\"%s result=%d audit=%d calls=%d\", name, got, r.Audit, r.Calls)\n \t\t}\n \t}"
+      },
+      "generated": {
+        "zz_generated.go": {
+          "add": 1,
+          "delete": 1,
+          "diff": "--- a/zz_generated.go\n+++ b/zz_generated.go\n@@ -3,7 +3,7 @@\n \n // Build builds a new graph. Each binding is reused within this call.\n func Build(st *Store) Service {\n-\tvar dep0 Repo = Primary(st)\n+\tvar dep0 Repo = Replica(st)\n \tvar raw Service = NewCore(dep0)\n \treturn hfService{next: raw}\n }"
+        }
+      },
+      "generated_sha256": "aed8cde05963d2b1f87d14ae728c4badc618b5f95332d163c0c7859382a54b57",
+      "source": {
+        "ports.go": "package dx\n\ntype Store struct{}\ntype Req struct{ Audit, Calls int }\ntype Repo interface{ Offset() int }\ntype Service interface {\n\tSubmit(*Req) int\n\tSave(*Req) int\n}\n",
+        "deps.go": "package dx\n\ntype offset int\n\nfunc (n offset) Offset() int   { return int(n) }\nfunc Primary(st *Store) offset { return 10 }\n\n//hf:provider as=Repo\nfunc Replica(st *Store) offset { return 20 }\n",
+        "service.go": "package dx\n\ntype Core struct{ repo Repo }\n\n//hf:provider\nfunc NewCore(r Repo) *Core { return &Core{repo: r} }\nfunc Audit(r *Req, next func(*Req) int) int {\n\tr.Audit++\n\treturn next(r)\n}\nfunc (c *Core) run(r *Req) int {\n\tr.Calls++\n\treturn c.repo.Offset()\n}\n\n//hf:around Audit\nfunc (c *Core) Submit(r *Req) int { return c.run(r) }\nfunc (c *Core) Save(r *Req) int   { return c.run(r) }\n",
+        "dx_test.go": "package dx\n\nimport \"testing\"\n\nfunc TestContract(t *testing.T) {\n\ts := Build(&Store{})\n\tcheck := func(name string, f func(*Req) int, a int) {\n\t\tr := &Req{}\n\t\tgot := f(r)\n\t\tif got != 20 || r.Audit != a || r.Calls != 1 {\n\t\t\tt.Fatalf(\"%s result=%d audit=%d calls=%d\", name, got, r.Audit, r.Calls)\n\t\t}\n\t}\n\tcheck(\"Submit\", s.Submit, 1)\n\tcheck(\"Save\", s.Save, 0)\n}\n"
+      }
+    },
+    {
+      "row": {
+        "round": 1,
+        "order": "CB",
+        "task": "binding",
+        "arm": "B",
+        "files": 1,
+        "added": 1,
+        "deleted": 1,
+        "gen_actions": 0,
+        "repeat_equal": "n/a",
+        "detected_by": "go test",
+        "detect_ms": 285.283,
+        "verify_ms": 332.473,
+        "total_ms": 617.756,
+        "generate_ms": 0,
+        "empty_cache_build_ms": 45.721,
+        "warm_build_ms": 9.296,
+        "added_nonblank": 1,
+        "deleted_nonblank": 1
+      },
+      "diagnostic": "--- FAIL: TestContract (0.00s)\n    dx_test.go:11: Submit result=10 audit=1 calls=1\nFAIL\nFAIL\texample.test/dx\t0.003s\nFAIL",
+      "handwritten": {
+        "manual.go": {
+          "add": 1,
+          "delete": 1,
+          "diff": "--- a/manual.go\n+++ b/manual.go\n@@ -2,6 +2,6 @@\n \n type wrapped struct{ next Service }\n \n-func Build(st *Store) Service       { return wrapped{next: NewCore(Primary(st))} }\n+func Build(st *Store) Service       { return wrapped{next: NewCore(Replica(st))} }\n func (w wrapped) Submit(r *Req) int { return Audit(r, w.next.Submit) }\n func (w wrapped) Save(r *Req) int   { return w.next.Save(r) }"
+        }
+      },
+      "tests": {
+        "add": 1,
+        "delete": 1,
+        "diff": "--- a/dx_test.go\n+++ b/dx_test.go\n@@ -7,7 +7,7 @@\n \tcheck := func(name string, f func(*Req) int, a int) {\n \t\tr := &Req{}\n \t\tgot := f(r)\n-\t\tif got != 10 || r.Audit != a || r.Calls != 1 {\n+\t\tif got != 20 || r.Audit != a || r.Calls != 1 {\n \t\t\tt.Fatalf(\"%s result=%d audit=%d calls=%d\", name, got, r.Audit, r.Calls)\n \t\t}\n \t}"
+      },
+      "generated": {},
+      "generated_sha256": null,
+      "source": {
+        "ports.go": "package dx\n\ntype Store struct{}\ntype Req struct{ Audit, Calls int }\ntype Repo interface{ Offset() int }\ntype Service interface {\n\tSubmit(*Req) int\n\tSave(*Req) int\n}\n",
+        "deps.go": "package dx\n\ntype offset int\n\nfunc (n offset) Offset() int   { return int(n) }\nfunc Primary(st *Store) offset { return 10 }\nfunc Replica(st *Store) offset { return 20 }\n",
+        "service.go": "package dx\n\ntype Core struct{ repo Repo }\n\nfunc NewCore(r Repo) *Core { return &Core{repo: r} }\nfunc Audit(r *Req, next func(*Req) int) int {\n\tr.Audit++\n\treturn next(r)\n}\nfunc (c *Core) run(r *Req) int {\n\tr.Calls++\n\treturn c.repo.Offset()\n}\nfunc (c *Core) Submit(r *Req) int { return c.run(r) }\nfunc (c *Core) Save(r *Req) int   { return c.run(r) }\n",
+        "manual.go": "package dx\n\ntype wrapped struct{ next Service }\n\nfunc Build(st *Store) Service       { return wrapped{next: NewCore(Replica(st))} }\nfunc (w wrapped) Submit(r *Req) int { return Audit(r, w.next.Submit) }\nfunc (w wrapped) Save(r *Req) int   { return w.next.Save(r) }\n",
+        "dx_test.go": "package dx\n\nimport \"testing\"\n\nfunc TestContract(t *testing.T) {\n\ts := Build(&Store{})\n\tcheck := func(name string, f func(*Req) int, a int) {\n\t\tr := &Req{}\n\t\tgot := f(r)\n\t\tif got != 20 || r.Audit != a || r.Calls != 1 {\n\t\t\tt.Fatalf(\"%s result=%d audit=%d calls=%d\", name, got, r.Audit, r.Calls)\n\t\t}\n\t}\n\tcheck(\"Submit\", s.Submit, 1)\n\tcheck(\"Save\", s.Save, 0)\n}\n"
+      }
+    },
+    {
+      "row": {
+        "round": 2,
+        "order": "BC",
+        "task": "binding",
+        "arm": "B",
+        "files": 1,
+        "added": 1,
+        "deleted": 1,
+        "gen_actions": 0,
+        "repeat_equal": "n/a",
+        "detected_by": "go test",
+        "detect_ms": 291.982,
+        "verify_ms": 323.795,
+        "total_ms": 615.777,
+        "generate_ms": 0,
+        "empty_cache_build_ms": 31.826,
+        "warm_build_ms": 10.583,
+        "added_nonblank": 1,
+        "deleted_nonblank": 1
+      },
+      "diagnostic": "--- FAIL: TestContract (0.00s)\n    dx_test.go:11: Submit result=10 audit=1 calls=1\nFAIL\nFAIL\texample.test/dx\t0.005s\nFAIL",
+      "handwritten": {
+        "manual.go": {
+          "add": 1,
+          "delete": 1,
+          "diff": "--- a/manual.go\n+++ b/manual.go\n@@ -2,6 +2,6 @@\n \n type wrapped struct{ next Service }\n \n-func Build(st *Store) Service       { return wrapped{next: NewCore(Primary(st))} }\n+func Build(st *Store) Service       { return wrapped{next: NewCore(Replica(st))} }\n func (w wrapped) Submit(r *Req) int { return Audit(r, w.next.Submit) }\n func (w wrapped) Save(r *Req) int   { return w.next.Save(r) }"
+        }
+      },
+      "tests": {
+        "add": 1,
+        "delete": 1,
+        "diff": "--- a/dx_test.go\n+++ b/dx_test.go\n@@ -7,7 +7,7 @@\n \tcheck := func(name string, f func(*Req) int, a int) {\n \t\tr := &Req{}\n \t\tgot := f(r)\n-\t\tif got != 10 || r.Audit != a || r.Calls != 1 {\n+\t\tif got != 20 || r.Audit != a || r.Calls != 1 {\n \t\t\tt.Fatalf(\"%s result=%d audit=%d calls=%d\", name, got, r.Audit, r.Calls)\n \t\t}\n \t}"
+      },
+      "generated": {},
+      "generated_sha256": null,
+      "source": null
+    },
+    {
+      "row": {
+        "round": 2,
+        "order": "BC",
+        "task": "binding",
+        "arm": "C",
+        "files": 1,
+        "added": 2,
+        "deleted": 2,
+        "gen_actions": 1,
+        "repeat_equal": "yes",
+        "detected_by": "go test",
+        "detect_ms": 372.634,
+        "verify_ms": 373.158,
+        "total_ms": 745.792,
+        "generate_ms": 3.59,
+        "empty_cache_build_ms": 41.319,
+        "warm_build_ms": 15.288,
+        "added_nonblank": 1,
+        "deleted_nonblank": 1
+      },
+      "diagnostic": "--- FAIL: TestContract (0.00s)\n    dx_test.go:11: Submit result=10 audit=1 calls=1\nFAIL\nFAIL\texample.test/dx\t0.003s\nFAIL",
+      "handwritten": {
+        "deps.go": {
+          "add": 2,
+          "delete": 2,
+          "diff": "--- a/deps.go\n+++ b/deps.go\n@@ -2,8 +2,8 @@\n \n type offset int\n \n-func (n offset) Offset() int { return int(n) }\n+func (n offset) Offset() int   { return int(n) }\n+func Primary(st *Store) offset { return 10 }\n \n //hf:provider as=Repo\n-func Primary(st *Store) offset { return 10 }\n func Replica(st *Store) offset { return 20 }"
+        }
+      },
+      "tests": {
+        "add": 1,
+        "delete": 1,
+        "diff": "--- a/dx_test.go\n+++ b/dx_test.go\n@@ -7,7 +7,7 @@\n \tcheck := func(name string, f func(*Req) int, a int) {\n \t\tr := &Req{}\n \t\tgot := f(r)\n-\t\tif got != 10 || r.Audit != a || r.Calls != 1 {\n+\t\tif got != 20 || r.Audit != a || r.Calls != 1 {\n \t\t\tt.Fatalf(\"%s result=%d audit=%d calls=%d\", name, got, r.Audit, r.Calls)\n \t\t}\n \t}"
+      },
+      "generated": {
+        "zz_generated.go": {
+          "add": 1,
+          "delete": 1,
+          "diff": "--- a/zz_generated.go\n+++ b/zz_generated.go\n@@ -3,7 +3,7 @@\n \n // Build builds a new graph. Each binding is reused within this call.\n func Build(st *Store) Service {\n-\tvar dep0 Repo = Primary(st)\n+\tvar dep0 Repo = Replica(st)\n \tvar raw Service = NewCore(dep0)\n \treturn hfService{next: raw}\n }"
+        }
+      },
+      "generated_sha256": "aed8cde05963d2b1f87d14ae728c4badc618b5f95332d163c0c7859382a54b57",
+      "source": null
+    },
+    {
+      "row": {
+        "round": 1,
+        "order": "BC",
+        "task": "audit",
+        "arm": "B",
+        "files": 1,
+        "added": 1,
+        "deleted": 1,
+        "gen_actions": 0,
+        "repeat_equal": "n/a",
+        "detected_by": "go test",
+        "detect_ms": 322.711,
+        "verify_ms": 405.472,
+        "total_ms": 728.183,
+        "generate_ms": 0,
+        "empty_cache_build_ms": 49.251,
+        "warm_build_ms": 44.235,
+        "added_nonblank": 1,
+        "deleted_nonblank": 1
+      },
+      "diagnostic": "--- FAIL: TestContract (0.00s)\n    dx_test.go:11: Save result=10 audit=0 calls=1\nFAIL\nFAIL\texample.test/dx\t0.003s\nFAIL",
+      "handwritten": {
+        "manual.go": {
+          "add": 1,
+          "delete": 1,
+          "diff": "--- a/manual.go\n+++ b/manual.go\n@@ -4,4 +4,4 @@\n \n func Build(st *Store) Service       { return wrapped{next: NewCore(Primary(st))} }\n func (w wrapped) Submit(r *Req) int { return Audit(r, w.next.Submit) }\n-func (w wrapped) Save(r *Req) int   { return w.next.Save(r) }\n+func (w wrapped) Save(r *Req) int   { return Audit(r, w.next.Save) }"
+        }
+      },
+      "tests": {
+        "add": 1,
+        "delete": 1,
+        "diff": "--- a/dx_test.go\n+++ b/dx_test.go\n@@ -12,5 +12,5 @@\n \t\t}\n \t}\n \tcheck(\"Submit\", s.Submit, 1)\n-\tcheck(\"Save\", s.Save, 0)\n+\tcheck(\"Save\", s.Save, 1)\n }"
+      },
+      "generated": {},
+      "generated_sha256": null,
+      "source": {
+        "ports.go": "package dx\n\ntype Store struct{}\ntype Req struct{ Audit, Calls int }\ntype Repo interface{ Offset() int }\ntype Service interface {\n\tSubmit(*Req) int\n\tSave(*Req) int\n}\n",
+        "deps.go": "package dx\n\ntype offset int\n\nfunc (n offset) Offset() int   { return int(n) }\nfunc Primary(st *Store) offset { return 10 }\nfunc Replica(st *Store) offset { return 20 }\n",
+        "service.go": "package dx\n\ntype Core struct{ repo Repo }\n\nfunc NewCore(r Repo) *Core { return &Core{repo: r} }\nfunc Audit(r *Req, next func(*Req) int) int {\n\tr.Audit++\n\treturn next(r)\n}\nfunc (c *Core) run(r *Req) int {\n\tr.Calls++\n\treturn c.repo.Offset()\n}\nfunc (c *Core) Submit(r *Req) int { return c.run(r) }\nfunc (c *Core) Save(r *Req) int   { return c.run(r) }\n",
+        "manual.go": "package dx\n\ntype wrapped struct{ next Service }\n\nfunc Build(st *Store) Service       { return wrapped{next: NewCore(Primary(st))} }\nfunc (w wrapped) Submit(r *Req) int { return Audit(r, w.next.Submit) }\nfunc (w wrapped) Save(r *Req) int   { return Audit(r, w.next.Save) }\n",
+        "dx_test.go": "package dx\n\nimport \"testing\"\n\nfunc TestContract(t *testing.T) {\n\ts := Build(&Store{})\n\tcheck := func(name string, f func(*Req) int, a int) {\n\t\tr := &Req{}\n\t\tgot := f(r)\n\t\tif got != 10 || r.Audit != a || r.Calls != 1 {\n\t\t\tt.Fatalf(\"%s result=%d audit=%d calls=%d\", name, got, r.Audit, r.Calls)\n\t\t}\n\t}\n\tcheck(\"Submit\", s.Submit, 1)\n\tcheck(\"Save\", s.Save, 1)\n}\n"
+      }
+    },
+    {
+      "row": {
+        "round": 1,
+        "order": "BC",
+        "task": "audit",
+        "arm": "C",
+        "files": 1,
+        "added": 3,
+        "deleted": 1,
+        "gen_actions": 1,
+        "repeat_equal": "yes",
+        "detected_by": "go test",
+        "detect_ms": 419.894,
+        "verify_ms": 393.231,
+        "total_ms": 813.125,
+        "generate_ms": 4.475,
+        "empty_cache_build_ms": 36.752,
+        "warm_build_ms": 10.041,
+        "added_nonblank": 1,
+        "deleted_nonblank": 0
+      },
+      "diagnostic": "--- FAIL: TestContract (0.00s)\n    dx_test.go:11: Save result=10 audit=0 calls=1\nFAIL\nFAIL\texample.test/dx\t0.003s\nFAIL",
+      "handwritten": {
+        "service.go": {
+          "add": 3,
+          "delete": 1,
+          "diff": "--- a/service.go\n+++ b/service.go\n@@ -15,4 +15,6 @@\n \n //hf:around Audit\n func (c *Core) Submit(r *Req) int { return c.run(r) }\n-func (c *Core) Save(r *Req) int   { return c.run(r) }\n+\n+//hf:around Audit\n+func (c *Core) Save(r *Req) int { return c.run(r) }"
+        }
+      },
+      "tests": {
+        "add": 1,
+        "delete": 1,
+        "diff": "--- a/dx_test.go\n+++ b/dx_test.go\n@@ -12,5 +12,5 @@\n \t\t}\n \t}\n \tcheck(\"Submit\", s.Submit, 1)\n-\tcheck(\"Save\", s.Save, 0)\n+\tcheck(\"Save\", s.Save, 1)\n }"
+      },
+      "generated": {
+        "zz_generated.go": {
+          "add": 2,
+          "delete": 2,
+          "diff": "--- a/zz_generated.go\n+++ b/zz_generated.go\n@@ -17,7 +17,7 @@\n \treturn Audit(arg0, w.next.Submit)\n }\n \n-// Save: next.Save\n+// Save: Audit(0) -> next.Save\n func (w hfService) Save(arg0 *Req) int {\n-\treturn w.next.Save(arg0)\n+\treturn Audit(arg0, w.next.Save)\n }"
+        }
+      },
+      "generated_sha256": "0f6dcdb620901cf875694c099d3036e363b5b8f8ac13c29b923820ab57c5d827",
+      "source": {
+        "ports.go": "package dx\n\ntype Store struct{}\ntype Req struct{ Audit, Calls int }\ntype Repo interface{ Offset() int }\ntype Service interface {\n\tSubmit(*Req) int\n\tSave(*Req) int\n}\n",
+        "deps.go": "package dx\n\ntype offset int\n\nfunc (n offset) Offset() int { return int(n) }\n\n//hf:provider as=Repo\nfunc Primary(st *Store) offset { return 10 }\nfunc Replica(st *Store) offset { return 20 }\n",
+        "service.go": "package dx\n\ntype Core struct{ repo Repo }\n\n//hf:provider\nfunc NewCore(r Repo) *Core { return &Core{repo: r} }\nfunc Audit(r *Req, next func(*Req) int) int {\n\tr.Audit++\n\treturn next(r)\n}\nfunc (c *Core) run(r *Req) int {\n\tr.Calls++\n\treturn c.repo.Offset()\n}\n\n//hf:around Audit\nfunc (c *Core) Submit(r *Req) int { return c.run(r) }\n\n//hf:around Audit\nfunc (c *Core) Save(r *Req) int { return c.run(r) }\n",
+        "dx_test.go": "package dx\n\nimport \"testing\"\n\nfunc TestContract(t *testing.T) {\n\ts := Build(&Store{})\n\tcheck := func(name string, f func(*Req) int, a int) {\n\t\tr := &Req{}\n\t\tgot := f(r)\n\t\tif got != 10 || r.Audit != a || r.Calls != 1 {\n\t\t\tt.Fatalf(\"%s result=%d audit=%d calls=%d\", name, got, r.Audit, r.Calls)\n\t\t}\n\t}\n\tcheck(\"Submit\", s.Submit, 1)\n\tcheck(\"Save\", s.Save, 1)\n}\n"
+      }
+    },
+    {
+      "row": {
+        "round": 2,
+        "order": "CB",
+        "task": "audit",
+        "arm": "C",
+        "files": 1,
+        "added": 3,
+        "deleted": 1,
+        "gen_actions": 1,
+        "repeat_equal": "yes",
+        "detected_by": "go test",
+        "detect_ms": 300.997,
+        "verify_ms": 399.809,
+        "total_ms": 700.806,
+        "generate_ms": 3.474,
+        "empty_cache_build_ms": 33.478,
+        "warm_build_ms": 9.994,
+        "added_nonblank": 1,
+        "deleted_nonblank": 0
+      },
+      "diagnostic": "--- FAIL: TestContract (0.00s)\n    dx_test.go:11: Save result=10 audit=0 calls=1\nFAIL\nFAIL\texample.test/dx\t0.002s\nFAIL",
+      "handwritten": {
+        "service.go": {
+          "add": 3,
+          "delete": 1,
+          "diff": "--- a/service.go\n+++ b/service.go\n@@ -15,4 +15,6 @@\n \n //hf:around Audit\n func (c *Core) Submit(r *Req) int { return c.run(r) }\n-func (c *Core) Save(r *Req) int   { return c.run(r) }\n+\n+//hf:around Audit\n+func (c *Core) Save(r *Req) int { return c.run(r) }"
+        }
+      },
+      "tests": {
+        "add": 1,
+        "delete": 1,
+        "diff": "--- a/dx_test.go\n+++ b/dx_test.go\n@@ -12,5 +12,5 @@\n \t\t}\n \t}\n \tcheck(\"Submit\", s.Submit, 1)\n-\tcheck(\"Save\", s.Save, 0)\n+\tcheck(\"Save\", s.Save, 1)\n }"
+      },
+      "generated": {
+        "zz_generated.go": {
+          "add": 2,
+          "delete": 2,
+          "diff": "--- a/zz_generated.go\n+++ b/zz_generated.go\n@@ -17,7 +17,7 @@\n \treturn Audit(arg0, w.next.Submit)\n }\n \n-// Save: next.Save\n+// Save: Audit(0) -> next.Save\n func (w hfService) Save(arg0 *Req) int {\n-\treturn w.next.Save(arg0)\n+\treturn Audit(arg0, w.next.Save)\n }"
+        }
+      },
+      "generated_sha256": "0f6dcdb620901cf875694c099d3036e363b5b8f8ac13c29b923820ab57c5d827",
+      "source": null
+    },
+    {
+      "row": {
+        "round": 2,
+        "order": "CB",
+        "task": "audit",
+        "arm": "B",
+        "files": 1,
+        "added": 1,
+        "deleted": 1,
+        "gen_actions": 0,
+        "repeat_equal": "n/a",
+        "detected_by": "go test",
+        "detect_ms": 923.906,
+        "verify_ms": 506.956,
+        "total_ms": 1430.862,
+        "generate_ms": 0,
+        "empty_cache_build_ms": 34.36,
+        "warm_build_ms": 13.836,
+        "added_nonblank": 1,
+        "deleted_nonblank": 1
+      },
+      "diagnostic": "--- FAIL: TestContract (0.00s)\n    dx_test.go:11: Save result=10 audit=0 calls=1\nFAIL\nFAIL\texample.test/dx\t0.004s\nFAIL",
+      "handwritten": {
+        "manual.go": {
+          "add": 1,
+          "delete": 1,
+          "diff": "--- a/manual.go\n+++ b/manual.go\n@@ -4,4 +4,4 @@\n \n func Build(st *Store) Service       { return wrapped{next: NewCore(Primary(st))} }\n func (w wrapped) Submit(r *Req) int { return Audit(r, w.next.Submit) }\n-func (w wrapped) Save(r *Req) int   { return w.next.Save(r) }\n+func (w wrapped) Save(r *Req) int   { return Audit(r, w.next.Save) }"
+        }
+      },
+      "tests": {
+        "add": 1,
+        "delete": 1,
+        "diff": "--- a/dx_test.go\n+++ b/dx_test.go\n@@ -12,5 +12,5 @@\n \t\t}\n \t}\n \tcheck(\"Submit\", s.Submit, 1)\n-\tcheck(\"Save\", s.Save, 0)\n+\tcheck(\"Save\", s.Save, 1)\n }"
+      },
+      "generated": {},
+      "generated_sha256": null,
+      "source": null
+    },
+    {
+      "row": {
+        "round": 1,
+        "order": "CB",
+        "task": "leak",
+        "arm": "C",
+        "files": 1,
+        "added": 3,
+        "deleted": 1,
+        "gen_actions": 1,
+        "repeat_equal": "yes",
+        "detected_by": "hfgen -strict",
+        "detect_ms": 24.839,
+        "verify_ms": 331.819,
+        "total_ms": 356.658,
+        "generate_ms": 6.02,
+        "empty_cache_build_ms": 37.533,
+        "warm_build_ms": 11.881,
+        "added_nonblank": 2,
+        "deleted_nonblank": 1
+      },
+      "diagnostic": "hfgen: service.go:20:56: strict: raw receiver c used as a value in Retry; pass a decorated service instead",
+      "handwritten": {
+        "service.go": {
+          "add": 3,
+          "delete": 1,
+          "diff": "--- a/service.go\n+++ b/service.go\n@@ -17,4 +17,6 @@\n func (c *Core) Submit(r *Req) int    { return c.run(r) }\n func (c *Core) Save(r *Req) int      { return c.run(r) }\n func dispatch(s Service, r *Req) int { return s.Submit(r) }\n-func (c *Core) Retry(r *Req) int     { return dispatch(c, r) }\n+\n+//hf:around Audit\n+func (c *Core) Retry(r *Req) int { return c.run(r) }"
+        }
+      },
+      "tests": null,
+      "generated": {
+        "zz_generated.go": {
+          "add": 2,
+          "delete": 2,
+          "diff": "--- a/zz_generated.go\n+++ b/zz_generated.go\n@@ -22,7 +22,7 @@\n \treturn w.next.Save(arg0)\n }\n \n-// Retry: next.Retry\n+// Retry: Audit(0) -> next.Retry\n func (w hfService) Retry(arg0 *Req) int {\n-\treturn w.next.Retry(arg0)\n+\treturn Audit(arg0, w.next.Retry)\n }"
+        }
+      },
+      "generated_sha256": "f23d50a3a39854731ccdd220f03c7787b7f4a3ff46ff333887bcb176f50dcab8",
+      "source": {
+        "ports.go": "package dx\n\ntype Store struct{}\ntype Req struct{ Audit, Calls int }\ntype Repo interface{ Offset() int }\ntype Service interface {\n\tSubmit(*Req) int\n\tSave(*Req) int\n\tRetry(*Req) int\n}\n",
+        "deps.go": "package dx\n\ntype offset int\n\nfunc (n offset) Offset() int { return int(n) }\n\n//hf:provider as=Repo\nfunc Primary(st *Store) offset { return 10 }\nfunc Replica(st *Store) offset { return 20 }\n",
+        "service.go": "package dx\n\ntype Core struct{ repo Repo }\n\n//hf:provider\nfunc NewCore(r Repo) *Core { return &Core{repo: r} }\nfunc Audit(r *Req, next func(*Req) int) int {\n\tr.Audit++\n\treturn next(r)\n}\nfunc (c *Core) run(r *Req) int {\n\tr.Calls++\n\treturn c.repo.Offset()\n}\n\n//hf:around Audit\nfunc (c *Core) Submit(r *Req) int    { return c.run(r) }\nfunc (c *Core) Save(r *Req) int      { return c.run(r) }\nfunc dispatch(s Service, r *Req) int { return s.Submit(r) }\n\n//hf:around Audit\nfunc (c *Core) Retry(r *Req) int { return c.run(r) }\n",
+        "dx_test.go": "package dx\n\nimport \"testing\"\n\nfunc TestContract(t *testing.T) {\n\ts := Build(&Store{})\n\tcheck := func(name string, f func(*Req) int, a int) {\n\t\tr := &Req{}\n\t\tgot := f(r)\n\t\tif got != 10 || r.Audit != a || r.Calls != 1 {\n\t\t\tt.Fatalf(\"%s result=%d audit=%d calls=%d\", name, got, r.Audit, r.Calls)\n\t\t}\n\t}\n\tcheck(\"Submit\", s.Submit, 1)\n\tcheck(\"Save\", s.Save, 0)\n\tcheck(\"Retry\", s.Retry, 1)\n}\n"
+      }
+    },
+    {
+      "row": {
+        "round": 1,
+        "order": "CB",
+        "task": "leak",
+        "arm": "B",
+        "files": 2,
+        "added": 2,
+        "deleted": 2,
+        "gen_actions": 0,
+        "repeat_equal": "n/a",
+        "detected_by": "go test",
+        "detect_ms": 338.148,
+        "verify_ms": 331.924,
+        "total_ms": 670.072,
+        "generate_ms": 0,
+        "empty_cache_build_ms": 55.426,
+        "warm_build_ms": 11.775,
+        "added_nonblank": 2,
+        "deleted_nonblank": 2
+      },
+      "diagnostic": "--- FAIL: TestContract (0.00s)\n    dx_test.go:11: Retry result=10 audit=0 calls=1\nFAIL\nFAIL\texample.test/dx\t0.004s\nFAIL",
+      "handwritten": {
+        "manual.go": {
+          "add": 1,
+          "delete": 1,
+          "diff": "--- a/manual.go\n+++ b/manual.go\n@@ -5,4 +5,4 @@\n func Build(st *Store) Service       { return wrapped{next: NewCore(Primary(st))} }\n func (w wrapped) Submit(r *Req) int { return Audit(r, w.next.Submit) }\n func (w wrapped) Save(r *Req) int   { return w.next.Save(r) }\n-func (w wrapped) Retry(r *Req) int  { return w.next.Retry(r) }\n+func (w wrapped) Retry(r *Req) int  { return Audit(r, w.next.Retry) }"
+        },
+        "service.go": {
+          "add": 1,
+          "delete": 1,
+          "diff": "--- a/service.go\n+++ b/service.go\n@@ -14,4 +14,4 @@\n func (c *Core) Submit(r *Req) int    { return c.run(r) }\n func (c *Core) Save(r *Req) int      { return c.run(r) }\n func dispatch(s Service, r *Req) int { return s.Submit(r) }\n-func (c *Core) Retry(r *Req) int     { return dispatch(c, r) }\n+func (c *Core) Retry(r *Req) int     { return c.run(r) }"
+        }
+      },
+      "tests": null,
+      "generated": {},
+      "generated_sha256": null,
+      "source": {
+        "ports.go": "package dx\n\ntype Store struct{}\ntype Req struct{ Audit, Calls int }\ntype Repo interface{ Offset() int }\ntype Service interface {\n\tSubmit(*Req) int\n\tSave(*Req) int\n\tRetry(*Req) int\n}\n",
+        "deps.go": "package dx\n\ntype offset int\n\nfunc (n offset) Offset() int   { return int(n) }\nfunc Primary(st *Store) offset { return 10 }\nfunc Replica(st *Store) offset { return 20 }\n",
+        "service.go": "package dx\n\ntype Core struct{ repo Repo }\n\nfunc NewCore(r Repo) *Core { return &Core{repo: r} }\nfunc Audit(r *Req, next func(*Req) int) int {\n\tr.Audit++\n\treturn next(r)\n}\nfunc (c *Core) run(r *Req) int {\n\tr.Calls++\n\treturn c.repo.Offset()\n}\nfunc (c *Core) Submit(r *Req) int    { return c.run(r) }\nfunc (c *Core) Save(r *Req) int      { return c.run(r) }\nfunc dispatch(s Service, r *Req) int { return s.Submit(r) }\nfunc (c *Core) Retry(r *Req) int     { return c.run(r) }\n",
+        "manual.go": "package dx\n\ntype wrapped struct{ next Service }\n\nfunc Build(st *Store) Service       { return wrapped{next: NewCore(Primary(st))} }\nfunc (w wrapped) Submit(r *Req) int { return Audit(r, w.next.Submit) }\nfunc (w wrapped) Save(r *Req) int   { return w.next.Save(r) }\nfunc (w wrapped) Retry(r *Req) int  { return Audit(r, w.next.Retry) }\n",
+        "dx_test.go": "package dx\n\nimport \"testing\"\n\nfunc TestContract(t *testing.T) {\n\ts := Build(&Store{})\n\tcheck := func(name string, f func(*Req) int, a int) {\n\t\tr := &Req{}\n\t\tgot := f(r)\n\t\tif got != 10 || r.Audit != a || r.Calls != 1 {\n\t\t\tt.Fatalf(\"%s result=%d audit=%d calls=%d\", name, got, r.Audit, r.Calls)\n\t\t}\n\t}\n\tcheck(\"Submit\", s.Submit, 1)\n\tcheck(\"Save\", s.Save, 0)\n\tcheck(\"Retry\", s.Retry, 1)\n}\n"
+      }
+    },
+    {
+      "row": {
+        "round": 2,
+        "order": "BC",
+        "task": "leak",
+        "arm": "B",
+        "files": 2,
+        "added": 2,
+        "deleted": 2,
+        "gen_actions": 0,
+        "repeat_equal": "n/a",
+        "detected_by": "go test",
+        "detect_ms": 401.284,
+        "verify_ms": 413.543,
+        "total_ms": 814.827,
+        "generate_ms": 0,
+        "empty_cache_build_ms": 40.553,
+        "warm_build_ms": 11.216,
+        "added_nonblank": 2,
+        "deleted_nonblank": 2
+      },
+      "diagnostic": "--- FAIL: TestContract (0.00s)\n    dx_test.go:11: Retry result=10 audit=0 calls=1\nFAIL\nFAIL\texample.test/dx\t0.005s\nFAIL",
+      "handwritten": {
+        "manual.go": {
+          "add": 1,
+          "delete": 1,
+          "diff": "--- a/manual.go\n+++ b/manual.go\n@@ -5,4 +5,4 @@\n func Build(st *Store) Service       { return wrapped{next: NewCore(Primary(st))} }\n func (w wrapped) Submit(r *Req) int { return Audit(r, w.next.Submit) }\n func (w wrapped) Save(r *Req) int   { return w.next.Save(r) }\n-func (w wrapped) Retry(r *Req) int  { return w.next.Retry(r) }\n+func (w wrapped) Retry(r *Req) int  { return Audit(r, w.next.Retry) }"
+        },
+        "service.go": {
+          "add": 1,
+          "delete": 1,
+          "diff": "--- a/service.go\n+++ b/service.go\n@@ -14,4 +14,4 @@\n func (c *Core) Submit(r *Req) int    { return c.run(r) }\n func (c *Core) Save(r *Req) int      { return c.run(r) }\n func dispatch(s Service, r *Req) int { return s.Submit(r) }\n-func (c *Core) Retry(r *Req) int     { return dispatch(c, r) }\n+func (c *Core) Retry(r *Req) int     { return c.run(r) }"
+        }
+      },
+      "tests": null,
+      "generated": {},
+      "generated_sha256": null,
+      "source": null
+    },
+    {
+      "row": {
+        "round": 2,
+        "order": "BC",
+        "task": "leak",
+        "arm": "C",
+        "files": 1,
+        "added": 3,
+        "deleted": 1,
+        "gen_actions": 1,
+        "repeat_equal": "yes",
+        "detected_by": "hfgen -strict",
+        "detect_ms": 5.806,
+        "verify_ms": 350.072,
+        "total_ms": 355.878,
+        "generate_ms": 9.464,
+        "empty_cache_build_ms": 32.567,
+        "warm_build_ms": 15.588,
+        "added_nonblank": 2,
+        "deleted_nonblank": 1
+      },
+      "diagnostic": "hfgen: service.go:20:56: strict: raw receiver c used as a value in Retry; pass a decorated service instead",
+      "handwritten": {
+        "service.go": {
+          "add": 3,
+          "delete": 1,
+          "diff": "--- a/service.go\n+++ b/service.go\n@@ -17,4 +17,6 @@\n func (c *Core) Submit(r *Req) int    { return c.run(r) }\n func (c *Core) Save(r *Req) int      { return c.run(r) }\n func dispatch(s Service, r *Req) int { return s.Submit(r) }\n-func (c *Core) Retry(r *Req) int     { return dispatch(c, r) }\n+\n+//hf:around Audit\n+func (c *Core) Retry(r *Req) int { return c.run(r) }"
+        }
+      },
+      "tests": null,
+      "generated": {
+        "zz_generated.go": {
+          "add": 2,
+          "delete": 2,
+          "diff": "--- a/zz_generated.go\n+++ b/zz_generated.go\n@@ -22,7 +22,7 @@\n \treturn w.next.Save(arg0)\n }\n \n-// Retry: next.Retry\n+// Retry: Audit(0) -> next.Retry\n func (w hfService) Retry(arg0 *Req) int {\n-\treturn w.next.Retry(arg0)\n+\treturn Audit(arg0, w.next.Retry)\n }"
+        }
+      },
+      "generated_sha256": "f23d50a3a39854731ccdd220f03c7787b7f4a3ff46ff333887bcb176f50dcab8",
+      "source": null
+    }
+  ]
+}

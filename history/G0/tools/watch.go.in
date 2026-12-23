@@ -1,0 +1,46 @@
+package REPLACEPKG
+
+import (
+	"fmt"
+	"gorm.io/gorm"
+	"sync"
+	"testing"
+)
+
+// Test-only contract on a fresh isolated GORM instance. Install after seeding,
+// before a single operation. No production service callbacks or model changes.
+// Inspect BEFORE GORM can open its own per-statement transaction.
+func g0Watch(t *testing.T, db *gorm.DB, names ...string) {
+	t.Helper()
+	tracked := map[string]bool{}
+	for _, name := range names {
+		tracked[name] = true
+	}
+	if len(tracked) == 0 {
+		t.Fatal("missing tables")
+	}
+	var mu sync.Mutex
+	track := func(op string) func(*gorm.DB) {
+		return func(q *gorm.DB) {
+			table := q.Statement.Table
+			if !tracked[table] {
+				return
+			}
+			_, inTx := q.Statement.ConnPool.(gorm.TxCommitter)
+			mu.Lock()
+			defer mu.Unlock()
+			fmt.Printf("G0WATCH %s %s tx=%t\n", op, table, inTx)
+		}
+	}
+	// Keep observation independent of the application's results.
+	// The runner treats "tx=false" as a signal, not a business-level verdict.
+	for _, err := range []error{
+		db.Callback().Create().Before("gorm:begin_transaction").Register("g0:write", track("create")),
+		db.Callback().Update().Before("gorm:begin_transaction").Register("g0:write", track("update")),
+		db.Callback().Delete().Before("gorm:begin_transaction").Register("g0:write", track("delete")),
+	} {
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+}

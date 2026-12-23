@@ -1,0 +1,63 @@
+{
+  "result": {
+    "group": "delivery",
+    "id": "missing-receipt",
+    "kind": "injected",
+    "label": "提交效果后未保留回执却确认",
+    "want": 1,
+    "layer": "回执保留",
+    "first": 1,
+    "rows": 1,
+    "strict": 1,
+    "local": 1,
+    "paths": [
+      "drain[submit:job-42:v1]/receipts receipt_count",
+      "rows[end]/receipts/0 row_value"
+    ]
+  },
+  "commands": {
+    "strict": [
+      {
+        "mode": "drain",
+        "outcome": "different",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 1,
+        "details": [
+          {
+            "code": "receipt_count",
+            "source": 1,
+            "target": 1,
+            "pointer": "/receipts"
+          }
+        ]
+      },
+      {
+        "mode": "rows",
+        "outcome": "different",
+        "source_rows": 2,
+        "target_rows": 2,
+        "issues": 1,
+        "details": [
+          {
+            "code": "row_value",
+            "source": 2,
+            "target": 2,
+            "pointer": "/receipts/0"
+          }
+        ]
+      }
+    ],
+    "local": {
+      "rc": 1,
+      "out": "receipt-count",
+      "err": ""
+    }
+  },
+  "inputs": {
+    "delivery/expect/drain.json": "86053fcce342457655c3b71ae30b468ab8444638a72011d3a484a58600a693fa",
+    "delivery/expect/rows.json": "17a12ce16dd24a91ea101935e739ea94362503d2cc2674d22479fff722c6a881",
+    "delivery/cases/missing-receipt/drain.json": "c07bd258ab69f514f11e8c58df752eacc2617b7103ce6aaa18b8a8ea8ed362c8",
+    "delivery/cases/missing-receipt/rows.json": "97dbb585927b99728ff88e7092c9e3875a056135bd23fc2a88fcaf7d39ba578c"
+  }
+}

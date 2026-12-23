@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hyperf × Go｜立项成本试算</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f7f5;color:#1c322e;font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans CJK SC",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1180px;margin:auto;padding:28px 28px 60px}
+header,.between,.line,.ctrl,.quick{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+header,.between,.line{justify-content:space-between}
+header{border-bottom:1px solid #ccd6ce;padding:0 0 14px;color:#3c6459;font-size:12px;letter-spacing:1px}
+header b:before{content:"";display:inline-block;width:12px;height:12px;background:#177457;border-radius:2px;margin-right:10px}
+h1{font-size:clamp(30px,4vw,46px);margin:24px 0 10px;line-height:1.22;letter-spacing:-.04em}
+h2{font-size:19px;margin:0;font-weight:650}h3{font-size:16px;margin:18px 0 8px}
+p{margin:4px 0 12px;color:#4a615c}p.intro{max-width:880px;margin-bottom:21px}
+section,aside{padding:20px 22px;background:white;border:1px solid #dfe5e0;border-radius:14px;margin-bottom:14px;min-width:0}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);gap:16px;align-items:start}
+label{display:block;font-size:13px;color:#4c625a}
+input,select,button{font:inherit;background:#fff;border:1px solid #cddbd2;border-radius:7px;color:#1a3930;padding:7px 9px;cursor:pointer}
+input[type=number],select{width:100%;display:block;margin-top:4px;font-size:15px}input[type=number]{cursor:text}
+#grade{max-width:150px;margin:0}button{font-size:13px;padding:6px 10px}button.active,button.primary{background:#16483a;color:white;border-color:#16483a}
+button:hover{box-shadow:0 0 0 2px #c2e3d2}.quick{gap:4px;margin:7px 0 13px}.quick button{padding:6px 8px}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.all{grid-column:1/-1}
+small,.note{color:#587069;font-size:12.5px}
+details{border-top:1px solid #e1e7e4;margin-top:16px;padding-top:10px}
+summary{cursor:pointer;color:#255346;font-weight:580;font-size:14px}
+label.chk{display:flex;align-items:center;gap:7px;margin:8px 0}input[type=checkbox]{accent-color:#126d53;width:17px;height:17px}
+#aiopt[hidden], [hidden]{display:none!important}
+#aiopt{padding-top:6px}
+#intro{margin:13px 0 0}
+.barset{display:grid;gap:17px;margin:18px 0}
+.name{font-size:14px;font-weight:620}
+.track{display:flex;background:#eff2ef;border-radius:4px;overflow:hidden;height:13px;margin-top:5px}
+.cap{background:#176c55}.run{background:#95cbbb}
+.pip{width:10px;height:10px;display:inline-block;margin-right:5px;border-radius:2px}
+.amt{font-weight:650;font-size:17px}
+.tip{background:#f2f7f4;color:#22493c;border-left:3px solid #397e6f;font-size:14px;padding:11px 13px;margin-top:14px}
+.sc{overflow-x:auto;margin-top:10px}
+table{border-collapse:collapse;text-align:right;width:100%;white-space:nowrap;font-size:13px}
+th{background:#f4f7f4;font-size:12px;font-weight:530;color:#4e645e}
+td,th{padding:10px 9px;border-bottom:1px solid #e6ebe7}
+td:first-child,th:first-child{text-align:left}
+tr:last-child td{border-bottom:0}
+.focus{background:#f2f8f5}.fail{color:#9a492f}.pos{color:#105d43}
+.mini{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:13px 0}.mini div{border-radius:9px;background:#eef4f0;padding:12px}.mini b{display:block;font-size:23px;color:#163d31}
+#route{max-width:160px;margin:0;font-size:14px}
+#warning{color:#9d3d27;font-size:13px}
+footer{font-size:13px;color:#60756b}
+@media(max-width:900px){main{padding:18px 14px 42px}.layout{grid-template-columns:100%}.choices{grid-template-columns:repeat(4,1fr)}.all{grid-column:span 2}aside{margin:0}.mini b{font-size:20px}}
+@media(max-width:560px){main{padding:15px 11px 38px}header{font-size:11px}aside,section{padding:15px}.choices{grid-template-columns:repeat(2,1fr)}.all{grid-column:1/-1}body{font-size:14px}.mini{grid-template-columns:1fr;gap:5px}.mini div{display:flex;align-items:center;justify-content:space-between;padding:7px 11px}.mini b{font-size:18px}h2{font-size:17px}#grade{max-width:112px}small,.note{font-size:12px}td,th{padding:9px 7px}.amt{font-size:15px}.quick button{padding:6px 12px}}
+@media print{main{padding:0}.layout{display:block}aside,.quick,button{display:none}section{break-inside:avoid}*{print-color-adjust:exact}.sc{overflow:visible}td,th{padding:5px;font-size:11px}}
+</style></head><body><main>
+<header><b>HYPERF / GO　03</b><span>技术立项　·　2026.12.23</span></header>
+<h1>从工具到完整框架，需要投入多少？</h1>
+<p class="intro">先单独看开源产品。将服务数改为 1 或更多，再比较保留 PHP、直接采用 Go 和自研三档产品的成本。所有金额均为可替换的规划情景，单位为人民币万元。</p>
+<noscript>请用允许执行本地 JavaScript 的浏览器打开，或查阅配套成本明细 CSV。</noscript>
+<div class="layout">
+<aside><div class="between"><h2>试算参数</h2><button id="reset">重置</button></div>
+<h3>接入服务数</h3>
+<div class="quick" id="shortcuts"><button data-n="0">只做产品</button><button data-n="1">1 个</button><button data-n="5">5 个</button><button data-n="10">10 个</button></div>
+<div class="choices">
+<label>同等服务数<input id="n" type="number" value="0" min="0" max="500"></label>
+<label>万元 / 人月<input id="rate" type="number" value="5" min=".1" step=".1" max="100"></label>
+<label>投入人数<input id="crew" type="number" value="4" min="1" max="500"></label>
+<label>可投入比例 %<input id="use" type="number" value="75" min="1" max="100"></label>
+<label class="app">双栈月数<input id="dual" type="number" value="2" min="0" max="24"></label>
+<label class="app">万元 / 服务月<input id="cash" type="number" value="0.3" min="0" step=".1" max="100"></label>
+<label class="all app">每服务每月可兑现收益（元）<input id="benefit" type="number" value="0" min="0" max="100000000" step="any"></label>
+</div>
+<p class="note" id="intro">按 20 人日计 1 人月。投入比例影响排期容量，人工单价按有效人月计。</p>
+<details id="aitab"><summary>AI 辅助和返工</summary>
+<label class="chk"><input type="checkbox" id="ai">计入 AI 增量成本与收益</label>
+<div class="choices" id="aiopt" hidden>
+<label>可辅助工时 %<input type="number" id="share" value="50" min="0" max="100"></label>
+<label>节省比例 %<input type="number" id="speed" value="20" min="-100" max="100"></label>
+<label>复核返工 %<input type="number" id="review" value="5" min="0" max="100"></label>
+<label>元 / 原人月<input type="number" id="fee" value="500" min="0" max="50000"></label>
+</div>
+<p class="note">只调整首发及接入工时，双栈、持续维护不打折。比例相对可辅助的工时，负值表示变慢。</p>
+</details>
+<details><summary>调整产品维护量</summary>
+<p class="note">系数作用于自研产品的年维护人力，公共 CI 年费和应用日常维护保持不变。</p>
+<label>年维护人力系数 %<input type="number" id="maint" value="100" min="0" max="500"></label></details>
+<p id="warning" role="alert"></p><div class="ctrl"><button class="primary" id="export">导出 CSV</button><button id="print">打印</button></div>
+</aside>
+<div id="out">
+<section><div class="between"><h2 id="headline">首次交付与 36 个月维护</h2><select id="grade" aria-label="估算档位"><option value="低">低投入情景</option><option value="中" selected>中档情景</option><option value="高">高投入情景</option></select></div>
+<p class="note" id="assum"></p><div id="bars" class="barset"></div>
+<div class="line"><small><i class="pip cap"></i>一次性投入　<i class="pip run"></i>36 个月运营</small><small>同一比例尺，横条从 0 起算</small></div>
+<div class="sc" id="table"></div><div class="tip" id="callout"></div>
+</section>
+<section><div class="between"><h2 id="compare">投入分解</h2><select id="route" aria-label="选择路线"></select></div>
+<div class="mini" id="tiles"></div><p id="decision"></p><div class="sc" id="detail"></div>
+</section>
+<section><h2>从立项日起，前三年要投入多少？</h2><p class="note">一次性人力依次按建设和双栈阶段摊入。产品维护在交付后开始，应用维护全程保留。到第 36 个月仍未交付时，支出只是部分预算。</p>
+<div class="sc" id="years"></div><p class="note" id="duration"></p></section>
+<section><h2>估算包含哪些工作？</h2>
+<p>收敛到一个宿主和每个后端一条版本线。三种自研范围互为替代，轻量内核已经含工具，完整覆盖单独估计。</p>
+<details><summary>产品拆分和验收口径</summary>
+<p>T 独立工具含契约回放、项目规则、消息样例和 CI，不提供通用运行时。K 轻量内核另含多包构造、接口装饰、单宿主和 SQL 发件箱。D 覆盖 108 项，100 项按功能承接，8 项提供替代说明与示例。</p>
+<div class="sc" id="packages"></div></details>
+<details><summary>应用、收益和日历假设</summary><p>存量 PHP 迁移按 8 个 HTTP 接口、1 个消费者和 1 个定时补偿估算一个中小服务。已有 Go 服务单独接入工具见复算包的 adoption.csv。B 以 A 为参照，计算切换语言的增量，T、K、D 以 B 为参照。填入收益时只填当前比较对象的可兑现增量，不使用实验室吞吐推算云账单。</p><p>统一成本为首次交付成本加 3 倍年维护。前三年按实施人月除以人力容量向上取整，双栈另计，所有服务同时启用。可用比例只作用于交付团队，日常维护另计。未计融资折现、通胀、共用生产资源、新功能及未经证实的节省。</p></details>
+</section></div></div>
+<footer>本地试算 · 参数仅保存在本页内存中。金额按有效人月计算，非实际报价或开支承诺。打包资料提供原始人日、复算脚本和证据。</footer>
+</main><script>
+const data={"低": {"A": {"产品首发": 0, "产品年维护": 0, "产品年现金": 0, "接入固定": 2.0, "每服务验收": 5.0, "每服务集成": 5.0, "每服务迁移": 2.0, "每服务双栈月": 0, "接入年固定": 6.0, "每服务年维护": 12.0}, "B": {"产品首发": 0, "产品年维护": 0, "产品年现金": 0, "接入固定": 8.0, "每服务验收": 5.0, "每服务集成": 4.0, "每服务迁移": 15.0, "每服务双栈月": 1.0, "接入年固定": 6.0, "每服务年维护": 12.0}, "T": {"产品首发": 30.0, "产品年维护": 12.0, "产品年现金": 0.3, "接入固定": 8.0, "每服务验收": 5.0, "每服务集成": 5.0, "每服务迁移": 15.0, "每服务双栈月": 1.0, "接入年固定": 6.0, "每服务年维护": 12.0}, "K": {"产品首发": 120.0, "产品年维护": 96.0, "产品年现金": 1.2, "接入固定": 8.0, "每服务验收": 5.0, "每服务集成": 6.0, "每服务迁移": 15.0, "每服务双栈月": 1.0, "接入年固定": 6.0, "每服务年维护": 12.0}, "D": {"产品首发": 1380, "产品年维护": 360.0, "产品年现金": 6.0, "接入固定": 8.0, "每服务验收": 5.0, "每服务集成": 7.0, "每服务迁移": 15.0, "每服务双栈月": 1.0, "接入年固定": 6.0, "每服务年维护": 12.0}}, "中": {"A": {"产品首发": 0, "产品年维护": 0, "产品年现金": 0, "接入固定": 4.0, "每服务验收": 10.0, "每服务集成": 10.0, "每服务迁移": 4.0, "每服务双栈月": 0, "接入年固定": 12.0, "每服务年维护": 24.0}, "B": {"产品首发": 0, "产品年维护": 0, "产品年现金": 0, "接入固定": 16.0, "每服务验收": 10.0, "每服务集成": 8.0, "每服务迁移": 30.0, "每服务双栈月": 2.0, "接入年固定": 12.0, "每服务年维护": 24.0}, "T": {"产品首发": 60.0, "产品年维护": 24.0, "产品年现金": 0.6, "接入固定": 16.0, "每服务验收": 10.0, "每服务集成": 10.0, "每服务迁移": 30.0, "每服务双栈月": 2.0, "接入年固定": 12.0, "每服务年维护": 24.0}, "K": {"产品首发": 240.0, "产品年维护": 180.0, "产品年现金": 2.4, "接入固定": 16.0, "每服务验收": 10.0, "每服务集成": 12.0, "每服务迁移": 30.0, "每服务双栈月": 2.0, "接入年固定": 12.0, "每服务年维护": 24.0}, "D": {"产品首发": 2667, "产品年维护": 720.0, "产品年现金": 12.0, "接入固定": 16.0, "每服务验收": 10.0, "每服务集成": 16.0, "每服务迁移": 30.0, "每服务双栈月": 2.0, "接入年固定": 12.0, "每服务年维护": 24.0}}, "高": {"A": {"产品首发": 0, "产品年维护": 0, "产品年现金": 0, "接入固定": 8.0, "每服务验收": 20.0, "每服务集成": 20.0, "每服务迁移": 8.0, "每服务双栈月": 0, "接入年固定": 24.0, "每服务年维护": 48.0}, "B": {"产品首发": 0, "产品年维护": 0, "产品年现金": 0, "接入固定": 32.0, "每服务验收": 20.0, "每服务集成": 16.0, "每服务迁移": 64.0, "每服务双栈月": 4.0, "接入年固定": 24.0, "每服务年维护": 48.0}, "T": {"产品首发": 110.0, "产品年维护": 48.0, "产品年现金": 1.2, "接入固定": 32.0, "每服务验收": 20.0, "每服务集成": 20.0, "每服务迁移": 64.0, "每服务双栈月": 4.0, "接入年固定": 24.0, "每服务年维护": 48.0}, "K": {"产品首发": 450.0, "产品年维护": 336.0, "产品年现金": 4.8, "接入固定": 32.0, "每服务验收": 20.0, "每服务集成": 24.0, "每服务迁移": 64.0, "每服务双栈月": 4.0, "接入年固定": 24.0, "每服务年维护": 48.0}, "D": {"产品首发": 4962, "产品年维护": 1200.0, "产品年现金": 24.0, "接入固定": 32.0, "每服务验收": 20.0, "每服务集成": 32.0, "每服务迁移": 64.0, "每服务双栈月": 4.0, "接入年固定": 24.0, "每服务年维护": 48.0}}},packs=[{"工作包编号": "W01", "工作包": "装配、配置与代码生成", "组件数": "5", "单元数": "7", "固定人日低": "24", "固定人日中": "42", "固定人日高": "72", "单元人日低": "12", "单元人日中": "23", "单元人日高": "42", "总人日低": "108", "总人月低": "5.40", "总人日中": "203", "总人月中": "10.15", "总人日高": "366", "总人月高": "18.30", "归属组件": "config、di、code-parser、contract、support"}, {"工作包编号": "W02", "工作包": "应用生命周期与并发", "组件数": "11", "单元数": "9", "固定人日低": "16", "固定人日中": "28", "固定人日高": "48", "单元人日低": "7", "单元人日中": "13", "单元人日高": "23", "总人日低": "79", "总人月低": "3.95", "总人日中": "145", "总人月中": "7.25", "总人日高": "255", "总人月高": "12.75", "归属组件": "framework、context、coroutine、coordinator、event、pipeline、exception-handler、process、signal、memory、pool"}, {"工作包编号": "W03", "工作包": "HTTP 与接口契约", "组件数": "11", "单元数": "10", "固定人日低": "14", "固定人日中": "26", "固定人日高": "44", "单元人日低": "7", "单元人日中": "13", "单元人日高": "24", "总人日低": "84", "总人月低": "4.20", "总人日中": "156", "总人月中": "7.80", "总人日高": "284", "总人月高": "14.20", "归属组件": "server、http-server、http-message、dispatcher、guzzle、http2-client、session、resource、validation、swagger、graphql"}, {"工作包编号": "W04", "工作包": "TCP、WebSocket 与 Socket.IO", "组件数": "5", "单元数": "7", "固定人日低": "18", "固定人日中": "32", "固定人日高": "58", "单元人日低": "10", "单元人日中": "19", "单元人日高": "36", "总人日低": "88", "总人月低": "4.40", "总人日中": "165", "总人月中": "8.25", "总人日高": "310", "总人月高": "15.50", "归属组件": "socket、protocol、websocket-server、websocket-client、socketio-server"}, {"工作包编号": "W05", "工作包": "通用数据库、事务与 ORM", "组件数": "5", "单元数": "11", "固定人日低": "22", "固定人日中": "38", "固定人日高": "66", "单元人日低": "10", "单元人日中": "19", "单元人日高": "36", "总人日低": "132", "总人月低": "6.60", "总人日中": "247", "总人月中": "12.35", "总人日高": "462", "总人月高": "23.10", "归属组件": "database、db、db-connection、model-listener、paginator"}, {"工作包编号": "W06", "工作包": "SQL 方言与结构迁移", "组件数": "4", "单元数": "6", "固定人日低": "14", "固定人日中": "26", "固定人日高": "48", "单元人日低": "10", "单元人日中": "20", "单元人日高": "36", "总人日低": "74", "总人月低": "3.70", "总人日中": "146", "总人月中": "7.30", "总人日高": "264", "总人月高": "13.20", "归属组件": "database-pgsql、database-sqlite、database-sqlserver、migration-generator"}, {"工作包编号": "W07", "工作包": "缓存、模型缓存与 Redis", "组件数": "3", "单元数": "8", "固定人日低": "12", "固定人日中": "22", "固定人日高": "40", "单元人日低": "7", "单元人日中": "14", "单元人日高": "26", "总人日低": "68", "总人月低": "3.40", "总人日中": "134", "总人月中": "6.70", "总人日高": "248", "总人月高": "12.40", "归属组件": "cache、redis、model-cache"}, {"工作包编号": "W08", "工作包": "检索同步与文件存储", "组件数": "3", "单元数": "8", "固定人日低": "10", "固定人日中": "20", "固定人日高": "36", "单元人日低": "6", "单元人日中": "12", "单元人日高": "23", "总人日低": "58", "总人月低": "2.90", "总人日中": "116", "总人月中": "5.80", "总人日高": "220", "总人月高": "11.00", "归属组件": "elasticsearch、scout、filesystem"}, {"工作包编号": "W09", "工作包": "异步队列与消息中间件", "组件数": "5", "单元数": "8", "固定人日低": "20", "固定人日中": "36", "固定人日高": "64", "单元人日低": "12", "单元人日中": "23", "单元人日高": "42", "总人日低": "116", "总人月低": "5.80", "总人日中": "220", "总人月中": "11.00", "总人日高": "400", "总人月高": "20.00", "归属组件": "async-queue、amqp、kafka、nats、nsq"}, {"工作包编号": "W10", "工作包": "调度、依赖任务和流处理", "组件数": "4", "单元数": "6", "固定人日低": "10", "固定人日中": "18", "固定人日高": "34", "单元人日低": "8", "单元人日中": "16", "单元人日高": "30", "总人日低": "58", "总人月低": "2.90", "总人日中": "114", "总人月中": "5.70", "总人日高": "214", "总人月高": "10.70", "归属组件": "crontab、task、dag、reactive-x"}, {"工作包编号": "W11", "工作包": "RPC 传输与客户端生成", "组件数": "9", "单元数": "9", "固定人日低": "18", "固定人日中": "34", "固定人日高": "60", "单元人日低": "9", "单元人日中": "18", "单元人日高": "34", "总人日低": "99", "总人月低": "4.95", "总人日中": "196", "总人月中": "9.80", "总人日高": "366", "总人月高": "18.30", "归属组件": "rpc、rpc-client、rpc-server、json-rpc、rpc-multiplex、grpc、grpc-client、grpc-server、resource-grpc"}, {"工作包编号": "W12", "工作包": "服务发现与调用治理", "组件数": "10", "单元数": "8", "固定人日低": "14", "固定人日中": "26", "固定人日高": "46", "单元人日低": "7", "单元人日中": "14", "单元人日高": "27", "总人日低": "70", "总人月低": "3.50", "总人日中": "138", "总人月中": "6.90", "总人日高": "262", "总人月高": "13.10", "归属组件": "load-balancer、service-governance、service-governance-consul、service-governance-nacos、consul、etcd、nacos、retry、circuit-breaker、rate-limit"}, {"工作包编号": "W13", "工作包": "配置中心与热更新", "组件数": "6", "单元数": "6", "固定人日低": "10", "固定人日中": "19", "固定人日高": "34", "单元人日低": "6", "单元人日中": "12", "单元人日高": "24", "总人日低": "46", "总人月低": "2.30", "总人日中": "91", "总人月中": "4.55", "总人日高": "178", "总人月高": "8.90", "归属组件": "config-center、config-aliyun-acm、config-apollo、config-etcd、config-nacos、config-zookeeper"}, {"工作包编号": "W14", "工作包": "命令行、开发与测试工具", "组件数": "4", "单元数": "5", "固定人日低": "10", "固定人日中": "18", "固定人日高": "32", "单元人日低": "6", "单元人日中": "12", "单元人日高": "22", "总人日低": "40", "总人月低": "2.00", "总人日中": "78", "总人月中": "3.90", "总人日高": "142", "总人月高": "7.10", "归属组件": "command、devtool、watcher、testing"}, {"工作包编号": "W15", "工作包": "日志、指标与链路追踪", "组件数": "3", "单元数": "7", "固定人日低": "12", "固定人日中": "22", "固定人日高": "40", "单元人日低": "6", "单元人日中": "12", "单元人日高": "23", "总人日低": "54", "总人月低": "2.70", "总人日中": "106", "总人月中": "5.30", "总人日高": "201", "总人月高": "10.05", "归属组件": "logger、metric、tracer"}, {"工作包编号": "W16", "工作包": "基础类型与编码", "组件数": "9", "单元数": "8", "固定人日低": "7", "固定人日中": "13", "固定人日高": "23", "单元人日低": "4", "单元人日中": "8", "单元人日高": "16", "总人日低": "39", "总人月低": "1.95", "总人日中": "77", "总人月中": "3.85", "总人日高": "151", "总人月高": "7.55", "归属组件": "carbon、codec、collection、constants、rpn、serializer、snowflake、stdlib、stringable"}, {"工作包编号": "W17", "工作包": "国际化和模板渲染", "组件数": "3", "单元数": "6", "固定人日低": "10", "固定人日中": "20", "固定人日高": "38", "单元人日低": "7", "单元人日中": "15", "单元人日高": "30", "总人日低": "52", "总人月低": "2.60", "总人日中": "110", "总人月中": "5.50", "总人日高": "218", "总人月高": "10.90", "归属组件": "translation、view、view-engine"}, {"工作包编号": "W18", "工作包": "PHP 专属用法的替代与迁移", "组件数": "8", "单元数": "5", "固定人日低": "5", "固定人日中": "10", "固定人日高": "18", "单元人日低": "3", "单元人日中": "6", "单元人日高": "12", "总人日低": "20", "总人月低": "1.00", "总人日中": "40", "总人月中": "2.00", "总人日高": "78", "总人月高": "3.90", "归属组件": "super-globals、ide-helper、phar、conditionable、helper、macroable、polyfill-coroutine、tappable"}, {"工作包编号": "W19", "工作包": "整体验收与首版发布", "组件数": "0", "单元数": "6", "固定人日低": "35", "固定人日中": "65", "固定人日高": "115", "单元人日低": "10", "单元人日中": "20", "单元人日高": "38", "总人日低": "95", "总人月低": "4.75", "总人日中": "185", "总人月中": "9.25", "总人日高": "343", "总人月高": "17.15", "归属组件": "跨包，不另分配组件"}, {"工作包编号": "TOTAL", "工作包": "首次发布合计", "组件数": "108", "单元数": "140", "固定人日低": "281", "固定人日中": "515", "固定人日高": "916", "单元人日低": "", "单元人日中": "", "单元人日高": "", "总人日低": "1380", "总人月低": "69.00", "总人日中": "2667", "总人月中": "133.35", "总人日高": "4962", "总人月高": "248.10", "归属组件": ""}];
+const $=k=>document.getElementById(k),names={A:'保留 PHP',B:'成熟 Go',T:'独立工具',K:'轻量内核',D:'全范围覆盖'},num=k=>Number($(k).value),f=(n,d=2)=>n.toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d}),amount=n=>f(n)+' 万';
+const ceil=n=>Math.ceil(Math.round(n*1e10)/1e10);
+function compute(a){
+ const p=data[$('grade').value][a],n=num('n'),rate=num('rate'),on=+(n>0),m=a!=='A'&&on?num('dual'):0;
+ const factor=$('ai').checked?1+num('share')*(num('review')-num('speed'))/1e4:1,fee=$('ai').checked?num('fee')/1e4:0;
+ const product=p.产品首发/20,org=p.接入固定*on/20,test=n*p.每服务验收/20,integr=n*p.每服务集成/20,migr=n*p.每服务迁移/20;
+ const before=product+org+test+integr+migr,dualpm=n*m*p.每服务双栈月/20,dc=n*m*num('cash');
+ const labor=before*factor+dualpm,first=labor*rate+dc+before*fee;
+ const app=(p.接入年固定*on+p.每服务年维护*n)/20,ms=p.产品年维护/20*num('maint')/100,ac=p.产品年现金;
+ const productyr=ms*rate+ac,annual=productyr+app*rate,total=first+3*annual;
+ const cap=num('crew')*num('use')/100,d1=ceil(before*factor/cap),d2=Math.max(m,ceil(dualpm/cap)),dur=d1+d2;
+ const years=[d1?0:before*fee,0,0];
+ for(let t=0;t<36;t++){
+ let spend=app*rate/12;
+ if(t<d1)spend+=(before*factor*rate+before*fee)/d1;
+ else if(t<dur)spend+=(dualpm*rate+dc)/d2;
+ else spend+=productyr/12;
+ years[Math.floor(t/12)]+=spend}
+ let cal=years.reduce((a,b)=>a+b,0),remaining=Math.max(0,first-cal+app*rate*3);
+ return {a,labor,first,annual,total,years,dur,cal,remaining,product,ms,ac,app,org,test,integr,migr,dualpm,dc,factor,fee:fee*before,saving:before*(1-factor)*rate-before*fee}
+}
+function table(head,rows,focus=-1){return '<table><thead><tr>'+head.map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+rows.map((r,i)=>'<tr class="'+(i===focus?'focus':'')+'">'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>'}
+let last=[],csv=[];
+
+function render(){
+ const n=num('n'),grade=$('grade').value,rate=num('rate'),ai=$('ai').checked;
+ $('aiopt').hidden=!ai;document.querySelectorAll('.app').forEach(x=>x.hidden=n===0);
+ let invalid=[...document.querySelectorAll('input[type=number]')].find(x=>!x.closest('[hidden]')&&(!x.validity.valid||x.value===''));
+ $('warning').textContent=invalid?'请检查输入的范围和小数位。':'';$('export').disabled=!!invalid;
+ if(invalid)return;
+ document.querySelectorAll('button[data-n]').forEach(x=>x.classList.toggle('active',Number(x.dataset.n)===n));
+ const list=n?['A','B','T','K','D']:['T','K','D'],prev=$('route').value;
+ $('route').innerHTML=list.filter(a=>a!=='A').map(a=>'<option value="'+a+'">'+a+' · '+names[a]+'</option>').join('');
+ $('route').value=list.includes(prev)?prev:'T';
+ const focus=$('route').value,j=list.indexOf(focus),rows=last=list.map(compute),max=Math.max(...rows.map(x=>x.total)),q=rows[j];
+ const name=a=>a+' · '+names[a];
+ $('headline').textContent=n?'首次交付与 36 个月运营':'产品首发与 36 个月维护';
+ $('assum').textContent=(n?n+' 个存量服务':'仅开源产品')+'　/　'+grade+'档　/　'+num('crew')+' 人 × '+num('use')+'%　/　'+rate+' 万元每人月　/　AI '+(ai?'已计入':'未折抵');
+ $('bars').innerHTML=rows.map(x=>'<div><div class="line"><span class="name">'+name(x.a)+'</span><span class="amt">'+amount(x.total)+'</span></div><div class="track"><span class="cap" style="width:'+100*x.first/max+'%"></span><span class="run" style="width:'+300*x.annual/max+'%"></span></div></div>').join('');
+ $('table').innerHTML=table(['路线','首次人月','首次成本','每年运营','合计','容量推算'],rows.map(x=>[name(x.a),f(x.labor),f(x.first),f(x.annual),f(x.total),x.dur+' 个月']),j);
+ const D=rows.at(-1);
+ $('callout').textContent=(D.dur>36?'全范围覆盖在当前容量下需要约 '+D.dur+' 个月，立项后 36 个月仍无法全部交付。':'全范围覆盖按容量推算需约 '+D.dur+' 个月，还需考虑依赖顺序和联调等待。')+'实际工期不能只凭人月换算。';
+ $('compare').textContent=n?'增量回本条件':'单独维护这个产品';
+ const tiles=(a,b,c)=>[a,b,c].map(([label,v])=>'<div><small>'+label+'</small><b>'+v+'</b></div>').join('');
+ if(n){
+ const base=rows.find(x=>x.a===(focus==='B'?'A':'B')),diff=q.total-base.total,monthly=diff*1e4/(36*n);
+ const gain=num('benefit')*36*n/1e4-diff;
+ $('tiles').innerHTML=tiles(['相对 '+base.a+' 多投入',amount(diff)],['每服务每月需省',f(monthly,0)+' 元'],['折合工时 / 月',f(monthly*160/(rate*1e4),1)+' 小时']);
+ $('decision').innerHTML='以'+names[base.a]+'为参照，按每服务每月 '+f(num('benefit'),0)+' 元增量收益，完整运营 36 个月后净'+(gain>=0?'余 ':'缺口 ')+'<b>'+amount(Math.abs(gain))+'</b>。'+(q.dur>=36||base.dur>=36?' 立项后三年内无法取得完整运行对照。':'若必须从立项起 36 个月内回本，且比较方案无其他收益，每服务每个可用月需省 '+f(1e4*(q.cal-base.cal)/((36-q.dur)*n),0)+' 元。按当前填入收益，立项起 36 个月净额为 '+amount(num('benefit')*n*(36-q.dur)/1e4-(q.cal-base.cal))+'。');
+ } else{
+ $('tiles').innerHTML=tiles(['首发工作量',f(q.labor)+' 人月'],['每年维护工作量',f(q.ms)+' 人月'],['三年维护占比',f(300*q.annual/q.total,1)+'%']);
+ $('decision').textContent='首发 '+amount(q.first)+'，此后每年 '+amount(q.annual)+'。'+(q.dur>=36?'以当前容量，立项后第三年结束时仍无完整运行期。':'立项后 36 个月中，预计有 '+(36-q.dur)+' 个完整运营月。')+'调整上方服务数量可查看使用方的回本门槛。'
+ }
+ if(ai)$('decision').innerHTML+=' 按此 AI 假设，一次性净节省 '+amount(q.saving)+'。';
+ const mrows=[['产品研发',q.product*q.factor,0],['接入与培训',q.org*q.factor,0],['契约验收',q.test*q.factor,0],['应用集成',q.integr*q.factor,0],['迁移或原地发布',q.migr*q.factor,0],['双栈运行',q.dualpm,q.dc],['AI 工具',0,q.fee],['产品每年维护',q.ms,q.ac],['应用每年维护',q.app,0]];
+ $('detail').innerHTML=table(['成本项','人月','额外现金','含人工合计'],mrows.filter(([label,pm,extra])=>pm+extra>0).map(([label,pm,extra])=>[label,f(pm),f(extra),f(pm*rate+extra)]));
+ $('years').innerHTML=table(['路线','第 1 年','第 2 年','第 3 年','三年已投','尚需首发费'],rows.map(x=>[name(x.a),...x.years.map(y=>f(y)),f(x.cal),'<span class="'+(x.dur>36?'fail':'')+'">'+f(x.remaining)+'</span>']),j);
+ $('duration').textContent='按批次集中交付，不模拟分批收益。未完工项目不参与三年回本判断。应用和产品维护人力单列，独立于建设团队。';
+ $('packages').innerHTML=table(['D 组工作包','组件数','验收单元','原始人月'],packs.map(r=>[r.工作包编号+' '+r.工作包,r.组件数,r.单元数,r['总人月'+grade]]));
+ csv=[['情景','服务数','万元每有效人月','人数','可用比例%','双栈月数','每服务双栈月万元','维护人力系数%','AI','可辅助%','节省%','返工%','每原人月工具费元','每服务每月收益假设元'],[grade,n,rate,num('crew'),num('use'),num('dual'),num('cash'),num('maint'),ai?'启用':'关闭',num('share'),num('speed'),num('review'),num('fee'),num('benefit')],[],['路线','首次人月','首次万元','每年维护万元','首发加36个月万元','容量推算月','第1年','第2年','第3年','立项36月累计','待完成万元','相对方案','统一运营期应省元每服务月','一次性AI净节省万元'],...rows.map(x=>{let base=n&&x.a!=='A'?rows.find(y=>y.a===(x.a==='B'?'A':'B')):null;return [name(x.a),x.labor,x.first,x.annual,x.total,x.dur,...x.years,x.cal,x.remaining,base?base.a:'',base?(x.total-base.total)*1e4/(36*n):'',x.saving]})];
+}
+document.querySelectorAll('[data-n]').forEach(el=>el.onclick=()=>{$('n').value=el.dataset.n;render()});
+document.querySelectorAll('input,select').forEach(el=>el.addEventListener('input',render));
+$('reset').onclick=()=>{document.querySelectorAll('input').forEach(el=>el.type==='checkbox'?el.checked=false:el.value=el.defaultValue);$('grade').value='中';$('route').value='T';render()};
+$('export').onclick=()=>{let a=document.createElement('a');const raw=csv.map(row=>row.map(v=>typeof v==='number'?+v.toFixed(6):v).join(',')).join('\r\n');a.href=URL.createObjectURL(new Blob(['\ufeff'+raw],{type:'text/csv;charset=utf-8'}));a.download='Hyperf_Go_自定义试算.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+$('print').onclick=()=>window.print();render();
+</script></body></html>

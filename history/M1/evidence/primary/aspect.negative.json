@@ -1,0 +1,34 @@
+{
+  "woven_container_self_ok": {
+    "trace": [
+      "outer",
+      "body"
+    ],
+    "result": "ok",
+    "throw": null
+  },
+  "woven_container_self_throw": {
+    "trace": [
+      "outer",
+      "body"
+    ],
+    "result": null,
+    "throw": "same_exception"
+  },
+  "woven_new_after_init_self_ok": {
+    "trace": [
+      "outer",
+      "body"
+    ],
+    "result": "ok",
+    "throw": null
+  },
+  "woven_new_after_init_self_throw": {
+    "trace": [
+      "outer",
+      "body"
+    ],
+    "result": null,
+    "throw": "same_exception"
+  }
+}

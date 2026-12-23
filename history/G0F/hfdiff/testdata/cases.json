@@ -1,0 +1,1838 @@
+[
+  {
+    "name": "http/identical",
+    "mode": "http",
+    "left": [
+      {
+        "case": "one",
+        "method": "POST",
+        "path": "/submit",
+        "body": "{\"x\":4}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"flag\":true,\"ids\":[1,2],\"note\":null}"
+      },
+      {
+        "case": "two",
+        "method": "GET",
+        "path": "/ping",
+        "body": "",
+        "status": 200,
+        "content_type": "text/plain",
+        "raw": "OK"
+      }
+    ],
+    "right": [
+      {
+        "case": "one",
+        "method": "POST",
+        "path": "/submit",
+        "body": "{\"x\":4}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"flag\":true,\"ids\":[1,2],\"note\":null}"
+      },
+      {
+        "case": "two",
+        "method": "GET",
+        "path": "/ping",
+        "body": "",
+        "status": 200,
+        "content_type": "text/plain",
+        "raw": "OK"
+      }
+    ],
+    "want": 0
+  },
+  {
+    "name": "http/object_order",
+    "mode": "http",
+    "left": [
+      {
+        "case": "one",
+        "method": "POST",
+        "path": "/submit",
+        "body": "{\"x\":4}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"flag\":true,\"ids\":[1,2],\"note\":null}"
+      },
+      {
+        "case": "two",
+        "method": "GET",
+        "path": "/ping",
+        "body": "",
+        "status": 200,
+        "content_type": "text/plain",
+        "raw": "OK"
+      }
+    ],
+    "right": [
+      {
+        "case": "one",
+        "method": "POST",
+        "path": "/submit",
+        "body": "{\"x\":4}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"ids\":[1,2],\"note\":null,\"flag\":true}"
+      },
+      {
+        "case": "two",
+        "method": "GET",
+        "path": "/ping",
+        "body": "",
+        "status": 200,
+        "content_type": "text/plain",
+        "raw": "OK"
+      }
+    ],
+    "want": 0
+  },
+  {
+    "name": "http/whitespace",
+    "mode": "http",
+    "left": [
+      {
+        "case": "one",
+        "method": "POST",
+        "path": "/submit",
+        "body": "{\"x\":4}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"flag\":true,\"ids\":[1,2],\"note\":null}"
+      },
+      {
+        "case": "two",
+        "method": "GET",
+        "path": "/ping",
+        "body": "",
+        "status": 200,
+        "content_type": "text/plain",
+        "raw": "OK"
+      }
+    ],
+    "right": [
+      {
+        "case": "one",
+        "method": "POST",
+        "path": "/submit",
+        "body": "{\"x\":4}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": " \n{\"flag\":true,\"ids\":[1,2],\"note\":null} "
+      },
+      {
+        "case": "two",
+        "method": "GET",
+        "path": "/ping",
+        "body": "",
+        "status": 200,
+        "content_type": "text/plain",
+        "raw": "OK"
+      }
+    ],
+    "want": 0
+  },
+  {
+    "name": "http/plus_json",
+    "mode": "http",
+    "left": [
+      {
+        "case": "one",
+        "method": "POST",
+        "path": "/submit",
+        "body": "{\"x\":4}",
+        "status": 200,
+        "content_type": "application/problem+json; charset=utf-8",
+        "raw": "{\"flag\":true,\"ids\":[1,2],\"note\":null}"
+      },
+      {
+        "case": "two",
+        "method": "GET",
+        "path": "/ping",
+        "body": "",
+        "status": 200,
+        "content_type": "text/plain",
+        "raw": "OK"
+      }
+    ],
+    "right": [
+      {
+        "case": "one",
+        "method": "POST",
+        "path": "/submit",
+        "body": "{\"x\":4}",
+        "status": 200,
+        "content_type": "application/problem+json; charset=utf-8",
+        "raw": "{\"note\":null,\"ids\":[1,2],\"flag\":true}"
+      },
+      {
+        "case": "two",
+        "method": "GET",
+        "path": "/ping",
+        "body": "",
+        "status": 200,
+        "content_type": "text/plain",
+        "raw": "OK"
+      }
+    ],
+    "want": 0
+  },
+  {
+    "name": "http/text_format",
+    "mode": "http",
+    "left": [
+      {
+        "case": "one",
+        "method": "POST",
+        "path": "/submit",
+        "body": "{\"x\":4}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"flag\":true,\"ids\":[1,2],\"note\":null}"
+      },
+      {
+        "case": "two",
+        "method": "GET",
+        "path": "/ping",
+        "body": "",
+        "status": 200,
+        "content_type": "text/plain",
+        "raw": "OK"
+      }
+    ],
+    "right": [
+      {
+        "case": "one",
+        "method": "POST",
+        "path": "/submit",
+        "body": "{\"x\":4}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"flag\":true,\"ids\":[1,2],\"note\":null}"
+      },
+      {
+        "case": "two",
+        "method": "GET",
+        "path": "/ping",
+        "body": "",
+        "status": 200,
+        "content_type": "text/plain",
+        "raw": "OK\n"
+      }
+    ],
+    "want": 1
+  },
+  {
+    "name": "http/header_param",
+    "mode": "http",
+    "left": [
+      {
+        "case": "one",
+        "method": "POST",
+        "path": "/submit",
+        "body": "{\"x\":4}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"flag\":true,\"ids\":[1,2],\"note\":null}"
+      },
+      {
+        "case": "two",
+        "method": "GET",
+        "path": "/ping",
+        "body": "",
+        "status": 200,
+        "content_type": "text/plain",
+        "raw": "OK"
+      }
+    ],
+    "right": [
+      {
+        "case": "one",
+        "method": "POST",
+        "path": "/submit",
+        "body": "{\"x\":4}",
+        "status": 200,
+        "content_type": "application/json; charset=utf-8",
+        "raw": "{\"flag\":true,\"ids\":[1,2],\"note\":null}"
+      },
+      {
+        "case": "two",
+        "method": "GET",
+        "path": "/ping",
+        "body": "",
+        "status": 200,
+        "content_type": "text/plain",
+        "raw": "OK"
+      }
+    ],
+    "want": 1
+  },
+  {
+    "name": "http/status",
+    "mode": "http",
+    "left": [
+      {
+        "case": "one",
+        "method": "POST",
+        "path": "/submit",
+        "body": "{\"x\":4}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"flag\":true,\"ids\":[1,2],\"note\":null}"
+      },
+      {
+        "case": "two",
+        "method": "GET",
+        "path": "/ping",
+        "body": "",
+        "status": 200,
+        "content_type": "text/plain",
+        "raw": "OK"
+      }
+    ],
+    "right": [
+      {
+        "case": "one",
+        "method": "POST",
+        "path": "/submit",
+        "body": "{\"x\":4}",
+        "status": 201,
+        "content_type": "application/json",
+        "raw": "{\"flag\":true,\"ids\":[1,2],\"note\":null}"
+      },
+      {
+        "case": "two",
+        "method": "GET",
+        "path": "/ping",
+        "body": "",
+        "status": 200,
+        "content_type": "text/plain",
+        "raw": "OK"
+      }
+    ],
+    "want": 1
+  },
+  {
+    "name": "http/bool_number",
+    "mode": "http",
+    "left": [
+      {
+        "case": "one",
+        "method": "POST",
+        "path": "/submit",
+        "body": "{\"x\":4}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"flag\":true,\"ids\":[1,2],\"note\":null}"
+      },
+      {
+        "case": "two",
+        "method": "GET",
+        "path": "/ping",
+        "body": "",
+        "status": 200,
+        "content_type": "text/plain",
+        "raw": "OK"
+      }
+    ],
+    "right": [
+      {
+        "case": "one",
+        "method": "POST",
+        "path": "/submit",
+        "body": "{\"x\":4}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"flag\":1,\"ids\":[1,2],\"note\":null}"
+      },
+      {
+        "case": "two",
+        "method": "GET",
+        "path": "/ping",
+        "body": "",
+        "status": 200,
+        "content_type": "text/plain",
+        "raw": "OK"
+      }
+    ],
+    "want": 1
+  },
+  {
+    "name": "http/missing_null",
+    "mode": "http",
+    "left": [
+      {
+        "case": "one",
+        "method": "POST",
+        "path": "/submit",
+        "body": "{\"x\":4}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"flag\":true,\"ids\":[1,2],\"note\":null}"
+      },
+      {
+        "case": "two",
+        "method": "GET",
+        "path": "/ping",
+        "body": "",
+        "status": 200,
+        "content_type": "text/plain",
+        "raw": "OK"
+      }
+    ],
+    "right": [
+      {
+        "case": "one",
+        "method": "POST",
+        "path": "/submit",
+        "body": "{\"x\":4}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"flag\":true,\"ids\":[1,2]}"
+      },
+      {
+        "case": "two",
+        "method": "GET",
+        "path": "/ping",
+        "body": "",
+        "status": 200,
+        "content_type": "text/plain",
+        "raw": "OK"
+      }
+    ],
+    "want": 1
+  },
+  {
+    "name": "http/array_swap",
+    "mode": "http",
+    "left": [
+      {
+        "case": "one",
+        "method": "POST",
+        "path": "/submit",
+        "body": "{\"x\":4}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"flag\":true,\"ids\":[1,2],\"note\":null}"
+      },
+      {
+        "case": "two",
+        "method": "GET",
+        "path": "/ping",
+        "body": "",
+        "status": 200,
+        "content_type": "text/plain",
+        "raw": "OK"
+      }
+    ],
+    "right": [
+      {
+        "case": "one",
+        "method": "POST",
+        "path": "/submit",
+        "body": "{\"x\":4}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"flag\":true,\"ids\":[2,1],\"note\":null}"
+      },
+      {
+        "case": "two",
+        "method": "GET",
+        "path": "/ping",
+        "body": "",
+        "status": 200,
+        "content_type": "text/plain",
+        "raw": "OK"
+      }
+    ],
+    "want": 1
+  },
+  {
+    "name": "http/large_integer",
+    "mode": "http",
+    "left": [
+      {
+        "case": "one",
+        "method": "POST",
+        "path": "/submit",
+        "body": "{\"x\":4}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "9007199254740992"
+      },
+      {
+        "case": "two",
+        "method": "GET",
+        "path": "/ping",
+        "body": "",
+        "status": 200,
+        "content_type": "text/plain",
+        "raw": "OK"
+      }
+    ],
+    "right": [
+      {
+        "case": "one",
+        "method": "POST",
+        "path": "/submit",
+        "body": "{\"x\":4}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "9007199254740993"
+      },
+      {
+        "case": "two",
+        "method": "GET",
+        "path": "/ping",
+        "body": "",
+        "status": 200,
+        "content_type": "text/plain",
+        "raw": "OK"
+      }
+    ],
+    "want": 1
+  },
+  {
+    "name": "http/numeric_notation",
+    "mode": "http",
+    "left": [
+      {
+        "case": "one",
+        "method": "POST",
+        "path": "/submit",
+        "body": "{\"x\":4}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "1"
+      },
+      {
+        "case": "two",
+        "method": "GET",
+        "path": "/ping",
+        "body": "",
+        "status": 200,
+        "content_type": "text/plain",
+        "raw": "OK"
+      }
+    ],
+    "right": [
+      {
+        "case": "one",
+        "method": "POST",
+        "path": "/submit",
+        "body": "{\"x\":4}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "1.0"
+      },
+      {
+        "case": "two",
+        "method": "GET",
+        "path": "/ping",
+        "body": "",
+        "status": 200,
+        "content_type": "text/plain",
+        "raw": "OK"
+      }
+    ],
+    "want": 1
+  },
+  {
+    "name": "http/method",
+    "mode": "http",
+    "left": [
+      {
+        "case": "one",
+        "method": "POST",
+        "path": "/submit",
+        "body": "{\"x\":4}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"flag\":true,\"ids\":[1,2],\"note\":null}"
+      },
+      {
+        "case": "two",
+        "method": "GET",
+        "path": "/ping",
+        "body": "",
+        "status": 200,
+        "content_type": "text/plain",
+        "raw": "OK"
+      }
+    ],
+    "right": [
+      {
+        "case": "one",
+        "method": "PUT",
+        "path": "/submit",
+        "body": "{\"x\":4}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"flag\":true,\"ids\":[1,2],\"note\":null}"
+      },
+      {
+        "case": "two",
+        "method": "GET",
+        "path": "/ping",
+        "body": "",
+        "status": 200,
+        "content_type": "text/plain",
+        "raw": "OK"
+      }
+    ],
+    "want": 2
+  },
+  {
+    "name": "http/path",
+    "mode": "http",
+    "left": [
+      {
+        "case": "one",
+        "method": "POST",
+        "path": "/submit",
+        "body": "{\"x\":4}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"flag\":true,\"ids\":[1,2],\"note\":null}"
+      },
+      {
+        "case": "two",
+        "method": "GET",
+        "path": "/ping",
+        "body": "",
+        "status": 200,
+        "content_type": "text/plain",
+        "raw": "OK"
+      }
+    ],
+    "right": [
+      {
+        "case": "one",
+        "method": "POST",
+        "path": "/submit/",
+        "body": "{\"x\":4}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"flag\":true,\"ids\":[1,2],\"note\":null}"
+      },
+      {
+        "case": "two",
+        "method": "GET",
+        "path": "/ping",
+        "body": "",
+        "status": 200,
+        "content_type": "text/plain",
+        "raw": "OK"
+      }
+    ],
+    "want": 2
+  },
+  {
+    "name": "http/request_body",
+    "mode": "http",
+    "left": [
+      {
+        "case": "one",
+        "method": "POST",
+        "path": "/submit",
+        "body": "{\"x\":4}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"flag\":true,\"ids\":[1,2],\"note\":null}"
+      },
+      {
+        "case": "two",
+        "method": "GET",
+        "path": "/ping",
+        "body": "",
+        "status": 200,
+        "content_type": "text/plain",
+        "raw": "OK"
+      }
+    ],
+    "right": [
+      {
+        "case": "one",
+        "method": "POST",
+        "path": "/submit",
+        "body": "{\"x\":5}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"flag\":true,\"ids\":[1,2],\"note\":null}"
+      },
+      {
+        "case": "two",
+        "method": "GET",
+        "path": "/ping",
+        "body": "",
+        "status": 200,
+        "content_type": "text/plain",
+        "raw": "OK"
+      }
+    ],
+    "want": 2
+  },
+  {
+    "name": "http/order",
+    "mode": "http",
+    "left": [
+      {
+        "case": "one",
+        "method": "POST",
+        "path": "/submit",
+        "body": "{\"x\":4}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"flag\":true,\"ids\":[1,2],\"note\":null}"
+      },
+      {
+        "case": "two",
+        "method": "GET",
+        "path": "/ping",
+        "body": "",
+        "status": 200,
+        "content_type": "text/plain",
+        "raw": "OK"
+      }
+    ],
+    "right": [
+      {
+        "case": "two",
+        "method": "GET",
+        "path": "/ping",
+        "body": "",
+        "status": 200,
+        "content_type": "text/plain",
+        "raw": "OK"
+      },
+      {
+        "case": "one",
+        "method": "POST",
+        "path": "/submit",
+        "body": "{\"x\":4}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"flag\":true,\"ids\":[1,2],\"note\":null}"
+      }
+    ],
+    "want": 2
+  },
+  {
+    "name": "http/case_missing",
+    "mode": "http",
+    "left": [
+      {
+        "case": "one",
+        "method": "POST",
+        "path": "/submit",
+        "body": "{\"x\":4}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"flag\":true,\"ids\":[1,2],\"note\":null}"
+      },
+      {
+        "case": "two",
+        "method": "GET",
+        "path": "/ping",
+        "body": "",
+        "status": 200,
+        "content_type": "text/plain",
+        "raw": "OK"
+      }
+    ],
+    "right": [
+      {
+        "case": "one",
+        "method": "POST",
+        "path": "/submit",
+        "body": "{\"x\":4}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"flag\":true,\"ids\":[1,2],\"note\":null}"
+      }
+    ],
+    "want": 1
+  },
+  {
+    "name": "http/case_extra",
+    "mode": "http",
+    "left": [
+      {
+        "case": "one",
+        "method": "POST",
+        "path": "/submit",
+        "body": "{\"x\":4}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"flag\":true,\"ids\":[1,2],\"note\":null}"
+      }
+    ],
+    "right": [
+      {
+        "case": "one",
+        "method": "POST",
+        "path": "/submit",
+        "body": "{\"x\":4}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"flag\":true,\"ids\":[1,2],\"note\":null}"
+      },
+      {
+        "case": "two",
+        "method": "GET",
+        "path": "/ping",
+        "body": "",
+        "status": 200,
+        "content_type": "text/plain",
+        "raw": "OK"
+      }
+    ],
+    "want": 1
+  },
+  {
+    "name": "http/duplicate_case",
+    "mode": "http",
+    "left": [
+      {
+        "case": "one",
+        "method": "POST",
+        "path": "/submit",
+        "body": "{\"x\":4}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"flag\":true,\"ids\":[1,2],\"note\":null}"
+      },
+      {
+        "case": "two",
+        "method": "GET",
+        "path": "/ping",
+        "body": "",
+        "status": 200,
+        "content_type": "text/plain",
+        "raw": "OK"
+      }
+    ],
+    "right": [
+      {
+        "case": "one",
+        "method": "POST",
+        "path": "/submit",
+        "body": "{\"x\":4}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"flag\":true,\"ids\":[1,2],\"note\":null}"
+      },
+      {
+        "case": "two",
+        "method": "GET",
+        "path": "/ping",
+        "body": "",
+        "status": 200,
+        "content_type": "text/plain",
+        "raw": "OK"
+      },
+      {
+        "case": "one",
+        "method": "POST",
+        "path": "/submit",
+        "body": "{\"x\":4}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"flag\":true,\"ids\":[1,2],\"note\":null}"
+      }
+    ],
+    "want": 2
+  },
+  {
+    "name": "http/malformed_json",
+    "mode": "http",
+    "left": [
+      {
+        "case": "one",
+        "method": "POST",
+        "path": "/submit",
+        "body": "{\"x\":4}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"flag\":true,\"ids\":[1,2],\"note\":null}"
+      },
+      {
+        "case": "two",
+        "method": "GET",
+        "path": "/ping",
+        "body": "",
+        "status": 200,
+        "content_type": "text/plain",
+        "raw": "OK"
+      }
+    ],
+    "right": [
+      {
+        "case": "one",
+        "method": "POST",
+        "path": "/submit",
+        "body": "{\"x\":4}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"x\":1"
+      },
+      {
+        "case": "two",
+        "method": "GET",
+        "path": "/ping",
+        "body": "",
+        "status": 200,
+        "content_type": "text/plain",
+        "raw": "OK"
+      }
+    ],
+    "want": 2
+  },
+  {
+    "name": "http/duplicate_key",
+    "mode": "http",
+    "left": [
+      {
+        "case": "one",
+        "method": "POST",
+        "path": "/submit",
+        "body": "{\"x\":4}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"flag\":true,\"ids\":[1,2],\"note\":null}"
+      },
+      {
+        "case": "two",
+        "method": "GET",
+        "path": "/ping",
+        "body": "",
+        "status": 200,
+        "content_type": "text/plain",
+        "raw": "OK"
+      }
+    ],
+    "right": [
+      {
+        "case": "one",
+        "method": "POST",
+        "path": "/submit",
+        "body": "{\"x\":4}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"flag\":false,\"flag\":true,\"ids\":[1,2],\"note\":null}"
+      },
+      {
+        "case": "two",
+        "method": "GET",
+        "path": "/ping",
+        "body": "",
+        "status": 200,
+        "content_type": "text/plain",
+        "raw": "OK"
+      }
+    ],
+    "want": 2
+  },
+  {
+    "name": "http/unpaired_surrogate",
+    "mode": "http",
+    "left": [
+      {
+        "case": "one",
+        "method": "POST",
+        "path": "/submit",
+        "body": "{\"x\":4}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"flag\":true,\"ids\":[1,2],\"note\":null}"
+      },
+      {
+        "case": "two",
+        "method": "GET",
+        "path": "/ping",
+        "body": "",
+        "status": 200,
+        "content_type": "text/plain",
+        "raw": "OK"
+      }
+    ],
+    "right": [
+      {
+        "case": "one",
+        "method": "POST",
+        "path": "/submit",
+        "body": "{\"x\":4}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "\"\\ud800\""
+      },
+      {
+        "case": "two",
+        "method": "GET",
+        "path": "/ping",
+        "body": "",
+        "status": 200,
+        "content_type": "text/plain",
+        "raw": "OK"
+      }
+    ],
+    "want": 2
+  },
+  {
+    "name": "http/wrong_status_type",
+    "mode": "http",
+    "left": [
+      {
+        "case": "one",
+        "method": "POST",
+        "path": "/submit",
+        "body": "{\"x\":4}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"flag\":true,\"ids\":[1,2],\"note\":null}"
+      },
+      {
+        "case": "two",
+        "method": "GET",
+        "path": "/ping",
+        "body": "",
+        "status": 200,
+        "content_type": "text/plain",
+        "raw": "OK"
+      }
+    ],
+    "right": [
+      {
+        "case": "one",
+        "method": "POST",
+        "path": "/submit",
+        "body": "{\"x\":4}",
+        "status": "200",
+        "content_type": "application/json",
+        "raw": "{\"flag\":true,\"ids\":[1,2],\"note\":null}"
+      },
+      {
+        "case": "two",
+        "method": "GET",
+        "path": "/ping",
+        "body": "",
+        "status": 200,
+        "content_type": "text/plain",
+        "raw": "OK"
+      }
+    ],
+    "want": 2
+  },
+  {
+    "name": "http/unknown_field",
+    "mode": "http",
+    "left": [
+      {
+        "case": "one",
+        "method": "POST",
+        "path": "/submit",
+        "body": "{\"x\":4}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"flag\":true,\"ids\":[1,2],\"note\":null}"
+      },
+      {
+        "case": "two",
+        "method": "GET",
+        "path": "/ping",
+        "body": "",
+        "status": 200,
+        "content_type": "text/plain",
+        "raw": "OK"
+      }
+    ],
+    "right": [
+      {
+        "case": "one",
+        "method": "POST",
+        "path": "/submit",
+        "body": "{\"x\":4}",
+        "status": 200,
+        "content_type": "application/json",
+        "raw": "{\"flag\":true,\"ids\":[1,2],\"note\":null}",
+        "extra": "x"
+      },
+      {
+        "case": "two",
+        "method": "GET",
+        "path": "/ping",
+        "body": "",
+        "status": 200,
+        "content_type": "text/plain",
+        "raw": "OK"
+      }
+    ],
+    "want": 2
+  },
+  {
+    "name": "http/empty_source",
+    "mode": "http",
+    "left": [],
+    "right": [],
+    "want": 2
+  },
+  {
+    "name": "rows/identical",
+    "mode": "rows",
+    "left": [
+      {
+        "tenant": "a",
+        "id": "L",
+        "name": "é",
+        "flag": false
+      },
+      {
+        "tenant": "b",
+        "id": "L",
+        "name": " ",
+        "flag": true
+      }
+    ],
+    "right": [
+      {
+        "tenant": "a",
+        "id": "L",
+        "name": "é",
+        "flag": false
+      },
+      {
+        "tenant": "b",
+        "id": "L",
+        "name": " ",
+        "flag": true
+      }
+    ],
+    "want": 0
+  },
+  {
+    "name": "rows/reorder",
+    "mode": "rows",
+    "left": [
+      {
+        "tenant": "a",
+        "id": "L",
+        "name": "é",
+        "flag": false
+      },
+      {
+        "tenant": "b",
+        "id": "L",
+        "name": " ",
+        "flag": true
+      }
+    ],
+    "right": [
+      {
+        "tenant": "b",
+        "id": "L",
+        "name": " ",
+        "flag": true
+      },
+      {
+        "tenant": "a",
+        "id": "L",
+        "name": "é",
+        "flag": false
+      }
+    ],
+    "want": 0
+  },
+  {
+    "name": "rows/delimiter_pair",
+    "mode": "rows",
+    "left": [
+      {
+        "tenant": "a:b",
+        "id": "c",
+        "name": "é",
+        "flag": false
+      },
+      {
+        "tenant": "a",
+        "id": "b:c",
+        "name": " ",
+        "flag": true
+      }
+    ],
+    "right": [
+      {
+        "tenant": "a",
+        "id": "b:c",
+        "name": " ",
+        "flag": true
+      },
+      {
+        "tenant": "a:b",
+        "id": "c",
+        "name": "é",
+        "flag": false
+      }
+    ],
+    "want": 0
+  },
+  {
+    "name": "rows/changed_tenant",
+    "mode": "rows",
+    "left": [
+      {
+        "tenant": "a",
+        "id": "L",
+        "name": "é",
+        "flag": false
+      },
+      {
+        "tenant": "b",
+        "id": "L",
+        "name": " ",
+        "flag": true
+      }
+    ],
+    "right": [
+      {
+        "tenant": " a",
+        "id": "L",
+        "name": "é",
+        "flag": false
+      },
+      {
+        "tenant": "b",
+        "id": "L",
+        "name": " ",
+        "flag": true
+      }
+    ],
+    "want": 1
+  },
+  {
+    "name": "rows/swap_values",
+    "mode": "rows",
+    "left": [
+      {
+        "tenant": "a",
+        "id": "L",
+        "name": "é",
+        "flag": false
+      },
+      {
+        "tenant": "b",
+        "id": "L",
+        "name": " ",
+        "flag": true
+      }
+    ],
+    "right": [
+      {
+        "tenant": "a",
+        "id": "L",
+        "name": "é",
+        "flag": true
+      },
+      {
+        "tenant": "b",
+        "id": "L",
+        "name": " ",
+        "flag": false
+      }
+    ],
+    "want": 1
+  },
+  {
+    "name": "rows/missing",
+    "mode": "rows",
+    "left": [
+      {
+        "tenant": "a",
+        "id": "L",
+        "name": "é",
+        "flag": false
+      },
+      {
+        "tenant": "b",
+        "id": "L",
+        "name": " ",
+        "flag": true
+      }
+    ],
+    "right": [],
+    "want": 1
+  },
+  {
+    "name": "rows/extra",
+    "mode": "rows",
+    "left": [
+      {
+        "tenant": "a",
+        "id": "L",
+        "name": "é",
+        "flag": false
+      },
+      {
+        "tenant": "b",
+        "id": "L",
+        "name": " ",
+        "flag": true
+      }
+    ],
+    "right": [
+      {
+        "tenant": "a",
+        "id": "L",
+        "name": "é",
+        "flag": false
+      },
+      {
+        "tenant": "b",
+        "id": "L",
+        "name": " ",
+        "flag": true
+      },
+      {
+        "tenant": "a",
+        "id": "Y",
+        "name": "é",
+        "flag": false
+      }
+    ],
+    "want": 1
+  },
+  {
+    "name": "rows/blank_vs_empty",
+    "mode": "rows",
+    "left": [
+      {
+        "tenant": "a",
+        "id": "L",
+        "name": "é",
+        "flag": false
+      },
+      {
+        "tenant": "b",
+        "id": "L",
+        "name": " ",
+        "flag": true
+      }
+    ],
+    "right": [
+      {
+        "tenant": "a",
+        "id": "L",
+        "name": "é",
+        "flag": false
+      },
+      {
+        "tenant": "b",
+        "id": "L",
+        "name": "",
+        "flag": true
+      }
+    ],
+    "want": 1
+  },
+  {
+    "name": "rows/unicode_normalization",
+    "mode": "rows",
+    "left": [
+      {
+        "tenant": "a",
+        "id": "L",
+        "name": "é",
+        "flag": false
+      },
+      {
+        "tenant": "b",
+        "id": "L",
+        "name": " ",
+        "flag": true
+      }
+    ],
+    "right": [
+      {
+        "tenant": "a",
+        "id": "L",
+        "name": "é",
+        "flag": false
+      },
+      {
+        "tenant": "b",
+        "id": "L",
+        "name": " ",
+        "flag": true
+      }
+    ],
+    "want": 1
+  },
+  {
+    "name": "rows/duplicate_key",
+    "mode": "rows",
+    "left": [
+      {
+        "tenant": "a",
+        "id": "L",
+        "name": "é",
+        "flag": false
+      },
+      {
+        "tenant": "b",
+        "id": "L",
+        "name": " ",
+        "flag": true
+      }
+    ],
+    "right": [
+      {
+        "tenant": "a",
+        "id": "L",
+        "name": "é",
+        "flag": false
+      },
+      {
+        "tenant": "b",
+        "id": "L",
+        "name": " ",
+        "flag": true
+      },
+      {
+        "tenant": "a",
+        "id": "L",
+        "name": "é",
+        "flag": false
+      }
+    ],
+    "want": 2
+  },
+  {
+    "name": "rows/missing_key",
+    "mode": "rows",
+    "left": [
+      {
+        "tenant": "a",
+        "id": "L",
+        "name": "é",
+        "flag": false
+      },
+      {
+        "tenant": "b",
+        "id": "L",
+        "name": " ",
+        "flag": true
+      }
+    ],
+    "right": [
+      {
+        "id": "L",
+        "name": "é",
+        "flag": false
+      },
+      {
+        "tenant": "b",
+        "id": "L",
+        "name": " ",
+        "flag": true
+      }
+    ],
+    "want": 2
+  },
+  {
+    "name": "rows/numeric_key",
+    "mode": "rows",
+    "left": [
+      {
+        "tenant": "a",
+        "id": "L",
+        "name": "é",
+        "flag": false
+      },
+      {
+        "tenant": "b",
+        "id": "L",
+        "name": " ",
+        "flag": true
+      }
+    ],
+    "right": [
+      {
+        "tenant": "a",
+        "id": 5,
+        "name": "é",
+        "flag": false
+      },
+      {
+        "tenant": "b",
+        "id": "L",
+        "name": " ",
+        "flag": true
+      }
+    ],
+    "want": 2
+  },
+  {
+    "name": "drain/normal",
+    "mode": "drain",
+    "left": [
+      {
+        "tenant": "shop",
+        "id": "a",
+        "done": true
+      },
+      {
+        "tenant": "shop",
+        "id": "b",
+        "done": false
+      }
+    ],
+    "right": [
+      {
+        "tenant": "shop",
+        "id": "a",
+        "done": true,
+        "attempts": 0,
+        "receipts": 1
+      },
+      {
+        "tenant": "shop",
+        "id": "b",
+        "done": true,
+        "attempts": 1,
+        "receipts": 1
+      }
+    ],
+    "want": 0
+  },
+  {
+    "name": "drain/retry",
+    "mode": "drain",
+    "left": [
+      {
+        "tenant": "shop",
+        "id": "a",
+        "done": true
+      },
+      {
+        "tenant": "shop",
+        "id": "b",
+        "done": false
+      }
+    ],
+    "right": [
+      {
+        "tenant": "shop",
+        "id": "a",
+        "done": true,
+        "attempts": 0,
+        "receipts": 1
+      },
+      {
+        "tenant": "shop",
+        "id": "b",
+        "done": true,
+        "attempts": 2,
+        "receipts": 1
+      }
+    ],
+    "want": 0
+  },
+  {
+    "name": "drain/old_redelivered",
+    "mode": "drain",
+    "left": [
+      {
+        "tenant": "shop",
+        "id": "a",
+        "done": true
+      },
+      {
+        "tenant": "shop",
+        "id": "b",
+        "done": false
+      }
+    ],
+    "right": [
+      {
+        "tenant": "shop",
+        "id": "a",
+        "done": true,
+        "attempts": 1,
+        "receipts": 1
+      },
+      {
+        "tenant": "shop",
+        "id": "b",
+        "done": true,
+        "attempts": 1,
+        "receipts": 1
+      }
+    ],
+    "want": 1
+  },
+  {
+    "name": "drain/never_attempted",
+    "mode": "drain",
+    "left": [
+      {
+        "tenant": "shop",
+        "id": "a",
+        "done": true
+      },
+      {
+        "tenant": "shop",
+        "id": "b",
+        "done": false
+      }
+    ],
+    "right": [
+      {
+        "tenant": "shop",
+        "id": "a",
+        "done": true,
+        "attempts": 0,
+        "receipts": 1
+      },
+      {
+        "tenant": "shop",
+        "id": "b",
+        "done": true,
+        "attempts": 0,
+        "receipts": 1
+      }
+    ],
+    "want": 1
+  },
+  {
+    "name": "drain/incomplete",
+    "mode": "drain",
+    "left": [
+      {
+        "tenant": "shop",
+        "id": "a",
+        "done": true
+      },
+      {
+        "tenant": "shop",
+        "id": "b",
+        "done": false
+      }
+    ],
+    "right": [
+      {
+        "tenant": "shop",
+        "id": "a",
+        "done": true,
+        "attempts": 0,
+        "receipts": 1
+      },
+      {
+        "tenant": "shop",
+        "id": "b",
+        "done": false,
+        "attempts": 1,
+        "receipts": 1
+      }
+    ],
+    "want": 1
+  },
+  {
+    "name": "drain/missing_receipt",
+    "mode": "drain",
+    "left": [
+      {
+        "tenant": "shop",
+        "id": "a",
+        "done": true
+      },
+      {
+        "tenant": "shop",
+        "id": "b",
+        "done": false
+      }
+    ],
+    "right": [
+      {
+        "tenant": "shop",
+        "id": "a",
+        "done": true,
+        "attempts": 0,
+        "receipts": 1
+      },
+      {
+        "tenant": "shop",
+        "id": "b",
+        "done": true,
+        "attempts": 1,
+        "receipts": 0
+      }
+    ],
+    "want": 1
+  },
+  {
+    "name": "drain/double_receipt",
+    "mode": "drain",
+    "left": [
+      {
+        "tenant": "shop",
+        "id": "a",
+        "done": true
+      },
+      {
+        "tenant": "shop",
+        "id": "b",
+        "done": false
+      }
+    ],
+    "right": [
+      {
+        "tenant": "shop",
+        "id": "a",
+        "done": true,
+        "attempts": 0,
+        "receipts": 1
+      },
+      {
+        "tenant": "shop",
+        "id": "b",
+        "done": true,
+        "attempts": 1,
+        "receipts": 2
+      }
+    ],
+    "want": 1
+  },
+  {
+    "name": "drain/missing_event",
+    "mode": "drain",
+    "left": [
+      {
+        "tenant": "shop",
+        "id": "a",
+        "done": true
+      },
+      {
+        "tenant": "shop",
+        "id": "b",
+        "done": false
+      }
+    ],
+    "right": [
+      {
+        "tenant": "shop",
+        "id": "a",
+        "done": true,
+        "attempts": 0,
+        "receipts": 1
+      }
+    ],
+    "want": 1
+  },
+  {
+    "name": "drain/unknown_done",
+    "mode": "drain",
+    "left": [
+      {
+        "tenant": "shop",
+        "id": "a",
+        "done": true
+      },
+      {
+        "tenant": "shop",
+        "id": "b",
+        "done": null
+      }
+    ],
+    "right": [
+      {
+        "tenant": "shop",
+        "id": "a",
+        "done": true,
+        "attempts": 0,
+        "receipts": 1
+      },
+      {
+        "tenant": "shop",
+        "id": "b",
+        "done": true,
+        "attempts": 1,
+        "receipts": 1
+      }
+    ],
+    "want": 2
+  },
+  {
+    "name": "drain/negative_attempts",
+    "mode": "drain",
+    "left": [
+      {
+        "tenant": "shop",
+        "id": "a",
+        "done": true
+      },
+      {
+        "tenant": "shop",
+        "id": "b",
+        "done": false
+      }
+    ],
+    "right": [
+      {
+        "tenant": "shop",
+        "id": "a",
+        "done": true,
+        "attempts": 0,
+        "receipts": 1
+      },
+      {
+        "tenant": "shop",
+        "id": "b",
+        "done": true,
+        "attempts": -1,
+        "receipts": 1
+      }
+    ],
+    "want": 2
+  },
+  {
+    "name": "drain/duplicate_row",
+    "mode": "drain",
+    "left": [
+      {
+        "tenant": "shop",
+        "id": "a",
+        "done": true
+      },
+      {
+        "tenant": "shop",
+        "id": "b",
+        "done": false
+      }
+    ],
+    "right": [
+      {
+        "tenant": "shop",
+        "id": "a",
+        "done": true,
+        "attempts": 0,
+        "receipts": 1
+      },
+      {
+        "tenant": "shop",
+        "id": "b",
+        "done": true,
+        "attempts": 1,
+        "receipts": 1
+      },
+      {
+        "tenant": "shop",
+        "id": "a",
+        "done": true,
+        "attempts": 0,
+        "receipts": 1
+      }
+    ],
+    "want": 2
+  }
+]

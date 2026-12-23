@@ -1,0 +1,14 @@
+[
+ {"id":"original","kind":"control","label":"原接口按顺序执行五次删除请求","want":0,"layer":"控制器与数据库原样"},
+ {"id":"wording","kind":"benign","label":"非法 ID 的提示改写为同义中文","want":0,"layer":"测试路由返回等义提示"},
+ {"id":"reorder","kind":"benign","label":"错误正文键换序，存储快照反序","want":0,"layer":"测试响应序列化和采集排序"},
+ {"id":"false_ok","kind":"injected","label":"连接关闭时误报删除成功","want":1,"layer":"测试路由错误分支"},
+ {"id":"wrong_message","kind":"injected","label":"非法 ID 却提示数据库已关闭","want":1,"layer":"测试路由错误分支"},
+ {"id":"wrong_code","kind":"injected","label":"非法 ID 保留原正文但改为 HTTP 400","want":1,"layer":"测试路由状态码"},
+ {"id":"retry_reject","kind":"injected","label":"对已删除 ID 的重复调用改报错误","want":1,"layer":"测试路由重复请求分支"},
+ {"id":"hard_delete","kind":"injected","label":"删除第一条时执行物理删除","want":1,"layer":"GORM Unscoped 注入"},
+ {"id":"skip","kind":"injected","label":"第一组软删除被忽略，仍返回成功","want":1,"layer":"SQLite BEFORE UPDATE 触发器"},
+ {"id":"wrong_target","kind":"injected","label":"末次删错目标，行数仍然正确","want":1,"layer":"测试路由替换模型入参"},
+ {"id":"converge","kind":"injected","label":"首删错目标，后两次删除使终态相同","want":1,"layer":"测试路由首次替换模型入参"},
+ {"id":"leak","kind":"injected","label":"连接关闭返回失败，额外连接误删第三条","want":1,"layer":"测试路由额外存储副作用"}
+]

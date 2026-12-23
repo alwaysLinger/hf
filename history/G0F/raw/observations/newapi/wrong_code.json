@@ -1,0 +1,130 @@
+{
+  "result": {
+    "group": "newapi",
+    "id": "wrong_code",
+    "kind": "injected",
+    "label": "非法 ID 保留原正文但改为 HTTP 400",
+    "want": 1,
+    "layer": "测试路由状态码",
+    "first": 1,
+    "rows": 0,
+    "strict": 1,
+    "local": 1,
+    "golden": 1,
+    "number": 1,
+    "review": 1,
+    "changed": 0,
+    "golden_rule": 1,
+    "number_rule": 1,
+    "paths": [
+      "http[bad]/status status"
+    ]
+  },
+  "commands": {
+    "strict": [
+      {
+        "mode": "http",
+        "outcome": "different",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 1,
+        "details": [
+          {
+            "code": "status",
+            "source": 1,
+            "target": 1,
+            "pointer": "/status"
+          }
+        ]
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "local": {
+      "rc": 1,
+      "out": "bad response",
+      "err": ""
+    },
+    "golden": {
+      "rc": 1,
+      "out": "http differs",
+      "err": ""
+    },
+    "number": {
+      "rc": 1,
+      "out": "http differs",
+      "err": ""
+    },
+    "golden_rule": {
+      "rc": 1,
+      "out": "http differs",
+      "err": ""
+    },
+    "number_rule": {
+      "rc": 1,
+      "out": "http differs",
+      "err": ""
+    },
+    "recheck": [
+      {
+        "mode": "http",
+        "outcome": "different",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 1,
+        "details": [
+          {
+            "code": "status",
+            "source": 1,
+            "target": 1,
+            "pointer": "/status"
+          }
+        ]
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      },
+      0,
+      {
+        "mode": "http",
+        "outcome": "different",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 1,
+        "details": [
+          {
+            "code": "status",
+            "source": 1,
+            "target": 1,
+            "pointer": "/status"
+          }
+        ]
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      }
+    ]
+  },
+  "inputs": {
+    "newapi/expect/http.json": "0e33333b9b29f0f807c5b99abfe414ab4abb4a3190224af34b05f0ed6d37ffe0",
+    "newapi/expect/rows.json": "f9e8eb4887c50339dd1dbf67b7d58a73886ff7d76fc28ea46be645c3dd9dfe88",
+    "newapi/cases/wrong_code/http.json": "2d7bb8870be75a286b3aea19c2aae7fb551218e56eda324cfa83407cf120e513",
+    "newapi/cases/wrong_code/rows.json": "895533f27779a7e6c2ae093cc187b83bab7d958a086d9e37b71252b171cf28e7"
+  }
+}

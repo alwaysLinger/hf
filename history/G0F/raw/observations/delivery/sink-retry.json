@@ -1,0 +1,46 @@
+{
+  "result": {
+    "group": "delivery",
+    "id": "sink-retry",
+    "kind": "benign",
+    "label": "接收事务回滚，再次送达",
+    "want": 0,
+    "layer": "接收事务",
+    "first": 0,
+    "rows": 0,
+    "strict": 0,
+    "local": 0,
+    "paths": []
+  },
+  "commands": {
+    "strict": [
+      {
+        "mode": "drain",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 2,
+        "target_rows": 2,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "local": {
+      "rc": 0,
+      "out": "pass",
+      "err": ""
+    }
+  },
+  "inputs": {
+    "delivery/expect/drain.json": "86053fcce342457655c3b71ae30b468ab8444638a72011d3a484a58600a693fa",
+    "delivery/expect/rows.json": "17a12ce16dd24a91ea101935e739ea94362503d2cc2674d22479fff722c6a881",
+    "delivery/cases/sink-retry/drain.json": "1db400f413617389761cd1c96baf6ed874e1c774f433e46de0d352cb099c2e65",
+    "delivery/cases/sink-retry/rows.json": "81670213d9de6819c8b0d3d0fe9068da5f0b322779637a4664b98fbfd029340c"
+  }
+}

@@ -1,0 +1,12 @@
+--- FAIL: TestBehavior (0.00s)
+    --- FAIL: TestBehavior/withdraw/limit (0.00s)
+        behavior_test.go:56: got "",invalid want "withdrawn",<nil>
+    --- FAIL: TestBehavior/withdraw/short (0.00s)
+        behavior_test.go:56: got "withdrawn",<nil> want "",invalid
+    --- FAIL: TestBehavior/restore/limit (0.00s)
+        behavior_test.go:56: got "",invalid want "active",<nil>
+    --- FAIL: TestBehavior/restore/short (0.00s)
+        behavior_test.go:56: got "active",<nil> want "",invalid
+FAIL
+FAIL	example.org/hgc/lab/ai/repair/input/manual	0.006s
+FAIL

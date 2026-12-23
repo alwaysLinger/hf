@@ -1,0 +1,101 @@
+package database
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"path/filepath"
+	"testing"
+
+	"github.com/gotify/server/v3/model"
+	"gorm.io/driver/sqlite"
+	"gorm.io/gorm"
+)
+
+var errG0Rollback = errors.New("g0: rollback requested instead of serializable commit")
+
+// Only instrument the explicit transaction started by CreateApplication.
+// Auto-transactions run by an unrelated GORM connection are left untouched.
+type g0Pool struct {
+	*sql.DB
+	force    bool
+	explicit int
+	rolled   int
+}
+
+func (p *g0Pool) BeginTx(ctx context.Context, opt *sql.TxOptions) (gorm.ConnPool, error) {
+	tx, err := p.DB.BeginTx(ctx, opt)
+	if err != nil {
+		return nil, err
+	}
+	if opt != nil && opt.Isolation == sql.LevelSerializable {
+		p.explicit++
+		if p.force {
+			return &g0Tx{tx, p}, nil
+		}
+	}
+	return tx, nil
+}
+
+type g0Tx struct {
+	*sql.Tx
+	pool *g0Pool
+}
+
+func (x *g0Tx) Commit() error {
+	if err := x.Tx.Rollback(); err != nil {
+		return err
+	}
+	x.pool.rolled++
+	return errG0Rollback
+}
+
+func TestG0CreateApplication(t *testing.T) {
+	for _, force := range []bool{false, true} {
+		name := "normal"
+		if force {
+			name = "abort"
+		}
+		t.Run(name, func(t *testing.T) {
+			db, err := gorm.Open(sqlite.Open("file:"+filepath.Join(t.TempDir(), "s2.sqlite")+"?_journal_mode=WAL&_busy_timeout=100&_txlock=deferred"), &gorm.Config{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			raw, err := db.DB()
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer raw.Close()
+			raw.SetMaxOpenConns(2)
+			if err = db.AutoMigrate(&model.Application{}); err != nil {
+				t.Fatal(err)
+			}
+			p := &g0Pool{DB: raw, force: force}
+			db.Statement.ConnPool = p
+			db.Config.ConnPool = p
+			item := &model.Application{Name: "offline-notification"}
+			d := &GormDatabase{DB: db}
+			err = d.CreateApplication(item)
+			want, roll := 1, 0
+			if force {
+				want, roll = 0, 1
+				if !errors.Is(err, errG0Rollback) {
+					t.Fatalf("expected forced rollback, got %v", err)
+				}
+			} else if err != nil {
+				t.Fatal(err)
+			}
+			if p.explicit != 1 || p.rolled != roll || item.SortKey == "" || item.ID == 0 {
+				t.Fatalf("UNEXPECTED execution explicit=%d rolled=%d sort=%q id=%d", p.explicit, p.rolled, item.SortKey, item.ID)
+			}
+			var all, match int
+			if err = raw.QueryRow("SELECT COUNT(*), COUNT(CASE WHEN id=? AND name=? AND sort_key=? THEN 1 END) FROM applications", item.ID, item.Name, item.SortKey).Scan(&all, &match); err != nil {
+				t.Fatal(err)
+			}
+			t.Logf("G0_OBS mode=%s explicit=%d rollback=%d rows=%d keys=%d", name, p.explicit, p.rolled, all, match)
+			if all != want || match != want {
+				t.Errorf("G0_CONTRACT expected %d committed, got %d total and %d matching", want, all, match)
+			}
+		})
+	}
+}

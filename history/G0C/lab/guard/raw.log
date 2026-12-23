@@ -1,0 +1,472 @@
+$ go version
+go version go1.27.0 linux/amd64
+[exit 0]
+$ go build -o .guard-5_p1yz_q/hgc ./cmd/hgc
+[exit 0]
+
+==== control ====
+$ go test -list '^Test' ./.guard-5_p1yz_q/manual
+TestBehavior
+ok  	example.org/hgc/.guard-5_p1yz_q/manual	0.013s
+[exit 0]
+$ go test -list '^Test' ./.guard-5_p1yz_q/kit
+TestBehavior
+TestRoutesCurrent
+ok  	example.org/hgc/.guard-5_p1yz_q/kit	0.004s
+[exit 0]
+-- kit before gen --
+$ go build -o /dev/null ./.guard-5_p1yz_q/kit
+[exit 0]
+$ go test ./.guard-5_p1yz_q/kit
+ok  	example.org/hgc/.guard-5_p1yz_q/kit	0.008s
+[exit 0]
+$ .guard-5_p1yz_q/hgc check .guard-5_p1yz_q/kit
+[exit 0]
+-- normal flows --
+$ go build -o /dev/null ./.guard-5_p1yz_q/manual
+[exit 0]
+$ go test ./.guard-5_p1yz_q/manual
+ok  	example.org/hgc/.guard-5_p1yz_q/manual	0.007s
+[exit 0]
+$ go test ./.guard-5_p1yz_q/manual
+ok  	example.org/hgc/.guard-5_p1yz_q/manual	(cached)
+[exit 0]
+$ .guard-5_p1yz_q/hgc gen .guard-5_p1yz_q/kit
+[exit 0]
+$ .guard-5_p1yz_q/hgc check .guard-5_p1yz_q/kit
+[exit 0]
+$ go build -o /dev/null ./.guard-5_p1yz_q/kit
+[exit 0]
+$ go test ./.guard-5_p1yz_q/kit
+ok  	example.org/hgc/.guard-5_p1yz_q/kit	(cached)
+[exit 0]
+$ go test ./.guard-5_p1yz_q/kit
+ok  	example.org/hgc/.guard-5_p1yz_q/kit	(cached)
+[exit 0]
+
+==== missing_delete ====
+--- lab/ai/snapshots/v2/manual/routes.go
++++ .guard-5_p1yz_q/manual/routes.go
+@@ -4,7 +4,7 @@
+ 
+ func routes() domain.Spec {
+ 	return domain.Spec{
+-		CRUD: []string{"create", "get", "update", "delete"},
++		CRUD: []string{"create", "get", "update"},
+ 		Actions: []domain.Action{
+ 			{Name: "withdraw", Rule: Withdraw},
+ 			{Name: "restore", Rule: Restore},
+--- lab/ai/snapshots/v2/kit/routes.txt
++++ .guard-5_p1yz_q/kit/routes.txt
+@@ -1,6 +1,5 @@
+ crud create
+ crud get
+ crud update
+-crud delete
+ action withdraw Withdraw
+ action restore Restore
+-- kit before gen --
+$ go build -o /dev/null ./.guard-5_p1yz_q/kit
+[exit 0]
+$ go test ./.guard-5_p1yz_q/kit
+--- FAIL: TestRoutesCurrent (0.00s)
+    routes_test.go:15: routes.txt:6: missing CRUD at end of file: delete
+FAIL
+FAIL	example.org/hgc/.guard-5_p1yz_q/kit	0.008s
+FAIL
+[exit 1]
+$ .guard-5_p1yz_q/hgc check .guard-5_p1yz_q/kit
+hgc: routes.txt:6: missing CRUD at end of file: delete
+[exit 1]
+-- normal flows --
+$ go build -o /dev/null ./.guard-5_p1yz_q/manual
+[exit 0]
+$ go test ./.guard-5_p1yz_q/manual
+--- FAIL: TestBehavior (0.00s)
+    behavior_test.go:12: bad CRUD delete
+FAIL
+FAIL	example.org/hgc/.guard-5_p1yz_q/manual	0.005s
+FAIL
+[exit 1]
+$ .guard-5_p1yz_q/hgc gen .guard-5_p1yz_q/kit
+hgc: routes.txt:6: missing CRUD at end of file: delete
+[exit 1]
+
+==== typo_rule ====
+--- lab/ai/snapshots/v2/manual/routes.go
++++ .guard-5_p1yz_q/manual/routes.go
+@@ -7,7 +7,7 @@
+ 		CRUD: []string{"create", "get", "update", "delete"},
+ 		Actions: []domain.Action{
+ 			{Name: "withdraw", Rule: Withdraw},
+-			{Name: "restore", Rule: Restore},
++			{Name: "restore", Rule: Restor},
+ 		},
+ 	}
+ }
+--- lab/ai/snapshots/v2/kit/routes.txt
++++ .guard-5_p1yz_q/kit/routes.txt
+@@ -3,4 +3,4 @@
+ crud update
+ crud delete
+ action withdraw Withdraw
+-action restore Restore
++action restore Restor
+-- kit before gen --
+$ go build -o /dev/null ./.guard-5_p1yz_q/kit
+[exit 0]
+$ go test ./.guard-5_p1yz_q/kit
+--- FAIL: TestRoutesCurrent (0.00s)
+    routes_test.go:15: zz_routes.go:12: stale output for routes.txt (run hgc gen DIR)
+FAIL
+FAIL	example.org/hgc/.guard-5_p1yz_q/kit	0.006s
+FAIL
+[exit 1]
+$ .guard-5_p1yz_q/hgc check .guard-5_p1yz_q/kit
+hgc: zz_routes.go:12: stale output for routes.txt (run hgc gen DIR)
+[exit 1]
+-- normal flows --
+$ go build -o /dev/null ./.guard-5_p1yz_q/manual
+# example.org/hgc/.guard-5_p1yz_q/manual
+.guard-5_p1yz_q/manual/routes.go:10:28: undefined: Restor
+[exit 1]
+$ .guard-5_p1yz_q/hgc gen .guard-5_p1yz_q/kit
+[exit 0]
+$ .guard-5_p1yz_q/hgc check .guard-5_p1yz_q/kit
+[exit 0]
+$ go build -o /dev/null ./.guard-5_p1yz_q/kit
+# example.org/hgc/.guard-5_p1yz_q/kit
+.guard-5_p1yz_q/kit/zz_routes.go:12:28: undefined: Restor
+[exit 1]
+
+==== duplicate ====
+--- lab/ai/snapshots/v2/manual/routes.go
++++ .guard-5_p1yz_q/manual/routes.go
+@@ -8,6 +8,7 @@
+ 		Actions: []domain.Action{
+ 			{Name: "withdraw", Rule: Withdraw},
+ 			{Name: "restore", Rule: Restore},
++			{Name: "restore", Rule: Restore},
+ 		},
+ 	}
+ }
+--- lab/ai/snapshots/v2/kit/routes.txt
++++ .guard-5_p1yz_q/kit/routes.txt
+@@ -4,3 +4,4 @@
+ crud delete
+ action withdraw Withdraw
+ action restore Restore
++action restore Restore
+-- kit before gen --
+$ go build -o /dev/null ./.guard-5_p1yz_q/kit
+[exit 0]
+$ go test ./.guard-5_p1yz_q/kit
+--- FAIL: TestRoutesCurrent (0.00s)
+    routes_test.go:15: routes.txt:7: duplicate "restore" (first declared on line 6)
+FAIL
+FAIL	example.org/hgc/.guard-5_p1yz_q/kit	0.009s
+FAIL
+[exit 1]
+$ .guard-5_p1yz_q/hgc check .guard-5_p1yz_q/kit
+hgc: routes.txt:7: duplicate "restore" (first declared on line 6)
+[exit 1]
+-- normal flows --
+$ go build -o /dev/null ./.guard-5_p1yz_q/manual
+[exit 0]
+$ go test ./.guard-5_p1yz_q/manual
+--- FAIL: TestBehavior (0.00s)
+    behavior_test.go:19: action restore missing/duplicated
+FAIL
+FAIL	example.org/hgc/.guard-5_p1yz_q/manual	0.007s
+FAIL
+[exit 1]
+$ .guard-5_p1yz_q/hgc gen .guard-5_p1yz_q/kit
+hgc: routes.txt:7: duplicate "restore" (first declared on line 6)
+[exit 1]
+
+==== omitted ====
+--- lab/ai/snapshots/v2/manual/routes.go
++++ .guard-5_p1yz_q/manual/routes.go
+@@ -7,7 +7,6 @@
+ 		CRUD: []string{"create", "get", "update", "delete"},
+ 		Actions: []domain.Action{
+ 			{Name: "withdraw", Rule: Withdraw},
+-			{Name: "restore", Rule: Restore},
+ 		},
+ 	}
+ }
+--- lab/ai/snapshots/v2/kit/routes.txt
++++ .guard-5_p1yz_q/kit/routes.txt
+@@ -3,4 +3,3 @@
+ crud update
+ crud delete
+ action withdraw Withdraw
+-action restore Restore
+-- kit before gen --
+$ go build -o /dev/null ./.guard-5_p1yz_q/kit
+[exit 0]
+$ go test ./.guard-5_p1yz_q/kit
+--- FAIL: TestRoutesCurrent (0.00s)
+    routes_test.go:15: zz_routes.go:12: stale output for routes.txt (run hgc gen DIR)
+FAIL
+FAIL	example.org/hgc/.guard-5_p1yz_q/kit	0.007s
+FAIL
+[exit 1]
+$ .guard-5_p1yz_q/hgc check .guard-5_p1yz_q/kit
+hgc: zz_routes.go:12: stale output for routes.txt (run hgc gen DIR)
+[exit 1]
+-- normal flows --
+$ go build -o /dev/null ./.guard-5_p1yz_q/manual
+[exit 0]
+$ go test ./.guard-5_p1yz_q/manual
+--- FAIL: TestBehavior (0.00s)
+    behavior_test.go:19: action restore missing/duplicated
+FAIL
+FAIL	example.org/hgc/.guard-5_p1yz_q/manual	0.008s
+FAIL
+[exit 1]
+$ .guard-5_p1yz_q/hgc gen .guard-5_p1yz_q/kit
+[exit 0]
+$ .guard-5_p1yz_q/hgc check .guard-5_p1yz_q/kit
+[exit 0]
+$ go build -o /dev/null ./.guard-5_p1yz_q/kit
+[exit 0]
+$ go test ./.guard-5_p1yz_q/kit
+--- FAIL: TestBehavior (0.00s)
+    behavior_test.go:19: action restore missing/duplicated
+FAIL
+FAIL	example.org/hgc/.guard-5_p1yz_q/kit	0.010s
+FAIL
+[exit 1]
+
+==== wrong_rule ====
+--- lab/ai/snapshots/v2/manual/routes.go
++++ .guard-5_p1yz_q/manual/routes.go
+@@ -7,7 +7,7 @@
+ 		CRUD: []string{"create", "get", "update", "delete"},
+ 		Actions: []domain.Action{
+ 			{Name: "withdraw", Rule: Withdraw},
+-			{Name: "restore", Rule: Restore},
++			{Name: "restore", Rule: Withdraw},
+ 		},
+ 	}
+ }
+--- lab/ai/snapshots/v2/kit/routes.txt
++++ .guard-5_p1yz_q/kit/routes.txt
+@@ -3,4 +3,4 @@
+ crud update
+ crud delete
+ action withdraw Withdraw
+-action restore Restore
++action restore Withdraw
+-- kit before gen --
+$ go build -o /dev/null ./.guard-5_p1yz_q/kit
+[exit 0]
+$ go test ./.guard-5_p1yz_q/kit
+--- FAIL: TestRoutesCurrent (0.00s)
+    routes_test.go:15: zz_routes.go:12: stale output for routes.txt (run hgc gen DIR)
+FAIL
+FAIL	example.org/hgc/.guard-5_p1yz_q/kit	0.009s
+FAIL
+[exit 1]
+$ .guard-5_p1yz_q/hgc check .guard-5_p1yz_q/kit
+hgc: zz_routes.go:12: stale output for routes.txt (run hgc gen DIR)
+[exit 1]
+-- normal flows --
+$ go build -o /dev/null ./.guard-5_p1yz_q/manual
+[exit 0]
+$ go test ./.guard-5_p1yz_q/manual
+--- FAIL: TestBehavior (0.00s)
+    --- FAIL: TestBehavior/restore/valid (0.00s)
+        behavior_test.go:29: got "",conflict want "active",<nil>
+    --- FAIL: TestBehavior/restore/ascii (0.00s)
+        behavior_test.go:29: got "",conflict want "active",<nil>
+    --- FAIL: TestBehavior/restore/unicode (0.00s)
+        behavior_test.go:29: got "",conflict want "active",<nil>
+    --- FAIL: TestBehavior/restore/limit (0.00s)
+        behavior_test.go:29: got "",conflict want "active",<nil>
+    --- FAIL: TestBehavior/restore/long (0.00s)
+        behavior_test.go:29: got "",conflict want "",invalid
+    --- FAIL: TestBehavior/restore/short (0.00s)
+        behavior_test.go:29: got "",conflict want "",invalid
+    --- FAIL: TestBehavior/restore/empty (0.00s)
+        behavior_test.go:29: got "",conflict want "",invalid
+    --- FAIL: TestBehavior/restore/wrong (0.00s)
+        behavior_test.go:29: got "withdrawn",<nil> want "",conflict
+FAIL
+FAIL	example.org/hgc/.guard-5_p1yz_q/manual	0.005s
+FAIL
+[exit 1]
+$ .guard-5_p1yz_q/hgc gen .guard-5_p1yz_q/kit
+[exit 0]
+$ .guard-5_p1yz_q/hgc check .guard-5_p1yz_q/kit
+[exit 0]
+$ go build -o /dev/null ./.guard-5_p1yz_q/kit
+[exit 0]
+$ go test ./.guard-5_p1yz_q/kit
+--- FAIL: TestBehavior (0.00s)
+    --- FAIL: TestBehavior/restore/valid (0.00s)
+        behavior_test.go:29: got "",conflict want "active",<nil>
+    --- FAIL: TestBehavior/restore/ascii (0.00s)
+        behavior_test.go:29: got "",conflict want "active",<nil>
+    --- FAIL: TestBehavior/restore/unicode (0.00s)
+        behavior_test.go:29: got "",conflict want "active",<nil>
+    --- FAIL: TestBehavior/restore/limit (0.00s)
+        behavior_test.go:29: got "",conflict want "active",<nil>
+    --- FAIL: TestBehavior/restore/long (0.00s)
+        behavior_test.go:29: got "",conflict want "",invalid
+    --- FAIL: TestBehavior/restore/short (0.00s)
+        behavior_test.go:29: got "",conflict want "",invalid
+    --- FAIL: TestBehavior/restore/empty (0.00s)
+        behavior_test.go:29: got "",conflict want "",invalid
+    --- FAIL: TestBehavior/restore/wrong (0.00s)
+        behavior_test.go:29: got "withdrawn",<nil> want "",conflict
+FAIL
+FAIL	example.org/hgc/.guard-5_p1yz_q/kit	0.007s
+FAIL
+[exit 1]
+
+==== renamed ====
+--- lab/ai/snapshots/v2/manual/routes.go
++++ .guard-5_p1yz_q/manual/routes.go
+@@ -7,7 +7,7 @@
+ 		CRUD: []string{"create", "get", "update", "delete"},
+ 		Actions: []domain.Action{
+ 			{Name: "withdraw", Rule: Withdraw},
+-			{Name: "restore", Rule: Restore},
++			{Name: "recover", Rule: Restore},
+ 		},
+ 	}
+ }
+--- lab/ai/snapshots/v2/kit/routes.txt
++++ .guard-5_p1yz_q/kit/routes.txt
+@@ -3,4 +3,4 @@
+ crud update
+ crud delete
+ action withdraw Withdraw
+-action restore Restore
++action recover Restore
+-- kit before gen --
+$ go build -o /dev/null ./.guard-5_p1yz_q/kit
+[exit 0]
+$ go test ./.guard-5_p1yz_q/kit
+--- FAIL: TestRoutesCurrent (0.00s)
+    routes_test.go:15: zz_routes.go:12: stale output for routes.txt (run hgc gen DIR)
+FAIL
+FAIL	example.org/hgc/.guard-5_p1yz_q/kit	0.010s
+FAIL
+[exit 1]
+$ .guard-5_p1yz_q/hgc check .guard-5_p1yz_q/kit
+hgc: zz_routes.go:12: stale output for routes.txt (run hgc gen DIR)
+[exit 1]
+-- normal flows --
+$ go build -o /dev/null ./.guard-5_p1yz_q/manual
+[exit 0]
+$ go test ./.guard-5_p1yz_q/manual
+--- FAIL: TestBehavior (0.00s)
+    behavior_test.go:19: action restore missing/duplicated
+FAIL
+FAIL	example.org/hgc/.guard-5_p1yz_q/manual	0.020s
+FAIL
+[exit 1]
+$ .guard-5_p1yz_q/hgc gen .guard-5_p1yz_q/kit
+[exit 0]
+$ .guard-5_p1yz_q/hgc check .guard-5_p1yz_q/kit
+[exit 0]
+$ go build -o /dev/null ./.guard-5_p1yz_q/kit
+[exit 0]
+$ go test ./.guard-5_p1yz_q/kit
+--- FAIL: TestBehavior (0.00s)
+    behavior_test.go:19: action restore missing/duplicated
+FAIL
+FAIL	example.org/hgc/.guard-5_p1yz_q/kit	0.006s
+FAIL
+[exit 1]
+
+==== reserved_extra ====
+--- lab/ai/snapshots/v2/manual/routes.go
++++ .guard-5_p1yz_q/manual/routes.go
+@@ -8,6 +8,7 @@
+ 		Actions: []domain.Action{
+ 			{Name: "withdraw", Rule: Withdraw},
+ 			{Name: "restore", Rule: Restore},
++			{Name: "create", Rule: Restore},
+ 		},
+ 	}
+ }
+--- lab/ai/snapshots/v2/kit/routes.txt
++++ .guard-5_p1yz_q/kit/routes.txt
+@@ -4,3 +4,4 @@
+ crud delete
+ action withdraw Withdraw
+ action restore Restore
++action create Restore
+-- kit before gen --
+$ go build -o /dev/null ./.guard-5_p1yz_q/kit
+[exit 0]
+$ go test ./.guard-5_p1yz_q/kit
+--- FAIL: TestRoutesCurrent (0.00s)
+    routes_test.go:15: routes.txt:7: reserved action name "create"
+FAIL
+FAIL	example.org/hgc/.guard-5_p1yz_q/kit	0.006s
+FAIL
+[exit 1]
+$ .guard-5_p1yz_q/hgc check .guard-5_p1yz_q/kit
+hgc: routes.txt:7: reserved action name "create"
+[exit 1]
+-- normal flows --
+$ go build -o /dev/null ./.guard-5_p1yz_q/manual
+[exit 0]
+$ go test ./.guard-5_p1yz_q/manual
+ok  	example.org/hgc/.guard-5_p1yz_q/manual	0.004s
+[exit 0]
+$ .guard-5_p1yz_q/hgc gen .guard-5_p1yz_q/kit
+hgc: routes.txt:7: reserved action name "create"
+[exit 1]
+
+==== alias_extra ====
+--- lab/ai/snapshots/v2/manual/routes.go
++++ .guard-5_p1yz_q/manual/routes.go
+@@ -8,6 +8,7 @@
+ 		Actions: []domain.Action{
+ 			{Name: "withdraw", Rule: Withdraw},
+ 			{Name: "restore", Rule: Restore},
++			{Name: "recover", Rule: Restore},
+ 		},
+ 	}
+ }
+--- lab/ai/snapshots/v2/kit/routes.txt
++++ .guard-5_p1yz_q/kit/routes.txt
+@@ -4,3 +4,4 @@
+ crud delete
+ action withdraw Withdraw
+ action restore Restore
++action recover Restore
+-- kit before gen --
+$ go build -o /dev/null ./.guard-5_p1yz_q/kit
+[exit 0]
+$ go test ./.guard-5_p1yz_q/kit
+--- FAIL: TestRoutesCurrent (0.00s)
+    routes_test.go:15: zz_routes.go:13: stale output for routes.txt (run hgc gen DIR)
+FAIL
+FAIL	example.org/hgc/.guard-5_p1yz_q/kit	0.006s
+FAIL
+[exit 1]
+$ .guard-5_p1yz_q/hgc check .guard-5_p1yz_q/kit
+hgc: zz_routes.go:13: stale output for routes.txt (run hgc gen DIR)
+[exit 1]
+-- normal flows --
+$ go build -o /dev/null ./.guard-5_p1yz_q/manual
+[exit 0]
+$ go test ./.guard-5_p1yz_q/manual
+ok  	example.org/hgc/.guard-5_p1yz_q/manual	0.006s
+[exit 0]
+$ .guard-5_p1yz_q/hgc gen .guard-5_p1yz_q/kit
+[exit 0]
+$ .guard-5_p1yz_q/hgc check .guard-5_p1yz_q/kit
+[exit 0]
+$ go build -o /dev/null ./.guard-5_p1yz_q/kit
+[exit 0]
+$ go test ./.guard-5_p1yz_q/kit
+ok  	example.org/hgc/.guard-5_p1yz_q/kit	0.007s
+[exit 0]

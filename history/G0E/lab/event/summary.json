@@ -1,0 +1,82 @@
+{
+  "status": "observed_as_expected",
+  "scope": "standalone dispatchers, synchronous callbacks and local SQLite, no durable delivery",
+  "shared_non_transaction_cases": [
+    "empty",
+    "equal_order",
+    "interface_last",
+    "duplicate",
+    "fail_fast",
+    "mutation"
+  ],
+  "raw_sha256": {
+    "hyperf": "12d0f3f379e845503c5828e12f4c975234db29395dc4a5a202d0e90e9d9c6dc3",
+    "laravel": "658fd3efef631b2f46a0cfa02c8eb21fb5ad434a660380356ae2f9409eb6bd97"
+  },
+  "cases": {
+    "hyperf": 15,
+    "laravel": 19
+  },
+  "runtime": {
+    "hyperf": {
+      "php": "8.4.27",
+      "swoole": "6.3.2",
+      "version": "3.2.9",
+      "context": "3.2.9",
+      "engine": "v2.15.1",
+      "sqlite": "3.43.2",
+      "dispatcher_sha256": "aedca0a1f768d1ff06e940664cf27b05fd6731825c02087ff6cab4542b01f24d",
+      "provider_sha256": "84faef745557ebfa5417d53b0bedada44e83c8b4c819c86e52a9f1288f78063d"
+    },
+    "laravel": {
+      "go": "go1.27.0",
+      "module": "go.laravel.com",
+      "sum": "h1:8pAtge+R/mC6fsnNLICR2lWinGjIU8M8cO/s+qmJHE8=",
+      "version": "v0.5.0"
+    }
+  },
+  "check_count_including_metadata_and_inventory": 41,
+  "checks": {
+    "hyperf.version": true,
+    "hyperf.dispatcher": true,
+    "hyperf.provider": true,
+    "laravel.version": true,
+    "laravel.sum": true,
+    "hyperf.case_list": true,
+    "hyperf.empty": true,
+    "hyperf.equal_order": true,
+    "hyperf.interface_last": true,
+    "hyperf.duplicate": true,
+    "hyperf.fail_fast": true,
+    "hyperf.mutation": true,
+    "hyperf.priority": true,
+    "hyperf.stop": true,
+    "hyperf.pre_stopped": true,
+    "hyperf.return_false": true,
+    "hyperf.registry": true,
+    "hyperf.context": true,
+    "hyperf.tx_commit": true,
+    "hyperf.tx_rollback": true,
+    "hyperf.tx_fail_now": true,
+    "laravel.case_list": true,
+    "laravel.empty": true,
+    "laravel.equal_order": true,
+    "laravel.interface_last": true,
+    "laravel.duplicate": true,
+    "laravel.fail_fast": true,
+    "laravel.mutation": true,
+    "laravel.stop_field": true,
+    "laravel.pre_stopped_field": true,
+    "laravel.value_not_pointer": true,
+    "laravel.join_errors": true,
+    "laravel.registry": true,
+    "laravel.cancelled": true,
+    "laravel.muted": true,
+    "laravel.tx_commit": true,
+    "laravel.tx_rollback": true,
+    "laravel.tx_fail_now": true,
+    "laravel.tx_fail_deferred": true,
+    "laravel.tx_outer_ctx": true,
+    "laravel.tx_pointer_mutation": true
+  }
+}

@@ -1,0 +1,44 @@
+--- a/lead/core.go
++++ b/lead/core.go
+@@ -28,7 +28,7 @@
+ var ErrInvalid = errors.New("tenant and id must each be nonblank and at most 128 bytes")
+ 
+ func (in Input) valid() bool {
+-	return len(in.Tenant) <= 128 && len(in.ID) <= 128 && strings.TrimSpace(in.Tenant) != "" && strings.TrimSpace(in.ID) != ""
++	return len(in.Tenant) <= 128 && len(in.ID) <= 128 && strings.Trim(in.Tenant, " \t\n\r\x00\x0b") != "" && strings.Trim(in.ID, " \t\n\r\x00\x0b") != ""
+ }
+ 
+ //hf:around Intercept
+--- a/cmd/server/main.go
++++ b/cmd/server/main.go
+@@ -50,7 +50,11 @@
+ 	})
+ 	s.BindHandler("POST:/submit", func(r *ghttp.Request) {
+ 		var in lead.Input
+-		if err := json.Unmarshal(r.GetBody(), &in); err != nil {
++		var fields map[string]json.RawMessage
++		if json.Unmarshal(r.GetBody(), &fields) != nil ||
++			json.Unmarshal(fields["tenant"], &in.Tenant) != nil ||
++			json.Unmarshal(fields["id"], &in.ID) != nil ||
++			(fields["fail"] != nil && json.Unmarshal(fields["fail"], &in.Fail) != nil) {
+ 			fail(r, 400, "invalid")
+ 			return
+ 		}
+@@ -62,7 +66,7 @@
+ 			return
+ 		}
+ 		if err != nil {
+-			fail(r, 500, "write")
++			fail(r, 500, "write failed")
+ 			return
+ 		}
+ 		r.Response.WriteJson(out)
+@@ -72,7 +76,7 @@
+ 		defer cancel()
+ 		ok, err := st.ConsumeOne(ctx)
+ 		if err != nil {
+-			fail(r, 500, "consume")
++			fail(r, 500, "consume failed")
+ 			return
+ 		}
+ 		r.Response.WriteJson(map[string]bool{"handled": ok})

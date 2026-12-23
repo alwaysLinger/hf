@@ -1,0 +1,170 @@
+[
+  {
+    "id": "S2-0",
+    "sha": "9ea5d9add88960b15a959e4a1e460092ffc2f2105142391ddcdad0a64034d8c9",
+    "exit": 0,
+    "hits": [],
+    "log": "",
+    "seconds": 1.9681
+  },
+  {
+    "id": "S2-1",
+    "sha": "9b504a11b4a479fa0b7b284375df365db1479e041887acda1f6692a23d0cfa04",
+    "exit": 0,
+    "hits": [],
+    "log": "",
+    "seconds": 0.5558
+  },
+  {
+    "id": "S2-2",
+    "sha": "82b767406405ec08ae4016600bcf753671596996ceb16e3af7db7d4e5072277b",
+    "exit": 0,
+    "hits": [],
+    "log": "",
+    "seconds": 0.5584
+  },
+  {
+    "id": "S2-3",
+    "sha": "06d6f1993ee92fd15081d81592627e3f264ba86d8242a572db876138e4a4b5c5",
+    "exit": 0,
+    "hits": [],
+    "log": "",
+    "seconds": 0.7494
+  },
+  {
+    "id": "S2-4",
+    "sha": "5716c8580a76af76698fc4dfa61e7ef07107805d35b368a92fba1f99c5faf7a9",
+    "exit": 1,
+    "hits": [
+      "database/application.go:53:10: d.DB bypasses the transaction opened with Transaction; use tx instead [outer-handle]"
+    ],
+    "log": "database/application.go:53:10: d.DB bypasses the transaction opened with Transaction; use tx instead [outer-handle]\n",
+    "seconds": 0.5876
+  },
+  {
+    "id": "S2-5",
+    "sha": "eebc32555bea88cb1981aa1f526f3a71c135e7adc9565f2bb1468c8ea0dfb3b3",
+    "exit": 1,
+    "hits": [
+      "database/application.go:53:13: d.DB bypasses the transaction opened with Transaction; use tx instead [outer-handle]",
+      "database/application.go:54:10: writer bypasses the transaction opened with Transaction; use tx instead [outer-handle]"
+    ],
+    "log": "database/application.go:53:13: d.DB bypasses the transaction opened with Transaction; use tx instead [outer-handle]\ndatabase/application.go:54:10: writer bypasses the transaction opened with Transaction; use tx instead [outer-handle]\n",
+    "seconds": 0.3944
+  },
+  {
+    "id": "S2-6",
+    "sha": "085a46b0cdb07debd9689a23554a13aa4f2d3ab10e7ecfed1d2311b5bd5d1e1e",
+    "exit": 1,
+    "hits": [
+      "database/application.go:53:10: d.DB bypasses the transaction opened with Transaction; use tx instead [outer-handle]"
+    ],
+    "log": "database/application.go:53:10: d.DB bypasses the transaction opened with Transaction; use tx instead [outer-handle]\n",
+    "seconds": 0.4624
+  },
+  {
+    "id": "S2-7",
+    "sha": "d1f03d9f1b83b175b78c0fd14e038ad06d284a849f2f043abcedfa55894c13c2",
+    "exit": 1,
+    "hits": [
+      "database/application.go:54:17: d.DB bypasses the transaction opened with Transaction; use tx instead [outer-handle]"
+    ],
+    "log": "database/application.go:54:17: d.DB bypasses the transaction opened with Transaction; use tx instead [outer-handle]\n",
+    "seconds": 0.4588
+  },
+  {
+    "id": "S1-00",
+    "sha": "ead30aa454b9b746cd0b7110f2b2ba0a9bcabce164325c61e8e5d00a59f1cdfa",
+    "exit": 0,
+    "hits": [],
+    "log": "",
+    "seconds": 12.3115
+  },
+  {
+    "id": "S1-01",
+    "sha": "f3968d176d49283ae753aeffb9c8bcab2bf9f2ad8788f65eb03e30881cd37f80",
+    "exit": 0,
+    "hits": [],
+    "log": "",
+    "seconds": 1.6962
+  },
+  {
+    "id": "S1-02",
+    "sha": "166eea0410a438676db1af63ac5d75654ecbaf3313819f97f9da15872eaca649",
+    "exit": 0,
+    "hits": [],
+    "log": "",
+    "seconds": 1.4809
+  },
+  {
+    "id": "S1-03",
+    "sha": "d66747b5f1e30be589b494e253d78f2a5e37dd2a3dfb27f67aae67e2cb52fe28",
+    "exit": 1,
+    "hits": [
+      "model/channel_priority.go:95:14: DB bypasses the transaction opened with Transaction; use tx instead [outer-handle]"
+    ],
+    "log": "model/channel_priority.go:95:14: DB bypasses the transaction opened with Transaction; use tx instead [outer-handle]\n",
+    "seconds": 1.8121
+  },
+  {
+    "id": "S1-04",
+    "sha": "9ea8a0ff190bccf2293b155e35ce4654ea57f2caf5654803d7409a7fbda416cd",
+    "exit": 1,
+    "hits": [
+      "model/channel_priority.go:98:14: DB bypasses the transaction opened with Transaction; use tx instead [outer-handle]"
+    ],
+    "log": "model/channel_priority.go:98:14: DB bypasses the transaction opened with Transaction; use tx instead [outer-handle]\n",
+    "seconds": 2.1433
+  },
+  {
+    "id": "S1-05",
+    "sha": "faf7a899c55ce39b2ba85015774e982871f5f0c718762960b15f0378a5c6e158",
+    "exit": 1,
+    "hits": [
+      "model/channel_priority.go:95:11: DB bypasses the transaction opened with Transaction; use tx instead [outer-handle]",
+      "model/channel_priority.go:96:14: dst bypasses the transaction opened with Transaction; use tx instead [outer-handle]"
+    ],
+    "log": "model/channel_priority.go:95:11: DB bypasses the transaction opened with Transaction; use tx instead [outer-handle]\nmodel/channel_priority.go:96:14: dst bypasses the transaction opened with Transaction; use tx instead [outer-handle]\n",
+    "seconds": 2.1378
+  },
+  {
+    "id": "S1-06",
+    "sha": "4cb5196124d56a77d4343bd3c88283dab586db7ded12c615553ad24b3929663f",
+    "exit": 0,
+    "hits": [],
+    "log": "",
+    "seconds": 1.8349
+  },
+  {
+    "id": "S1-07",
+    "sha": "eb2479af237cbc264e79e9576890e520fefd9356c1abc5e7f498affb782a427b",
+    "exit": 0,
+    "hits": [],
+    "log": "",
+    "seconds": 1.7307
+  },
+  {
+    "id": "S1-08",
+    "sha": "e34fab55ac99a14723d1eab4a643f47eb8f7b476f47adbbf5739630ec33a483a",
+    "exit": 0,
+    "hits": [],
+    "log": "",
+    "seconds": 1.5734
+  },
+  {
+    "id": "S1-09",
+    "sha": "9bece0fa9dff0593f19420d5c378a3a7e7a276b717fd8ea9ac5cf278acfc2e32",
+    "exit": 0,
+    "hits": [],
+    "log": "",
+    "seconds": 1.6007
+  },
+  {
+    "id": "S1-10",
+    "sha": "af414b8e76131eedec89cc5cc11bc2d8c50b3595f0c7b1f4cebbacbe957c12ee",
+    "exit": 0,
+    "hits": [],
+    "log": "",
+    "seconds": 1.3966
+  }
+]

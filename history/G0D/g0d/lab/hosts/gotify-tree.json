@@ -1,0 +1,15 @@
+{
+  "before": {
+    "files": 286,
+    "sha256": "e2314c728bdef9b17f22efc10294de4fe5f654df548933a6687ee79c7cda73e8"
+  },
+  "expected_test": "TestDatabaseSuite/TestGetMessagesSince",
+  "added": [
+    "zz_hfd_capture_test.go",
+    "zz_hfd_record_test.go"
+  ],
+  "after": {
+    "files": 286,
+    "sha256": "e2314c728bdef9b17f22efc10294de4fe5f654df548933a6687ee79c7cda73e8"
+  }
+}

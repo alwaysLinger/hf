@@ -1,0 +1,30 @@
+$ go build .
+
+exit 0
+$ go test -count=1 -timeout=20s .
+--- FAIL: TestContract (0.00s)
+    --- FAIL: TestContract/submit (0.00s)
+panic: routing: 1 of the routes can't be registered:
+	probentqetoqc/adapter.go:16: POST /v1/leads: pattern "POST /v1/leads" conflicts with pattern "POST /v1/leads": POST /v1/leads matches the same requests as POST /v1/leads [recovered, repanicked]
+
+goroutine 9 [running]:
+testing.tRunner.func1.2({0x10218e8, 0x3f6f62fe70a0})
+	/home/lab/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.0.linux-amd64/src/testing/testing.go:2123 +0x232
+testing.tRunner.func1()
+	/home/lab/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.0.linux-amd64/src/testing/testing.go:2126 +0x329
+panic({0x10218e8?, 0x3f6f62fe70a0?})
+	/home/lab/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.0.linux-amd64/src/runtime/panic.go:859 +0x125
+g0b.local/laravel/probentqetoqc.New({0x1144428, 0x3f6f630bee10}, {0x1145fb0, 0x3f6f630bee10})
+	/work/lab/g0b/laravel/probentqetoqc/adapter.go:19 +0x3e5
+g0b.local/laravel/probentqetoqc.TestContract.func1({0x1144428?, 0x3f6f630bee10?}, {0x1145fb0?, 0x3f6f630bee10?})
+	/work/lab/g0b/laravel/probentqetoqc/check_test.go:11 +0x34
+g0b.local/common/check.Run.func1(0x3f6f63064908)
+	/work/lab/g0b/common/check/check.go:85 +0xa2
+testing.tRunner(0x3f6f63064908, 0x3f6f630bedb0)
+	/home/lab/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.0.linux-amd64/src/testing/testing.go:2193 +0xea
+created by testing.(*T).Run in goroutine 8
+	/home/lab/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.0.linux-amd64/src/testing/testing.go:2258 +0x4d4
+FAIL	g0b.local/laravel/probentqetoqc	0.011s
+FAIL
+
+exit 1

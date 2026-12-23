@@ -1,0 +1,12 @@
+patching file engine/http.go
+ok  	example.org/hgc/app/kit	0.007s
+ok  	example.org/hgc/app/manual	0.008s
+?   	example.org/hgc/domain	[no test files]
+ok  	example.org/hgc/engine	0.006s
+ok  	example.org/hgc/scaffold	0.036s
+{"submits":36,"consumes":15,"final_done":14,"snapshot_done":2,"snapshot_pending":3}
+standard ['/', '.', '..']
+segment ['/']
+encoded []
+regression ['/', '.', '..']
+CAPTURED

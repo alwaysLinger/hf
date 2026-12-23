@@ -1,0 +1,158 @@
+[
+  {
+    "step": "init",
+    "pid": 734,
+    "exit": 0,
+    "output": [
+      "sqlite 3.50.4"
+    ],
+    "stderr": "",
+    "tables": {
+      "jobs": [],
+      "outbox": [],
+      "indexed": [],
+      "deliveries": [],
+      "receipts": [],
+      "effects": []
+    }
+  },
+  {
+    "step": "reject-outbox",
+    "pid": 739,
+    "exit": 0,
+    "output": [
+      "outbox-check-failed-rollback"
+    ],
+    "stderr": "",
+    "tables": {
+      "jobs": [],
+      "outbox": [],
+      "indexed": [],
+      "deliveries": [],
+      "receipts": [],
+      "effects": []
+    }
+  },
+  {
+    "step": "exit-before-commit",
+    "pid": 744,
+    "exit": 71,
+    "output": [
+      "both-inserted-before-commit"
+    ],
+    "stderr": "",
+    "tables": {
+      "jobs": [],
+      "outbox": [],
+      "indexed": [],
+      "deliveries": [],
+      "receipts": [],
+      "effects": []
+    }
+  },
+  {
+    "step": "exit-after-commit",
+    "pid": 749,
+    "exit": 72,
+    "output": [
+      "both-committed"
+    ],
+    "stderr": "",
+    "tables": {
+      "jobs": [
+        [
+          "job-42"
+        ]
+      ],
+      "outbox": [
+        [
+          "submit:job-42:v1",
+          "job-42",
+          "submit",
+          0,
+          0
+        ]
+      ],
+      "indexed": [],
+      "deliveries": [],
+      "receipts": [],
+      "effects": []
+    }
+  },
+  {
+    "step": "submit",
+    "pid": 754,
+    "exit": 0,
+    "output": [
+      "duplicate"
+    ],
+    "stderr": "",
+    "tables": {
+      "jobs": [
+        [
+          "job-42"
+        ]
+      ],
+      "outbox": [
+        [
+          "submit:job-42:v1",
+          "job-42",
+          "submit",
+          0,
+          0
+        ]
+      ],
+      "indexed": [],
+      "deliveries": [],
+      "receipts": [],
+      "effects": []
+    }
+  },
+  {
+    "step": "deliver",
+    "pid": 759,
+    "exit": 0,
+    "output": [
+      "notify-applied",
+      "acked"
+    ],
+    "stderr": "",
+    "tables": {
+      "jobs": [
+        [
+          "job-42"
+        ]
+      ],
+      "outbox": [
+        [
+          "submit:job-42:v1",
+          "job-42",
+          "submit",
+          1,
+          1
+        ]
+      ],
+      "indexed": [
+        [
+          "job-42"
+        ]
+      ],
+      "deliveries": [
+        [
+          "submit:job-42:v1"
+        ]
+      ],
+      "receipts": [
+        [
+          "submit:job-42:v1"
+        ]
+      ],
+      "effects": [
+        [
+          "submit:job-42:v1",
+          "job-42"
+        ]
+      ]
+    }
+  }
+]

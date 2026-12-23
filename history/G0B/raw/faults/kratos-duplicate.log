@@ -1,0 +1,14 @@
+$ go build .
+
+exit 0
+$ go test -count=1 -timeout=20s .
+--- FAIL: TestContract (0.09s)
+    --- FAIL: TestContract/retry (0.00s)
+        check.go:206: status 404 want 200 body "404 page not found\n"
+    --- FAIL: TestContract/retryError (0.00s)
+        check.go:206: status 404 want 503 body "404 page not found\n"
+FAIL
+FAIL	g0b.local/kratos/probexitzs3h0	0.110s
+FAIL
+
+exit 1

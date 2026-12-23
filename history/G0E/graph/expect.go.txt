@@ -1,0 +1,28 @@
+package core
+import ("context";"errors";"testing";"strings")
+func TestBusiness(t *testing.T){
+ for _, x:=range []struct{name string; stop,bad bool;id,want string;err error}{
+ {"submit",false,false,"a","enter validate save index:submit notify:submit audit:ok",nil},
+ {"retry",false,false,"a","enter validate save index:retry notify:retry audit:ok",nil},
+ {"consume",false,false,"a","enter validate save index:submit notify:submit audit:ok",nil},
+ {"invalid",false,false,"","enter validate audit:error",ErrInvalid},
+ {"panic",false,false,"panic","enter validate save recover audit:error",ErrPanic},
+ {"stop",true,false,"a","enter validate save index:submit audit:ok",nil},
+ {"failed",false,true,"a","enter validate save index:submit audit:error",ErrObserver},
+ }{
+ t.Run(x.name,func(t *testing.T){
+ e:=&Env{Stop:x.stop,ObserverError:x.bad}
+ a,off,err:=BUILDER(e)
+ if err!=nil {t.Fatal(err)}
+ defer off()
+ e.Reset()
+ f:=a.Consume
+ if x.name=="retry"{f=a.Retry}
+ if x.name=="submit"{f=a.Submit}
+ got,err:=f(context.WithValue(context.Background(),AuditKey{},"X"),Input{x.id})
+ var tags []string
+ for _,v:=range e.Read(){if v.Trace!="X"{t.Fatal("trace")};tags=append(tags,v.Tag)}
+ if !errors.Is(err,x.err)||strings.Join(tags," ")!=x.want|| (err==nil && (!got.Changed||got.ID!=x.id)){t.Fatalf("got %v %v %v want %s %v",got,err,tags,x.want,x.err)}
+ })
+ }
+}

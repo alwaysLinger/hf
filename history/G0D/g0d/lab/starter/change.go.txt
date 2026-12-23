@@ -1,0 +1,15 @@
+package main
+
+import (
+	"errors"
+	"testing"
+
+	"MODULE/domain"
+)
+
+func TestRefusalBlocksRestore(t *testing.T) {
+	_, err := Restore(domain.Lead{State: "withdrawn"}, domain.Input{Reason: " 拒绝联系 "})
+	if !errors.Is(err, domain.ErrConflict) {
+		t.Fatalf("expected restore conflict, got %v", err)
+	}
+}

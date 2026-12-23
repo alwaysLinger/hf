@@ -1,0 +1,18 @@
+{
+  "polymorph_order_paid": [
+    "send_receipt"
+  ],
+  "polymorph_order_refunded": [],
+  "polymorph_parent_only": [],
+  "polymorph_interface_only": [],
+  "polymorph_interleaved": [
+    "priority",
+    "specific"
+  ],
+  "polymorph_duplicate": [
+    "repeat"
+  ],
+  "polymorph_late_cached": [],
+  "polymorph_late_new_child": [],
+  "polymorph_late_sibling": []
+}

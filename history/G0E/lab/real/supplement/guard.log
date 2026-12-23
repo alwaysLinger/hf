@@ -1,0 +1,6 @@
+=== RUN   TestRecoverableWrite
+{"level":"error","error":"fixture transient write","time":"2026-12-23T15:22:22Z","message":"plugin message persistence failed"}
+    zz_check_test.go:72: attempts=3 stored=2 notifications=[1 2]
+--- PASS: TestRecoverableWrite (0.00s)
+PASS
+ok  	command-line-arguments	0.014s

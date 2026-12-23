@@ -1,0 +1,90 @@
+=== RUN   TestBehavior
+=== RUN   TestBehavior/withdraw/valid
+=== RUN   TestBehavior/withdraw/ascii
+=== RUN   TestBehavior/withdraw/unicode
+=== RUN   TestBehavior/withdraw/limit
+=== RUN   TestBehavior/withdraw/long
+=== RUN   TestBehavior/withdraw/short
+=== RUN   TestBehavior/withdraw/empty
+=== RUN   TestBehavior/withdraw/wrong
+=== RUN   TestBehavior/withdraw/order
+=== RUN   TestBehavior/withdraw/reserved
+=== RUN   TestBehavior/restore/valid
+=== RUN   TestBehavior/restore/ascii
+=== RUN   TestBehavior/restore/unicode
+=== RUN   TestBehavior/restore/limit
+=== RUN   TestBehavior/restore/long
+=== RUN   TestBehavior/restore/short
+=== RUN   TestBehavior/restore/empty
+=== RUN   TestBehavior/restore/wrong
+=== RUN   TestBehavior/restore/order
+=== RUN   TestBehavior/restore/reserved
+--- PASS: TestBehavior (0.00s)
+    --- PASS: TestBehavior/withdraw/valid (0.00s)
+    --- PASS: TestBehavior/withdraw/ascii (0.00s)
+    --- PASS: TestBehavior/withdraw/unicode (0.00s)
+    --- PASS: TestBehavior/withdraw/limit (0.00s)
+    --- PASS: TestBehavior/withdraw/long (0.00s)
+    --- PASS: TestBehavior/withdraw/short (0.00s)
+    --- PASS: TestBehavior/withdraw/empty (0.00s)
+    --- PASS: TestBehavior/withdraw/wrong (0.00s)
+    --- PASS: TestBehavior/withdraw/order (0.00s)
+    --- PASS: TestBehavior/withdraw/reserved (0.00s)
+    --- PASS: TestBehavior/restore/valid (0.00s)
+    --- PASS: TestBehavior/restore/ascii (0.00s)
+    --- PASS: TestBehavior/restore/unicode (0.00s)
+    --- PASS: TestBehavior/restore/limit (0.00s)
+    --- PASS: TestBehavior/restore/long (0.00s)
+    --- PASS: TestBehavior/restore/short (0.00s)
+    --- PASS: TestBehavior/restore/empty (0.00s)
+    --- PASS: TestBehavior/restore/wrong (0.00s)
+    --- PASS: TestBehavior/restore/order (0.00s)
+    --- PASS: TestBehavior/restore/reserved (0.00s)
+=== RUN   TestRoutesCurrent
+--- PASS: TestRoutesCurrent (0.00s)
+PASS
+ok  	example.org/hgc/lab/ai/repair/fixed/kit	0.005s
+=== RUN   TestBehavior
+=== RUN   TestBehavior/withdraw/valid
+=== RUN   TestBehavior/withdraw/ascii
+=== RUN   TestBehavior/withdraw/unicode
+=== RUN   TestBehavior/withdraw/limit
+=== RUN   TestBehavior/withdraw/long
+=== RUN   TestBehavior/withdraw/short
+=== RUN   TestBehavior/withdraw/empty
+=== RUN   TestBehavior/withdraw/wrong
+=== RUN   TestBehavior/withdraw/order
+=== RUN   TestBehavior/withdraw/reserved
+=== RUN   TestBehavior/restore/valid
+=== RUN   TestBehavior/restore/ascii
+=== RUN   TestBehavior/restore/unicode
+=== RUN   TestBehavior/restore/limit
+=== RUN   TestBehavior/restore/long
+=== RUN   TestBehavior/restore/short
+=== RUN   TestBehavior/restore/empty
+=== RUN   TestBehavior/restore/wrong
+=== RUN   TestBehavior/restore/order
+=== RUN   TestBehavior/restore/reserved
+--- PASS: TestBehavior (0.00s)
+    --- PASS: TestBehavior/withdraw/valid (0.00s)
+    --- PASS: TestBehavior/withdraw/ascii (0.00s)
+    --- PASS: TestBehavior/withdraw/unicode (0.00s)
+    --- PASS: TestBehavior/withdraw/limit (0.00s)
+    --- PASS: TestBehavior/withdraw/long (0.00s)
+    --- PASS: TestBehavior/withdraw/short (0.00s)
+    --- PASS: TestBehavior/withdraw/empty (0.00s)
+    --- PASS: TestBehavior/withdraw/wrong (0.00s)
+    --- PASS: TestBehavior/withdraw/order (0.00s)
+    --- PASS: TestBehavior/withdraw/reserved (0.00s)
+    --- PASS: TestBehavior/restore/valid (0.00s)
+    --- PASS: TestBehavior/restore/ascii (0.00s)
+    --- PASS: TestBehavior/restore/unicode (0.00s)
+    --- PASS: TestBehavior/restore/limit (0.00s)
+    --- PASS: TestBehavior/restore/long (0.00s)
+    --- PASS: TestBehavior/restore/short (0.00s)
+    --- PASS: TestBehavior/restore/empty (0.00s)
+    --- PASS: TestBehavior/restore/wrong (0.00s)
+    --- PASS: TestBehavior/restore/order (0.00s)
+    --- PASS: TestBehavior/restore/reserved (0.00s)
+PASS
+ok  	example.org/hgc/lab/ai/repair/fixed/manual	0.006s

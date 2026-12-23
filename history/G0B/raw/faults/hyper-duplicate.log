@@ -1,0 +1,15 @@
+$ go run ../cmd/bindgen -check
+adapter.go:10:2: duplicate route POST /v1/leads, first at adapter.go:9:2
+exit status 1
+
+exit 1
+$ go test -count=1 -timeout=20s .
+ok  	g0b.local/hyper/probekmsene24	0.091s
+
+exit 0
+$ go generate .
+adapter.go:10:2: duplicate route POST /v1/leads, first at adapter.go:9:2
+exit status 1
+adapter.go:5: running "go": exit status 1
+
+exit 1

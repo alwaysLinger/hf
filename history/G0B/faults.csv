@@ -1,0 +1,50 @@
+﻿实现,人为变体,首次拦截阶段（已重新生成）,不更新生成文件时直接测试,旧产物检查,原始日志
+Go 标准库,构造绑定缺失,编译,无生成物,无生成物,raw/faults/std-no_provider.log
+Go 标准库,方法拼错,编译,无生成物,无生成物,raw/faults/std-unknown_action.log
+Go 标准库,重复路径,构造或注册,无生成物,无生成物,raw/faults/std-duplicate.log
+Go 标准库,互换两条路径,行为断言,无生成物,无生成物,raw/faults/std-swapped.log
+Go 标准库,漏绑消费入口,行为断言,无生成物,无生成物,raw/faults/std-no_consumer.log
+Go 标准库,消费误接重试,行为断言,无生成物,无生成物,raw/faults/std-wrong_consumer.log
+Go 标准库,路径漂移,行为断言,无生成物,无生成物,raw/faults/std-path_drift.log
+普通 Go 辅助包,构造绑定缺失,编译,无生成物,无生成物,raw/faults/kit-no_provider.log
+普通 Go 辅助包,方法拼错,编译,无生成物,无生成物,raw/faults/kit-unknown_action.log
+普通 Go 辅助包,重复路径,构造或注册,无生成物,无生成物,raw/faults/kit-duplicate.log
+普通 Go 辅助包,互换两条路径,行为断言,无生成物,无生成物,raw/faults/kit-swapped.log
+普通 Go 辅助包,漏绑消费入口,行为断言,无生成物,无生成物,raw/faults/kit-no_consumer.log
+普通 Go 辅助包,消费误接重试,行为断言,无生成物,无生成物,raw/faults/kit-wrong_consumer.log
+普通 Go 辅助包,路径漂移,行为断言,无生成物,无生成物,raw/faults/kit-path_drift.log
+Hyperf Go 标签原型,构造绑定缺失,生成,失败,拒绝,raw/faults/hyper-no_provider.log
+Hyperf Go 标签原型,方法拼错,编译,通过，错误未暴露,拒绝,raw/faults/hyper-unknown_action.log
+Hyperf Go 标签原型,重复路径,生成,通过，错误未暴露,拒绝,raw/faults/hyper-duplicate.log
+Hyperf Go 标签原型,互换两条路径,行为断言,通过，错误未暴露,拒绝,raw/faults/hyper-swapped.log
+Hyperf Go 标签原型,漏绑消费入口,行为断言,通过，错误未暴露,拒绝,raw/faults/hyper-no_consumer.log
+Hyperf Go 标签原型,消费误接重试,行为断言,通过，错误未暴露,拒绝,raw/faults/hyper-wrong_consumer.log
+Hyperf Go 标签原型,路径漂移,行为断言,通过，错误未暴露,拒绝,raw/faults/hyper-path_drift.log
+GoFrame,构造绑定缺失,编译,无生成物,无生成物,raw/faults/gf-no_provider.log
+GoFrame,方法拼错,编译,无生成物,无生成物,raw/faults/gf-unknown_action.log
+GoFrame,重复路径,构造或注册,无生成物,无生成物,raw/faults/gf-duplicate.log
+GoFrame,互换两条路径,行为断言,无生成物,无生成物,raw/faults/gf-swapped.log
+GoFrame,漏绑消费入口,行为断言,无生成物,无生成物,raw/faults/gf-no_consumer.log
+GoFrame,消费误接重试,行为断言,无生成物,无生成物,raw/faults/gf-wrong_consumer.log
+GoFrame,路径漂移,行为断言,无生成物,无生成物,raw/faults/gf-path_drift.log
+Kratos,构造绑定缺失,编译,无生成物,无生成物,raw/faults/kratos-no_provider.log
+Kratos,方法拼错,编译,无生成物,无生成物,raw/faults/kratos-unknown_action.log
+Kratos,重复路径,行为断言,无生成物,无生成物,raw/faults/kratos-duplicate.log
+Kratos,互换两条路径,行为断言,无生成物,无生成物,raw/faults/kratos-swapped.log
+Kratos,漏绑消费入口,行为断言,无生成物,无生成物,raw/faults/kratos-no_consumer.log
+Kratos,消费误接重试,行为断言,无生成物,无生成物,raw/faults/kratos-wrong_consumer.log
+Kratos,路径漂移,行为断言,无生成物,无生成物,raw/faults/kratos-path_drift.log
+go-zero,构造绑定缺失,编译,无生成物,无生成物,raw/faults/zero-no_provider.log
+go-zero,方法拼错,编译,无生成物,无生成物,raw/faults/zero-unknown_action.log
+go-zero,重复路径,构造或注册,无生成物,无生成物,raw/faults/zero-duplicate.log
+go-zero,互换两条路径,行为断言,无生成物,无生成物,raw/faults/zero-swapped.log
+go-zero,漏绑消费入口,行为断言,无生成物,无生成物,raw/faults/zero-no_consumer.log
+go-zero,消费误接重试,行为断言,无生成物,无生成物,raw/faults/zero-wrong_consumer.log
+go-zero,路径漂移,行为断言,无生成物,无生成物,raw/faults/zero-path_drift.log
+Laravel Go,构造绑定缺失,编译,无生成物,无生成物,raw/faults/laravel-no_provider.log
+Laravel Go,方法拼错,编译,无生成物,无生成物,raw/faults/laravel-unknown_action.log
+Laravel Go,重复路径,构造或注册,无生成物,无生成物,raw/faults/laravel-duplicate.log
+Laravel Go,互换两条路径,行为断言,无生成物,无生成物,raw/faults/laravel-swapped.log
+Laravel Go,漏绑消费入口,行为断言,无生成物,无生成物,raw/faults/laravel-no_consumer.log
+Laravel Go,消费误接重试,行为断言,无生成物,无生成物,raw/faults/laravel-wrong_consumer.log
+Laravel Go,路径漂移,行为断言,无生成物,无生成物,raw/faults/laravel-path_drift.log

@@ -1,0 +1,4 @@
+model/channel_priority.go:363:14: DB bypasses the transaction opened with Transaction; use tx instead [outer-handle]
+model/channel_priority.go:409:14: DB bypasses the transaction opened with Transaction; use tx instead [outer-handle]
+model/channel_priority.go:449:11: DB bypasses the transaction opened with Transaction; use tx instead [outer-handle]
+model/channel_priority.go:450:14: dst bypasses the transaction opened with Transaction; use tx instead [outer-handle]

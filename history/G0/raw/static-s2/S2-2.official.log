@@ -1,0 +1,6 @@
+=== RUN   TestDatabaseSuite
+=== RUN   TestDatabaseSuite/TestApplication
+--- PASS: TestDatabaseSuite (0.01s)
+    --- PASS: TestDatabaseSuite/TestApplication (0.01s)
+PASS
+ok  	github.com/gotify/server/v3/database	0.029s

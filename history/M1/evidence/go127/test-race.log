@@ -1,0 +1,18 @@
+ok  	example.org/hyperf-go/aspect	1.114s
+ok  	example.org/hyperf-go/aspect/cmd/probe	1.063s
+?   	example.org/hyperf-go/cmd/server	[no test files]
+ok  	example.org/hyperf-go/config	1.081s
+?   	example.org/hyperf-go/config/cmd/probe	[no test files]
+ok  	example.org/hyperf-go/contextx	1.052s
+?   	example.org/hyperf-go/contextx/cmd/probe	[no test files]
+ok  	example.org/hyperf-go/di	1.040s
+?   	example.org/hyperf-go/di/cmd/probe	[no test files]
+ok  	example.org/hyperf-go/event	1.027s
+?   	example.org/hyperf-go/event/cmd/probe	[no test files]
+ok  	example.org/hyperf-go/example	1.101s
+?   	example.org/hyperf-go/limits/bindings/cmd/probe	[no test files]
+?   	example.org/hyperf-go/limits/config/cmd/probe	[no test files]
+?   	example.org/hyperf-go/polymorph/cmd/probe	[no test files]
+ok  	example.org/hyperf-go/provider	1.049s
+?   	example.org/hyperf-go/provider/cmd/probe	[no test files]
+ok  	example.org/hyperf-go/web	1.024s

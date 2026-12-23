@@ -1,0 +1,55 @@
+{
+  "result": {
+    "group": "delivery",
+    "id": "missed-claim",
+    "kind": "injected",
+    "label": "未登记领取次数就处理并确认",
+    "want": 1,
+    "layer": "发送端领取",
+    "first": 1,
+    "rows": 0,
+    "strict": 1,
+    "local": 1,
+    "paths": [
+      "drain[submit:job-42:v1]/attempts not_claimed"
+    ]
+  },
+  "commands": {
+    "strict": [
+      {
+        "mode": "drain",
+        "outcome": "different",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 1,
+        "details": [
+          {
+            "code": "not_claimed",
+            "source": 1,
+            "target": 1,
+            "pointer": "/attempts"
+          }
+        ]
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 2,
+        "target_rows": 2,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "local": {
+      "rc": 1,
+      "out": "attempts",
+      "err": ""
+    }
+  },
+  "inputs": {
+    "delivery/expect/drain.json": "86053fcce342457655c3b71ae30b468ab8444638a72011d3a484a58600a693fa",
+    "delivery/expect/rows.json": "17a12ce16dd24a91ea101935e739ea94362503d2cc2674d22479fff722c6a881",
+    "delivery/cases/missed-claim/drain.json": "183cc251c397f51cf22d5188de67daa3fa35a0b9b5098023efff34ca52dda29c",
+    "delivery/cases/missed-claim/rows.json": "81670213d9de6819c8b0d3d0fe9068da5f0b322779637a4664b98fbfd029340c"
+  }
+}

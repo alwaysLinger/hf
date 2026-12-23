@@ -1,0 +1,8 @@
+package plugin
+
+import "github.com/gotify/server/v3/plugin/compat"
+
+func (m *Manager) ProbeSend(text string) error {
+	sender := redirectToChannel{ApplicationID: 2, UserID: 1, Messages: m.messages}
+	return sender.SendMessage(compat.Message{Title: "job", Message: text, Priority: 2})
+}

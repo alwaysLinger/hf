@@ -1,0 +1,3 @@
+[
+  {"case":"bad","key":"message","mode":"oneOf","values":["分组 ID 不是整数"]}
+]

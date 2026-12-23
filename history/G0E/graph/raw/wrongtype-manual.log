@@ -1,0 +1,6 @@
+$ gofmt -w manual.go model.go policies.go resources.go
+exit=0
+$ go build .
+# g0e.local/core
+./manual.go:16:37: cannot use Notify(e) (value of interface type any) as Listener value in array or slice literal: need type assertion
+exit=1

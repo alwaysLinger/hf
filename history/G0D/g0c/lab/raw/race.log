@@ -1,0 +1,131 @@
+=== RUN   TestProcessTakeover
+    process_test.go:75: child=signal: killed seq=2518 attempts=2 deliveries=1 done=true
+--- PASS: TestProcessTakeover (0.84s)
+=== RUN   TestQueueConcurrentClaimsAndOrdering
+--- PASS: TestQueueConcurrentClaimsAndOrdering (0.07s)
+=== RUN   TestQueueCrashRecovery
+=== RUN   TestQueueCrashRecovery/after_claim
+=== RUN   TestQueueCrashRecovery/after_delivery
+--- PASS: TestQueueCrashRecovery (0.48s)
+    --- PASS: TestQueueCrashRecovery/after_claim (0.21s)
+    --- PASS: TestQueueCrashRecovery/after_delivery (0.27s)
+=== RUN   TestQueueSinkRetry
+--- PASS: TestQueueSinkRetry (0.20s)
+=== RUN   TestQueueCanceledContext
+--- PASS: TestQueueCanceledContext (0.01s)
+=== RUN   TestQueueConcurrentChanges
+--- PASS: TestQueueConcurrentChanges (0.01s)
+=== RUN   TestQueueSlowDeliveryTakeover
+--- PASS: TestQueueSlowDeliveryTakeover (0.05s)
+PASS
+ok  	example.org/hgc/engine	2.728s
+=== RUN   TestInvalidDeclarations
+--- PASS: TestInvalidDeclarations (0.00s)
+=== RUN   TestValidDeclarations
+--- PASS: TestValidDeclarations (0.00s)
+=== RUN   TestCreate
+--- PASS: TestCreate (0.01s)
+=== RUN   TestGenerateAndCheck
+--- PASS: TestGenerateAndCheck (0.03s)
+=== RUN   TestBoundaries
+--- PASS: TestBoundaries (0.01s)
+PASS
+ok  	example.org/hgc/scaffold	1.097s
+=== RUN   TestCommands
+--- PASS: TestCommands (0.02s)
+PASS
+ok  	example.org/hgc/cmd/hgc	1.053s
+=== RUN   TestBehavior
+=== RUN   TestBehavior/withdraw/valid
+=== RUN   TestBehavior/withdraw/ascii
+=== RUN   TestBehavior/withdraw/unicode
+=== RUN   TestBehavior/withdraw/limit
+=== RUN   TestBehavior/withdraw/long
+=== RUN   TestBehavior/withdraw/short
+=== RUN   TestBehavior/withdraw/empty
+=== RUN   TestBehavior/withdraw/wrong
+=== RUN   TestBehavior/withdraw/order
+=== RUN   TestBehavior/withdraw/reserved
+=== RUN   TestBehavior/restore/valid
+=== RUN   TestBehavior/restore/ascii
+=== RUN   TestBehavior/restore/unicode
+=== RUN   TestBehavior/restore/limit
+=== RUN   TestBehavior/restore/long
+=== RUN   TestBehavior/restore/short
+=== RUN   TestBehavior/restore/empty
+=== RUN   TestBehavior/restore/wrong
+=== RUN   TestBehavior/restore/order
+=== RUN   TestBehavior/restore/reserved
+--- PASS: TestBehavior (0.00s)
+    --- PASS: TestBehavior/withdraw/valid (0.00s)
+    --- PASS: TestBehavior/withdraw/ascii (0.00s)
+    --- PASS: TestBehavior/withdraw/unicode (0.00s)
+    --- PASS: TestBehavior/withdraw/limit (0.00s)
+    --- PASS: TestBehavior/withdraw/long (0.00s)
+    --- PASS: TestBehavior/withdraw/short (0.00s)
+    --- PASS: TestBehavior/withdraw/empty (0.00s)
+    --- PASS: TestBehavior/withdraw/wrong (0.00s)
+    --- PASS: TestBehavior/withdraw/order (0.00s)
+    --- PASS: TestBehavior/withdraw/reserved (0.00s)
+    --- PASS: TestBehavior/restore/valid (0.00s)
+    --- PASS: TestBehavior/restore/ascii (0.00s)
+    --- PASS: TestBehavior/restore/unicode (0.00s)
+    --- PASS: TestBehavior/restore/limit (0.00s)
+    --- PASS: TestBehavior/restore/long (0.00s)
+    --- PASS: TestBehavior/restore/short (0.00s)
+    --- PASS: TestBehavior/restore/empty (0.00s)
+    --- PASS: TestBehavior/restore/wrong (0.00s)
+    --- PASS: TestBehavior/restore/order (0.00s)
+    --- PASS: TestBehavior/restore/reserved (0.00s)
+=== RUN   TestRoutesCurrent
+--- PASS: TestRoutesCurrent (0.00s)
+=== RUN   TestBehaviorSurface
+--- PASS: TestBehaviorSurface (0.00s)
+PASS
+ok  	example.org/hgc/app/kit	1.043s
+=== RUN   TestBehavior
+=== RUN   TestBehavior/withdraw/valid
+=== RUN   TestBehavior/withdraw/ascii
+=== RUN   TestBehavior/withdraw/unicode
+=== RUN   TestBehavior/withdraw/limit
+=== RUN   TestBehavior/withdraw/long
+=== RUN   TestBehavior/withdraw/short
+=== RUN   TestBehavior/withdraw/empty
+=== RUN   TestBehavior/withdraw/wrong
+=== RUN   TestBehavior/withdraw/order
+=== RUN   TestBehavior/withdraw/reserved
+=== RUN   TestBehavior/restore/valid
+=== RUN   TestBehavior/restore/ascii
+=== RUN   TestBehavior/restore/unicode
+=== RUN   TestBehavior/restore/limit
+=== RUN   TestBehavior/restore/long
+=== RUN   TestBehavior/restore/short
+=== RUN   TestBehavior/restore/empty
+=== RUN   TestBehavior/restore/wrong
+=== RUN   TestBehavior/restore/order
+=== RUN   TestBehavior/restore/reserved
+--- PASS: TestBehavior (0.00s)
+    --- PASS: TestBehavior/withdraw/valid (0.00s)
+    --- PASS: TestBehavior/withdraw/ascii (0.00s)
+    --- PASS: TestBehavior/withdraw/unicode (0.00s)
+    --- PASS: TestBehavior/withdraw/limit (0.00s)
+    --- PASS: TestBehavior/withdraw/long (0.00s)
+    --- PASS: TestBehavior/withdraw/short (0.00s)
+    --- PASS: TestBehavior/withdraw/empty (0.00s)
+    --- PASS: TestBehavior/withdraw/wrong (0.00s)
+    --- PASS: TestBehavior/withdraw/order (0.00s)
+    --- PASS: TestBehavior/withdraw/reserved (0.00s)
+    --- PASS: TestBehavior/restore/valid (0.00s)
+    --- PASS: TestBehavior/restore/ascii (0.00s)
+    --- PASS: TestBehavior/restore/unicode (0.00s)
+    --- PASS: TestBehavior/restore/limit (0.00s)
+    --- PASS: TestBehavior/restore/long (0.00s)
+    --- PASS: TestBehavior/restore/short (0.00s)
+    --- PASS: TestBehavior/restore/empty (0.00s)
+    --- PASS: TestBehavior/restore/wrong (0.00s)
+    --- PASS: TestBehavior/restore/order (0.00s)
+    --- PASS: TestBehavior/restore/reserved (0.00s)
+=== RUN   TestBehaviorSurface
+--- PASS: TestBehaviorSurface (0.00s)
+PASS
+ok  	example.org/hgc/app/manual	1.032s

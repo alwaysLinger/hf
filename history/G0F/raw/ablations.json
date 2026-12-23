@@ -1,0 +1,3523 @@
+[
+  {
+    "group": "gotify",
+    "id": "guard",
+    "want": 0,
+    "variant": "stored",
+    "original": 0,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 3,
+        "target_rows": 3,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 0,
+    "rows": 0,
+    "strict": 0
+  },
+  {
+    "group": "gotify",
+    "id": "original",
+    "want": 1,
+    "variant": "stored",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 3,
+        "target_rows": 3,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 0,
+    "rows": 0,
+    "strict": 0
+  },
+  {
+    "group": "gotify",
+    "id": "skip",
+    "want": 1,
+    "variant": "stored",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 3,
+        "target_rows": 3,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "different",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 1,
+        "details": [
+          {
+            "code": "row_value",
+            "source": 1,
+            "target": 1,
+            "pointer": "/items/2/text"
+          }
+        ]
+      }
+    ],
+    "first": 0,
+    "rows": 1,
+    "strict": 1
+  },
+  {
+    "group": "gotify",
+    "id": "drop",
+    "want": 1,
+    "variant": "stored",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 3,
+        "target_rows": 3,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 0,
+    "rows": 0,
+    "strict": 0
+  },
+  {
+    "group": "gotify",
+    "id": "duplicate",
+    "want": 1,
+    "variant": "stored",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 3,
+        "target_rows": 3,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 0,
+    "rows": 0,
+    "strict": 0
+  },
+  {
+    "group": "gotify",
+    "id": "wrongid",
+    "want": 1,
+    "variant": "stored",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 3,
+        "target_rows": 3,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 0,
+    "rows": 0,
+    "strict": 0
+  },
+  {
+    "group": "gotify",
+    "id": "recipient",
+    "want": 1,
+    "variant": "stored",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 3,
+        "target_rows": 3,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 0,
+    "rows": 0,
+    "strict": 0
+  },
+  {
+    "group": "gotify",
+    "id": "reorder",
+    "want": 1,
+    "variant": "stored",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 3,
+        "target_rows": 3,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 0,
+    "rows": 0,
+    "strict": 0
+  },
+  {
+    "group": "gotify",
+    "id": "early",
+    "want": 1,
+    "variant": "stored",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 3,
+        "target_rows": 3,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 0,
+    "rows": 0,
+    "strict": 0
+  },
+  {
+    "group": "gotify",
+    "id": "body",
+    "want": 1,
+    "variant": "stored",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 3,
+        "target_rows": 3,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "different",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 1,
+        "details": [
+          {
+            "code": "row_value",
+            "source": 1,
+            "target": 1,
+            "pointer": "/items/2/text"
+          }
+        ]
+      }
+    ],
+    "first": 0,
+    "rows": 1,
+    "strict": 1
+  },
+  {
+    "group": "gotify",
+    "id": "httpcode",
+    "want": 1,
+    "variant": "stored",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "different",
+        "source_rows": 3,
+        "target_rows": 3,
+        "issues": 1,
+        "details": [
+          {
+            "code": "status",
+            "source": 3,
+            "target": 3,
+            "pointer": "/status"
+          }
+        ]
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 1,
+    "rows": 0,
+    "strict": 1
+  },
+  {
+    "group": "gotify",
+    "id": "httpbody",
+    "want": 1,
+    "variant": "stored",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "different",
+        "source_rows": 3,
+        "target_rows": 3,
+        "issues": 1,
+        "details": [
+          {
+            "code": "response_body",
+            "source": 1,
+            "target": 1,
+            "pointer": "/raw/id"
+          }
+        ]
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 1,
+    "rows": 0,
+    "strict": 1
+  },
+  {
+    "group": "gotify",
+    "id": "jsonorder",
+    "want": 0,
+    "variant": "stored",
+    "original": 0,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 3,
+        "target_rows": 3,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 0,
+    "rows": 0,
+    "strict": 0
+  },
+  {
+    "group": "gotify",
+    "id": "roworder",
+    "want": 0,
+    "variant": "stored",
+    "original": 0,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 3,
+        "target_rows": 3,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 0,
+    "rows": 0,
+    "strict": 0
+  },
+  {
+    "group": "gotify",
+    "id": "wording",
+    "want": 0,
+    "variant": "stored",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "different",
+        "source_rows": 3,
+        "target_rows": 3,
+        "issues": 1,
+        "details": [
+          {
+            "code": "response_body",
+            "source": 3,
+            "target": 3,
+            "pointer": "/raw/errorDescription"
+          }
+        ]
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 1,
+    "rows": 0,
+    "strict": 1
+  },
+  {
+    "group": "gotify",
+    "id": "guard",
+    "want": 0,
+    "variant": "no_present",
+    "original": 0,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 3,
+        "target_rows": 3,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 2,
+        "target_rows": 2,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 0,
+    "rows": 0,
+    "strict": 0
+  },
+  {
+    "group": "gotify",
+    "id": "original",
+    "want": 1,
+    "variant": "no_present",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 3,
+        "target_rows": 3,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "different",
+        "source_rows": 2,
+        "target_rows": 2,
+        "issues": 1,
+        "details": [
+          {
+            "code": "row_value",
+            "source": 2,
+            "target": 2,
+            "pointer": "/items/2/id"
+          }
+        ]
+      }
+    ],
+    "first": 0,
+    "rows": 1,
+    "strict": 1
+  },
+  {
+    "group": "gotify",
+    "id": "skip",
+    "want": 1,
+    "variant": "no_present",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 3,
+        "target_rows": 3,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "different",
+        "source_rows": 2,
+        "target_rows": 2,
+        "issues": 2,
+        "details": [
+          {
+            "code": "row_value",
+            "source": 1,
+            "target": 1,
+            "pointer": "/items/2/text"
+          },
+          {
+            "code": "row_value",
+            "source": 2,
+            "target": 2,
+            "pointer": "/items/2/text"
+          }
+        ]
+      }
+    ],
+    "first": 0,
+    "rows": 1,
+    "strict": 1
+  },
+  {
+    "group": "gotify",
+    "id": "drop",
+    "want": 1,
+    "variant": "no_present",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 3,
+        "target_rows": 3,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "different",
+        "source_rows": 2,
+        "target_rows": 2,
+        "issues": 1,
+        "details": [
+          {
+            "code": "row_value",
+            "source": 2,
+            "target": 2,
+            "pointer": "/items/2/id"
+          }
+        ]
+      }
+    ],
+    "first": 0,
+    "rows": 1,
+    "strict": 1
+  },
+  {
+    "group": "gotify",
+    "id": "duplicate",
+    "want": 1,
+    "variant": "no_present",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 3,
+        "target_rows": 3,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "different",
+        "source_rows": 2,
+        "target_rows": 2,
+        "issues": 1,
+        "details": [
+          {
+            "code": "row_value",
+            "source": 2,
+            "target": 2,
+            "pointer": "/items/3/id"
+          }
+        ]
+      }
+    ],
+    "first": 0,
+    "rows": 1,
+    "strict": 1
+  },
+  {
+    "group": "gotify",
+    "id": "wrongid",
+    "want": 1,
+    "variant": "no_present",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 3,
+        "target_rows": 3,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "different",
+        "source_rows": 2,
+        "target_rows": 2,
+        "issues": 1,
+        "details": [
+          {
+            "code": "row_value",
+            "source": 2,
+            "target": 2,
+            "pointer": "/items/2/id"
+          }
+        ]
+      }
+    ],
+    "first": 0,
+    "rows": 1,
+    "strict": 1
+  },
+  {
+    "group": "gotify",
+    "id": "recipient",
+    "want": 1,
+    "variant": "no_present",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 3,
+        "target_rows": 3,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "different",
+        "source_rows": 2,
+        "target_rows": 2,
+        "issues": 1,
+        "details": [
+          {
+            "code": "row_value",
+            "source": 2,
+            "target": 2,
+            "pointer": "/items/2/user"
+          }
+        ]
+      }
+    ],
+    "first": 0,
+    "rows": 1,
+    "strict": 1
+  },
+  {
+    "group": "gotify",
+    "id": "reorder",
+    "want": 1,
+    "variant": "no_present",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 3,
+        "target_rows": 3,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "different",
+        "source_rows": 2,
+        "target_rows": 2,
+        "issues": 1,
+        "details": [
+          {
+            "code": "row_value",
+            "source": 2,
+            "target": 2,
+            "pointer": "/items/1/id"
+          }
+        ]
+      }
+    ],
+    "first": 0,
+    "rows": 1,
+    "strict": 1
+  },
+  {
+    "group": "gotify",
+    "id": "early",
+    "want": 1,
+    "variant": "no_present",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 3,
+        "target_rows": 3,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 2,
+        "target_rows": 2,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 0,
+    "rows": 0,
+    "strict": 0
+  },
+  {
+    "group": "gotify",
+    "id": "body",
+    "want": 1,
+    "variant": "no_present",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 3,
+        "target_rows": 3,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "different",
+        "source_rows": 2,
+        "target_rows": 2,
+        "issues": 1,
+        "details": [
+          {
+            "code": "row_value",
+            "source": 1,
+            "target": 1,
+            "pointer": "/items/2/text"
+          }
+        ]
+      }
+    ],
+    "first": 0,
+    "rows": 1,
+    "strict": 1
+  },
+  {
+    "group": "gotify",
+    "id": "httpcode",
+    "want": 1,
+    "variant": "no_present",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "different",
+        "source_rows": 3,
+        "target_rows": 3,
+        "issues": 1,
+        "details": [
+          {
+            "code": "status",
+            "source": 3,
+            "target": 3,
+            "pointer": "/status"
+          }
+        ]
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 2,
+        "target_rows": 2,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 1,
+    "rows": 0,
+    "strict": 1
+  },
+  {
+    "group": "gotify",
+    "id": "httpbody",
+    "want": 1,
+    "variant": "no_present",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "different",
+        "source_rows": 3,
+        "target_rows": 3,
+        "issues": 1,
+        "details": [
+          {
+            "code": "response_body",
+            "source": 1,
+            "target": 1,
+            "pointer": "/raw/id"
+          }
+        ]
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 2,
+        "target_rows": 2,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 1,
+    "rows": 0,
+    "strict": 1
+  },
+  {
+    "group": "gotify",
+    "id": "jsonorder",
+    "want": 0,
+    "variant": "no_present",
+    "original": 0,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 3,
+        "target_rows": 3,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 2,
+        "target_rows": 2,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 0,
+    "rows": 0,
+    "strict": 0
+  },
+  {
+    "group": "gotify",
+    "id": "roworder",
+    "want": 0,
+    "variant": "no_present",
+    "original": 0,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 3,
+        "target_rows": 3,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 2,
+        "target_rows": 2,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 0,
+    "rows": 0,
+    "strict": 0
+  },
+  {
+    "group": "gotify",
+    "id": "wording",
+    "want": 0,
+    "variant": "no_present",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "different",
+        "source_rows": 3,
+        "target_rows": 3,
+        "issues": 1,
+        "details": [
+          {
+            "code": "response_body",
+            "source": 3,
+            "target": 3,
+            "pointer": "/raw/errorDescription"
+          }
+        ]
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 2,
+        "target_rows": 2,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 1,
+    "rows": 0,
+    "strict": 1
+  },
+  {
+    "group": "newapi",
+    "id": "original",
+    "want": 0,
+    "variant": "end_counts",
+    "original": 0,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 0,
+    "rows": 0,
+    "strict": 0
+  },
+  {
+    "group": "newapi",
+    "id": "wording",
+    "want": 0,
+    "variant": "end_counts",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "different",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 1,
+        "details": [
+          {
+            "code": "response_body",
+            "source": 1,
+            "target": 1,
+            "pointer": "/raw/message"
+          }
+        ]
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 1,
+    "rows": 0,
+    "strict": 1
+  },
+  {
+    "group": "newapi",
+    "id": "reorder",
+    "want": 0,
+    "variant": "end_counts",
+    "original": 0,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 0,
+    "rows": 0,
+    "strict": 0
+  },
+  {
+    "group": "newapi",
+    "id": "false_ok",
+    "want": 1,
+    "variant": "end_counts",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "different",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 1,
+        "details": [
+          {
+            "code": "response_body",
+            "source": 2,
+            "target": 2,
+            "pointer": "/raw/data"
+          }
+        ]
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 1,
+    "rows": 0,
+    "strict": 1
+  },
+  {
+    "group": "newapi",
+    "id": "wrong_message",
+    "want": 1,
+    "variant": "end_counts",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "different",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 1,
+        "details": [
+          {
+            "code": "response_body",
+            "source": 1,
+            "target": 1,
+            "pointer": "/raw/message"
+          }
+        ]
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 1,
+    "rows": 0,
+    "strict": 1
+  },
+  {
+    "group": "newapi",
+    "id": "wrong_code",
+    "want": 1,
+    "variant": "end_counts",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "different",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 1,
+        "details": [
+          {
+            "code": "status",
+            "source": 1,
+            "target": 1,
+            "pointer": "/status"
+          }
+        ]
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 1,
+    "rows": 0,
+    "strict": 1
+  },
+  {
+    "group": "newapi",
+    "id": "retry_reject",
+    "want": 1,
+    "variant": "end_counts",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "different",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 1,
+        "details": [
+          {
+            "code": "response_body",
+            "source": 4,
+            "target": 4,
+            "pointer": "/raw/data"
+          }
+        ]
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 1,
+    "rows": 0,
+    "strict": 1
+  },
+  {
+    "group": "newapi",
+    "id": "hard_delete",
+    "want": 1,
+    "variant": "end_counts",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "different",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 1,
+        "details": [
+          {
+            "code": "row_value",
+            "source": 1,
+            "target": 1,
+            "pointer": "/physical"
+          }
+        ]
+      }
+    ],
+    "first": 0,
+    "rows": 1,
+    "strict": 1
+  },
+  {
+    "group": "newapi",
+    "id": "skip",
+    "want": 1,
+    "variant": "end_counts",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "different",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 1,
+        "details": [
+          {
+            "code": "row_value",
+            "source": 1,
+            "target": 1,
+            "pointer": "/visible"
+          }
+        ]
+      }
+    ],
+    "first": 0,
+    "rows": 1,
+    "strict": 1
+  },
+  {
+    "group": "newapi",
+    "id": "wrong_target",
+    "want": 1,
+    "variant": "end_counts",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 0,
+    "rows": 0,
+    "strict": 0
+  },
+  {
+    "group": "newapi",
+    "id": "converge",
+    "want": 1,
+    "variant": "end_counts",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 0,
+    "rows": 0,
+    "strict": 0
+  },
+  {
+    "group": "newapi",
+    "id": "leak",
+    "want": 1,
+    "variant": "end_counts",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "different",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 1,
+        "details": [
+          {
+            "code": "row_value",
+            "source": 1,
+            "target": 1,
+            "pointer": "/visible"
+          }
+        ]
+      }
+    ],
+    "first": 0,
+    "rows": 1,
+    "strict": 1
+  },
+  {
+    "group": "newapi",
+    "id": "original",
+    "want": 0,
+    "variant": "end",
+    "original": 0,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 0,
+    "rows": 0,
+    "strict": 0
+  },
+  {
+    "group": "newapi",
+    "id": "wording",
+    "want": 0,
+    "variant": "end",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "different",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 1,
+        "details": [
+          {
+            "code": "response_body",
+            "source": 1,
+            "target": 1,
+            "pointer": "/raw/message"
+          }
+        ]
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 1,
+    "rows": 0,
+    "strict": 1
+  },
+  {
+    "group": "newapi",
+    "id": "reorder",
+    "want": 0,
+    "variant": "end",
+    "original": 0,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 0,
+    "rows": 0,
+    "strict": 0
+  },
+  {
+    "group": "newapi",
+    "id": "false_ok",
+    "want": 1,
+    "variant": "end",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "different",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 1,
+        "details": [
+          {
+            "code": "response_body",
+            "source": 2,
+            "target": 2,
+            "pointer": "/raw/data"
+          }
+        ]
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 1,
+    "rows": 0,
+    "strict": 1
+  },
+  {
+    "group": "newapi",
+    "id": "wrong_message",
+    "want": 1,
+    "variant": "end",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "different",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 1,
+        "details": [
+          {
+            "code": "response_body",
+            "source": 1,
+            "target": 1,
+            "pointer": "/raw/message"
+          }
+        ]
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 1,
+    "rows": 0,
+    "strict": 1
+  },
+  {
+    "group": "newapi",
+    "id": "wrong_code",
+    "want": 1,
+    "variant": "end",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "different",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 1,
+        "details": [
+          {
+            "code": "status",
+            "source": 1,
+            "target": 1,
+            "pointer": "/status"
+          }
+        ]
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 1,
+    "rows": 0,
+    "strict": 1
+  },
+  {
+    "group": "newapi",
+    "id": "retry_reject",
+    "want": 1,
+    "variant": "end",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "different",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 1,
+        "details": [
+          {
+            "code": "response_body",
+            "source": 4,
+            "target": 4,
+            "pointer": "/raw/data"
+          }
+        ]
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 1,
+    "rows": 0,
+    "strict": 1
+  },
+  {
+    "group": "newapi",
+    "id": "hard_delete",
+    "want": 1,
+    "variant": "end",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "different",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 1,
+        "details": [
+          {
+            "code": "row_value",
+            "source": 1,
+            "target": 1,
+            "pointer": "/physical/0"
+          }
+        ]
+      }
+    ],
+    "first": 0,
+    "rows": 1,
+    "strict": 1
+  },
+  {
+    "group": "newapi",
+    "id": "skip",
+    "want": 1,
+    "variant": "end",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "different",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 1,
+        "details": [
+          {
+            "code": "row_value",
+            "source": 1,
+            "target": 1,
+            "pointer": "/visible/0"
+          }
+        ]
+      }
+    ],
+    "first": 0,
+    "rows": 1,
+    "strict": 1
+  },
+  {
+    "group": "newapi",
+    "id": "wrong_target",
+    "want": 1,
+    "variant": "end",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "different",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 1,
+        "details": [
+          {
+            "code": "row_value",
+            "source": 1,
+            "target": 1,
+            "pointer": "/visible/0"
+          }
+        ]
+      }
+    ],
+    "first": 0,
+    "rows": 1,
+    "strict": 1
+  },
+  {
+    "group": "newapi",
+    "id": "converge",
+    "want": 1,
+    "variant": "end",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 0,
+    "rows": 0,
+    "strict": 0
+  },
+  {
+    "group": "newapi",
+    "id": "leak",
+    "want": 1,
+    "variant": "end",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "different",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 1,
+        "details": [
+          {
+            "code": "row_value",
+            "source": 1,
+            "target": 1,
+            "pointer": "/visible/0"
+          }
+        ]
+      }
+    ],
+    "first": 0,
+    "rows": 1,
+    "strict": 1
+  },
+  {
+    "group": "newapi",
+    "id": "original",
+    "want": 0,
+    "variant": "counts",
+    "original": 0,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 0,
+    "rows": 0,
+    "strict": 0
+  },
+  {
+    "group": "newapi",
+    "id": "wording",
+    "want": 0,
+    "variant": "counts",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "different",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 1,
+        "details": [
+          {
+            "code": "response_body",
+            "source": 1,
+            "target": 1,
+            "pointer": "/raw/message"
+          }
+        ]
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 1,
+    "rows": 0,
+    "strict": 1
+  },
+  {
+    "group": "newapi",
+    "id": "reorder",
+    "want": 0,
+    "variant": "counts",
+    "original": 0,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 0,
+    "rows": 0,
+    "strict": 0
+  },
+  {
+    "group": "newapi",
+    "id": "false_ok",
+    "want": 1,
+    "variant": "counts",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "different",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 1,
+        "details": [
+          {
+            "code": "response_body",
+            "source": 2,
+            "target": 2,
+            "pointer": "/raw/data"
+          }
+        ]
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 1,
+    "rows": 0,
+    "strict": 1
+  },
+  {
+    "group": "newapi",
+    "id": "wrong_message",
+    "want": 1,
+    "variant": "counts",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "different",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 1,
+        "details": [
+          {
+            "code": "response_body",
+            "source": 1,
+            "target": 1,
+            "pointer": "/raw/message"
+          }
+        ]
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 1,
+    "rows": 0,
+    "strict": 1
+  },
+  {
+    "group": "newapi",
+    "id": "wrong_code",
+    "want": 1,
+    "variant": "counts",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "different",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 1,
+        "details": [
+          {
+            "code": "status",
+            "source": 1,
+            "target": 1,
+            "pointer": "/status"
+          }
+        ]
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 1,
+    "rows": 0,
+    "strict": 1
+  },
+  {
+    "group": "newapi",
+    "id": "retry_reject",
+    "want": 1,
+    "variant": "counts",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "different",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 1,
+        "details": [
+          {
+            "code": "response_body",
+            "source": 4,
+            "target": 4,
+            "pointer": "/raw/data"
+          }
+        ]
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 1,
+    "rows": 0,
+    "strict": 1
+  },
+  {
+    "group": "newapi",
+    "id": "hard_delete",
+    "want": 1,
+    "variant": "counts",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "different",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 3,
+        "details": [
+          {
+            "code": "row_value",
+            "source": 3,
+            "target": 3,
+            "pointer": "/physical"
+          },
+          {
+            "code": "row_value",
+            "source": 4,
+            "target": 4,
+            "pointer": "/physical"
+          },
+          {
+            "code": "row_value",
+            "source": 5,
+            "target": 5,
+            "pointer": "/physical"
+          }
+        ]
+      }
+    ],
+    "first": 0,
+    "rows": 1,
+    "strict": 1
+  },
+  {
+    "group": "newapi",
+    "id": "skip",
+    "want": 1,
+    "variant": "counts",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "different",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 3,
+        "details": [
+          {
+            "code": "row_value",
+            "source": 3,
+            "target": 3,
+            "pointer": "/visible"
+          },
+          {
+            "code": "row_value",
+            "source": 4,
+            "target": 4,
+            "pointer": "/visible"
+          },
+          {
+            "code": "row_value",
+            "source": 5,
+            "target": 5,
+            "pointer": "/visible"
+          }
+        ]
+      }
+    ],
+    "first": 0,
+    "rows": 1,
+    "strict": 1
+  },
+  {
+    "group": "newapi",
+    "id": "wrong_target",
+    "want": 1,
+    "variant": "counts",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 0,
+    "rows": 0,
+    "strict": 0
+  },
+  {
+    "group": "newapi",
+    "id": "converge",
+    "want": 1,
+    "variant": "counts",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "different",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 1,
+        "details": [
+          {
+            "code": "row_value",
+            "source": 4,
+            "target": 4,
+            "pointer": "/visible"
+          }
+        ]
+      }
+    ],
+    "first": 0,
+    "rows": 1,
+    "strict": 1
+  },
+  {
+    "group": "newapi",
+    "id": "leak",
+    "want": 1,
+    "variant": "counts",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "different",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 4,
+        "details": [
+          {
+            "code": "row_value",
+            "source": 2,
+            "target": 2,
+            "pointer": "/visible"
+          },
+          {
+            "code": "row_value",
+            "source": 3,
+            "target": 3,
+            "pointer": "/visible"
+          },
+          {
+            "code": "row_value",
+            "source": 4,
+            "target": 4,
+            "pointer": "/visible"
+          },
+          {
+            "code": "row_value",
+            "source": 5,
+            "target": 5,
+            "pointer": "/visible"
+          }
+        ]
+      }
+    ],
+    "first": 0,
+    "rows": 1,
+    "strict": 1
+  },
+  {
+    "group": "newapi",
+    "id": "original",
+    "want": 0,
+    "variant": "visible",
+    "original": 0,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 0,
+    "rows": 0,
+    "strict": 0
+  },
+  {
+    "group": "newapi",
+    "id": "wording",
+    "want": 0,
+    "variant": "visible",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "different",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 1,
+        "details": [
+          {
+            "code": "response_body",
+            "source": 1,
+            "target": 1,
+            "pointer": "/raw/message"
+          }
+        ]
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 1,
+    "rows": 0,
+    "strict": 1
+  },
+  {
+    "group": "newapi",
+    "id": "reorder",
+    "want": 0,
+    "variant": "visible",
+    "original": 0,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 0,
+    "rows": 0,
+    "strict": 0
+  },
+  {
+    "group": "newapi",
+    "id": "false_ok",
+    "want": 1,
+    "variant": "visible",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "different",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 1,
+        "details": [
+          {
+            "code": "response_body",
+            "source": 2,
+            "target": 2,
+            "pointer": "/raw/data"
+          }
+        ]
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 1,
+    "rows": 0,
+    "strict": 1
+  },
+  {
+    "group": "newapi",
+    "id": "wrong_message",
+    "want": 1,
+    "variant": "visible",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "different",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 1,
+        "details": [
+          {
+            "code": "response_body",
+            "source": 1,
+            "target": 1,
+            "pointer": "/raw/message"
+          }
+        ]
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 1,
+    "rows": 0,
+    "strict": 1
+  },
+  {
+    "group": "newapi",
+    "id": "wrong_code",
+    "want": 1,
+    "variant": "visible",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "different",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 1,
+        "details": [
+          {
+            "code": "status",
+            "source": 1,
+            "target": 1,
+            "pointer": "/status"
+          }
+        ]
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 1,
+    "rows": 0,
+    "strict": 1
+  },
+  {
+    "group": "newapi",
+    "id": "retry_reject",
+    "want": 1,
+    "variant": "visible",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "different",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 1,
+        "details": [
+          {
+            "code": "response_body",
+            "source": 4,
+            "target": 4,
+            "pointer": "/raw/data"
+          }
+        ]
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 1,
+    "rows": 0,
+    "strict": 1
+  },
+  {
+    "group": "newapi",
+    "id": "hard_delete",
+    "want": 1,
+    "variant": "visible",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 0,
+    "rows": 0,
+    "strict": 0
+  },
+  {
+    "group": "newapi",
+    "id": "skip",
+    "want": 1,
+    "variant": "visible",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "different",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 3,
+        "details": [
+          {
+            "code": "row_value",
+            "source": 3,
+            "target": 3,
+            "pointer": "/visible/0"
+          },
+          {
+            "code": "row_value",
+            "source": 4,
+            "target": 4,
+            "pointer": "/visible/0"
+          },
+          {
+            "code": "row_value",
+            "source": 5,
+            "target": 5,
+            "pointer": "/visible/0"
+          }
+        ]
+      }
+    ],
+    "first": 0,
+    "rows": 1,
+    "strict": 1
+  },
+  {
+    "group": "newapi",
+    "id": "wrong_target",
+    "want": 1,
+    "variant": "visible",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "different",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 1,
+        "details": [
+          {
+            "code": "row_value",
+            "source": 5,
+            "target": 5,
+            "pointer": "/visible/0"
+          }
+        ]
+      }
+    ],
+    "first": 0,
+    "rows": 1,
+    "strict": 1
+  },
+  {
+    "group": "newapi",
+    "id": "converge",
+    "want": 1,
+    "variant": "visible",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "different",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 2,
+        "details": [
+          {
+            "code": "row_value",
+            "source": 3,
+            "target": 3,
+            "pointer": "/visible/0"
+          },
+          {
+            "code": "row_value",
+            "source": 4,
+            "target": 4,
+            "pointer": "/visible/0"
+          }
+        ]
+      }
+    ],
+    "first": 0,
+    "rows": 1,
+    "strict": 1
+  },
+  {
+    "group": "newapi",
+    "id": "leak",
+    "want": 1,
+    "variant": "visible",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "different",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 4,
+        "details": [
+          {
+            "code": "row_value",
+            "source": 2,
+            "target": 2,
+            "pointer": "/visible/2"
+          },
+          {
+            "code": "row_value",
+            "source": 3,
+            "target": 3,
+            "pointer": "/visible/1"
+          },
+          {
+            "code": "row_value",
+            "source": 4,
+            "target": 4,
+            "pointer": "/visible/1"
+          },
+          {
+            "code": "row_value",
+            "source": 5,
+            "target": 5,
+            "pointer": "/visible/0"
+          }
+        ]
+      }
+    ],
+    "first": 0,
+    "rows": 1,
+    "strict": 1
+  },
+  {
+    "group": "delivery",
+    "id": "clean",
+    "want": 0,
+    "variant": "end",
+    "original": 0,
+    "raw": [
+      {
+        "mode": "drain",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 0,
+    "rows": 0,
+    "strict": 0
+  },
+  {
+    "group": "delivery",
+    "id": "src-restart",
+    "want": 0,
+    "variant": "end",
+    "original": 0,
+    "raw": [
+      {
+        "mode": "drain",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 0,
+    "rows": 0,
+    "strict": 0
+  },
+  {
+    "group": "delivery",
+    "id": "index-retry",
+    "want": 0,
+    "variant": "end",
+    "original": 0,
+    "raw": [
+      {
+        "mode": "drain",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 0,
+    "rows": 0,
+    "strict": 0
+  },
+  {
+    "group": "delivery",
+    "id": "sink-retry",
+    "want": 0,
+    "variant": "end",
+    "original": 0,
+    "raw": [
+      {
+        "mode": "drain",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 0,
+    "rows": 0,
+    "strict": 0
+  },
+  {
+    "group": "delivery",
+    "id": "ack-retry",
+    "want": 0,
+    "variant": "end",
+    "original": 0,
+    "raw": [
+      {
+        "mode": "drain",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 0,
+    "rows": 0,
+    "strict": 0
+  },
+  {
+    "group": "delivery",
+    "id": "no-resume",
+    "want": 1,
+    "variant": "end",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "drain",
+        "outcome": "different",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 1,
+        "details": [
+          {
+            "code": "pending",
+            "source": 1,
+            "target": 1,
+            "pointer": "/done"
+          }
+        ]
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 1,
+    "rows": 0,
+    "strict": 1
+  },
+  {
+    "group": "delivery",
+    "id": "missing-receipt",
+    "want": 1,
+    "variant": "end",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "drain",
+        "outcome": "different",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 1,
+        "details": [
+          {
+            "code": "receipt_count",
+            "source": 1,
+            "target": 1,
+            "pointer": "/receipts"
+          }
+        ]
+      },
+      {
+        "mode": "rows",
+        "outcome": "different",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 1,
+        "details": [
+          {
+            "code": "row_value",
+            "source": 1,
+            "target": 1,
+            "pointer": "/receipts/0"
+          }
+        ]
+      }
+    ],
+    "first": 1,
+    "rows": 1,
+    "strict": 1
+  },
+  {
+    "group": "delivery",
+    "id": "missed-claim",
+    "want": 1,
+    "variant": "end",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "drain",
+        "outcome": "different",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 1,
+        "details": [
+          {
+            "code": "not_claimed",
+            "source": 1,
+            "target": 1,
+            "pointer": "/attempts"
+          }
+        ]
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 1,
+    "rows": 0,
+    "strict": 1
+  },
+  {
+    "group": "delivery",
+    "id": "no-effect",
+    "want": 1,
+    "variant": "end",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "drain",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "different",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 1,
+        "details": [
+          {
+            "code": "row_value",
+            "source": 1,
+            "target": 1,
+            "pointer": "/effects/0"
+          }
+        ]
+      }
+    ],
+    "first": 0,
+    "rows": 1,
+    "strict": 1
+  },
+  {
+    "group": "delivery",
+    "id": "twice",
+    "want": 1,
+    "variant": "end",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "drain",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "different",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 1,
+        "details": [
+          {
+            "code": "row_value",
+            "source": 1,
+            "target": 1,
+            "pointer": "/effects/1"
+          }
+        ]
+      }
+    ],
+    "first": 0,
+    "rows": 1,
+    "strict": 1
+  },
+  {
+    "group": "delivery",
+    "id": "wrong-job",
+    "want": 1,
+    "variant": "end",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "drain",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "different",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 1,
+        "details": [
+          {
+            "code": "row_value",
+            "source": 1,
+            "target": 1,
+            "pointer": "/effects/0/1"
+          }
+        ]
+      }
+    ],
+    "first": 0,
+    "rows": 1,
+    "strict": 1
+  },
+  {
+    "group": "delivery",
+    "id": "orphan",
+    "want": 1,
+    "variant": "end",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "drain",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "different",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 1,
+        "details": [
+          {
+            "code": "row_value",
+            "source": 1,
+            "target": 1,
+            "pointer": "/receipts/1"
+          }
+        ]
+      }
+    ],
+    "first": 0,
+    "rows": 1,
+    "strict": 1
+  },
+  {
+    "group": "delivery",
+    "id": "no-index",
+    "want": 1,
+    "variant": "end",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "drain",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "different",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 1,
+        "details": [
+          {
+            "code": "row_value",
+            "source": 1,
+            "target": 1,
+            "pointer": "/index/0"
+          }
+        ]
+      }
+    ],
+    "first": 0,
+    "rows": 1,
+    "strict": 1
+  },
+  {
+    "group": "delivery",
+    "id": "rollback-leak",
+    "want": 1,
+    "variant": "end",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "drain",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 0,
+    "rows": 0,
+    "strict": 0
+  },
+  {
+    "group": "delivery",
+    "id": "clean",
+    "want": 0,
+    "variant": "no_effects",
+    "original": 0,
+    "raw": [
+      {
+        "mode": "drain",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 2,
+        "target_rows": 2,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 0,
+    "rows": 0,
+    "strict": 0
+  },
+  {
+    "group": "delivery",
+    "id": "src-restart",
+    "want": 0,
+    "variant": "no_effects",
+    "original": 0,
+    "raw": [
+      {
+        "mode": "drain",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 2,
+        "target_rows": 2,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 0,
+    "rows": 0,
+    "strict": 0
+  },
+  {
+    "group": "delivery",
+    "id": "index-retry",
+    "want": 0,
+    "variant": "no_effects",
+    "original": 0,
+    "raw": [
+      {
+        "mode": "drain",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 2,
+        "target_rows": 2,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 0,
+    "rows": 0,
+    "strict": 0
+  },
+  {
+    "group": "delivery",
+    "id": "sink-retry",
+    "want": 0,
+    "variant": "no_effects",
+    "original": 0,
+    "raw": [
+      {
+        "mode": "drain",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 2,
+        "target_rows": 2,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 0,
+    "rows": 0,
+    "strict": 0
+  },
+  {
+    "group": "delivery",
+    "id": "ack-retry",
+    "want": 0,
+    "variant": "no_effects",
+    "original": 0,
+    "raw": [
+      {
+        "mode": "drain",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 2,
+        "target_rows": 2,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 0,
+    "rows": 0,
+    "strict": 0
+  },
+  {
+    "group": "delivery",
+    "id": "no-resume",
+    "want": 1,
+    "variant": "no_effects",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "drain",
+        "outcome": "different",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 1,
+        "details": [
+          {
+            "code": "pending",
+            "source": 1,
+            "target": 1,
+            "pointer": "/done"
+          }
+        ]
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 2,
+        "target_rows": 2,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 1,
+    "rows": 0,
+    "strict": 1
+  },
+  {
+    "group": "delivery",
+    "id": "missing-receipt",
+    "want": 1,
+    "variant": "no_effects",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "drain",
+        "outcome": "different",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 1,
+        "details": [
+          {
+            "code": "receipt_count",
+            "source": 1,
+            "target": 1,
+            "pointer": "/receipts"
+          }
+        ]
+      },
+      {
+        "mode": "rows",
+        "outcome": "different",
+        "source_rows": 2,
+        "target_rows": 2,
+        "issues": 1,
+        "details": [
+          {
+            "code": "row_value",
+            "source": 2,
+            "target": 2,
+            "pointer": "/receipts/0"
+          }
+        ]
+      }
+    ],
+    "first": 1,
+    "rows": 1,
+    "strict": 1
+  },
+  {
+    "group": "delivery",
+    "id": "missed-claim",
+    "want": 1,
+    "variant": "no_effects",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "drain",
+        "outcome": "different",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 1,
+        "details": [
+          {
+            "code": "not_claimed",
+            "source": 1,
+            "target": 1,
+            "pointer": "/attempts"
+          }
+        ]
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 2,
+        "target_rows": 2,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 1,
+    "rows": 0,
+    "strict": 1
+  },
+  {
+    "group": "delivery",
+    "id": "no-effect",
+    "want": 1,
+    "variant": "no_effects",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "drain",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 2,
+        "target_rows": 2,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 0,
+    "rows": 0,
+    "strict": 0
+  },
+  {
+    "group": "delivery",
+    "id": "twice",
+    "want": 1,
+    "variant": "no_effects",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "drain",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 2,
+        "target_rows": 2,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 0,
+    "rows": 0,
+    "strict": 0
+  },
+  {
+    "group": "delivery",
+    "id": "wrong-job",
+    "want": 1,
+    "variant": "no_effects",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "drain",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 2,
+        "target_rows": 2,
+        "issues": 0,
+        "details": []
+      }
+    ],
+    "first": 0,
+    "rows": 0,
+    "strict": 0
+  },
+  {
+    "group": "delivery",
+    "id": "orphan",
+    "want": 1,
+    "variant": "no_effects",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "drain",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "different",
+        "source_rows": 2,
+        "target_rows": 2,
+        "issues": 1,
+        "details": [
+          {
+            "code": "row_value",
+            "source": 2,
+            "target": 2,
+            "pointer": "/receipts/1"
+          }
+        ]
+      }
+    ],
+    "first": 0,
+    "rows": 1,
+    "strict": 1
+  },
+  {
+    "group": "delivery",
+    "id": "no-index",
+    "want": 1,
+    "variant": "no_effects",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "drain",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "different",
+        "source_rows": 2,
+        "target_rows": 2,
+        "issues": 1,
+        "details": [
+          {
+            "code": "row_value",
+            "source": 2,
+            "target": 2,
+            "pointer": "/index/0"
+          }
+        ]
+      }
+    ],
+    "first": 0,
+    "rows": 1,
+    "strict": 1
+  },
+  {
+    "group": "delivery",
+    "id": "rollback-leak",
+    "want": 1,
+    "variant": "no_effects",
+    "original": 1,
+    "raw": [
+      {
+        "mode": "drain",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "different",
+        "source_rows": 2,
+        "target_rows": 2,
+        "issues": 1,
+        "details": [
+          {
+            "code": "row_value",
+            "source": 1,
+            "target": 1,
+            "pointer": "/deliveries/0"
+          }
+        ]
+      }
+    ],
+    "first": 0,
+    "rows": 1,
+    "strict": 1
+  }
+]

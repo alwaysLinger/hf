@@ -1,0 +1,5 @@
+﻿case,variant,repeats,exit,passed,failed,assertions,missing_table_warnings,match,sha256
+S1-00,原版,3,0,3,0,,0,True,ead30aa454b9b746cd0b7110f2b2ba0a9bcabce164325c61e8e5d00a59f1cdfa
+S1-07,预览也触发同步意图,3,1,0,3,PREVIEW,0,True,eb2479af237cbc264e79e9576890e520fefd9356c1abc5e7f498affb782a427b
+S1-08,回滚也触发同步意图,3,1,0,3,"REPLAY,ROLLBACK",0,True,e34fab55ac99a14723d1eab4a643f47eb8f7b476f47adbbf5739630ec33a483a
+S1-09,成功后重复同步,3,1,0,3,APPLY,0,True,9bece0fa9dff0593f19420d5c378a3a7e7a276b717fd8ea9ac5cf278acfc2e32

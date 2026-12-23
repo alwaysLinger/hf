@@ -1,0 +1,9 @@
+go version go1.27.0 linux/amd64
+Redis server v=7.2.7 sha=00000000:0 malloc=libc bits=64 build=6a69dca4c437d142
+version	distro	bind_address	port	db	account
+8.4.13	MySQL Community Server - GPL	127.0.0.1	33417	g0c	g0c@127.0.0.1
+isolation_level	storage_engine	log_bin	charset	collation_name
+REPEATABLE-READ	InnoDB	0	utf8mb4	utf8mb4_0900_ai_ci
+Grants for g0c@127.0.0.1
+GRANT USAGE ON *.* TO `g0c`@`127.0.0.1`
+GRANT ALL PRIVILEGES ON `g0c`.* TO `g0c`@`127.0.0.1`

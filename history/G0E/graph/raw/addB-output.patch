@@ -1,0 +1,12 @@
+--- old/zz_wire.go
++++ new/zz_wire.go
+@@ -30,6 +30,7 @@
+ 	v7 := Audit(e)
+ 	v8 := Rescue(e)
+ 	v9 := Validate(e)
+-	v10 := Endpoints(v6, []Middleware{v7, v8, v9})
+-	return v10, Release(stack), nil
++	v10 := BusinessSpan(e)
++	v11 := Endpoints(v6, []Middleware{v7, v8, v9, v10})
++	return v11, Release(stack), nil
+ }

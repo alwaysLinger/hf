@@ -1,0 +1,12 @@
+$ gofmt -w model.go policies.go resources.go zz_wire.go
+exit=0
+$ go build .
+# g0e.local/core
+./zz_wire.go:24:30: cannot use v4 (variable of interface type any) as Listener value in array or slice literal: need type assertion
+exit=1
+$ hfgen -check
+policies.go:65 Notify: invalid declaration or type
+exit=1
+$ hfgen
+policies.go:65 Notify: invalid declaration or type
+exit=1

@@ -1,0 +1,11 @@
+{
+  "go": "go version go1.26.12 linux/amd64",
+  "upstream_lines": 209,
+  "patched_lines": 221,
+  "additions": 14,
+  "deletions": 2,
+  "source": "ead30aa454b9b746cd0b7110f2b2ba0a9bcabce164325c61e8e5d00a59f1cdfa",
+  "upstream_suite": "03dd944c28ec732425c041a2cbd7d7c9e4c6386e69ce50e2d2d046956fac658b",
+  "patched_suite": "e78784fc3c1995f775651cce1218f86fa24b36509633da53945027d159376f6d",
+  "variants_file": "0f539ecbadbbab753cdfc52a1629fb992b9b227ebf77b319be42b055a7c9ce01"
+}

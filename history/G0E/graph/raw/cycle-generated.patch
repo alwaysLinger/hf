@@ -1,0 +1,11 @@
+--- old/resources.go
++++ new/resources.go
+@@ -3,7 +3,7 @@
+ import "context"
+ 
+ //hf:provide
+-func OpenJournal(e *Env) (*Journal, func(), error) {
++func OpenJournal(e *Env, _ *Store) (*Journal, func(), error) {
+ 	e.Note(context.Background(), "open:journal")
+ 	if e.Fail == "journal" {
+ 		return nil, nil, ErrOpen

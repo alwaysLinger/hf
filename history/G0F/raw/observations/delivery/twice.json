@@ -1,0 +1,55 @@
+{
+  "result": {
+    "group": "delivery",
+    "id": "twice",
+    "kind": "injected",
+    "label": "重投命中已有回执却仍追加效果",
+    "want": 1,
+    "layer": "接收端幂等",
+    "first": 0,
+    "rows": 1,
+    "strict": 1,
+    "local": 1,
+    "paths": [
+      "rows[end]/effects/1 row_value"
+    ]
+  },
+  "commands": {
+    "strict": [
+      {
+        "mode": "drain",
+        "outcome": "pass",
+        "source_rows": 1,
+        "target_rows": 1,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "different",
+        "source_rows": 2,
+        "target_rows": 2,
+        "issues": 1,
+        "details": [
+          {
+            "code": "row_value",
+            "source": 2,
+            "target": 2,
+            "pointer": "/effects/1"
+          }
+        ]
+      }
+    ],
+    "local": {
+      "rc": 1,
+      "out": "effect",
+      "err": ""
+    }
+  },
+  "inputs": {
+    "delivery/expect/drain.json": "86053fcce342457655c3b71ae30b468ab8444638a72011d3a484a58600a693fa",
+    "delivery/expect/rows.json": "17a12ce16dd24a91ea101935e739ea94362503d2cc2674d22479fff722c6a881",
+    "delivery/cases/twice/drain.json": "1db400f413617389761cd1c96baf6ed874e1c774f433e46de0d352cb099c2e65",
+    "delivery/cases/twice/rows.json": "b33fc4abbfbe1ce113b3f770af09859b0d74a1dc6462f1f436184ce9b8547581"
+  }
+}

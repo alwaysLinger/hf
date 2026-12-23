@@ -1,0 +1,7 @@
+fuzz: elapsed: 0s, gathering baseline coverage: 0/7 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 7/7 completed, now fuzzing with 2 workers
+fuzz: elapsed: 3s, execs: 24785 (8252/sec), new interesting: 92 (total: 99)
+fuzz: elapsed: 6s, execs: 24785 (0/sec), new interesting: 92 (total: 99)
+fuzz: elapsed: 6s, execs: 24785 (0/sec), new interesting: 92 (total: 99)
+PASS
+ok  	example.org/hfdiff	6.035s

@@ -1,0 +1,41 @@
+{
+  "Data": [
+    {
+      "Name": "http-ok",
+      "Code": 200,
+      "MediaType": "application/json; charset=utf-8",
+      "Body": "{\"data\":null,\"message\":\"\",\"success\":true}"
+    },
+    {
+      "Name": "synthetic-ok",
+      "Code": 0,
+      "MediaType": "",
+      "Body": "ok"
+    },
+    {
+      "Name": "http-invalid",
+      "Code": 200,
+      "MediaType": "application/json; charset=utf-8",
+      "Body": "{\"message\":\"strconv.Atoi: parsing \\\"bad\\\": invalid syntax\",\"success\":false}"
+    },
+    {
+      "Name": "http-closed",
+      "Code": 200,
+      "MediaType": "application/json; charset=utf-8",
+      "Body": "{\"message\":\"sql: database is closed\",\"success\":false}"
+    },
+    {
+      "Name": "synthetic-closed",
+      "Code": 0,
+      "MediaType": "",
+      "Body": "sql: database is closed"
+    }
+  ],
+  "Trace": [
+    "http-ok",
+    "synthetic-ok",
+    "http-invalid",
+    "http-closed",
+    "synthetic-closed"
+  ]
+}

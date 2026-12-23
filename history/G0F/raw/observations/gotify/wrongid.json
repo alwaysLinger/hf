@@ -1,0 +1,130 @@
+{
+  "result": {
+    "group": "gotify",
+    "id": "wrongid",
+    "kind": "injected",
+    "label": "恢复通知串用前一条消息 ID",
+    "want": 1,
+    "layer": "本地通知适配器",
+    "first": 0,
+    "rows": 1,
+    "strict": 1,
+    "local": 1,
+    "golden": 1,
+    "number": 1,
+    "review": 1,
+    "changed": 0,
+    "golden_rule": 1,
+    "number_rule": 1,
+    "paths": [
+      "rows[notified]/items/2/id row_value"
+    ]
+  },
+  "commands": {
+    "strict": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 3,
+        "target_rows": 3,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "different",
+        "source_rows": 2,
+        "target_rows": 2,
+        "issues": 1,
+        "details": [
+          {
+            "code": "row_value",
+            "source": 2,
+            "target": 2,
+            "pointer": "/items/2/id"
+          }
+        ]
+      }
+    ],
+    "local": {
+      "rc": 1,
+      "out": "notified[2]",
+      "err": ""
+    },
+    "golden": {
+      "rc": 1,
+      "out": "rows differs",
+      "err": ""
+    },
+    "number": {
+      "rc": 1,
+      "out": "rows differs",
+      "err": ""
+    },
+    "golden_rule": {
+      "rc": 1,
+      "out": "rows differs",
+      "err": ""
+    },
+    "number_rule": {
+      "rc": 1,
+      "out": "rows differs",
+      "err": ""
+    },
+    "recheck": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 3,
+        "target_rows": 3,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "different",
+        "source_rows": 2,
+        "target_rows": 2,
+        "issues": 1,
+        "details": [
+          {
+            "code": "row_value",
+            "source": 2,
+            "target": 2,
+            "pointer": "/items/2/id"
+          }
+        ]
+      },
+      0,
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 3,
+        "target_rows": 3,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "different",
+        "source_rows": 2,
+        "target_rows": 2,
+        "issues": 1,
+        "details": [
+          {
+            "code": "row_value",
+            "source": 2,
+            "target": 2,
+            "pointer": "/items/2/id"
+          }
+        ]
+      }
+    ]
+  },
+  "inputs": {
+    "gotify/expect/http.json": "c3030c3c5df50734730f90eb1ffad190d81b8fc09d1c98c83409836f24fe92f8",
+    "gotify/expect/rows.json": "91e2a708a67a580b9eae5bce53bfe172a32a2d3f92caad213762ee15a7fc2904",
+    "gotify/cases/wrongid/http.json": "fad33bc5fb96c1401c25e1e2fa5ffdd46b0ce4a58fa00ae036c415a24a8d538e",
+    "gotify/cases/wrongid/rows.json": "647a9dec70468052eb884079758d9a2c850240eab2bd7860d0c3a3c078e370a9"
+  }
+}

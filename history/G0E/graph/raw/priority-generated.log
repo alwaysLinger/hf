@@ -1,0 +1,30 @@
+$ gofmt -w model.go policies.go resources.go zz_wire.go
+exit=0
+$ go build .
+exit=0
+$ go test -count=1 -v .
+=== RUN   TestBusiness
+=== RUN   TestBusiness/submit
+=== RUN   TestBusiness/retry
+=== RUN   TestBusiness/consume
+=== RUN   TestBusiness/invalid
+=== RUN   TestBusiness/panic
+=== RUN   TestBusiness/stop
+=== RUN   TestBusiness/failed
+--- PASS: TestBusiness (0.00s)
+    --- PASS: TestBusiness/submit (0.00s)
+    --- PASS: TestBusiness/retry (0.00s)
+    --- PASS: TestBusiness/consume (0.00s)
+    --- PASS: TestBusiness/invalid (0.00s)
+    --- PASS: TestBusiness/panic (0.00s)
+    --- PASS: TestBusiness/stop (0.00s)
+    --- PASS: TestBusiness/failed (0.00s)
+PASS
+ok  	g0e.local/core	0.005s
+exit=0
+$ hfgen -check
+policies.go:65 Notify: ambiguous priority Listener 10, also at policies.go:54 Index
+exit=1
+$ hfgen
+policies.go:65 Notify: ambiguous priority Listener 10, also at policies.go:54 Index
+exit=1

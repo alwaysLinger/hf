@@ -1,0 +1,5 @@
+Exported 13 files. Rewrote 9 references in 9 files.
+	path	example.net/pricing/inquiry/cmd/leads
+Exported 13 files. Rewrote 9 references in 9 files.
+	path	corp.example.org/customer/contact/v2/cmd/leads
+{'one-run': 33, 'one-legacy': 58, 'one-migration': 11, 'two-run': 33, 'two-legacy': 58, 'two-migration': 11}

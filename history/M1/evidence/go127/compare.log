@@ -1,0 +1,18 @@
+go version go1.27.0 linux/amd64
+config 28
+provider 21
+di 12
+contextx 29
+event 11
+aspect 16
+polymorph 12
+HTTP 18 parallel 64
+negative config 1
+negative provider 2
+negative di 3
+negative contextx 2
+negative event 1
+negative aspect 4
+negative polymorph 9
+negative web 3
+negative lifecycle 82

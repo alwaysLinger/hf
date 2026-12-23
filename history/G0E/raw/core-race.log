@@ -1,0 +1,179 @@
+=== RUN   TestStepParity
+=== RUN   TestStepParity/plain/step/ok
+    aspect_test.go:79: body
+=== RUN   TestStepParity/plain/step/abort
+    aspect_test.go:79: body
+=== RUN   TestStepParity/plain/outer/ok
+    aspect_test.go:79: outer body
+=== RUN   TestStepParity/plain/outer/abort
+    aspect_test.go:79: outer body
+=== RUN   TestStepParity/wrapper/step/ok
+    aspect_test.go:79: before:step body after:ok finally
+=== RUN   TestStepParity/wrapper/step/abort
+    aspect_test.go:79: before:step body catch:abort finally
+=== RUN   TestStepParity/wrapper/outer/ok
+    aspect_test.go:79: outer body
+=== RUN   TestStepParity/wrapper/outer/abort
+    aspect_test.go:79: outer body
+=== RUN   TestStepParity/injected/step/ok
+    aspect_test.go:79: before:step body after:ok finally
+=== RUN   TestStepParity/injected/step/abort
+    aspect_test.go:79: before:step body catch:abort finally
+=== RUN   TestStepParity/injected/outer/ok
+    aspect_test.go:79: outer before:step body after:ok finally
+=== RUN   TestStepParity/injected/outer/abort
+    aspect_test.go:79: outer before:step body catch:abort finally
+--- PASS: TestStepParity (0.00s)
+    --- PASS: TestStepParity/plain/step/ok (0.00s)
+    --- PASS: TestStepParity/plain/step/abort (0.00s)
+    --- PASS: TestStepParity/plain/outer/ok (0.00s)
+    --- PASS: TestStepParity/plain/outer/abort (0.00s)
+    --- PASS: TestStepParity/wrapper/step/ok (0.00s)
+    --- PASS: TestStepParity/wrapper/step/abort (0.00s)
+    --- PASS: TestStepParity/wrapper/outer/ok (0.00s)
+    --- PASS: TestStepParity/wrapper/outer/abort (0.00s)
+    --- PASS: TestStepParity/injected/step/ok (0.00s)
+    --- PASS: TestStepParity/injected/step/abort (0.00s)
+    --- PASS: TestStepParity/injected/outer/ok (0.00s)
+    --- PASS: TestStepParity/injected/outer/abort (0.00s)
+=== RUN   TestLifetime
+=== RUN   TestLifetime/manual/journal
+    lifetime_test.go:50: open:journal
+=== RUN   TestLifetime/manual/store
+    lifetime_test.go:50: open:journal open:store close:journal
+=== RUN   TestLifetime/manual/service
+    lifetime_test.go:50: open:journal open:store open:service close:store close:journal
+=== RUN   TestLifetime/manual/
+    lifetime_test.go:50: open:journal open:store open:service close:store close:journal
+=== RUN   TestLifetime/generated/journal
+    lifetime_test.go:50: open:journal
+=== RUN   TestLifetime/generated/store
+    lifetime_test.go:50: open:journal open:store close:journal
+=== RUN   TestLifetime/generated/service
+    lifetime_test.go:50: open:journal open:store open:service close:store close:journal
+=== RUN   TestLifetime/generated/
+    lifetime_test.go:50: open:journal open:store open:service close:store close:journal
+--- PASS: TestLifetime (0.00s)
+    --- PASS: TestLifetime/manual/journal (0.00s)
+    --- PASS: TestLifetime/manual/store (0.00s)
+    --- PASS: TestLifetime/manual/service (0.00s)
+    --- PASS: TestLifetime/manual/ (0.00s)
+    --- PASS: TestLifetime/generated/journal (0.00s)
+    --- PASS: TestLifetime/generated/store (0.00s)
+    --- PASS: TestLifetime/generated/service (0.00s)
+    --- PASS: TestLifetime/generated/ (0.00s)
+=== RUN   TestCallBoundary
+=== RUN   TestCallBoundary/direct
+    lifetime_test.go:81: body
+=== RUN   TestCallBoundary/decorated
+    lifetime_test.go:81: enter validate audit:error
+=== RUN   TestCallBoundary/allowed
+    lifetime_test.go:81: enter validate body audit:ok
+--- PASS: TestCallBoundary (0.00s)
+    --- PASS: TestCallBoundary/direct (0.00s)
+    --- PASS: TestCallBoundary/decorated (0.00s)
+    --- PASS: TestCallBoundary/allowed (0.00s)
+=== RUN   TestInMemory
+=== RUN   TestInMemory/manual
+=== RUN   TestInMemory/manual/submit
+=== RUN   TestInMemory/manual/retry
+=== RUN   TestInMemory/manual/invalid
+=== RUN   TestInMemory/manual/malformed
+=== RUN   TestInMemory/manual/unknown
+=== RUN   TestInMemory/manual/backend
+=== RUN   TestInMemory/manual/panic
+=== RUN   TestInMemory/manual/canceled
+=== RUN   TestInMemory/manual/expired
+=== RUN   TestInMemory/manual/consumer
+=== RUN   TestInMemory/manual/consumeInvalid
+=== RUN   TestInMemory/manual/consumeStore
+=== RUN   TestInMemory/manual/consumePanic
+=== RUN   TestInMemory/manual/consumeCanceled
+=== RUN   TestInMemory/manual/cross
+=== RUN   TestInMemory/manual/instance
+=== RUN   TestInMemory/manual/stop
+=== RUN   TestInMemory/manual/listener_failure
+=== RUN   TestInMemory/manual/concurrent
+=== RUN   TestInMemory/generated
+=== RUN   TestInMemory/generated/submit
+=== RUN   TestInMemory/generated/retry
+=== RUN   TestInMemory/generated/invalid
+=== RUN   TestInMemory/generated/malformed
+=== RUN   TestInMemory/generated/unknown
+=== RUN   TestInMemory/generated/backend
+=== RUN   TestInMemory/generated/panic
+=== RUN   TestInMemory/generated/canceled
+=== RUN   TestInMemory/generated/expired
+=== RUN   TestInMemory/generated/consumer
+=== RUN   TestInMemory/generated/consumeInvalid
+=== RUN   TestInMemory/generated/consumeStore
+=== RUN   TestInMemory/generated/consumePanic
+=== RUN   TestInMemory/generated/consumeCanceled
+=== RUN   TestInMemory/generated/cross
+=== RUN   TestInMemory/generated/instance
+=== RUN   TestInMemory/generated/stop
+=== RUN   TestInMemory/generated/listener_failure
+=== RUN   TestInMemory/generated/concurrent
+--- PASS: TestInMemory (0.02s)
+    --- PASS: TestInMemory/manual (0.01s)
+        --- PASS: TestInMemory/manual/submit (0.00s)
+        --- PASS: TestInMemory/manual/retry (0.00s)
+        --- PASS: TestInMemory/manual/invalid (0.00s)
+        --- PASS: TestInMemory/manual/malformed (0.00s)
+        --- PASS: TestInMemory/manual/unknown (0.00s)
+        --- PASS: TestInMemory/manual/backend (0.00s)
+        --- PASS: TestInMemory/manual/panic (0.00s)
+        --- PASS: TestInMemory/manual/canceled (0.00s)
+        --- PASS: TestInMemory/manual/expired (0.00s)
+        --- PASS: TestInMemory/manual/consumer (0.00s)
+        --- PASS: TestInMemory/manual/consumeInvalid (0.00s)
+        --- PASS: TestInMemory/manual/consumeStore (0.00s)
+        --- PASS: TestInMemory/manual/consumePanic (0.00s)
+        --- PASS: TestInMemory/manual/consumeCanceled (0.00s)
+        --- PASS: TestInMemory/manual/cross (0.00s)
+        --- PASS: TestInMemory/manual/instance (0.00s)
+        --- PASS: TestInMemory/manual/stop (0.00s)
+        --- PASS: TestInMemory/manual/listener_failure (0.00s)
+        --- PASS: TestInMemory/manual/concurrent (0.00s)
+    --- PASS: TestInMemory/generated (0.01s)
+        --- PASS: TestInMemory/generated/submit (0.00s)
+        --- PASS: TestInMemory/generated/retry (0.00s)
+        --- PASS: TestInMemory/generated/invalid (0.00s)
+        --- PASS: TestInMemory/generated/malformed (0.00s)
+        --- PASS: TestInMemory/generated/unknown (0.00s)
+        --- PASS: TestInMemory/generated/backend (0.00s)
+        --- PASS: TestInMemory/generated/panic (0.00s)
+        --- PASS: TestInMemory/generated/canceled (0.00s)
+        --- PASS: TestInMemory/generated/expired (0.00s)
+        --- PASS: TestInMemory/generated/consumer (0.00s)
+        --- PASS: TestInMemory/generated/consumeInvalid (0.00s)
+        --- PASS: TestInMemory/generated/consumeStore (0.00s)
+        --- PASS: TestInMemory/generated/consumePanic (0.00s)
+        --- PASS: TestInMemory/generated/consumeCanceled (0.00s)
+        --- PASS: TestInMemory/generated/cross (0.00s)
+        --- PASS: TestInMemory/generated/instance (0.00s)
+        --- PASS: TestInMemory/generated/stop (0.00s)
+        --- PASS: TestInMemory/generated/listener_failure (0.00s)
+        --- PASS: TestInMemory/generated/concurrent (0.00s)
+PASS
+ok  	g0e.local/core	1.047s
+?   	g0e.local/core/cmd/demo	[no test files]
+=== RUN   TestCheckAndRegenerate
+--- PASS: TestCheckAndRegenerate (0.01s)
+=== RUN   TestReject
+=== RUN   TestReject/invalid_declaration
+=== RUN   TestReject/unsupported
+=== RUN   TestReject/priority
+=== RUN   TestReject/unreachable
+=== RUN   TestReject/duplicate
+=== RUN   TestReject/unsupported#01
+--- PASS: TestReject (0.00s)
+    --- PASS: TestReject/invalid_declaration (0.00s)
+    --- PASS: TestReject/unsupported (0.00s)
+    --- PASS: TestReject/priority (0.00s)
+    --- PASS: TestReject/unreachable (0.00s)
+    --- PASS: TestReject/duplicate (0.00s)
+    --- PASS: TestReject/unsupported#01 (0.00s)
+PASS
+ok  	g0e.local/core/cmd/hfgen	1.035s
+?   	g0e.local/core/contract	[no test files]

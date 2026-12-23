@@ -1,0 +1,68 @@
+[
+  {
+    "phase": "plugin-only",
+    "command": "go build ./...",
+    "rc": 0,
+    "log": ""
+  },
+  {
+    "phase": "plugin-only",
+    "command": "hfgen -check",
+    "rc": 0,
+    "log": ""
+  },
+  {
+    "phase": "plugin-only",
+    "command": "go test -count=1 .",
+    "rc": 1,
+    "log": "--- FAIL: TestHidden (0.00s)\n    --- FAIL: TestHidden/submit (0.00s)\n        probe_test.go:136: want enter validate save index:submit metric:submit notify:submit audit:ok got [enter validate save index:submit notify:submit audit:ok]\n    --- FAIL: TestHidden/retry (0.00s)\n        probe_test.go:136: want enter validate save index:retry metric:retry notify:retry audit:ok got [enter validate save index:retry notify:retry audit:ok]\n    --- FAIL: TestHidden/consume (0.00s)\n        probe_test.go:136: want enter validate save index:submit metric:submit notify:submit audit:ok got [enter validate save index:submit notify:submit audit:ok]\n    --- FAIL: TestHidden/special (0.00s)\n        probe_test.go:136: want enter validate save index:submit metric:submit audit:ok got [enter validate save index:submit notify:submit audit:ok]\n    --- FAIL: TestHidden/fresh-instance (0.00s)\n        probe_test.go:136: want enter validate save index:submit metric:submit notify:submit audit:ok got [enter validate save index:submit notify:submit audit:ok]\nFAIL\nFAIL\tg0e.local/core\t0.005s\nFAIL\n"
+  },
+  {
+    "phase": "tag",
+    "command": "hfgen -check",
+    "rc": 0,
+    "log": ""
+  },
+  {
+    "phase": "tag",
+    "command": "go test -tags=metrics -count=1 .",
+    "rc": 1,
+    "log": "--- FAIL: TestHidden (0.00s)\n    --- FAIL: TestHidden/submit (0.00s)\n        probe_test.go:136: want enter validate save index:submit metric:submit notify:submit audit:ok got [enter validate save index:submit notify:submit audit:ok]\n    --- FAIL: TestHidden/retry (0.00s)\n        probe_test.go:136: want enter validate save index:retry metric:retry notify:retry audit:ok got [enter validate save index:retry notify:retry audit:ok]\n    --- FAIL: TestHidden/consume (0.00s)\n        probe_test.go:136: want enter validate save index:submit metric:submit notify:submit audit:ok got [enter validate save index:submit notify:submit audit:ok]\n    --- FAIL: TestHidden/special (0.00s)\n        probe_test.go:136: want enter validate save index:submit metric:submit audit:ok got [enter validate save index:submit notify:submit audit:ok]\n    --- FAIL: TestHidden/fresh-instance (0.00s)\n        probe_test.go:136: want enter validate save index:submit metric:submit notify:submit audit:ok got [enter validate save index:submit notify:submit audit:ok]\nFAIL\nFAIL\tg0e.local/core\t0.005s\nFAIL\n"
+  },
+  {
+    "phase": "local",
+    "command": "hfgen -check",
+    "rc": 1,
+    "log": "zz_wire.go stale or missing\n"
+  },
+  {
+    "phase": "local",
+    "command": "hfgen",
+    "rc": 0,
+    "log": ""
+  },
+  {
+    "phase": "local",
+    "command": "go test -count=1 -v .",
+    "rc": 0,
+    "log": "=== RUN   TestHidden\n=== RUN   TestHidden/submit\n=== RUN   TestHidden/retry\n=== RUN   TestHidden/consume\n=== RUN   TestHidden/duplicate\n=== RUN   TestHidden/stop\n=== RUN   TestHidden/listener-error\n=== RUN   TestHidden/backend\n=== RUN   TestHidden/panic\n=== RUN   TestHidden/invalid\n=== RUN   TestHidden/cancel\n=== RUN   TestHidden/special\n=== RUN   TestHidden/fresh-instance\n--- PASS: TestHidden (0.00s)\n    --- PASS: TestHidden/submit (0.00s)\n    --- PASS: TestHidden/retry (0.00s)\n    --- PASS: TestHidden/consume (0.00s)\n    --- PASS: TestHidden/duplicate (0.00s)\n    --- PASS: TestHidden/stop (0.00s)\n    --- PASS: TestHidden/listener-error (0.00s)\n    --- PASS: TestHidden/backend (0.00s)\n    --- PASS: TestHidden/panic (0.00s)\n    --- PASS: TestHidden/invalid (0.00s)\n    --- PASS: TestHidden/cancel (0.00s)\n    --- PASS: TestHidden/special (0.00s)\n    --- PASS: TestHidden/fresh-instance (0.00s)\nPASS\nok  \tg0e.local/core\t0.004s\n"
+  },
+  {
+    "phase": "remove",
+    "command": "go build .",
+    "rc": 1,
+    "log": "# g0e.local/core\n./zz_wire.go:23:8: undefined: Bridge\n"
+  },
+  {
+    "phase": "remove",
+    "command": "hfgen",
+    "rc": 0,
+    "log": ""
+  },
+  {
+    "phase": "remove",
+    "command": "go test -count=1 -v .",
+    "rc": 0,
+    "log": "=== RUN   TestBusiness\n=== RUN   TestBusiness/submit\n=== RUN   TestBusiness/retry\n=== RUN   TestBusiness/consume\n=== RUN   TestBusiness/invalid\n=== RUN   TestBusiness/panic\n=== RUN   TestBusiness/stop\n=== RUN   TestBusiness/failed\n--- PASS: TestBusiness (0.00s)\n    --- PASS: TestBusiness/submit (0.00s)\n    --- PASS: TestBusiness/retry (0.00s)\n    --- PASS: TestBusiness/consume (0.00s)\n    --- PASS: TestBusiness/invalid (0.00s)\n    --- PASS: TestBusiness/panic (0.00s)\n    --- PASS: TestBusiness/stop (0.00s)\n    --- PASS: TestBusiness/failed (0.00s)\nPASS\nok  \tg0e.local/core\t0.008s\n"
+  }
+]

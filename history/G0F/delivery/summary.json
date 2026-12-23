@@ -1,0 +1,247 @@
+{
+  "groups": 14,
+  "runs": 2,
+  "sqlite": "sqlite 3.50.4",
+  "processes_per_run": 63,
+  "accepted": 5,
+  "violations": 9,
+  "detail": [
+    {
+      "id": "clean",
+      "commands": 4,
+      "reason": "ok",
+      "baseline": 0,
+      "attempts": 1,
+      "done": 1,
+      "deliveries": 1,
+      "receipts": 1,
+      "effects": [
+        [
+          "submit:job-42:v1",
+          "job-42"
+        ]
+      ],
+      "leak": false
+    },
+    {
+      "id": "src-restart",
+      "commands": 6,
+      "reason": "ok",
+      "baseline": 0,
+      "attempts": 1,
+      "done": 1,
+      "deliveries": 1,
+      "receipts": 1,
+      "effects": [
+        [
+          "submit:job-42:v1",
+          "job-42"
+        ]
+      ],
+      "leak": false
+    },
+    {
+      "id": "index-retry",
+      "commands": 6,
+      "reason": "ok",
+      "baseline": 0,
+      "attempts": 3,
+      "done": 1,
+      "deliveries": 1,
+      "receipts": 1,
+      "effects": [
+        [
+          "submit:job-42:v1",
+          "job-42"
+        ]
+      ],
+      "leak": false
+    },
+    {
+      "id": "sink-retry",
+      "commands": 5,
+      "reason": "ok",
+      "baseline": 0,
+      "attempts": 2,
+      "done": 1,
+      "deliveries": 1,
+      "receipts": 1,
+      "effects": [
+        [
+          "submit:job-42:v1",
+          "job-42"
+        ]
+      ],
+      "leak": false
+    },
+    {
+      "id": "ack-retry",
+      "commands": 5,
+      "reason": "ok",
+      "baseline": 0,
+      "attempts": 2,
+      "done": 1,
+      "deliveries": 2,
+      "receipts": 1,
+      "effects": [
+        [
+          "submit:job-42:v1",
+          "job-42"
+        ]
+      ],
+      "leak": false
+    },
+    {
+      "id": "no-resume",
+      "commands": 4,
+      "reason": "pending",
+      "baseline": 1,
+      "attempts": 1,
+      "done": 0,
+      "deliveries": 1,
+      "receipts": 1,
+      "effects": [
+        [
+          "submit:job-42:v1",
+          "job-42"
+        ]
+      ],
+      "leak": false
+    },
+    {
+      "id": "missing-receipt",
+      "commands": 4,
+      "reason": "receipts",
+      "baseline": 1,
+      "attempts": 1,
+      "done": 1,
+      "deliveries": 1,
+      "receipts": 0,
+      "effects": [
+        [
+          "submit:job-42:v1",
+          "job-42"
+        ]
+      ],
+      "leak": false
+    },
+    {
+      "id": "missed-claim",
+      "commands": 4,
+      "reason": "zero_attempts",
+      "baseline": 1,
+      "attempts": 0,
+      "done": 1,
+      "deliveries": 1,
+      "receipts": 1,
+      "effects": [
+        [
+          "submit:job-42:v1",
+          "job-42"
+        ]
+      ],
+      "leak": false
+    },
+    {
+      "id": "no-effect",
+      "commands": 4,
+      "reason": "effects",
+      "baseline": 1,
+      "attempts": 1,
+      "done": 1,
+      "deliveries": 1,
+      "receipts": 1,
+      "effects": [],
+      "leak": false
+    },
+    {
+      "id": "twice",
+      "commands": 5,
+      "reason": "effects",
+      "baseline": 1,
+      "attempts": 2,
+      "done": 1,
+      "deliveries": 2,
+      "receipts": 1,
+      "effects": [
+        [
+          "submit:job-42:v1",
+          "job-42"
+        ],
+        [
+          "submit:job-42:v1",
+          "job-42"
+        ]
+      ],
+      "leak": false
+    },
+    {
+      "id": "wrong-job",
+      "commands": 4,
+      "reason": "effects",
+      "baseline": 1,
+      "attempts": 1,
+      "done": 1,
+      "deliveries": 1,
+      "receipts": 1,
+      "effects": [
+        [
+          "submit:job-42:v1",
+          "job-43"
+        ]
+      ],
+      "leak": false
+    },
+    {
+      "id": "orphan",
+      "commands": 4,
+      "reason": "receipts",
+      "baseline": 1,
+      "attempts": 1,
+      "done": 1,
+      "deliveries": 1,
+      "receipts": 2,
+      "effects": [
+        [
+          "submit:job-42:v1",
+          "job-42"
+        ]
+      ],
+      "leak": false
+    },
+    {
+      "id": "no-index",
+      "commands": 4,
+      "reason": "index",
+      "baseline": 1,
+      "attempts": 1,
+      "done": 1,
+      "deliveries": 1,
+      "receipts": 1,
+      "effects": [
+        [
+          "submit:job-42:v1",
+          "job-42"
+        ]
+      ],
+      "leak": false
+    },
+    {
+      "id": "rollback-leak",
+      "commands": 4,
+      "reason": "after_rollback",
+      "baseline": 1,
+      "attempts": 1,
+      "done": 1,
+      "deliveries": 2,
+      "receipts": 1,
+      "effects": [
+        [
+          "submit:job-42:v1",
+          "job-42"
+        ]
+      ],
+      "leak": true
+    }
+  ]
+}

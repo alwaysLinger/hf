@@ -1,0 +1,5 @@
+startup [{open:journal } {open:store } {open:service }]
+HTTP 200 {"id":"demo","operation":"submit","changed":true}
+[{enter http-1} {validate http-1} {save http-1} {index:submit http-1} {notify:submit http-1} {audit:ok http-1}]
+duplicate {demo submit false} <nil> [{enter worker-1} {validate worker-1} {save worker-1} {audit:ok worker-1}]
+shutdown [{close:store } {close:journal }]

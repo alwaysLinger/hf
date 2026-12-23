@@ -1,0 +1,9 @@
+=== RUN   TestHFDCapture
+    zz_hfd_capture_test.go:44: group-list GET /api/prefill_group/?type=model -> 200 "application/json; charset=utf-8"
+    zz_hfd_capture_test.go:44: group-empty GET /api/prefill_group/?type=tag -> 200 "application/json; charset=utf-8"
+    zz_hfd_capture_test.go:44: group-duplicate POST /api/prefill_group/ -> 200 "application/json; charset=utf-8"
+    zz_hfd_capture_test.go:44: group-incomplete POST /api/prefill_group/ -> 200 "application/json; charset=utf-8"
+    zz_hfd_capture_test.go:44: group-delete DELETE /api/prefill_group/1 -> 200 "application/json; charset=utf-8"
+    zz_hfd_capture_test.go:44: group-after GET /api/prefill_group/?type=model -> 200 "application/json; charset=utf-8"
+--- PASS: TestHFDCapture (0.01s)
+PASS

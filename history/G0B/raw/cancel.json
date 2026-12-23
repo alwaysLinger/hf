@@ -1,0 +1,18 @@
+{
+  "original-proto1": {
+    "pass_504_no_write": 0,
+    "unexpected_200": 20
+  },
+  "original-proto2": {
+    "pass_504_no_write": 20,
+    "unexpected_200": 0
+  },
+  "adapted-proto1": {
+    "pass_504_no_write": 20,
+    "unexpected_200": 0
+  },
+  "adapted-proto2": {
+    "pass_504_no_write": 20,
+    "unexpected_200": 0
+  }
+}

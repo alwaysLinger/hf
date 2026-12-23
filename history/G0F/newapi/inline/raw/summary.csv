@@ -1,0 +1,13 @@
+id,want,exit,first
+original,0,0,
+wording,0,0,
+reorder,0,0,
+false_ok,1,1,closed/body
+wrong_message,1,1,bad/body
+wrong_code,1,1,bad/status
+retry_reject,1,1,repeat/body
+hard_delete,1,1,first/physical
+skip,1,1,first/visible
+wrong_target,1,1,last/visible
+converge,1,1,first/visible
+leak,1,1,closed/visible

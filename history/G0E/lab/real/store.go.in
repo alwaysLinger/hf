@@ -1,0 +1,13 @@
+package api
+
+import (
+	"github.com/gotify/server/v3/database"
+	"github.com/gotify/server/v3/model"
+)
+
+type observedStore struct {
+	*database.GormDatabase
+	write func(*model.Message) error
+}
+
+func (s *observedStore) CreateMessage(m *model.Message) error { return s.write(m) }

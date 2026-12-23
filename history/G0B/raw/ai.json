@@ -1,0 +1,72 @@
+[
+  {
+    "name": "a0",
+    "pass_all": true,
+    "passed": 17,
+    "structure": true,
+    "lines": 15,
+    "import_repair": null
+  },
+  {
+    "name": "a1",
+    "pass_all": true,
+    "passed": 17,
+    "structure": true,
+    "lines": 15,
+    "import_repair": null
+  },
+  {
+    "name": "b0",
+    "pass_all": false,
+    "passed": 0,
+    "structure": true,
+    "lines": 21,
+    "import_repair": [
+      true,
+      10
+    ]
+  },
+  {
+    "name": "b1",
+    "pass_all": false,
+    "passed": 0,
+    "structure": true,
+    "lines": 21,
+    "import_repair": [
+      true,
+      10
+    ]
+  },
+  {
+    "name": "c0",
+    "pass_all": true,
+    "passed": 7,
+    "structure": true,
+    "lines": 25,
+    "import_repair": null
+  },
+  {
+    "name": "c1",
+    "pass_all": true,
+    "passed": 7,
+    "structure": true,
+    "lines": 24,
+    "import_repair": null
+  },
+  {
+    "name": "b2",
+    "pass_all": true,
+    "passed": 10,
+    "structure": true,
+    "lines": 21,
+    "import_repair": null
+  },
+  {
+    "name": "b3",
+    "pass_all": true,
+    "passed": 10,
+    "structure": true,
+    "lines": 21,
+    "import_repair": null
+  }
+]

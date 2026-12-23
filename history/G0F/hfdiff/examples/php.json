@@ -1,0 +1,29 @@
+[
+  {
+    "case": "p01",
+    "method": "POST",
+    "path": "/submit",
+    "body": "{\"tenant\":\"shop\",\"id\":\"X\",\"fail\":false}",
+    "status": 200,
+    "content_type": "application/json",
+    "raw": "{\"tenant\":\"shop\",\"id\":\"X\",\"created\":true}"
+  },
+  {
+    "case": "p02",
+    "method": "POST",
+    "path": "/submit",
+    "body": "{\"tenant\":\"shop\",\"id\":\"X\"}",
+    "status": 200,
+    "content_type": "application/json",
+    "raw": "{\"tenant\":\"shop\",\"id\":\"X\",\"created\":false}"
+  },
+  {
+    "case": "p16",
+    "method": "POST",
+    "path": "/submit",
+    "body": "{\"tenant\":\"shop\",\"id\":\"retry\",\"fail\":true}",
+    "status": 500,
+    "content_type": "application/json; charset=utf-8",
+    "raw": "{\"error\":\"write failed\"}"
+  }
+]

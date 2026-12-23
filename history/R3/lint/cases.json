@@ -1,0 +1,18 @@
+[
+ ["dispatch_raw",0,"return dispatch(c,r)"],
+ ["direct",0,"return c.Submit(r)"],
+ ["raw_alias",0,"alias:=c;return alias.Submit(r)"],
+ ["method_value",0,"f:=c.Submit;return f(r)"],
+ ["widen",0,"var service Service=c; return dispatch(service,r)"],
+ ["renamed_helper",0,"return relay(c,r)"],
+ ["interface_field",0,"return c.self.Submit(r)"],
+ ["dispatch_field",0,"return dispatch(c.self,r)"],
+ ["raw_ctor",0,"return dispatch(NewCore(&Store{}),r)"],
+ ["wrapped_ref",1,"wrapped:=c.safe;return dispatch(wrapped,r)"],
+ ["wrapped_method",1,"return c.safe.Submit(r)"],
+ ["local_alias",1,"local:=c;return dispatch(local.safe,r)"],
+ ["nil_guard",1,"if c==nil{return -1};return dispatch(c.safe,r)"],
+ ["inline_wrap",1,"return dispatch(wrapped{next:c},r)"],
+ ["same_name",1,"call:=func(c Service)int{return dispatch(c,r)};return call(c.safe)"],
+ ["additional_safe_control",1,"trace:=func(v any)bool{return v!=nil}; if !trace(c){return -1};return dispatch(c.safe,r)"]
+]

@@ -1,0 +1,29 @@
+--- old/manual.go
++++ new/manual.go
+@@ -19,5 +19,5 @@
+ 		Release(stack)()
+ 		return nil, nil, err
+ 	}
+-	return Endpoints(service, []Middleware{Audit(e), Rescue(e), Validate(e)}), Release(stack), nil
++	return Endpoints(service, []Middleware{Audit(e), Rescue(e), Validate(e), BusinessSpan(e)}), Release(stack), nil
+ }
+--- old/feature.go
++++ new/feature.go
+@@ -0,0 +1,17 @@
++package core
++
++import "context"
++
++func BusinessSpan(e *Env) Middleware {
++	return func(next Action) Action {
++		return func(ctx context.Context, in Input) (Result, error) {
++			if in.ID == "blocked" {
++				e.Note(ctx, "blocked")
++				return Result{}, ErrInvalid
++			}
++			e.Note(ctx, "span:start")
++			defer e.Note(ctx, "span:end")
++			return next(ctx, in)
++		}
++	}
++}

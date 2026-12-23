@@ -1,0 +1,168 @@
+{
+  "result": {
+    "group": "newapi",
+    "id": "hard_delete",
+    "kind": "injected",
+    "label": "删除第一条时执行物理删除",
+    "want": 1,
+    "layer": "GORM Unscoped 注入",
+    "first": 0,
+    "rows": 1,
+    "strict": 1,
+    "local": 1,
+    "golden": 1,
+    "number": 1,
+    "review": 1,
+    "changed": 0,
+    "golden_rule": 1,
+    "number_rule": 1,
+    "paths": [
+      "rows[first]/physical/0 row_value",
+      "rows[repeat]/physical/0 row_value",
+      "rows[last]/physical/0 row_value"
+    ]
+  },
+  "commands": {
+    "strict": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "different",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 3,
+        "details": [
+          {
+            "code": "row_value",
+            "source": 3,
+            "target": 3,
+            "pointer": "/physical/0"
+          },
+          {
+            "code": "row_value",
+            "source": 4,
+            "target": 4,
+            "pointer": "/physical/0"
+          },
+          {
+            "code": "row_value",
+            "source": 5,
+            "target": 5,
+            "pointer": "/physical/0"
+          }
+        ]
+      }
+    ],
+    "local": {
+      "rc": 1,
+      "out": "first physical\nrepeat physical\nlast physical",
+      "err": ""
+    },
+    "golden": {
+      "rc": 1,
+      "out": "rows differs",
+      "err": ""
+    },
+    "number": {
+      "rc": 1,
+      "out": "rows differs",
+      "err": ""
+    },
+    "golden_rule": {
+      "rc": 1,
+      "out": "rows differs",
+      "err": ""
+    },
+    "number_rule": {
+      "rc": 1,
+      "out": "rows differs",
+      "err": ""
+    },
+    "recheck": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "different",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 3,
+        "details": [
+          {
+            "code": "row_value",
+            "source": 3,
+            "target": 3,
+            "pointer": "/physical/0"
+          },
+          {
+            "code": "row_value",
+            "source": 4,
+            "target": 4,
+            "pointer": "/physical/0"
+          },
+          {
+            "code": "row_value",
+            "source": 5,
+            "target": 5,
+            "pointer": "/physical/0"
+          }
+        ]
+      },
+      0,
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "different",
+        "source_rows": 5,
+        "target_rows": 5,
+        "issues": 3,
+        "details": [
+          {
+            "code": "row_value",
+            "source": 3,
+            "target": 3,
+            "pointer": "/physical/0"
+          },
+          {
+            "code": "row_value",
+            "source": 4,
+            "target": 4,
+            "pointer": "/physical/0"
+          },
+          {
+            "code": "row_value",
+            "source": 5,
+            "target": 5,
+            "pointer": "/physical/0"
+          }
+        ]
+      }
+    ]
+  },
+  "inputs": {
+    "newapi/expect/http.json": "0e33333b9b29f0f807c5b99abfe414ab4abb4a3190224af34b05f0ed6d37ffe0",
+    "newapi/expect/rows.json": "f9e8eb4887c50339dd1dbf67b7d58a73886ff7d76fc28ea46be645c3dd9dfe88",
+    "newapi/cases/hard_delete/http.json": "b6d5e420a05ab99f2384c96fb182d33a5b88d0690ddf660c593c5c308306b08d",
+    "newapi/cases/hard_delete/rows.json": "662efbd8f7d811db6eac9e3d6001c8820bf4a030eb30d76f2cf8a2b7bf70ab6b"
+  }
+}

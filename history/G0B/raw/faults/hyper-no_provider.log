@@ -1,0 +1,18 @@
+$ go run ../cmd/bindgen -check
+adapter.go: missing provide → New(store, observer)
+exit status 1
+
+exit 1
+$ go test -count=1 -timeout=20s .
+# g0b.local/hyper/probeulct4upq [g0b.local/hyper/probeulct4upq.test]
+./zz_generated.go:10:9: undefined: provide
+FAIL	g0b.local/hyper/probeulct4upq [build failed]
+FAIL
+
+exit 1
+$ go generate .
+adapter.go: missing provide → New(store, observer)
+exit status 1
+adapter.go:5: running "go": exit status 1
+
+exit 1

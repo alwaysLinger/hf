@@ -1,0 +1,18 @@
+[
+  {
+    "case": "di_unregistered_invoice_service",
+    "value": true
+  },
+  {
+    "case": "di_printer_factory_calls_before_get",
+    "value": 0
+  },
+  {
+    "case": "event_order_paid_listeners",
+    "value": [
+      "audit",
+      "update_order",
+      "send_receipt"
+    ]
+  }
+]

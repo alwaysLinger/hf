@@ -1,0 +1,11 @@
+--- old/model.go
++++ new/model.go
+@@ -126,7 +126,7 @@
+ 		}
+ 		out := Result{in.ID, op, changed}
+ 		if changed {
+-			err = s.Bus.Emit(c, out)
++			_ = s.Bus.Emit(c, out)
+ 		}
+ 		return out, err
+ 	}

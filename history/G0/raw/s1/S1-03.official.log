@@ -1,0 +1,113 @@
+=== RUN   TestChannelPriorityPlan
+=== RUN   TestChannelPriorityPlan/midpoint
+=== RUN   TestChannelPriorityPlan/top_preserves_peers
+=== RUN   TestChannelPriorityPlan/bottom
+=== RUN   TestChannelPriorityPlan/same_tier
+=== RUN   TestChannelPriorityPlan/same_slot
+=== RUN   TestChannelPriorityPlan/same_tier_no_op
+=== RUN   TestChannelPriorityPlan/shift_smaller_upper_tier
+=== RUN   TestChannelPriorityPlan/shift_smaller_lower_tier
+=== RUN   TestChannelPriorityPlan/shift_complete_adjacent_tiers
+=== RUN   TestChannelPriorityPlan/upper_safe_bound
+=== RUN   TestChannelPriorityPlan/lower_safe_bound
+--- PASS: TestChannelPriorityPlan (0.00s)
+    --- PASS: TestChannelPriorityPlan/midpoint (0.00s)
+    --- PASS: TestChannelPriorityPlan/top_preserves_peers (0.00s)
+    --- PASS: TestChannelPriorityPlan/bottom (0.00s)
+    --- PASS: TestChannelPriorityPlan/same_tier (0.00s)
+    --- PASS: TestChannelPriorityPlan/same_slot (0.00s)
+    --- PASS: TestChannelPriorityPlan/same_tier_no_op (0.00s)
+    --- PASS: TestChannelPriorityPlan/shift_smaller_upper_tier (0.00s)
+    --- PASS: TestChannelPriorityPlan/shift_smaller_lower_tier (0.00s)
+    --- PASS: TestChannelPriorityPlan/shift_complete_adjacent_tiers (0.00s)
+    --- PASS: TestChannelPriorityPlan/upper_safe_bound (0.00s)
+    --- PASS: TestChannelPriorityPlan/lower_safe_bound (0.00s)
+=== RUN   TestChannelPriorityDatabaseMatrix
+=== RUN   TestChannelPriorityDatabaseMatrix/sqlite
+    channel_priority_test.go:101: database version: 3.50.4
+panic: test timed out after 5s
+	running tests:
+		TestChannelPriorityDatabaseMatrix (5s)
+		TestChannelPriorityDatabaseMatrix/sqlite (5s)
+
+goroutine 19 [running]:
+testing.(*M).startAlarm.func1()
+	<home>/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.12.linux-amd64/src/testing/testing.go:2802 +0x354
+created by time.goFunc
+	<home>/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.12.linux-amd64/src/time/sleep.go:215 +0x2d
+
+goroutine 1 [chan receive]:
+testing.(*T).Run(0x3d9fe9b58488, {0x2023099?, 0x0?}, 0x21abbf8)
+	<home>/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.12.linux-amd64/src/testing/testing.go:2109 +0x4e5
+testing.runTests.func1(0x3d9fe9b58488)
+	<home>/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.12.linux-amd64/src/testing/testing.go:2585 +0x3e
+testing.tRunner(0x3d9fe9b58488, 0x3d9fe9e69b40)
+	<home>/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.12.linux-amd64/src/testing/testing.go:2036 +0xea
+testing.runTests({0x201c909, 0x1e}, {0x2029745, 0x24}, 0x3d9fe9b01a10, {0x358b020, 0xe9, 0xe9}, {0xc2c31318a945d344, 0x12d23bb41, ...})
+	<home>/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.12.linux-amd64/src/testing/testing.go:2583 +0x505
+testing.(*M).Run(0x3d9fe9a15d60)
+	<home>/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.12.linux-amd64/src/testing/testing.go:2443 +0x6ac
+github.com/QuantumNous/new-api/model.TestMain(0x3d9fe9a15d60)
+	<temp>/new-api-1.0.0-rc.53/model/task_cas_test.go:70 +0x917
+main.main()
+	_testmain.go:512 +0xa5
+
+goroutine 11 [select]:
+database/sql.(*DB).connectionOpener(0x3d9fe9c156c0, {0x21d87e8, 0x3d9fe9ca03c0})
+	<home>/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.12.linux-amd64/src/database/sql/sql.go:1261 +0x89
+created by database/sql.OpenDB in goroutine 1
+	<home>/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.12.linux-amd64/src/database/sql/sql.go:841 +0x130
+
+goroutine 41 [chan receive]:
+testing.(*T).Run(0x3d9fe990afc8, {0x1feb4f1?, 0x755?}, 0x3d9fe982a870)
+	<home>/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.12.linux-amd64/src/testing/testing.go:2109 +0x4e5
+github.com/QuantumNous/new-api/model.TestChannelPriorityDatabaseMatrix(0x3d9fe990afc8)
+	<temp>/new-api-1.0.0-rc.53/model/channel_priority_test.go:60 +0x76
+testing.tRunner(0x3d9fe990afc8, 0x21abbf8)
+	<home>/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.12.linux-amd64/src/testing/testing.go:2036 +0xea
+created by testing.(*T).Run in goroutine 1
+	<home>/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.12.linux-amd64/src/testing/testing.go:2101 +0x4c5
+
+goroutine 42 [select]:
+database/sql.(*DB).conn(0x3d9fe9d18270, {0x21d7fd8, 0x35eb580}, 0x1)
+	<home>/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.12.linux-amd64/src/database/sql/sql.go:1369 +0x415
+database/sql.(*DB).begin(0x3d9fe9d18270, {0x21d7fd8, 0x35eb580}, 0x0, 0x0?)
+	<home>/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.12.linux-amd64/src/database/sql/sql.go:1891 +0x2d
+database/sql.(*DB).BeginTx.func1(0x0?)
+	<home>/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.12.linux-amd64/src/database/sql/sql.go:1874 +0x3e
+database/sql.(*DB).retry(0x3d9fe9867428?, 0x3d9fe98673f0)
+	<home>/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.12.linux-amd64/src/database/sql/sql.go:1576 +0x42
+database/sql.(*DB).BeginTx(0x3d9fe9c58990?, {0x21d7fd8?, 0x35eb580?}, 0x1?)
+	<home>/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.12.linux-amd64/src/database/sql/sql.go:1873 +0x6c
+gorm.io/gorm.(*DB).Begin(0x3d9fe9c58990, {0x0, 0x0, 0x49504e?})
+	<home>/go/pkg/mod/gorm.io/gorm@v1.25.12/finisher_api.go:676 +0x1d1
+gorm.io/gorm/callbacks.BeginTransaction(0x3d9fe9c58990)
+	<home>/go/pkg/mod/gorm.io/gorm@v1.25.12/callbacks/transaction.go:9 +0x3a
+gorm.io/gorm.(*processor).Execute(0x3d9fe9f459f0, 0x3d9fe9c58a50?)
+	<home>/go/pkg/mod/gorm.io/gorm@v1.25.12/callbacks.go:130 +0x413
+gorm.io/gorm.(*DB).Update(0x3d9fe9f4dec0?, {0x1ff1b2d, 0x8}, {0x1c10460, 0x3d9fe9b2bf58})
+	<home>/go/pkg/mod/gorm.io/gorm@v1.25.12/finisher_api.go:404 +0xf4
+github.com/QuantumNous/new-api/model.ReorderChannelPriority.func1(0x3d9fe9c58720)
+	<temp>/new-api-1.0.0-rc.53/model/channel_priority.go:95 +0x5bc
+gorm.io/gorm.(*DB).Transaction(0x3d9fe9f4dec0, 0x3d9fe9b23e60, {0x0?, 0x0?, 0x0?})
+	<home>/go/pkg/mod/gorm.io/gorm@v1.25.12/finisher_api.go:651 +0x21b
+github.com/QuantumNous/new-api/model.ReorderChannelPriority({{0x3d9fe9e38cc0, 0x40}, 0x4, 0x2, {0x1feb503, 0x6}, 0x0, {0x0, 0x0, 0x0}})
+	<temp>/new-api-1.0.0-rc.53/model/channel_priority.go:70 +0x152
+github.com/QuantumNous/new-api/model.TestChannelPriorityDatabaseMatrix.func1(0x3d9fe990bd48)
+	<temp>/new-api-1.0.0-rc.53/model/channel_priority_test.go:126 +0x1245
+testing.tRunner(0x3d9fe990bd48, 0x3d9fe982a870)
+	<home>/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.12.linux-amd64/src/testing/testing.go:2036 +0xea
+created by testing.(*T).Run in goroutine 41
+	<home>/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.12.linux-amd64/src/testing/testing.go:2101 +0x4c5
+
+goroutine 43 [select]:
+database/sql.(*DB).connectionOpener(0x3d9fe9d18270, {0x21d87e8, 0x3d9fe9f45b30})
+	<home>/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.12.linux-amd64/src/database/sql/sql.go:1261 +0x89
+created by database/sql.OpenDB in goroutine 42
+	<home>/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.12.linux-amd64/src/database/sql/sql.go:841 +0x130
+
+goroutine 56 [chan receive]:
+database/sql.(*Tx).awaitDone(0x3d9fe9c52b80)
+	<home>/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.12.linux-amd64/src/database/sql/sql.go:2212 +0x29
+created by database/sql.(*DB).beginDC in goroutine 42
+	<home>/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.12.linux-amd64/src/database/sql/sql.go:1925 +0x1ef

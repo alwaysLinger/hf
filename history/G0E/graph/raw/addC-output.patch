@@ -1,0 +1,37 @@
+--- old/zz_wire.go
++++ new/zz_wire.go
+@@ -20,16 +20,26 @@
+ 		stack = append(stack, closev2)
+ 	}
+ 	v3 := Index(e)
+-	v4 := Notify(e)
+-	v5 := NewBus([]Listener{v3, v4})
+-	v6, err := NewService(v2, v5, e)
++	v4, closev4, err := OpenMeter(e)
+ 	if err != nil {
+ 		Release(stack)()
+ 		return nil, nil, err
+ 	}
+-	v7 := Audit(e)
+-	v8 := Rescue(e)
+-	v9 := Validate(e)
+-	v10 := Endpoints(v6, []Middleware{v7, v8, v9})
+-	return v10, Release(stack), nil
++	if closev4 != nil {
++		stack = append(stack, closev4)
++	}
++	v5 := MeterChange(v4)
++	v6 := Notify(e)
++	v7 := NewBus([]Listener{v3, v5, v6})
++	v8, err := NewService(v2, v7, e)
++	if err != nil {
++		Release(stack)()
++		return nil, nil, err
++	}
++	v9 := Audit(e)
++	v10 := Rescue(e)
++	v11 := Validate(e)
++	v12 := MeterRequest(v4)
++	v13 := Endpoints(v8, []Middleware{v9, v10, v11, v12})
++	return v13, Release(stack), nil
+ }

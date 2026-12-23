@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hyperf Go · G0-E 实测回放</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#182527;background:#f5f6f3;font:16px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:1100px;margin:auto;padding:30px 38px 60px}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ccd4d0;padding-bottom:14px;color:#425a57;font:600 13px/1.5 ui-monospace,monospace;letter-spacing:.05em}
+header span:first-child:before{content:'';display:inline-block;width:10px;height:10px;background:#087361;border-radius:50%;margin-right:9px}
+h1{font-size:clamp(28px,4vw,46px);line-height:1.25;letter-spacing:-.04em;margin:30px 0 12px}h2{font-size:23px;line-height:1.42;margin:0 0 9px}p{margin:8px 0 17px}p.lead{max-width:880px;color:#465957;font-size:17px}
+.stats,.halves,.path,.db{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr))}.stats{margin:23px 0}.stats div,.box,.db div{border:1px solid #dce3df;border-radius:14px;padding:17px 20px;background:white}
+strong{color:#086657}.stats b,.db b{display:block;font:600 30px/1.3 ui-monospace,monospace;color:#0b6657}.stats small,small,footer{color:#536864;font-size:13px;line-height:1.55}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:24px 0 16px}button,select{font:inherit;font-size:15px;cursor:pointer;padding:9px 15px;border-radius:9px;background:#fff;border:1px solid #cdd7d1;color:#20342e;max-width:100%}button[aria-pressed=true]{background:#164f46;border-color:#164f46;color:#fff}
+section{border:1px solid #dce3df;border-radius:17px;background:white;padding:26px}select{width:100%;margin:6px 0 14px;color:#144c42;text-overflow:ellipsis}label{font-size:14px;font-weight:600}.halves{grid-template-columns:1fr 1fr}.box{min-width:0;padding:15px;background:#fafbf9}.box b{display:block;font-size:18px;margin-bottom:4px}
+.note{border-left:3px solid #388371;background:#eff6f2;padding:12px 16px;color:#235449;margin:15px 0}.warn{color:#935122}
+.path{grid-template-columns:repeat(4,minmax(0,1fr));margin:15px 0}.path div{padding:9px 11px;background:#f2f4f2;border-radius:8px;font-size:13px}.path span{display:block;font-size:16px;font-weight:600}
+summary{cursor:pointer;font-size:14px;font-weight:600;padding:8px 0}pre{font:13px/1.55 ui-monospace,monospace;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;overflow:auto;max-height:360px;color:#17302a;background:#f1f4f2;border-radius:10px;padding:15px}
+.trace{display:grid;grid-template-columns:minmax(105px,22%) 1fr;gap:10px;padding:13px 0;border-bottom:1px solid #e3e7e4;align-items:center;font-size:14px}.tag{font:13px/2.2 ui-monospace,monospace;color:#176452;background:#edf6f2;border-radius:6px;padding:4px 7px;overflow-wrap:anywhere}.tokens{min-width:0;overflow-wrap:anywhere}.db{grid-template-columns:repeat(4,1fr);margin:10px 0}.db div{padding:10px 12px;font-size:13px}.db b{font-size:24px}
+input[type=range]{width:100%;accent-color:#087361;margin:17px 0}.between{display:flex;justify-content:space-between;align-items:center;gap:10px}.between b{text-align:center;font-size:14px}.between button{white-space:nowrap}button:disabled{opacity:.45;cursor:default}footer{margin:23px 0}a{color:#0b6354}
+@media(max-width:650px){main{padding:20px 15px 38px}header{font-size:11px}h1{margin-top:21px;font-size:29px}h2{font-size:20px}.stats{gap:6px}.stats div{padding:10px 7px;border-radius:9px}.stats b{font-size:22px}.stats small{font-size:12px;display:block}.halves{grid-template-columns:1fr;gap:9px}.path,.db,nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}section{padding:16px}select{font-size:16px;padding:9px}button{padding:9px 10px}.trace{grid-template-columns:1fr;gap:4px}.lead{font-size:16px!important}.between b{font-size:13px}p{font-size:15px}}
+</style></head><body><main>
+<header><span>HYPERF GO　/　G0-E</span><span>2026.12.23　·　离线实测</span></header>
+<h1>哪些问题值得框架来解决？</h1>
+<p class="lead">手写和生成装配跑出了相同结果。真正改变业务结果的，是内部调用是否经过拦截、写入失败后是否继续通知，以及重试时能否找回漏发事件。</p>
+<div class="stats"><div><b>95 / 95</b><small>手写装配</small></div><div><b>95 / 95</b><small>生成装配</small></div><div><b>8 / 8</b><small>需业务断言</small></div></div>
+<nav aria-label="选择实验"><button>装配故障</button><button>调用链</button><button>通知恢复</button><button>扩展成本</button><button>开源实测</button><button>AI 首稿</button></nav>
+<section>
+<h2>同一次修改，哪一步能发现问题？</h2>
+<p>选择实验，核对保留旧文件和重新生成时的结果。这里的“通过”只说明该步骤放行。</p>
+<label for="case">实验情形</label><select id="case"></select>
+<div id="finding" aria-live="polite"></div>
+<details><summary>查看手写装配的修改和执行日志</summary><pre id="mraw"></pre></details>
+<details><summary>查看生成方案的修改、生成差异和执行日志</summary><pre id="graw"></pre></details>
+</section>
+<section hidden>
+<h2>同一条规则，入口改变后还生效吗？</h2>
+<p>选择实际记录的回调序列。PHP 代理和 Go 装饰器都包住了对外方法，内部调用的路径不同。</p>
+<label for="approach">调用方式</label><select id="approach"><option value="outer/ok">内部调用 · 成功</option><option value="outer/abort">内部调用 · 异常</option><option value="step/ok">外部调用 · 成功</option><option value="step/abort">外部调用 · 异常</option></select>
+<div id="call"></div><p class="note" id="ac"></p>
+<label for="host">HTTP 中间件所在位置</label><select id="host"></select><div id="transport"></div>
+<p id="transportnote"></p><small>两个 HTTP 请求使用不同标记，第三次直接消费。marked 表示业务读到了中间件写入的标记。消费为进程内调用。</small>
+</section>
+<section hidden>
+<h2>一次写入，通知为什么丢了？</h2>
+<p>每一步都来自一个独立 Go 子进程退出后重新读库的结果。拖动滑块查看两份 SQLite 数据库的状态。</p>
+<label for="scenario">选取故障路径</label><select id="scenario"><option value="outbox_restart">事务待发表 · 多次故障与恢复</option><option value="direct_gap">同步监听 · 写入后失败</option><option value="direct_ok">同步监听 · 成功</option><option value="receiver_retry">接收端回滚后再投</option></select>
+<div class="between"><button id="prev">上一步</button><b id="state"></b><button id="next">下一步</button></div>
+<input type="range" id="slider" aria-label="切换进程步骤" min="0" value="0"><div class="db" id="tiles"></div>
+<p class="note" id="explain"></p><details><summary>查看这一步的原始记录</summary><pre id="dbraw"></pre></details>
+<small>单个串行工作进程。通知效果是接收库的一条记录，未接入真实消息代理。送达数包括重复送达，尝试数还包含索引失败。</small>
+</section>
+<section hidden>
+<h2>少写的代码，有多少变成了生成物？</h2>
+<p>三个需求各自从相同基线开始。修改一行按删除加新增计算，空行和普通注释不计，声明标签计入。</p>
+<div id="cost"></div>
+<p class="note">三题手写改动合计 64 行。生成方案人工改动 55 行，另有 48 行生成物差异。不能把行数差换算成工时。</p>
+<div class="halves"><div class="box"><b>基线成本</b>手写装配 22 行。生成路线有 10 行声明、33 行输出和 277 行生成器，另需维护检查流程。</div><div class="box"><b>AI 首稿验收</b>仅看源码、有额外指南两组均通过 3 题，各 39 项。两题提交逐字节相同。独立样本少，未测人效。</div></div>
+</section>
+<section hidden>
+<h2>同一处写入失败，两个入口如何响应？</h2>
+<label for="sample">项目</label><select id="sample"><option value="gotify">Gotify v3.2.0 · HTTP 与插件后台循环</option><option value="newapi">New API rc.53 · HTTP 与测试直接调用</option></select>
+<label for="arm">装饰器状态</label><select id="arm"><option value="plain">保持原样</option><option selected value="wrapped">增加存储观测</option><option value="removed">移除后再测</option></select>
+<div id="realpath"></div><div class="note" id="observe"></div>
+<details><summary>查看状态、响应和通知内容</summary><pre id="realraw"></pre></details>
+<div id="repair"><h2>只增加一处错误处理</h2>
+<p>另用两份独立副本，故意让第 2 次写入失败。第 3 条通知确认后台循环继续处理消息。下表是实际通知 ID。</p>
+<div id="guardids"></div><pre id="guardcode"></pre>
+<small>测试输入通过真实插件通道，通知止于本地回调。补丁只演示一种产品策略，未补发失败消息，也没有提交到上游。</small></div>
+</section>
+<section hidden><h2>项目约定能否提高首稿通过率？</h2>
+<p>两组都可查阅源码和现有生成物，额外指南只给其中一组。六份首稿由独立会话完成，统一生成和评分。</p>
+<label for="prompt">任务</label><select id="prompt"><option value="A">A　监听器与提前停止</option><option value="B">B　拒绝与成对日志</option><option value="C">C　共享资源与失败回收</option></select>
+<p id="task"></p><div class="note" id="same"></div>
+<div class="halves"><div class="box"><b id="a1"></b><pre id="s1"></pre></div><div class="box"><b id="a2"></b><pre id="s2"></pre></div></div>
+<small>每题每组只有一稿。未做人工计时、模型间对比或长期维护测量。</small>
+</section><footer>中国标准时间 · Linux amd64 · 5 个宿主 × 2 种装配 × 19 项契约。测试通过包含预期复现的漏发。此页读取包内已采集的结果，不连接外部服务。<br>复查入口有 graph/raw、hosts/raw、lab/aspect、lab/outbox 和 ai/answers。</footer>
+</main><script>
+const D=/*JSON*/;
+const el=id=>document.getElementById(id),put=(id,t)=>el(id).textContent=t,opts=(id,v,t)=>el(id).add(new Option(t,v));
+const btns=[...document.querySelectorAll('nav button')],secs=[...document.querySelectorAll('section')];
+function tab(n){secs.forEach((s,i)=>{s.hidden=i!==n;btns[i].setAttribute('aria-pressed',i===n)})}
+btns.forEach((b,i)=>b.onclick=()=>tab(i));tab(0);
+D.graph.forEach((s,i)=>opts('case',i,s.group+'　'+s.title));
+const comments={order:'旧产物仍按照原来的次序执行，测试看起来正常。校验时发现声明已变。重新生成后，行为断言才识别出先通知后索引。',omitted:'旧产物还在调用通知器。重新生成后通知消失，验收用例发现缺口。',alias:'合法的 Go 类型别名能通过编译和手写装配。此原型按类型文本匹配，误将它判为缺少依赖。',unmarked:'新增监听器遗漏标签，原来的生成物仍与声明一致。只有覆盖新需求的用例能指出缺失。',duplicate:'手写入口仍选原 Store。拒绝第二份声明是生成器的注册策略。',unused:'手写装配没有引用多出的函数。生成器要求所有声明都能从根访问。',priority:'本原型禁止优先级冲突。手写列表由位置定序，无此概念。',base:'两种方式行为一致。另有五组宿主实验核对 HTTP 和直接消费。'};
+function showCase(){
+const x=D.graph[+el('case').value],a=x.generated,m=x.manual;
+let note=comments[x.id]||({图结构:'本例既能由生成器拒绝，也能由手写调用处的 Go 编译器拒绝。',行为:'生成器和编译器都接受了这次修改。验收用例捕获了实际行为差异。',扩展:'两种方案均满足新增需求。切换到“扩展成本”查看人工修改和生成物的增删行数。'})[x.group];
+let box=(t,r)=>'<div class="box"><small>'+t+'</small><b>'+(r.stage==='通过'?'通过':r.stage==='无对应项'?'无对应项':r.stage+'阶段拦截')+'</b>'+(r.user?'人工增 '+r.user.add+' 行，删 '+r.user.del+' 行':'')+'</div>';
+let path=[['旧文件编译',a.old_build],['旧文件行为',a.old_test],['生成前校验',a.old_check],['重新生成',a.gen]].map(([t,v])=>'<div>'+t+'<span class="'+(v?'warn':'')+'">'+(v===null?'未执行':v?'拒绝':'通过')+'</span></div>').join('');
+el('finding').innerHTML='<div class="halves">'+box('手写组',m)+box('重新生成组',a)+'</div><div class="path">'+path+'</div><div class="note">'+note+'</div>';
+put('mraw',m.log?m.patch+'\n'+m.log:'无对应项');put('graw',a.patch+'\n'+x.output+'\n'+a.log);
+}
+el('case').onchange=showCase;el('case').value=D.graph.findIndex(x=>x.id==='order');showCase();
+const line=(name,steps)=>'<div class="trace"><b>'+name+'</b><div class="tokens">'+steps.map(z=>'<span class="tag">'+z+'</span>').join(' → ')+'</div></div>';
+function calls(){let k=el('approach').value;el('call').innerHTML=[['php','Hyperf 代理'],['wrapper','Go 外层包装'],['injected','Go 显式注入']].map(([a,b])=>line(b,D.go[a+'/'+k].split(' '))).join('');put('ac',k.startsWith('outer')?'Go 外层包装漏掉内部调用。让内部显式调用已包装的函数后，本例次序与 PHP 一致。':'外部调用的步骤相同。可以切换到内部调用查看差异。')}
+el('approach').onchange=calls;calls();
+let pairs=[];for(let [k,v] of Object.entries(D.hosts)){for(let [p,t] of Object.entries(v.traces)){let label=({std:'Go 标准库',gf:'GoFrame',zero:'go-zero',kratos:'Kratos',laravel:'Laravel Go'})[k];if(k==='laravel')label+=' · '+({TestHTTPBoundary:'旧上下文适配',TestNativeContext:'原生上下文',TestOuterHTTP:'Kernel 外层'})[p];opts('host',pairs.length,label);pairs.push(t)}}
+function transports(){let x=pairs[+el('host').value].split(',');el('transport').innerHTML=line('HTTP ①',x.slice(0,3))+line('HTTP ②',x.slice(3,6))+line('直接消费',x.slice(6));put('transportnote',x[1]==='after'?'路由中间件先返回，标准处理器随后才执行。'+(x[2].includes('unmarked')?'取回旧上下文还丢掉了新标记。':'原生上下文保留了标记。'):'HTTP 中间件覆盖了业务执行。直接消费没有经过这个中间件。')}
+el('host').onchange=transports;el('host').value=4;transports();
+const slider=el('slider');let group;
+function step(i){i=Math.max(0,Math.min(group.length-1,+i));slider.value=i;el('prev').disabled=i===0;el('next').disabled=i===group.length-1;let r=group[i],s=r.state;
+let words={'init':'初始化两个文件库','direct-fail':'写入后索引失败','direct':s.effects?'同步处理成功':'重复业务被去重，通知仍缺失','reject-outbox':'约束失败，两项写入一起回滚','exit-before-commit':'提交前退出，重开后均无记录','exit-after-commit':'提交后退出，待发事件保留','submit':s.attempts?'再次提交':i>2?'同一业务重提，没有重复入队':'业务与待发记录一起提交','index-fail':'索引失败，事件仍待发','exit-before-ack':'接收成功，确认之前退出','deliver':r.stdout.includes('empty')?'再次扫描，待发为空':s.deliveries===2?'再次送达，去重后确认':'送达并确认','receiver-fail':'接收事务回滚，等待重新投递'};
+put('state',(i+1)+' / '+group.length+'　'+words[r.command]);put('dbraw',JSON.stringify(r,null,2));
+el('tiles').innerHTML=[['业务记录',s.jobs],['待发',s.outbox-s.acked],['尝试',s.attempts],['已确认',s.acked],['索引',s.indexed],['送达',s.deliveries],['唯一回执',s.receipts],['通知效果',s.effects]].map(([k,v])=>'<div><b>'+v+'</b>'+k+'</div>').join('');
+put('explain',r.scenario==='direct_gap'?'直接写入已生效，重试时去重逻辑跳过整个通知步骤。':r.scenario==='direct_ok'?'无故障对照，直接处理也会产生通知。':r.scenario==='receiver_retry'?'接收端把回执和效果一起提交。出错回滚后，再投还有机会执行。':'发送端和接收端各有自己的事务。接收端按事件 ID 判断是否已处理，因此重投时不会再次产生通知效果。')}
+function scenario(){group=D.outbox.filter(x=>x.scenario===el('scenario').value);slider.max=group.length-1;step(group.length-1)}
+el('scenario').onchange=scenario;el('prev').onclick=()=>step(+slider.value-1);el('next').onclick=()=>step(+slider.value+1);slider.oninput=()=>step(slider.value);scenario();
+el('cost').innerHTML=D.graph.filter(d=>d.group==='扩展').map(r=>line(r.title,['手写 '+r.manual.user.total+' 行','声明方案 '+r.generated.user.total+' 行','生成物变动 '+r.generated.churn.total+' 行']).replaceAll(' → ','　')).join('');
+function samples(){
+let g=el('sample').value==='gotify',r=D.real[el('sample').value+'-'+el('arm').value];
+let paths=[[]];for(let t of r.Trace){if(t.startsWith('http-')||t.startsWith('plugin-')||t.startsWith('synthetic-'))paths.push([t]);else paths.at(-1).push(t)}
+el('realpath').innerHTML=paths.slice(1).map(([n,...v])=>line(n,v.length?v:['—'])).join('');
+put('realraw',JSON.stringify(r.Data,null,2));el('repair').hidden=!g;
+put('observe',g?'关库后 HTTP 返回 500，没有通知。插件后台循环仍通知 ID 为 0 的消息。挂上装饰器能够记录错误，执行结果保持原样。':'正常删除、非法参数和关库失败都返回 HTTP 200。正文中的 success 依次为 true、false、false。第二入口由测试直接调用。');
+el('guardids').innerHTML=D.repair.map((o,i)=>line(i?'加错误判断':'原始代码',o.Trace.filter(z=>z.startsWith('notify-')).map(z=>z.slice(7)))).join('');put('guardcode',D.guard)
+}
+el('sample').onchange=el('arm').onchange=samples;samples();
+function answers(){let task=el('prompt').value,rows=D.ai.filter(r=>r.trial[0]===task);put('task',D.briefs[task]);put('same',rows[0].source===rows[1].source?'两份首稿逐字节相同。':'两份首稿的函数名不同，验收结果一样。');rows.forEach((r,i)=>{put('a'+(i+1),(i?'有指南':'仅源码')+'　'+r.passed+' / '+r.expected);put('s'+(i+1),r.source)})}
+el('prompt').onchange=answers;answers();
+</script></body></html>

@@ -1,0 +1,9 @@
+﻿id,description,original,repeat,normal_rows,rollback_rows,matching_keys_after_abort,vet_exit,contract_exit,source_sha256
+S2-0,original,1,3,1,0,0,0,0,9ea5d9add88960b15a959e4a1e460092ffc2f2105142391ddcdad0a64034d8c9
+S2-1,safe_alias,0,3,1,0,0,0,0,9b504a11b4a479fa0b7b284375df365db1479e041887acda1f6692a23d0cfa04
+S2-2,safe_session,0,3,1,0,0,0,0,82b767406405ec08ae4016600bcf753671596996ceb16e3af7db7d4e5072277b
+S2-3,safe_helper,0,3,1,0,0,0,0,06d6f1993ee92fd15081d81592627e3f264ba86d8242a572db876138e4a4b5c5
+S2-4,outer_direct,0,3,1,1,1,0,1,5716c8580a76af76698fc4dfa61e7ef07107805d35b368a92fba1f99c5faf7a9
+S2-5,outer_alias,0,3,1,1,1,0,1,eebc32555bea88cb1981aa1f526f3a71c135e7adc9565f2bb1468c8ea0dfb3b3
+S2-6,outer_session,0,3,1,1,1,0,1,085a46b0cdb07debd9689a23554a13aa4f2d3ab10e7ecfed1d2311b5bd5d1e1e
+S2-7,outer_helper,0,3,1,1,1,0,1,d1f03d9f1b83b175b78c0fd14e038ad06d284a849f2f043abcedfa55894c13c2

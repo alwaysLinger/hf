@@ -1,0 +1,15 @@
+package target
+
+// watch returns the exact error from next, without translating it or retrying.
+func watch[T any](next func(T) error, record func(string)) func(T) error {
+	return func(value T) error {
+		record("enter")
+		err := next(value)
+		if err != nil {
+			record("error")
+		} else {
+			record("ok")
+		}
+		return err
+	}
+}

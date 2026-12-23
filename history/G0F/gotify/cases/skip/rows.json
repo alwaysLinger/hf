@@ -1,0 +1,48 @@
+[
+  {
+    "case": "stored",
+    "items": [
+      {
+        "app": 1,
+        "id": 1,
+        "text": "hello"
+      },
+      {
+        "app": 2,
+        "id": 2,
+        "text": "before"
+      },
+      {
+        "app": 2,
+        "id": 3,
+        "text": "barrier"
+      }
+    ]
+  },
+  {
+    "case": "notified",
+    "items": [
+      {
+        "app": 1,
+        "id": 1,
+        "present": true,
+        "text": "hello",
+        "user": 1
+      },
+      {
+        "app": 2,
+        "id": 2,
+        "present": true,
+        "text": "before",
+        "user": 1
+      },
+      {
+        "app": 2,
+        "id": 3,
+        "present": true,
+        "text": "barrier",
+        "user": 1
+      }
+    ]
+  }
+]

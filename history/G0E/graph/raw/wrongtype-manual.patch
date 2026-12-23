@@ -1,0 +1,10 @@
+--- old/policies.go
++++ new/policies.go
+@@ -58,6 +58,6 @@
+ 	}
+ }
+ 
+-func Notify(e *Env) Listener {
++func Notify(e *Env) any {
+ 	return func(c context.Context, v Result) (bool, error) { e.Note(c, "notify:"+v.Operation); return false, nil }
+ }

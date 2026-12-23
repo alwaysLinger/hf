@@ -1,0 +1,12 @@
+$ gofmt -w model.go policies.go resources.go zz_wire.go
+exit=0
+$ go build .
+# g0e.local/core
+./zz_wire.go:14:22: undefined: OpenStore
+exit=1
+$ hfgen -check
+resources.go:26 Endpoints: resources.go:17 NewService: missing provider for *Store
+exit=1
+$ hfgen
+resources.go:26 Endpoints: resources.go:17 NewService: missing provider for *Store
+exit=1

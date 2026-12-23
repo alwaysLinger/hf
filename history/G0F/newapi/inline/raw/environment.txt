@@ -1,0 +1,7 @@
+src.tgz: OK
+313db893ea5a43d42d155f765c466ac3b66a5d2e503fe550b1fbb67cae64304b  src.tgz
+go version go1.26.12 linux/amd64
+82d7af8873f53b615e73549514757a1592e8a038a81db9da40879290ec448e2a  prefill_group.go
+20897acd677fd24d61eedf5e471fd667ca709903e5aa64b8c2859a9784dc928d  zz_check_test.go
+0c04fbd7f7643702d8cb069214cef8c8598e98d751a683e917dc977d2fe5584a  zz_fixture_test.go
+4baaf8d5b795f0b9e866bce016e6f1b165a461d5c4abe8f95ca6a2d5cbbb49a4  zz_inject_test.go

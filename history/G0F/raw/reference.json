@@ -1,0 +1,116 @@
+[
+  {
+    "source": "cases/original",
+    "actual": "cases/original",
+    "first": 0,
+    "rows": 0,
+    "strict": 0,
+    "logs": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 3,
+        "target_rows": 3,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 2,
+        "target_rows": 2,
+        "issues": 0,
+        "details": []
+      }
+    ]
+  },
+  {
+    "source": "cases/original",
+    "actual": "cases/guard",
+    "first": 0,
+    "rows": 1,
+    "strict": 1,
+    "logs": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 3,
+        "target_rows": 3,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "different",
+        "source_rows": 2,
+        "target_rows": 2,
+        "issues": 1,
+        "details": [
+          {
+            "code": "row_value",
+            "source": 2,
+            "target": 2,
+            "pointer": "/items/2/id"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "source": "expect",
+    "actual": "cases/original",
+    "first": 0,
+    "rows": 1,
+    "strict": 1,
+    "logs": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 3,
+        "target_rows": 3,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "different",
+        "source_rows": 2,
+        "target_rows": 2,
+        "issues": 1,
+        "details": [
+          {
+            "code": "row_value",
+            "source": 2,
+            "target": 2,
+            "pointer": "/items/2/id"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "source": "expect",
+    "actual": "cases/guard",
+    "first": 0,
+    "rows": 0,
+    "strict": 0,
+    "logs": [
+      {
+        "mode": "http",
+        "outcome": "pass",
+        "source_rows": 3,
+        "target_rows": 3,
+        "issues": 0,
+        "details": []
+      },
+      {
+        "mode": "rows",
+        "outcome": "pass",
+        "source_rows": 2,
+        "target_rows": 2,
+        "issues": 0,
+        "details": []
+      }
+    ]
+  }
+]

@@ -1,0 +1,42 @@
+﻿项目,编号,分类,实验,位置,业务期望,进程内Go,进程内首个提示,项目Go断言,Go快照,HTTP或drain单项,rows单项,hfdiff合并,追加规则复核,Go快照加同规则,首轮差异路径,复核调整字段数,记录文件
+gotify,guard,control,落库失败跳过通知并处理后续,插件管理器局部保护副本,通过,通过,,通过,通过,通过,通过,通过,通过,通过,,0,raw/observations/gotify/guard.json
+gotify,original,observed,原插件路径写入失败仍发出 ID 0,未修改上游后台循环，测试存储注入一次失败,拦截,拦截,notified count got 5 want 4,拦截,拦截,通过,拦截,拦截,拦截,拦截,rows[notified]/items/2/id row_value,0,raw/observations/gotify/original.json
+gotify,skip,injected,失败后漏处理恢复消息,插件管理器副本额外 continue,拦截,拦截,stored count got 3 want 4,拦截,拦截,通过,拦截,拦截,拦截,拦截,rows[stored]/items/2/text row_value | rows[notified]/items/2/text row_value,0,raw/observations/gotify/skip.json
+gotify,drop,injected,恢复消息已存但未通知,本地通知适配器,拦截,拦截,notified count got 3 want 4,拦截,拦截,通过,拦截,拦截,拦截,拦截,rows[notified]/items/2/id row_value,0,raw/observations/gotify/drop.json
+gotify,duplicate,injected,同一条恢复消息通知两次,本地通知适配器,拦截,拦截,notified count got 5 want 4,拦截,拦截,通过,拦截,拦截,拦截,拦截,rows[notified]/items/3/id row_value,0,raw/observations/gotify/duplicate.json
+gotify,wrongid,injected,恢复通知串用前一条消息 ID,本地通知适配器,拦截,拦截,notified[2] got map[app:2 id:2 present:true text:resume user:1] want map[app:2 id:3 present:true text:resume user:1],拦截,拦截,通过,拦截,拦截,拦截,拦截,rows[notified]/items/2/id row_value,0,raw/observations/gotify/wrongid.json
+gotify,recipient,injected,通知接收用户错配,本地通知适配器,拦截,拦截,notified[2] got map[app:2 id:3 present:true text:resume user:99] want map[app:2 id:3 present:true text:resume user:1],拦截,拦截,通过,拦截,拦截,拦截,拦截,rows[notified]/items/2/user row_value,0,raw/observations/gotify/recipient.json
+gotify,reorder,injected,两条成功通知的顺序对调,本地通知适配器延后首次插件回调,拦截,拦截,notified[1] got map[app:2 id:3 present:true text:resume user:1] want map[app:2 id:2 present:true text:before user:1],拦截,拦截,通过,拦截,拦截,拦截,拦截,rows[notified]/items/1/id row_value,0,raw/observations/gotify/reorder.json
+gotify,early,injected,先通知后写入，终态相同,存储与通知适配器协作，现场回查,拦截,拦截,notified[2] got map[app:2 id:3 present:false text:resume user:1] want map[app:2 id:3 present:true text:resume user:1],拦截,拦截,通过,拦截,拦截,拦截,拦截,rows[notified]/items/2/present row_value,0,raw/observations/gotify/early.json
+gotify,body,injected,数据库正文写错，通知内容仍正确,存储适配器在持久化时改值,拦截,拦截,stored[2] got map[app:2 id:3 text:changed] want map[app:2 id:3 text:resume],拦截,拦截,通过,拦截,拦截,拦截,拦截,rows[stored]/items/2/text row_value,0,raw/observations/gotify/body.json
+gotify,httpcode,injected,HTTP 存储失败却返回 200,HTTP 响应代理,拦截,拦截,failed HTTP envelope,拦截,拦截,拦截,通过,拦截,拦截,拦截,http[failed]/status status,0,raw/observations/gotify/httpcode.json
+gotify,httpbody,injected,HTTP 成功正文中的 ID 错配,HTTP 响应代理,拦截,拦截,success body got map[appid:1 date:2020-01-01T00:00:00Z id:99 message:hello priority:0 title:test] want map[appid:1 date:2020-01-01T00:00:00Z id:1 message:hello priority:0 title:test],拦截,拦截,拦截,通过,拦截,拦截,拦截,http[success]/raw/id response_body,0,raw/observations/gotify/httpbody.json
+gotify,jsonorder,benign,响应 JSON 对象的键重排,HTTP 响应代理,通过,通过,,通过,通过,通过,通过,通过,通过,通过,,0,raw/observations/gotify/jsonorder.json
+gotify,roworder,benign,调换两条顶层观测记录的顺序,导出器,通过,通过,,通过,通过,通过,通过,通过,通过,通过,,0,raw/observations/gotify/roworder.json
+gotify,wording,benign,错误说明非空且代码相同，措辞变化,存储适配器返回同类错误的另一说明,通过,通过,,通过,拦截,拦截,通过,拦截,通过,通过,http[failed]/raw/errorDescription response_body,1,raw/observations/gotify/wording.json
+newapi,original,control,原接口按顺序执行五次删除请求,控制器与数据库原样,通过,通过,,通过,通过,通过,通过,通过,通过,通过,,0,raw/observations/newapi/original.json
+newapi,wording,benign,非法 ID 的提示改写为同义中文,测试路由返回等义提示,通过,通过,,通过,拦截,拦截,通过,拦截,通过,通过,http[bad]/raw/message response_body,1,raw/observations/newapi/wording.json
+newapi,reorder,benign,错误正文键换序，存储快照反序,测试响应序列化和采集排序,通过,通过,,通过,通过,通过,通过,通过,通过,通过,,0,raw/observations/newapi/reorder.json
+newapi,false_ok,injected,连接关闭时误报删除成功,测试路由错误分支,拦截,拦截,closed/body,拦截,拦截,拦截,通过,拦截,拦截,拦截,http[closed]/raw/data response_body,0,raw/observations/newapi/false_ok.json
+newapi,wrong_message,injected,非法 ID 却提示数据库已关闭,测试路由错误分支,拦截,拦截,bad/body,拦截,拦截,拦截,通过,拦截,拦截,拦截,http[bad]/raw/message response_body,0,raw/observations/newapi/wrong_message.json
+newapi,wrong_code,injected,非法 ID 保留原正文但改为 HTTP 400,测试路由状态码,拦截,拦截,bad/status,拦截,拦截,拦截,通过,拦截,拦截,拦截,http[bad]/status status,0,raw/observations/newapi/wrong_code.json
+newapi,retry_reject,injected,对已删除 ID 的重复调用改报错误,测试路由重复请求分支,拦截,拦截,repeat/body,拦截,拦截,拦截,通过,拦截,拦截,拦截,http[repeat]/raw/data response_body,0,raw/observations/newapi/retry_reject.json
+newapi,hard_delete,injected,删除第一条时执行物理删除,GORM Unscoped 注入,拦截,拦截,first/physical,拦截,拦截,通过,拦截,拦截,拦截,拦截,rows[first]/physical/0 row_value | rows[repeat]/physical/0 row_value | rows[last]/physical/0 row_value,0,raw/observations/newapi/hard_delete.json
+newapi,skip,injected,第一组软删除被忽略，仍返回成功,SQLite BEFORE UPDATE 触发器,拦截,拦截,first/visible,拦截,拦截,通过,拦截,拦截,拦截,拦截,rows[first]/visible/0 row_value | rows[repeat]/visible/0 row_value | rows[last]/visible/0 row_value,0,raw/observations/newapi/skip.json
+newapi,wrong_target,injected,末次删错目标，行数仍然正确,测试路由替换模型入参,拦截,拦截,last/visible,拦截,拦截,通过,拦截,拦截,拦截,拦截,rows[last]/visible/0 row_value,0,raw/observations/newapi/wrong_target.json
+newapi,converge,injected,首删错目标，后两次删除使终态相同,测试路由首次替换模型入参,拦截,拦截,first/visible,拦截,拦截,通过,拦截,拦截,拦截,拦截,rows[first]/visible/0 row_value | rows[repeat]/visible/0 row_value,0,raw/observations/newapi/converge.json
+newapi,leak,injected,连接关闭返回失败，额外连接误删第三条,测试路由额外存储副作用,拦截,拦截,closed/visible,拦截,拦截,通过,拦截,拦截,拦截,拦截,rows[closed]/visible/2 row_value | rows[first]/visible/1 row_value | rows[repeat]/visible/1 row_value | rows[last]/visible/0 row_value,0,raw/observations/newapi/leak.json
+delivery,clean,control,正常提交并确认,正常路径,通过,不适用,,通过,不适用,通过,通过,通过,不适用,不适用,,,raw/observations/delivery/clean.json
+delivery,src-restart,benign,提交前后分别退出，重启并重复提交,发送事务,通过,不适用,,通过,不适用,通过,通过,通过,不适用,不适用,,,raw/observations/delivery/src-restart.json
+delivery,index-retry,benign,索引失败两次，第三次恢复,索引重试,通过,不适用,,通过,不适用,通过,通过,通过,不适用,不适用,,,raw/observations/delivery/index-retry.json
+delivery,sink-retry,benign,接收事务回滚，再次送达,接收事务,通过,不适用,,通过,不适用,通过,通过,通过,不适用,不适用,,,raw/observations/delivery/sink-retry.json
+delivery,ack-retry,benign,接收成功未确认退出，重投由回执去重,确认重试,通过,不适用,,通过,不适用,通过,通过,通过,不适用,不适用,,,raw/observations/delivery/ack-retry.json
+delivery,no-resume,injected,确认前退出，未恢复就判定排空,提前停机,拦截,不适用,,拦截,不适用,拦截,通过,拦截,不适用,不适用,drain[submit:job-42:v1]/done pending,,raw/observations/delivery/no-resume.json
+delivery,missing-receipt,injected,提交效果后未保留回执却确认,回执保留,拦截,不适用,,拦截,不适用,拦截,拦截,拦截,不适用,不适用,drain[submit:job-42:v1]/receipts receipt_count | rows[end]/receipts/0 row_value,,raw/observations/delivery/missing-receipt.json
+delivery,missed-claim,injected,未登记领取次数就处理并确认,发送端领取,拦截,不适用,,拦截,不适用,拦截,通过,拦截,不适用,不适用,drain[submit:job-42:v1]/attempts not_claimed,,raw/observations/delivery/missed-claim.json
+delivery,no-effect,injected,接收端只写回执，遗漏实际效果,接收端写入,拦截,不适用,,拦截,不适用,通过,拦截,拦截,不适用,不适用,rows[end]/effects/0 row_value,,raw/observations/delivery/no-effect.json
+delivery,twice,injected,重投命中已有回执却仍追加效果,接收端幂等,拦截,不适用,,拦截,不适用,通过,拦截,拦截,不适用,不适用,rows[end]/effects/1 row_value,,raw/observations/delivery/twice.json
+delivery,wrong-job,injected,通知效果关联了其他业务 ID,接收端归属,拦截,不适用,,拦截,不适用,通过,拦截,拦截,不适用,不适用,rows[end]/effects/0/1 row_value,,raw/observations/delivery/wrong-job.json
+delivery,orphan,injected,混入无对应发送事件的孤立回执,接收端回执,拦截,不适用,,拦截,不适用,通过,拦截,拦截,不适用,不适用,rows[end]/receipts/1 row_value,,raw/observations/delivery/orphan.json
+delivery,no-index,injected,漏建索引，仍有回执与通知效果,索引步骤,拦截,不适用,,拦截,不适用,通过,拦截,拦截,不适用,不适用,rows[end]/index/0 row_value,,raw/observations/delivery/no-index.json
+delivery,rollback-leak,injected,提交前先通知，发送事务回滚仍留下效果,发送事务边界,拦截,不适用,,拦截,不适用,通过,拦截,拦截,不适用,不适用,rows[after_rollback]/deliveries/0 row_value,,raw/observations/delivery/rollback-leak.json

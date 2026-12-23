@@ -1,0 +1,21 @@
+=== RUN   TestProcessTakeover
+    process_test.go:75: child=signal: killed seq=2507 attempts=2 deliveries=1 done=true
+--- PASS: TestProcessTakeover (0.80s)
+=== RUN   TestQueueConcurrentClaimsAndOrdering
+--- PASS: TestQueueConcurrentClaimsAndOrdering (0.15s)
+=== RUN   TestQueueCrashRecovery
+=== RUN   TestQueueCrashRecovery/after_claim
+=== RUN   TestQueueCrashRecovery/after_delivery
+--- PASS: TestQueueCrashRecovery (0.36s)
+    --- PASS: TestQueueCrashRecovery/after_claim (0.18s)
+    --- PASS: TestQueueCrashRecovery/after_delivery (0.18s)
+=== RUN   TestQueueSinkRetry
+--- PASS: TestQueueSinkRetry (0.19s)
+=== RUN   TestQueueCanceledContext
+--- PASS: TestQueueCanceledContext (0.02s)
+=== RUN   TestQueueConcurrentChanges
+--- PASS: TestQueueConcurrentChanges (0.03s)
+=== RUN   TestQueueSlowDeliveryTakeover
+--- PASS: TestQueueSlowDeliveryTakeover (0.03s)
+PASS
+ok  	example.org/hgc/engine	1.599s

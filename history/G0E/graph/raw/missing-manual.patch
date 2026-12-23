@@ -1,0 +1,18 @@
+--- old/resources.go
++++ new/resources.go
+@@ -8,15 +8,6 @@
+ 		return nil, nil, ErrOpen
+ 	}
+ 	return &Journal{e}, func() { e.Note(context.Background(), "close:journal") }, nil
+-}
+-
+-func OpenStore(j *Journal) (*Store, func(), error) {
+-	e := j.env
+-	e.Note(context.Background(), "open:store")
+-	if e.Fail == "store" {
+-		return nil, nil, ErrOpen
+-	}
+-	return &Store{env: e, seen: map[string]bool{}}, func() { e.Note(context.Background(), "close:store") }, nil
+ }
+ 
+ func NewBus(ls []Listener) *Bus { return &Bus{append([]Listener(nil), ls...)} }

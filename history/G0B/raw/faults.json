@@ -1,0 +1,261 @@
+[
+  {
+    "host": "std",
+    "case": "no_provider",
+    "stage": "build"
+  },
+  {
+    "host": "std",
+    "case": "unknown_action",
+    "stage": "build"
+  },
+  {
+    "host": "std",
+    "case": "duplicate",
+    "stage": "startup"
+  },
+  {
+    "host": "std",
+    "case": "swapped",
+    "stage": "assert"
+  },
+  {
+    "host": "std",
+    "case": "no_consumer",
+    "stage": "assert"
+  },
+  {
+    "host": "std",
+    "case": "wrong_consumer",
+    "stage": "assert"
+  },
+  {
+    "host": "std",
+    "case": "path_drift",
+    "stage": "assert"
+  },
+  {
+    "host": "kit",
+    "case": "no_provider",
+    "stage": "build"
+  },
+  {
+    "host": "kit",
+    "case": "unknown_action",
+    "stage": "build"
+  },
+  {
+    "host": "kit",
+    "case": "duplicate",
+    "stage": "startup"
+  },
+  {
+    "host": "kit",
+    "case": "swapped",
+    "stage": "assert"
+  },
+  {
+    "host": "kit",
+    "case": "no_consumer",
+    "stage": "assert"
+  },
+  {
+    "host": "kit",
+    "case": "wrong_consumer",
+    "stage": "assert"
+  },
+  {
+    "host": "kit",
+    "case": "path_drift",
+    "stage": "assert"
+  },
+  {
+    "host": "hyper",
+    "case": "no_provider",
+    "check": 1,
+    "stale_test": 1,
+    "stage": "generate"
+  },
+  {
+    "host": "hyper",
+    "case": "unknown_action",
+    "check": 1,
+    "stale_test": 0,
+    "stage": "build"
+  },
+  {
+    "host": "hyper",
+    "case": "duplicate",
+    "check": 1,
+    "stale_test": 0,
+    "stage": "generate"
+  },
+  {
+    "host": "hyper",
+    "case": "swapped",
+    "check": 1,
+    "stale_test": 0,
+    "stage": "assert"
+  },
+  {
+    "host": "hyper",
+    "case": "no_consumer",
+    "check": 1,
+    "stale_test": 0,
+    "stage": "assert"
+  },
+  {
+    "host": "hyper",
+    "case": "wrong_consumer",
+    "check": 1,
+    "stale_test": 0,
+    "stage": "assert"
+  },
+  {
+    "host": "hyper",
+    "case": "path_drift",
+    "check": 1,
+    "stale_test": 0,
+    "stage": "assert"
+  },
+  {
+    "host": "gf",
+    "case": "no_provider",
+    "stage": "build"
+  },
+  {
+    "host": "gf",
+    "case": "unknown_action",
+    "stage": "build"
+  },
+  {
+    "host": "gf",
+    "case": "duplicate",
+    "stage": "startup"
+  },
+  {
+    "host": "gf",
+    "case": "swapped",
+    "stage": "assert"
+  },
+  {
+    "host": "gf",
+    "case": "no_consumer",
+    "stage": "assert"
+  },
+  {
+    "host": "gf",
+    "case": "wrong_consumer",
+    "stage": "assert"
+  },
+  {
+    "host": "gf",
+    "case": "path_drift",
+    "stage": "assert"
+  },
+  {
+    "host": "kratos",
+    "case": "no_provider",
+    "stage": "build"
+  },
+  {
+    "host": "kratos",
+    "case": "unknown_action",
+    "stage": "build"
+  },
+  {
+    "host": "kratos",
+    "case": "duplicate",
+    "stage": "assert"
+  },
+  {
+    "host": "kratos",
+    "case": "swapped",
+    "stage": "assert"
+  },
+  {
+    "host": "kratos",
+    "case": "no_consumer",
+    "stage": "assert"
+  },
+  {
+    "host": "kratos",
+    "case": "wrong_consumer",
+    "stage": "assert"
+  },
+  {
+    "host": "kratos",
+    "case": "path_drift",
+    "stage": "assert"
+  },
+  {
+    "host": "zero",
+    "case": "no_provider",
+    "stage": "build"
+  },
+  {
+    "host": "zero",
+    "case": "unknown_action",
+    "stage": "build"
+  },
+  {
+    "host": "zero",
+    "case": "duplicate",
+    "stage": "startup"
+  },
+  {
+    "host": "zero",
+    "case": "swapped",
+    "stage": "assert"
+  },
+  {
+    "host": "zero",
+    "case": "no_consumer",
+    "stage": "assert"
+  },
+  {
+    "host": "zero",
+    "case": "wrong_consumer",
+    "stage": "assert"
+  },
+  {
+    "host": "zero",
+    "case": "path_drift",
+    "stage": "assert"
+  },
+  {
+    "host": "laravel",
+    "case": "no_provider",
+    "stage": "build"
+  },
+  {
+    "host": "laravel",
+    "case": "unknown_action",
+    "stage": "build"
+  },
+  {
+    "host": "laravel",
+    "case": "duplicate",
+    "stage": "startup"
+  },
+  {
+    "host": "laravel",
+    "case": "swapped",
+    "stage": "assert"
+  },
+  {
+    "host": "laravel",
+    "case": "no_consumer",
+    "stage": "assert"
+  },
+  {
+    "host": "laravel",
+    "case": "wrong_consumer",
+    "stage": "assert"
+  },
+  {
+    "host": "laravel",
+    "case": "path_drift",
+    "stage": "assert"
+  }
+]

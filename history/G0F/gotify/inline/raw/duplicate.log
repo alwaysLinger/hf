@@ -1,0 +1,6 @@
+=== RUN   TestProbe
+{"level":"error","error":"temporary write failure","time":"2026-12-23T15:37:35Z","message":"plugin message persistence failed"}
+    zz_scenario_test.go:51: case=duplicate attempted=[hello http-fail before plugin-fail resume barrier] callback_count=5 barrier=received
+    zz_scenario_test.go:56: contract: notified count got 5 want 4
+--- FAIL: TestProbe (0.01s)
+FAIL

@@ -1,0 +1,149 @@
+go version go1.25.5 linux/amd64
+all modules verified
+vet of context fixture passed
+contextcheck of correct and wrong transaction contexts returned zero
+control/control.go:6:42: Non-inherited new context, use function like `context.WithXXX` instead
+badtype/bad.go:11:60: cannot use db (variable of type *sql.DB) as *sql.Tx value in argument to Write
+=== RUN   TestRollback
+=== RUN   TestRollback/correct
+    boundary_test.go:39: error=deliberate rollback leads=0 outbox=0
+=== RUN   TestRollback/first
+    boundary_test.go:39: error=deliberate rollback leads=1 outbox=0
+=== RUN   TestRollback/second
+    boundary_test.go:39: error=database is locked leads=0 outbox=0
+=== RUN   TestRollback/typed
+    boundary_test.go:39: error=deliberate rollback leads=0 outbox=0
+--- PASS: TestRollback (0.04s)
+    --- PASS: TestRollback/correct (0.00s)
+    --- PASS: TestRollback/first (0.00s)
+    --- PASS: TestRollback/second (0.04s)
+    --- PASS: TestRollback/typed (0.00s)
+=== RUN   TestRollback
+=== RUN   TestRollback/correct
+    boundary_test.go:39: error=deliberate rollback leads=0 outbox=0
+=== RUN   TestRollback/first
+    boundary_test.go:39: error=deliberate rollback leads=1 outbox=0
+=== RUN   TestRollback/second
+    boundary_test.go:39: error=database is locked leads=0 outbox=0
+=== RUN   TestRollback/typed
+    boundary_test.go:39: error=deliberate rollback leads=0 outbox=0
+--- PASS: TestRollback (0.04s)
+    --- PASS: TestRollback/correct (0.00s)
+    --- PASS: TestRollback/first (0.00s)
+    --- PASS: TestRollback/second (0.04s)
+    --- PASS: TestRollback/typed (0.00s)
+=== RUN   TestRollback
+=== RUN   TestRollback/correct
+    boundary_test.go:39: error=deliberate rollback leads=0 outbox=0
+=== RUN   TestRollback/first
+    boundary_test.go:39: error=deliberate rollback leads=1 outbox=0
+=== RUN   TestRollback/second
+    boundary_test.go:39: error=database is locked leads=0 outbox=0
+=== RUN   TestRollback/typed
+    boundary_test.go:39: error=deliberate rollback leads=0 outbox=0
+--- PASS: TestRollback (0.04s)
+    --- PASS: TestRollback/correct (0.00s)
+    --- PASS: TestRollback/first (0.00s)
+    --- PASS: TestRollback/second (0.04s)
+    --- PASS: TestRollback/typed (0.00s)
+=== RUN   TestRollback
+=== RUN   TestRollback/correct
+    boundary_test.go:39: error=deliberate rollback leads=0 outbox=0
+=== RUN   TestRollback/first
+    boundary_test.go:39: error=deliberate rollback leads=1 outbox=0
+=== RUN   TestRollback/second
+    boundary_test.go:39: error=database is locked leads=0 outbox=0
+=== RUN   TestRollback/typed
+    boundary_test.go:39: error=deliberate rollback leads=0 outbox=0
+--- PASS: TestRollback (0.04s)
+    --- PASS: TestRollback/correct (0.00s)
+    --- PASS: TestRollback/first (0.00s)
+    --- PASS: TestRollback/second (0.04s)
+    --- PASS: TestRollback/typed (0.00s)
+=== RUN   TestRollback
+=== RUN   TestRollback/correct
+    boundary_test.go:39: error=deliberate rollback leads=0 outbox=0
+=== RUN   TestRollback/first
+    boundary_test.go:39: error=deliberate rollback leads=1 outbox=0
+=== RUN   TestRollback/second
+    boundary_test.go:39: error=database is locked leads=0 outbox=0
+=== RUN   TestRollback/typed
+    boundary_test.go:39: error=deliberate rollback leads=0 outbox=0
+--- PASS: TestRollback (0.04s)
+    --- PASS: TestRollback/correct (0.00s)
+    --- PASS: TestRollback/first (0.00s)
+    --- PASS: TestRollback/second (0.04s)
+    --- PASS: TestRollback/typed (0.00s)
+=== RUN   TestRollback
+=== RUN   TestRollback/correct
+    boundary_test.go:39: error=deliberate rollback leads=0 outbox=0
+=== RUN   TestRollback/first
+    boundary_test.go:39: error=deliberate rollback leads=1 outbox=0
+=== RUN   TestRollback/second
+    boundary_test.go:39: error=database is locked leads=0 outbox=0
+=== RUN   TestRollback/typed
+    boundary_test.go:39: error=deliberate rollback leads=0 outbox=0
+--- PASS: TestRollback (0.04s)
+    --- PASS: TestRollback/correct (0.00s)
+    --- PASS: TestRollback/first (0.00s)
+    --- PASS: TestRollback/second (0.04s)
+    --- PASS: TestRollback/typed (0.00s)
+=== RUN   TestRollback
+=== RUN   TestRollback/correct
+    boundary_test.go:39: error=deliberate rollback leads=0 outbox=0
+=== RUN   TestRollback/first
+    boundary_test.go:39: error=deliberate rollback leads=1 outbox=0
+=== RUN   TestRollback/second
+    boundary_test.go:39: error=database is locked leads=0 outbox=0
+=== RUN   TestRollback/typed
+    boundary_test.go:39: error=deliberate rollback leads=0 outbox=0
+--- PASS: TestRollback (0.04s)
+    --- PASS: TestRollback/correct (0.00s)
+    --- PASS: TestRollback/first (0.00s)
+    --- PASS: TestRollback/second (0.04s)
+    --- PASS: TestRollback/typed (0.00s)
+=== RUN   TestRollback
+=== RUN   TestRollback/correct
+    boundary_test.go:39: error=deliberate rollback leads=0 outbox=0
+=== RUN   TestRollback/first
+    boundary_test.go:39: error=deliberate rollback leads=1 outbox=0
+=== RUN   TestRollback/second
+    boundary_test.go:39: error=database is locked leads=0 outbox=0
+=== RUN   TestRollback/typed
+    boundary_test.go:39: error=deliberate rollback leads=0 outbox=0
+--- PASS: TestRollback (0.04s)
+    --- PASS: TestRollback/correct (0.00s)
+    --- PASS: TestRollback/first (0.00s)
+    --- PASS: TestRollback/second (0.04s)
+    --- PASS: TestRollback/typed (0.00s)
+=== RUN   TestRollback
+=== RUN   TestRollback/correct
+    boundary_test.go:39: error=deliberate rollback leads=0 outbox=0
+=== RUN   TestRollback/first
+    boundary_test.go:39: error=deliberate rollback leads=1 outbox=0
+=== RUN   TestRollback/second
+    boundary_test.go:39: error=database is locked leads=0 outbox=0
+=== RUN   TestRollback/typed
+    boundary_test.go:39: error=deliberate rollback leads=0 outbox=0
+--- PASS: TestRollback (0.04s)
+    --- PASS: TestRollback/correct (0.00s)
+    --- PASS: TestRollback/first (0.00s)
+    --- PASS: TestRollback/second (0.04s)
+    --- PASS: TestRollback/typed (0.00s)
+=== RUN   TestRollback
+=== RUN   TestRollback/correct
+    boundary_test.go:39: error=deliberate rollback leads=0 outbox=0
+=== RUN   TestRollback/first
+    boundary_test.go:39: error=deliberate rollback leads=1 outbox=0
+=== RUN   TestRollback/second
+    boundary_test.go:39: error=database is locked leads=0 outbox=0
+=== RUN   TestRollback/typed
+    boundary_test.go:39: error=deliberate rollback leads=0 outbox=0
+--- PASS: TestRollback (0.04s)
+    --- PASS: TestRollback/correct (0.00s)
+    --- PASS: TestRollback/first (0.00s)
+    --- PASS: TestRollback/second (0.04s)
+    --- PASS: TestRollback/typed (0.00s)
+PASS
+ok  	example.com/txboundary	0.415s
+ok  	example.com/txboundary	1.062s

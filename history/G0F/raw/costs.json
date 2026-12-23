@@ -1,0 +1,67 @@
+{
+  "files": {
+    "gotify/baseline.go": 86,
+    "gotify/bridge.go.in": 6,
+    "gotify/capture.go.in": 62,
+    "gotify/fault.go.in": 85,
+    "gotify/inline/check.go.in": 57,
+    "gotify/scenario.go.in": 56,
+    "newapi/baseline.go": 79,
+    "newapi/capture.go.in": 48,
+    "newapi/fixture.go.in": 91,
+    "newapi/inject.go.in": 68,
+    "newapi/inline/check.go.in": 59,
+    "delivery/baseline.go": 67,
+    "delivery/capture.py": 42,
+    "common/check.sh": 13,
+    "common/golden.go": 51,
+    "extra/review.go": 90,
+    "extra/review.sh": 11,
+    "extra/number.go.in": 60,
+    "hfdiff/strict.go": 137,
+    "hfdiff/main.go": 90,
+    "hfdiff/compare.go": 276,
+    "newapi/inline/fixture_after_patch": 64,
+    "gotify/inline/observation": 50
+  },
+  "groups": {
+    "gotify": {
+      "http": {
+        "rows": 3,
+        "scalars": 21,
+        "bytes": 776
+      },
+      "rows": {
+        "rows": 2,
+        "scalars": 34,
+        "bytes": 453
+      },
+      "exceptions": 2
+    },
+    "newapi": {
+      "http": {
+        "rows": 5,
+        "scalars": 35,
+        "bytes": 1035
+      },
+      "rows": {
+        "rows": 5,
+        "scalars": 31,
+        "bytes": 274
+      },
+      "exceptions": 1
+    },
+    "delivery": {
+      "drain": {
+        "rows": 1,
+        "scalars": 2,
+        "bytes": 43
+      },
+      "rows": {
+        "rows": 2,
+        "scalars": 10,
+        "bytes": 287
+      }
+    }
+  }
+}

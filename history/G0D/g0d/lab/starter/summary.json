@@ -1,0 +1,221 @@
+{
+  "go": "go version go1.27.0 linux/amd64",
+  "source": {
+    "app/manual/behavior_test.go": "ae25fa6a8a730771c546ba199ca564ed138ab7c04887d6f28d91a804d6d287d7",
+    "app/manual/main.go": "3578d907544fa0c33e4ceb9f8a79d81159563cdad40933c91e0ec2fe4ff56824",
+    "app/manual/routes.go": "7f8b6c720420cc5c1c508fda7134772f0f638bf4d3c5fbf430c1fdb544aca8a4",
+    "app/manual/rules.go": "65c57210acc1bce651b8f873d95a04f3e97053d32c3cf2d9e3631ea2f72a1ff2",
+    "app/manual/surface_test.go": "91f7c3f9cde1133867fa2adad1af5e9387a98bd4f409d9af57870f379c8174fb",
+    "cmd/hgc/main.go": "55d1731677c290960be032ee5c15217910f7df625a2b84ccd89f7de848393bce",
+    "domain/domain.go": "e9563bd45c3b29336adca60600a46c6e03e3ed120875eefe585251c49781b660",
+    "engine/http.go": "5a16c5ae842af8454ad4dde9d92eadd4a87b2e1391a1ccd1b102aaa8a3e81bb7",
+    "engine/queue.go": "5db0bfb8c367921f79d174af3886ce50738d7e4f8bb7866c6a6db36409382d02",
+    "engine/run.go": "4fd8a165b2802cff3494295c8f45ce9e2e73693a0d05b3eebf446ae4dc3dd6e8",
+    "engine/schema.sql": "bc6b26cae9ba34b557d6e9ad2a044c54ca60c88f8f19b819750c0b83736668d0",
+    "engine/store.go": "e7eb641a2b1ae3bcf9d0a11ba7d74132aac7b31c06a069408dd28dfb867d9102",
+    "go.mod": "75e2db96be604ed17c4955191bf8a9e2fa1408e1c37141a292975f66f6f8cde3",
+    "go.sum": "4860d30f487da1df0c476198b7e4638d33fde9d6499d32bfa4728326d4a676a0",
+    "scaffold/routes.go": "527a9e18d3f446b5db09c8e6cf3c208ffd65c2cc529547789bbe1fa1b9024326",
+    "scaffold/scaffold.go": "47d0684d22a682383d4975f6a520f8c2bbbba02598ec95872485d00679f062dd",
+    "scaffold/templates/kit.md": "d425b5f0ae0280aefc5e46121b23d0ed7ee5a4a483014b230bee6254ff87a172",
+    "scaffold/templates/main.go.tmpl": "3578d907544fa0c33e4ceb9f8a79d81159563cdad40933c91e0ec2fe4ff56824",
+    "scaffold/templates/manual.md": "5c15c5b47d90e40c8fb695a5f6a1742e7b5214b5d5ed54100fa4b4b308d1099a",
+    "scaffold/templates/routes.txt": "a79b624f6ed4028eeeb3922cd05d8f2f1607fcca3f1c4468b10d46dfb668c4ba",
+    "scaffold/templates/routes_test.go.tmpl": "bfa5c0bd42074d3ff27fcc78d16c1b2c812f70c7274969a4817de3790d0fc801",
+    "scaffold/templates/rules.go.tmpl": "df1d036cbbf3df46e2045071e082245ece204c7f53ecf0a4e022bff9bb228f47"
+  },
+  "raw": {
+    "manual": {
+      "generated_files": 4,
+      "inside_build": true,
+      "outside_new": false,
+      "outside_build": false,
+      "missing_packages": [
+        "engine",
+        "domain"
+      ]
+    },
+    "kit": {
+      "generated_files": 6,
+      "inside_build": true,
+      "outside_new": false,
+      "outside_build": false,
+      "missing_packages": [
+        "engine",
+        "domain"
+      ]
+    }
+  },
+  "standalone": [
+    {
+      "module": "example.net/pricing/inquiry",
+      "files": 13,
+      "reference_edits": {
+        "go.mod": 1,
+        "engine/http.go": 1,
+        "engine/queue.go": 1,
+        "engine/run.go": 1,
+        "engine/store.go": 1,
+        "cmd/leads/main.go": 1,
+        "cmd/leads/routes.go": 1,
+        "cmd/leads/rules.go": 1,
+        "cmd/leads/behavior_test.go": 1
+      },
+      "engine_go_lines": 717,
+      "domain_go_lines": 30,
+      "application_go_lines": 46,
+      "schema_tables": [
+        "hgc_leads",
+        "hgc_events",
+        "hgc_delivery"
+      ],
+      "engine_imports_domain": [
+        "http.go",
+        "queue.go",
+        "run.go",
+        "store.go"
+      ],
+      "linked_modules": [
+        [
+          "filippo.io/edwards25519",
+          "v1.2.0"
+        ],
+        [
+          "github.com/cespare/xxhash/v2",
+          "v2.3.0"
+        ],
+        [
+          "github.com/go-sql-driver/mysql",
+          "v1.10.1"
+        ],
+        [
+          "github.com/redis/go-redis/v9",
+          "v9.23.0"
+        ],
+        [
+          "go.uber.org/atomic",
+          "v1.12.0"
+        ],
+        [
+          "golang.org/x/sys",
+          "v0.48.0"
+        ]
+      ],
+      "original_tests": 21,
+      "source_after_build_unchanged": true,
+      "existing_destination_refused": true,
+      "updated_tests": 22,
+      "updated_files": [
+        "cmd/leads/rules.go",
+        "cmd/leads/change_test.go"
+      ],
+      "rules_only_tests": 22,
+      "exit": {
+        "deleted": [
+          "go.sum",
+          "cmd/leads/main.go",
+          "engine/http.go",
+          "engine/queue.go",
+          "engine/run.go",
+          "engine/schema.sql",
+          "engine/store.go"
+        ],
+        "package_renames": [
+          "cmd/leads/behavior_test.go",
+          "cmd/leads/change_test.go",
+          "cmd/leads/routes.go",
+          "cmd/leads/rules.go",
+          "cmd/leads/surface_test.go"
+        ],
+        "edited_manifest": "go.mod",
+        "remaining_files": 7,
+        "remaining_external_modules": 0
+      }
+    },
+    {
+      "module": "corp.example.org/customer/contact/v2",
+      "files": 13,
+      "reference_edits": {
+        "go.mod": 1,
+        "engine/http.go": 1,
+        "engine/queue.go": 1,
+        "engine/run.go": 1,
+        "engine/store.go": 1,
+        "cmd/leads/main.go": 1,
+        "cmd/leads/routes.go": 1,
+        "cmd/leads/rules.go": 1,
+        "cmd/leads/behavior_test.go": 1
+      },
+      "engine_go_lines": 717,
+      "domain_go_lines": 30,
+      "application_go_lines": 46,
+      "schema_tables": [
+        "hgc_leads",
+        "hgc_events",
+        "hgc_delivery"
+      ],
+      "engine_imports_domain": [
+        "http.go",
+        "queue.go",
+        "run.go",
+        "store.go"
+      ],
+      "linked_modules": [
+        [
+          "filippo.io/edwards25519",
+          "v1.2.0"
+        ],
+        [
+          "github.com/cespare/xxhash/v2",
+          "v2.3.0"
+        ],
+        [
+          "github.com/go-sql-driver/mysql",
+          "v1.10.1"
+        ],
+        [
+          "github.com/redis/go-redis/v9",
+          "v9.23.0"
+        ],
+        [
+          "go.uber.org/atomic",
+          "v1.12.0"
+        ],
+        [
+          "golang.org/x/sys",
+          "v0.48.0"
+        ]
+      ],
+      "original_tests": 21,
+      "source_after_build_unchanged": true,
+      "existing_destination_refused": true,
+      "updated_tests": 22,
+      "updated_files": [
+        "cmd/leads/rules.go",
+        "cmd/leads/change_test.go"
+      ],
+      "rules_only_tests": 22,
+      "exit": {
+        "deleted": [
+          "go.sum",
+          "cmd/leads/main.go",
+          "engine/http.go",
+          "engine/queue.go",
+          "engine/run.go",
+          "engine/schema.sql",
+          "engine/store.go"
+        ],
+        "package_renames": [
+          "cmd/leads/behavior_test.go",
+          "cmd/leads/change_test.go",
+          "cmd/leads/routes.go",
+          "cmd/leads/rules.go",
+          "cmd/leads/surface_test.go"
+        ],
+        "edited_manifest": "go.mod",
+        "remaining_files": 7,
+        "remaining_external_modules": 0
+      }
+    }
+  ]
+}

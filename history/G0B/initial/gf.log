@@ -1,0 +1,59 @@
+=== RUN   TestContract
+=== RUN   TestContract/submit
+--- FAIL: TestContract (0.00s)
+    --- FAIL: TestContract/submit (0.00s)
+panic: runtime error: invalid memory address or nil pointer dereference [recovered, repanicked]
+[signal SIGSEGV: segmentation violation code=0x1 addr=0x8 pc=0x852476]
+
+goroutine 24 [running]:
+testing.tRunner.func1.2({0xe21908, 0xf85160})
+	/home/lab/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.0.linux-amd64/src/testing/testing.go:2123 +0x232
+testing.tRunner.func1()
+	/home/lab/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.0.linux-amd64/src/testing/testing.go:2126 +0x329
+panic({0xe21908?, 0xf85160?})
+	/home/lab/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.0.linux-amd64/src/runtime/panic.go:859 +0x125
+github.com/gogf/gf/v2/os/gsession.(*Session).Close(0x18?)
+	/work/lab/workg0b/mod/github.com/gogf/gf/v2@v2.10.7/os/gsession/gsession_session.go:85 +0x16
+github.com/gogf/gf/v2/net/ghttp.(*Server).handleAfterRequestDone(0x2db2e9f4c708, 0x2db2e9f4e580)
+	/work/lab/workg0b/mod/github.com/gogf/gf/v2@v2.10.7/net/ghttp/ghttp_server_handler.go:210 +0x159
+github.com/gogf/gf/v2/net/ghttp.(*Server).ServeHTTP(0x2db2e9f4c708, {0xe98690, 0x2db2e9f54940}, 0x2db2e9f5a500)
+	/work/lab/workg0b/mod/github.com/gogf/gf/v2@v2.10.7/net/ghttp/ghttp_server_handler.go:130 +0x4de
+g0b.local/common/check.call({{0xe95468?, 0x2db2e9f4c708?}, 0x0?}, {0xe99a00, 0x2db2e9f583f0}, {0x8fe979, 0x4}, {0x9043c7, 0x9}, {0x2db2e9e14ea0, ...})
+	/work/lab/g0b/common/check/check.go:70 +0x297
+g0b.local/common/check.Run.func1(0x2db2e9eab8c8)
+	/work/lab/g0b/common/check/check.go:204 +0xfba
+testing.tRunner(0x2db2e9eab8c8, 0x2db2e9efdce0)
+	/home/lab/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.0.linux-amd64/src/testing/testing.go:2193 +0xea
+created by testing.(*T).Run in goroutine 23
+	/home/lab/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.0.linux-amd64/src/testing/testing.go:2258 +0x4d4
+FAIL	g0b.local/gf/v1	0.020s
+=== RUN   TestContract
+=== RUN   TestContract/submit
+--- FAIL: TestContract (0.00s)
+    --- FAIL: TestContract/submit (0.00s)
+panic: runtime error: invalid memory address or nil pointer dereference [recovered, repanicked]
+[signal SIGSEGV: segmentation violation code=0x1 addr=0x8 pc=0x852476]
+
+goroutine 8 [running]:
+testing.tRunner.func1.2({0xe22aa8, 0xf87160})
+	/home/lab/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.0.linux-amd64/src/testing/testing.go:2123 +0x232
+testing.tRunner.func1()
+	/home/lab/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.0.linux-amd64/src/testing/testing.go:2126 +0x329
+panic({0xe22aa8?, 0xf87160?})
+	/home/lab/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.0.linux-amd64/src/runtime/panic.go:859 +0x125
+github.com/gogf/gf/v2/os/gsession.(*Session).Close(0x18?)
+	/work/lab/workg0b/mod/github.com/gogf/gf/v2@v2.10.7/os/gsession/gsession_session.go:85 +0x16
+github.com/gogf/gf/v2/net/ghttp.(*Server).handleAfterRequestDone(0x32ab97b72a88, 0x32ab97b7e580)
+	/work/lab/workg0b/mod/github.com/gogf/gf/v2@v2.10.7/net/ghttp/ghttp_server_handler.go:210 +0x159
+github.com/gogf/gf/v2/net/ghttp.(*Server).ServeHTTP(0x32ab97b72a88, {0xe99830, 0x32ab979e0f80}, 0x32ab97b4d680)
+	/work/lab/workg0b/mod/github.com/gogf/gf/v2@v2.10.7/net/ghttp/ghttp_server_handler.go:130 +0x4de
+g0b.local/common/check.call({{0xe96608?, 0x32ab97b72a88?}, 0x32ab979a2940?}, {0xe9aba0, 0x32ab97b7b0b0}, {0x8ff979, 0x4}, {0x9053c7, 0x9}, {0x32ab9797a820, ...})
+	/work/lab/g0b/common/check/check.go:70 +0x297
+g0b.local/common/check.Run.func1(0x32ab97b62b48)
+	/work/lab/g0b/common/check/check.go:204 +0xfba
+testing.tRunner(0x32ab97b62b48, 0x32ab97b7a990)
+	/home/lab/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.0.linux-amd64/src/testing/testing.go:2193 +0xea
+created by testing.(*T).Run in goroutine 7
+	/home/lab/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.0.linux-amd64/src/testing/testing.go:2258 +0x4d4
+FAIL	g0b.local/gf/v2	0.020s
+FAIL

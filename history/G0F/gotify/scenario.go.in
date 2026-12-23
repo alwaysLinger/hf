@@ -1,0 +1,58 @@
+package api
+
+import (
+	"github.com/gin-gonic/gin"
+	"github.com/gotify/server/v3/auth"
+	gerror "github.com/gotify/server/v3/error"
+	"github.com/gotify/server/v3/mode"
+	"github.com/gotify/server/v3/plugin"
+	"github.com/gotify/server/v3/test/testdb"
+	"os"
+	"slices"
+	"testing"
+	"time"
+)
+
+func TestProbe(t *testing.T) {
+	mode.Set(mode.TestDev)
+	db := testdb.NewDB(t)
+	defer db.Close()
+	u := db.User(1)
+	app := u.NewAppWithTokenAndName(1, "fixture", "test")
+	u.InternalApp(2)
+	old := timeNow
+	timeNow = func() time.Time { return testdb.Now }
+	defer func() { timeNow = old }()
+	out := &recorder{db: db.GormDatabase, done: make(chan struct{})}
+	f := &fixture{GormDatabase: db.GormDatabase, id: os.Getenv("HF_CASE"), out: out}
+	h := MessageAPI{DB: f, Notifier: f}
+	r := gin.New()
+	r.Use(gerror.Handler())
+	r.POST("/message", func(c *gin.Context) { auth.RegisterApplication(c, app); h.CreateMessage(c) })
+	manager, err := plugin.NewManager(f, "", &r.RouterGroup, f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	api := f.proxy(r)
+	calls := []item{post(api, "success", `{"message":"hello"}`), post(api, "invalid", "{}"), post(api, "failed", `{"message":"http-fail"}`)}
+	for _, s := range []string{"before", "plugin-fail", "resume", "barrier"} {
+		if err := manager.ProbeSend(s); err != nil {
+			t.Fatal(err)
+		}
+	}
+	select {
+	case <-out.done:
+	case <-time.After(4 * time.Second):
+		t.Fatal("barrier not reached")
+	}
+	if out.err != nil {
+		t.Fatal(out.err)
+	}
+	t.Logf("case=%s attempted=%v callback_count=%d barrier=received", f.id, f.attempts, len(out.notices))
+	rows := out.read(t)
+	if f.id == "roworder" {
+		slices.Reverse(rows)
+	}
+	export(t, "http", calls)
+	export(t, "rows", rows)
+}

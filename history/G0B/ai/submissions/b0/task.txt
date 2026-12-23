@@ -1,0 +1,1 @@
+实现 func WithRetry(s core.Store) core.Store。保存遇到 ErrBusy 或包裹它的错误时，最多立即再试一次，其他失败直接返回。每次尝试前先检查调用方 ctx 是否已取消，已取消时返回 false 和 ctx.Err()。透传上下文与参数，原样返回最终结果和错误，不改变其他业务语义。支持并发调用。

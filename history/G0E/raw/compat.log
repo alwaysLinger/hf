@@ -1,0 +1,16 @@
+go version go1.26.12 linux/amd64
+go: go.mod requires go >= 1.27.0 (running go 1.26.12; GOTOOLCHAIN=local)
+module g0e.local/core
+
+go 1.26.0
+111d8d71f16cd40cf22fd6ce5d840bc679965235bba54edd1a900d2489380ef8  zz_wire.go
+111d8d71f16cd40cf22fd6ce5d840bc679965235bba54edd1a900d2489380ef8  zz_wire.go
+ok  	g0e.local/core	0.009s
+?   	g0e.local/core/cmd/demo	[no test files]
+ok  	g0e.local/core/cmd/hfgen	0.009s
+?   	g0e.local/core/contract	[no test files]
+startup [{open:journal } {open:store } {open:service }]
+HTTP 200 {"id":"demo","operation":"submit","changed":true}
+[{enter http-1} {validate http-1} {save http-1} {index:submit http-1} {notify:submit http-1} {audit:ok http-1}]
+duplicate {demo submit false} <nil> [{enter worker-1} {validate worker-1} {save worker-1} {audit:ok worker-1}]
+shutdown [{close:store } {close:journal }]

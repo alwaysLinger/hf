@@ -1,0 +1,6 @@
+=== RUN   TestDatabaseSuite
+=== RUN   TestDatabaseSuite/TestGetMessagesSince
+--- PASS: TestDatabaseSuite (0.12s)
+    --- PASS: TestDatabaseSuite/TestGetMessagesSince (0.12s)
+PASS
+ok  	github.com/gotify/server/v3/database	0.133s

@@ -1,0 +1,92 @@
+=== RUN   TestDatabaseSuite
+=== RUN   TestDatabaseSuite/TestApplication
+panic: test timed out after 5s
+	running tests:
+		TestDatabaseSuite (5s)
+		TestDatabaseSuite/TestApplication (5s)
+
+goroutine 34 [running]:
+testing.(*M).startAlarm.func1()
+	HOME/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.12.linux-amd64/src/testing/testing.go:2802 +0x354
+created by time.goFunc
+	HOME/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.12.linux-amd64/src/time/sleep.go:215 +0x2d
+
+goroutine 1 [chan receive]:
+testing.(*T).Run(0x16324b909b08, {0x126b3d7?, 0x0?}, 0x12a7938)
+	HOME/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.12.linux-amd64/src/testing/testing.go:2109 +0x4e5
+testing.runTests.func1(0x16324b909b08)
+	HOME/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.12.linux-amd64/src/testing/testing.go:2585 +0x3e
+testing.tRunner(0x16324b909b08, 0x16324ba29c58)
+	HOME/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.12.linux-amd64/src/testing/testing.go:2036 +0xea
+testing.runTests({0x12757d5, 0x1b}, {0x127f494, 0x24}, 0x16324b842708, {0x1c4f380, 0x7, 0x7}, {0xc2c3132e93594baf, 0x12a4e25c3, ...})
+	HOME/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.12.linux-amd64/src/testing/testing.go:2583 +0x505
+testing.(*M).Run(0x16324ba395e0)
+	HOME/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.12.linux-amd64/src/testing/testing.go:2443 +0x6ac
+main.main()
+	_testmain.go:58 +0x9b
+
+goroutine 8 [chan receive]:
+testing.(*T).Run(0x16324b909d48, {0x10861ff?, 0x113b2c0?}, 0x16324b8ec870)
+	HOME/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.12.linux-amd64/src/testing/testing.go:2109 +0x4e5
+github.com/stretchr/testify/suite.runTests(0x16324b909d48, {0x16324ba5c708?, 0x12, 0x0?})
+	HOME/go/pkg/mod/github.com/stretchr/testify@v1.12.1/suite/suite.go:251 +0x79
+github.com/stretchr/testify/suite.Run(0x16324b909d48, {0x12bd148, 0x16324b939ce0})
+	HOME/go/pkg/mod/github.com/stretchr/testify@v1.12.1/suite/suite.go:241 +0xac9
+github.com/gotify/server/v3/database.TestDatabaseSuite(0x16324b909d48)
+	SOURCE/database/database_test.go:22 +0x33
+testing.tRunner(0x16324b909d48, 0x12a7938)
+	HOME/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.12.linux-amd64/src/testing/testing.go:2036 +0xea
+created by testing.(*T).Run in goroutine 1
+	HOME/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.12.linux-amd64/src/testing/testing.go:2101 +0x4c5
+
+goroutine 9 [select]:
+database/sql.(*DB).conn(0x16324ba7a000, {0x12bf5a8, 0x1cf79c0}, 0x1)
+	HOME/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.12.linux-amd64/src/database/sql/sql.go:1369 +0x415
+database/sql.(*DB).begin(0x16324ba7a000, {0x12bf5a8, 0x1cf79c0}, 0x0, 0x0?)
+	HOME/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.12.linux-amd64/src/database/sql/sql.go:1891 +0x2d
+database/sql.(*DB).BeginTx.func1(0x0?)
+	HOME/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.12.linux-amd64/src/database/sql/sql.go:1874 +0x3e
+database/sql.(*DB).retry(0x16324b877168?, 0x16324b877130)
+	HOME/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.12.linux-amd64/src/database/sql/sql.go:1576 +0x42
+database/sql.(*DB).BeginTx(0x16324bad7380?, {0x12bf5a8?, 0x1cf79c0?}, 0x12e10e0?)
+	HOME/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.12.linux-amd64/src/database/sql/sql.go:1873 +0x6c
+gorm.io/gorm.(*DB).Begin(0x16324bad7380, {0x0, 0x0, 0x495ece?})
+	HOME/go/pkg/mod/gorm.io/gorm@v1.31.2/finisher_api.go:701 +0x258
+gorm.io/gorm/callbacks.BeginTransaction(0x16324bad7380)
+	HOME/go/pkg/mod/gorm.io/gorm@v1.31.2/callbacks/transaction.go:9 +0x3a
+gorm.io/gorm.(*processor).Execute(0x16324ba76410, 0x0?)
+	HOME/go/pkg/mod/gorm.io/gorm@v1.31.2/callbacks.go:136 +0x4b3
+gorm.io/gorm.(*DB).Create(0x16324ba70c30?, {0x10bd540, 0x16324b8fb550})
+	HOME/go/pkg/mod/gorm.io/gorm@v1.31.2/finisher_api.go:26 +0xac
+github.com/gotify/server/v3/database.(*GormDatabase).CreateApplication.func1(0x16324bad6ff0?)
+	SOURCE/database/application.go:53 +0x248
+gorm.io/gorm.(*DB).Transaction(0x16324ba70c30, 0x16324b8775f0, {0x16324b8775e8?, 0x1?, 0x1?})
+	HOME/go/pkg/mod/gorm.io/gorm@v1.31.2/finisher_api.go:669 +0x29a
+github.com/gotify/server/v3/database.(*GormDatabase).CreateApplication(0x16324b833ca0, 0x16324ba68488?)
+	SOURCE/database/application.go:40 +0x69
+github.com/gotify/server/v3/database.(*DatabaseSuite).TestApplication(0x16324b939ce0)
+	SOURCE/database/application_test.go:29 +0x3b9
+reflect.Value.call({0x16324ba67300?, 0x16324b8334f0?, 0xb?}, {0x125e408, 0x4}, {0x16324b877f28, 0x1, 0x16324b833ca0?})
+	HOME/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.12.linux-amd64/src/reflect/value.go:586 +0xf0c
+reflect.Value.Call({0x16324ba67300?, 0x16324b8334f0?, 0x1c5b1a0?}, {0x16324b877f28?, 0x11d7d40?, 0x1?})
+	HOME/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.12.linux-amd64/src/reflect/value.go:369 +0xb9
+github.com/stretchr/testify/suite.Run.func2(0x16324ba68488)
+	HOME/go/pkg/mod/github.com/stretchr/testify@v1.12.1/suite/suite.go:212 +0x479
+testing.tRunner(0x16324ba68488, 0x16324b8ec870)
+	HOME/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.12.linux-amd64/src/testing/testing.go:2036 +0xea
+created by testing.(*T).Run in goroutine 8
+	HOME/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.12.linux-amd64/src/testing/testing.go:2101 +0x4c5
+
+goroutine 10 [select]:
+database/sql.(*DB).connectionOpener(0x16324ba7a000, {0x12bf688, 0x16324ba765f0})
+	HOME/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.12.linux-amd64/src/database/sql/sql.go:1261 +0x89
+created by database/sql.OpenDB in goroutine 9
+	HOME/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.12.linux-amd64/src/database/sql/sql.go:841 +0x130
+
+goroutine 19 [chan receive]:
+database/sql.(*Tx).awaitDone(0x16324babcd80)
+	HOME/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.12.linux-amd64/src/database/sql/sql.go:2212 +0x29
+created by database/sql.(*DB).beginDC in goroutine 9
+	HOME/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.12.linux-amd64/src/database/sql/sql.go:1925 +0x1ef
+FAIL	github.com/gotify/server/v3/database	5.027s
+FAIL

@@ -1,0 +1,52 @@
+--- a/model/channel_priority_test.go
++++ b/model/channel_priority_test.go
+@@ -86,5 +86,5 @@
+ 			initCol()
+ 			t.Cleanup(func() {
+-				require.NoError(t, db.Migrator().DropTable(&Ability{}, &Channel{}))
++				require.NoError(t, db.Migrator().DropTable(&SystemTask{}, &Ability{}, &Channel{}))
+ 				DB = previousDB
+ 				common.SetMainDatabaseType(previousType)
+@@ -92,5 +92,10 @@
+ 				require.NoError(t, sqlDB.Close())
+ 			})
+-			require.NoError(t, db.AutoMigrate(&Channel{}, &Ability{}))
++			require.NoError(t, db.AutoMigrate(&Channel{}, &Ability{}, &SystemTask{}))
++			syncCount := func() int64 {
++				var n int64
++				require.NoError(t, db.Model(&SystemTask{}).Where("type = ?", SyncTaskType(SyncTopicChannels)).Count(&n).Error)
++				return n
++			}
+ 			var version string
+ 			query := "SELECT version()"
+@@ -123,8 +128,12 @@
+ 			require.NoError(t, err)
+ 			assert.Equal(t, initial, unchanged, "preview does not persist")
++			afterPreview := syncCount()
++			assert.Zero(t, afterPreview, "G0_PREVIEW")
+ 			move.Preview = false
+ 			applied, err := ReorderChannelPriority(move)
+ 			require.NoError(t, err)
+ 			assert.Equal(t, preview, applied)
++			afterApply := syncCount()
++			assert.Equal(t, int64(1), afterApply-afterPreview, "G0_APPLY")
+ 			for _, change := range applied.Changes {
+ 				var abilities []Ability
+@@ -142,4 +151,5 @@
+ 			_, err = ReorderChannelPriority(move)
+ 			assert.ErrorIs(t, err, ErrChannelPriorityConflict)
++			assert.Equal(t, afterApply, syncCount(), "G0_REPLAY")
+ 			undo := ChannelPriorityMove{Revision: applied.Revision}
+ 			for _, change := range applied.Changes {
+@@ -177,4 +187,5 @@
+ 			sqlDB.SetMaxOpenConns(1)
+ 			// An ability write failure must roll back every channel change too.
++			beforeFailure := syncCount()
+ 			require.NoError(t, db.Callback().Update().Before("gorm:update").Register("priority_test_failure", func(tx *gorm.DB) {
+ 				if tx.Statement.Table == "priority_test_abilities" {
+@@ -184,4 +195,5 @@
+ 			_, err = ReorderChannelPriority(move)
+ 			require.ErrorContains(t, err, "forced routing write failure")
++			assert.Equal(t, beforeFailure, syncCount(), "G0_ROLLBACK")
+ 			require.NoError(t, db.Callback().Update().Remove("priority_test_failure"))
+ 			unchanged, err = GetChannelPriorityOrder()

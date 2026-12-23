@@ -1,0 +1,6 @@
+=== RUN   TestProbe
+{"level":"error","error":"temporary write failure","time":"2026-12-23T15:37:36Z","message":"plugin message persistence failed"}
+    zz_scenario_test.go:51: case=httpbody attempted=[hello http-fail before plugin-fail resume barrier] callback_count=4 barrier=received
+    zz_scenario_test.go:56: contract: success body got map[appid:1 date:2020-01-01T00:00:00Z id:99 message:hello priority:0 title:test] want map[appid:1 date:2020-01-01T00:00:00Z id:1 message:hello priority:0 title:test]
+--- FAIL: TestProbe (0.01s)
+FAIL

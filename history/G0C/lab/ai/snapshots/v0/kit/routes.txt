@@ -1,0 +1,4 @@
+crud create
+crud get
+crud update
+crud delete

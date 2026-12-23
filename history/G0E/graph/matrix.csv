@@ -1,0 +1,20 @@
+﻿编号,类型,实验,手写首个拦截点,重新生成首个拦截点,旧产物编译,旧产物行为,生成前校验,重新生成,手写修改文件,手写增加,手写删除,生成方案人工修改文件,生成方案人工增加,生成方案人工删除,生成物增删行数,证据
+base,基线,正常图,通过,通过,通过,通过,通过,通过,0,0,0,0,0,0,0,graph/raw/base-generated.log
+missing,图结构,删除 Store 构造函数,编译,生成,拒绝,未执行,拒绝,拒绝,1,0,8,1,0,9,,graph/raw/missing-generated.log
+cycle,图结构,Journal 新增 Store 入参，形成环,编译,生成,拒绝,未执行,拒绝,拒绝,1,1,1,1,1,1,,graph/raw/cycle-generated.log
+wrongtype,图结构,通知工厂改为返回 any,编译,生成,拒绝,未执行,拒绝,拒绝,1,1,1,1,1,1,,graph/raw/wrongtype-generated.log
+duplicate,注册策略,多声明一个同类型 Store 构造函数,通过,生成,通过,通过,拒绝,拒绝,1,1,0,1,2,0,,graph/raw/duplicate-generated.log
+unused,注册策略,加入无消费者的 int 构造函数,通过,生成,通过,通过,拒绝,拒绝,1,1,0,1,2,0,,graph/raw/unused-generated.log
+priority,注册策略,两个监听器优先级相同,无对应项,生成,通过,通过,拒绝,拒绝,,,,1,1,1,,graph/raw/priority-generated.log
+alias,生成器限制,对输入使用合法的 Go 类型别名,通过,生成,通过,通过,拒绝,拒绝,1,2,1,1,2,1,,graph/raw/alias-generated.log
+order,行为,调整监听顺序为先通知后索引,行为,行为,通过,通过,拒绝,通过,1,1,1,1,1,1,4,graph/raw/order-generated.log
+omitted,行为,移除通知注册但保留函数,行为,行为,通过,通过,拒绝,通过,1,1,1,1,0,1,15,graph/raw/omitted-generated.log
+wrong,行为,通知器记录了错误的业务动作,行为,行为,通过,拒绝,通过,通过,1,1,1,1,1,1,0,graph/raw/wrong-generated.log
+bypass,行为,消费者直接调用未包装的业务函数,行为,行为,通过,拒绝,通过,通过,1,1,1,1,1,1,0,graph/raw/bypass-generated.log
+role,行为,消费者误接重试动作,行为,行为,通过,拒绝,通过,通过,1,1,1,1,1,1,0,graph/raw/role-generated.log
+swallow,行为,忽略监听器错误,行为,行为,通过,拒绝,通过,通过,1,1,1,1,1,1,0,graph/raw/swallow-generated.log
+stop,行为,不再执行停止指令,行为,行为,通过,拒绝,通过,通过,1,1,1,1,1,1,0,graph/raw/stop-generated.log
+unmarked,行为,新增计量监听器但未登记，按新需求验收,行为,行为,通过,拒绝,通过,通过,1,11,0,1,11,0,0,graph/raw/unmarked-generated.log
+addA,扩展,在两个监听器中间加入计量,通过,通过,通过,拒绝,拒绝,通过,2,12,1,1,12,0,17,graph/raw/addA-generated.log
+addB,扩展,增加拦截和成对日志,通过,通过,通过,拒绝,拒绝,通过,2,16,1,1,16,0,5,graph/raw/addB-generated.log
+addC,扩展,新增可关闭资源，由监听器和中间件共用,通过,通过,通过,拒绝,拒绝,通过,2,32,2,1,27,0,26,graph/raw/addC-generated.log

@@ -1,0 +1,291 @@
+{
+  "go": "go version go1.27.0 linux/amd64",
+  "mysql": "8.4.13",
+  "native_modules": [
+    "filippo.io/edwards25519",
+    "github.com/go-sql-driver/mysql"
+  ],
+  "before": {},
+  "attached_modules": [
+    "example.org/hgc",
+    "filippo.io/edwards25519",
+    "github.com/cespare/xxhash/v2",
+    "github.com/go-sql-driver/mysql",
+    "github.com/redis/go-redis/v9",
+    "go.uber.org/atomic",
+    "golang.org/x/sys"
+  ],
+  "adapter_nonblank_noncomment_lines": 34,
+  "engine_imports": [
+    "context",
+    "database/sql",
+    "embed",
+    "encoding/base64",
+    "encoding/json",
+    "errors",
+    "example.org/hgc/domain",
+    "fmt",
+    "github.com/go-sql-driver/mysql",
+    "github.com/redis/go-redis/v9",
+    "io",
+    "log",
+    "net",
+    "net/http",
+    "os",
+    "os/signal",
+    "regexp",
+    "strings",
+    "syscall",
+    "time",
+    "unicode/utf8"
+  ],
+  "block": {
+    "before_consumption": {
+      "g0d_stock_changes": 3,
+      "hgc_delivery": 0,
+      "hgc_leads": 0,
+      "pending": 3,
+      "queue": [
+        {
+          "sku": "A",
+          "revision": 1,
+          "attempts": 0,
+          "done": false
+        },
+        {
+          "sku": "A",
+          "revision": 2,
+          "attempts": 0,
+          "done": false
+        },
+        {
+          "sku": "B",
+          "revision": 1,
+          "attempts": 0,
+          "done": false
+        }
+      ],
+      "receipts": []
+    },
+    "false_nil_while_pending": 3,
+    "g0d_stock_changes": 3,
+    "hgc_delivery": 0,
+    "hgc_leads": 0,
+    "pending": 2,
+    "pending_on_false_nil": [
+      2,
+      2,
+      2
+    ],
+    "queue": [
+      {
+        "sku": "A",
+        "revision": 1,
+        "attempts": 3,
+        "done": false
+      },
+      {
+        "sku": "A",
+        "revision": 2,
+        "attempts": 0,
+        "done": false
+      },
+      {
+        "sku": "B",
+        "revision": 1,
+        "attempts": 1,
+        "done": true
+      }
+    ],
+    "receipts": [
+      {
+        "sku": "B",
+        "revision": 1,
+        "delta": 9
+      }
+    ]
+  },
+  "reopen": {
+    "g0d_stock_changes": 3,
+    "hgc_delivery": 0,
+    "hgc_leads": 0,
+    "pending": 2,
+    "queue": [
+      {
+        "sku": "A",
+        "revision": 1,
+        "attempts": 3,
+        "done": false
+      },
+      {
+        "sku": "A",
+        "revision": 2,
+        "attempts": 0,
+        "done": false
+      },
+      {
+        "sku": "B",
+        "revision": 1,
+        "attempts": 1,
+        "done": true
+      }
+    ],
+    "receipts": [
+      {
+        "sku": "B",
+        "revision": 1,
+        "delta": 9
+      }
+    ]
+  },
+  "native_before_drain": {
+    "A": 3,
+    "B": 9
+  },
+  "recover": {
+    "g0d_stock_changes": 3,
+    "hgc_delivery": 0,
+    "hgc_leads": 0,
+    "pending": 0,
+    "queue": [
+      {
+        "sku": "A",
+        "revision": 1,
+        "attempts": 4,
+        "done": true
+      },
+      {
+        "sku": "A",
+        "revision": 2,
+        "attempts": 1,
+        "done": true
+      },
+      {
+        "sku": "B",
+        "revision": 1,
+        "attempts": 1,
+        "done": true
+      }
+    ],
+    "receipts": [
+      {
+        "sku": "B",
+        "revision": 1,
+        "delta": 9
+      },
+      {
+        "sku": "A",
+        "revision": 1,
+        "delta": 5
+      },
+      {
+        "sku": "A",
+        "revision": 2,
+        "delta": -2
+      }
+    ]
+  },
+  "collision": {
+    "g0d_stock_changes": 0,
+    "hgc_delivery": 1,
+    "hgc_leads": 1,
+    "mysql_errno": 1062,
+    "pending": 0,
+    "queue": [
+      {
+        "sku": "A",
+        "revision": 1,
+        "attempts": 0,
+        "done": true
+      }
+    ],
+    "receipts": []
+  },
+  "gap": {
+    "g0d_stock_changes": 2,
+    "hgc_delivery": 0,
+    "hgc_leads": 0,
+    "pending": 0,
+    "queue": [
+      {
+        "sku": "G",
+        "revision": 2,
+        "attempts": 1,
+        "done": true
+      },
+      {
+        "sku": "G",
+        "revision": 1,
+        "attempts": 1,
+        "done": true
+      }
+    ],
+    "receipts": [
+      {
+        "sku": "G",
+        "revision": 2,
+        "delta": 7
+      },
+      {
+        "sku": "G",
+        "revision": 1,
+        "delta": 1
+      }
+    ]
+  },
+  "initial": {
+    "g0d_stock_changes": 3,
+    "hgc_delivery": 0,
+    "hgc_leads": 0,
+    "pending": 3,
+    "queue": [
+      {
+        "sku": "A",
+        "revision": 1,
+        "attempts": 0,
+        "done": false
+      },
+      {
+        "sku": "A",
+        "revision": 2,
+        "attempts": 0,
+        "done": false
+      },
+      {
+        "sku": "B",
+        "revision": 1,
+        "attempts": 0,
+        "done": false
+      }
+    ],
+    "receipts": []
+  },
+  "restored_modules": [
+    "filippo.io/edwards25519",
+    "github.com/go-sql-driver/mysql"
+  ],
+  "source_before": {
+    "native.go": "3e86841968ec6fb568e6cb1e3a861f55ec885965370618127c042d405ff92bff",
+    "go.mod": "ad6bb61c8de36100cacafda28dba812513d67627379fa2296b2757edab437f1f",
+    "go.sum": "b96190752dcafb2474afd0bc93acf9e7b3c96f3e0b9b550a1d13957c7ecd2f72",
+    "stock.go": "0a019df7ebb6e9c361a61bad1340362d06be42d638b09b4d5728f29de4e2c0e5"
+  },
+  "source_after": {
+    "native.go": "3e86841968ec6fb568e6cb1e3a861f55ec885965370618127c042d405ff92bff",
+    "go.mod": "ad6bb61c8de36100cacafda28dba812513d67627379fa2296b2757edab437f1f",
+    "go.sum": "b96190752dcafb2474afd0bc93acf9e7b3c96f3e0b9b550a1d13957c7ecd2f72",
+    "stock.go": "0a019df7ebb6e9c361a61bad1340362d06be42d638b09b4d5728f29de4e2c0e5"
+  },
+  "restored_source_identical": true,
+  "detached_balances": {
+    "A": 3,
+    "B": 9
+  },
+  "detached_after_write": {
+    "A": 5,
+    "B": 9
+  },
+  "records_after_detach": 3,
+  "pending_after_detach": 0,
+  "status": "verified"
+}

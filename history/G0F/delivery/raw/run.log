@@ -1,0 +1,8 @@
+plan.json: OK
+criteria.md: OK
+sequences.json: OK
+expect/drain.json: OK
+expect/rows.json: OK
+all modules verified
+{'groups': 14, 'runs': 2, 'sqlite': 'sqlite 3.50.4', 'processes_per_run': 63, 'accepted': 5, 'violations': 9}
+{'groups': 14, 'runs': 2, 'sqlite': 'sqlite 3.50.4', 'processes_per_run': 63, 'accepted': 5, 'violations': 9}

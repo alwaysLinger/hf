@@ -1,0 +1,17 @@
+--- old/resources.go
++++ new/resources.go
+@@ -2,7 +2,7 @@
+ 
+ import "context"
+ 
+-func OpenJournal(e *Env) (*Journal, func(), error) {
++func OpenJournal(e *EnvAlias) (*Journal, func(), error) {
+ 	e.Note(context.Background(), "open:journal")
+ 	if e.Fail == "journal" {
+ 		return nil, nil, ErrOpen
+@@ -33,3 +33,5 @@
+ 	submit := chain(s.action("submit"), m)
+ 	return &App{Submit: submit, Retry: chain(s.action("retry"), m), Consume: submit}
+ }
++
++type EnvAlias = Env

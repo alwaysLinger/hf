@@ -1,0 +1,156 @@
+=== RUN   TestSQLiteConfiguration
+    core_test.go:85: journal_mode wal
+    core_test.go:85: synchronous 1
+    core_test.go:85: foreign_keys 1
+    core_test.go:85: busy_timeout 5000
+    core_test.go:91: SQLite 3.50.4 maxOpen 1
+--- PASS: TestSQLiteConfiguration (0.00s)
+=== RUN   TestOrderAndIdempotency
+=== RUN   TestOrderAndIdempotency/manual
+    core_test.go:107: intercept evict.item evict.list begin lead outbox commit return
+    core_test.go:121: intercept evict.item evict.list begin duplicate commit return
+    core_test.go:129: claim deliver ack
+=== RUN   TestOrderAndIdempotency/generated
+    core_test.go:107: intercept evict.item evict.list begin lead outbox commit return
+    core_test.go:121: intercept evict.item evict.list begin duplicate commit return
+    core_test.go:129: claim deliver ack
+--- PASS: TestOrderAndIdempotency (0.00s)
+    --- PASS: TestOrderAndIdempotency/manual (0.00s)
+    --- PASS: TestOrderAndIdempotency/generated (0.00s)
+=== RUN   TestSecondWriteConstraintFailure
+=== RUN   TestSecondWriteConstraintFailure/manual
+    core_test.go:143: intercept evict.item evict.list begin lead rollback error
+=== RUN   TestSecondWriteConstraintFailure/generated
+    core_test.go:143: intercept evict.item evict.list begin lead rollback error
+--- PASS: TestSecondWriteConstraintFailure (0.00s)
+    --- PASS: TestSecondWriteConstraintFailure/manual (0.00s)
+    --- PASS: TestSecondWriteConstraintFailure/generated (0.00s)
+=== RUN   TestInnerSuccessOuterRollback
+=== RUN   TestInnerSuccessOuterRollback/manual
+    core_test.go:168: begin intercept savepoint lead outbox savepoint.release return rollback
+=== RUN   TestInnerSuccessOuterRollback/generated
+    core_test.go:168: begin intercept savepoint lead outbox savepoint.release return rollback
+--- PASS: TestInnerSuccessOuterRollback (0.00s)
+    --- PASS: TestInnerSuccessOuterRollback/manual (0.00s)
+    --- PASS: TestInnerSuccessOuterRollback/generated (0.00s)
+=== RUN   TestInnerRollbackOuterCommit
+=== RUN   TestInnerRollbackOuterCommit/manual
+    core_test.go:186: begin intercept savepoint lead savepoint.rollback savepoint.release error intercept savepoint lead outbox savepoint.release return commit
+=== RUN   TestInnerRollbackOuterCommit/generated
+    core_test.go:186: begin intercept savepoint lead savepoint.rollback savepoint.release error intercept savepoint lead outbox savepoint.release return commit
+--- PASS: TestInnerRollbackOuterCommit (0.00s)
+    --- PASS: TestInnerRollbackOuterCommit/manual (0.00s)
+    --- PASS: TestInnerRollbackOuterCommit/generated (0.00s)
+=== RUN   TestSecondEvictionStopsCall
+=== RUN   TestSecondEvictionStopsCall/manual
+    core_test.go:217: intercept evict.item error
+=== RUN   TestSecondEvictionStopsCall/generated
+    core_test.go:217: intercept evict.item error
+--- PASS: TestSecondEvictionStopsCall (0.00s)
+    --- PASS: TestSecondEvictionStopsCall/manual (0.00s)
+    --- PASS: TestSecondEvictionStopsCall/generated (0.00s)
+=== RUN   TestRawCoreBypassesEvictionButKeepsAtomicity
+    core_test.go:233: begin lead rollback
+--- PASS: TestRawCoreBypassesEvictionButKeepsAtomicity (0.00s)
+=== RUN   TestBadInputBeforeCacheMutation
+=== RUN   TestBadInputBeforeCacheMutation/manual
+=== RUN   TestBadInputBeforeCacheMutation/generated
+--- PASS: TestBadInputBeforeCacheMutation (0.00s)
+    --- PASS: TestBadInputBeforeCacheMutation/manual (0.00s)
+    --- PASS: TestBadInputBeforeCacheMutation/generated (0.00s)
+=== RUN   TestDeadlineWaitingForConnectionAndReuse
+=== RUN   TestDeadlineWaitingForConnectionAndReuse/manual
+=== RUN   TestDeadlineWaitingForConnectionAndReuse/generated
+--- PASS: TestDeadlineWaitingForConnectionAndReuse (0.04s)
+    --- PASS: TestDeadlineWaitingForConnectionAndReuse/manual (0.02s)
+    --- PASS: TestDeadlineWaitingForConnectionAndReuse/generated (0.02s)
+=== RUN   TestPanicAfterFirstWriteRollsBack
+=== RUN   TestPanicAfterFirstWriteRollsBack/manual
+    core_test.go:291: intercept begin lead rollback panic
+=== RUN   TestPanicAfterFirstWriteRollsBack/generated
+    core_test.go:291: intercept begin lead rollback panic
+--- PASS: TestPanicAfterFirstWriteRollsBack (0.00s)
+    --- PASS: TestPanicAfterFirstWriteRollsBack/manual (0.00s)
+    --- PASS: TestPanicAfterFirstWriteRollsBack/generated (0.00s)
+=== RUN   TestConcurrentTenantsAndCompetingConsumers
+=== RUN   TestConcurrentTenantsAndCompetingConsumers/manual
+    core_test.go:353: 128 submissions, 32 tenant/id pairs, 4 consumers on 2 handles, 32 notifications
+=== RUN   TestConcurrentTenantsAndCompetingConsumers/generated
+    core_test.go:353: 128 submissions, 32 tenant/id pairs, 4 consumers on 2 handles, 32 notifications
+--- PASS: TestConcurrentTenantsAndCompetingConsumers (0.04s)
+    --- PASS: TestConcurrentTenantsAndCompetingConsumers/manual (0.02s)
+    --- PASS: TestConcurrentTenantsAndCompetingConsumers/generated (0.02s)
+=== RUN   TestRejectCrossStoreNesting
+--- PASS: TestRejectCrossStoreNesting (0.00s)
+=== RUN   TestCancelAfterFirstWrite
+=== RUN   TestCancelAfterFirstWrite/manual
+    core_test.go:385: intercept begin lead rollback error
+=== RUN   TestCancelAfterFirstWrite/generated
+    core_test.go:385: intercept begin lead rollback error
+--- PASS: TestCancelAfterFirstWrite (0.00s)
+    --- PASS: TestCancelAfterFirstWrite/manual (0.00s)
+    --- PASS: TestCancelAfterFirstWrite/generated (0.00s)
+=== RUN   TestSIGTERMDrainsCurrentItemAndStopsPolling
+=== RUN   TestSIGTERMDrainsCurrentItemAndStopsPolling/idle
+    shutdown_test.go:83: SIGTERM after empty poll, no rows
+=== RUN   TestSIGTERMDrainsCurrentItemAndStopsPolling/claim
+    shutdown_test.go:91: SIGTERM at claim: first item acknowledged, second left for the next host
+=== RUN   TestSIGTERMDrainsCurrentItemAndStopsPolling/deliver
+    shutdown_test.go:91: SIGTERM at deliver: first item acknowledged, second left for the next host
+--- PASS: TestSIGTERMDrainsCurrentItemAndStopsPolling (0.02s)
+    --- PASS: TestSIGTERMDrainsCurrentItemAndStopsPolling/idle (0.01s)
+    --- PASS: TestSIGTERMDrainsCurrentItemAndStopsPolling/claim (0.01s)
+    --- PASS: TestSIGTERMDrainsCurrentItemAndStopsPolling/deliver (0.01s)
+=== RUN   TestCrashRecovery
+=== RUN   TestCrashRecovery/manual/lead
+    worker_test.go:66: killed before commit, zero durable rows
+=== RUN   TestCrashRecovery/manual/commit
+    worker_test.go:109: killed at commit; recovered with 1 claims, one durable notification
+=== RUN   TestCrashRecovery/manual/claim
+    worker_test.go:109: killed at claim; recovered with 2 claims, one durable notification
+=== RUN   TestCrashRecovery/manual/deliver
+    worker_test.go:109: killed at deliver; recovered with 2 claims, one durable notification
+=== RUN   TestCrashRecovery/generated/lead
+    worker_test.go:66: killed before commit, zero durable rows
+=== RUN   TestCrashRecovery/generated/commit
+    worker_test.go:109: killed at commit; recovered with 1 claims, one durable notification
+=== RUN   TestCrashRecovery/generated/claim
+    worker_test.go:109: killed at claim; recovered with 2 claims, one durable notification
+=== RUN   TestCrashRecovery/generated/deliver
+    worker_test.go:109: killed at deliver; recovered with 2 claims, one durable notification
+--- PASS: TestCrashRecovery (0.05s)
+    --- PASS: TestCrashRecovery/manual/lead (0.01s)
+    --- PASS: TestCrashRecovery/manual/commit (0.01s)
+    --- PASS: TestCrashRecovery/manual/claim (0.01s)
+    --- PASS: TestCrashRecovery/manual/deliver (0.01s)
+    --- PASS: TestCrashRecovery/generated/lead (0.01s)
+    --- PASS: TestCrashRecovery/generated/commit (0.01s)
+    --- PASS: TestCrashRecovery/generated/claim (0.01s)
+    --- PASS: TestCrashRecovery/generated/deliver (0.01s)
+=== RUN   TestReclaimedLeaseRejectsStaleAck
+--- PASS: TestReclaimedLeaseRejectsStaleAck (0.00s)
+=== RUN   TestDownstreamWriteFailureRetriedAtExpiry
+=== RUN   TestDownstreamWriteFailureRetriedAtExpiry/manual
+=== RUN   TestDownstreamWriteFailureRetriedAtExpiry/generated
+--- PASS: TestDownstreamWriteFailureRetriedAtExpiry (0.01s)
+    --- PASS: TestDownstreamWriteFailureRetriedAtExpiry/manual (0.00s)
+    --- PASS: TestDownstreamWriteFailureRetriedAtExpiry/generated (0.01s)
+=== RUN   TestDeadlineBetweenClaimAndDelivery
+=== RUN   TestDeadlineBetweenClaimAndDelivery/manual
+=== RUN   TestDeadlineBetweenClaimAndDelivery/generated
+--- PASS: TestDeadlineBetweenClaimAndDelivery (0.21s)
+    --- PASS: TestDeadlineBetweenClaimAndDelivery/manual (0.10s)
+    --- PASS: TestDeadlineBetweenClaimAndDelivery/generated (0.10s)
+=== RUN   TestLocalQueueAndTimerInvokeDecoratedService
+=== RUN   TestLocalQueueAndTimerInvokeDecoratedService/manual
+    worker_test.go:222: intercept evict.item evict.list begin lead outbox commit return
+    worker_test.go:234: intercept evict.item evict.list begin lead outbox commit return
+=== RUN   TestLocalQueueAndTimerInvokeDecoratedService/generated
+    worker_test.go:222: intercept evict.item evict.list begin lead outbox commit return
+    worker_test.go:234: intercept evict.item evict.list begin lead outbox commit return
+--- PASS: TestLocalQueueAndTimerInvokeDecoratedService (0.00s)
+    --- PASS: TestLocalQueueAndTimerInvokeDecoratedService/manual (0.00s)
+    --- PASS: TestLocalQueueAndTimerInvokeDecoratedService/generated (0.00s)
+PASS
+coverage: 85.7% of statements
+ok  	example.com/hf2/lead	0.416s	coverage: 85.7% of statements

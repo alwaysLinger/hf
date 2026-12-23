@@ -1,0 +1,13 @@
+--- old/zz_wire.go
++++ new/zz_wire.go
+@@ -19,8 +19,8 @@
+ 	if closev2 != nil {
+ 		stack = append(stack, closev2)
+ 	}
+-	v3 := Index(e)
+-	v4 := Notify(e)
++	v3 := Notify(e)
++	v4 := Index(e)
+ 	v5 := NewBus([]Listener{v3, v4})
+ 	v6, err := NewService(v2, v5, e)
+ 	if err != nil {

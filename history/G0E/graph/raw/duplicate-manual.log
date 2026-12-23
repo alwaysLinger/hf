@@ -1,0 +1,24 @@
+$ gofmt -w manual.go model.go policies.go resources.go
+exit=0
+$ go build .
+exit=0
+$ go test -count=1 -v .
+=== RUN   TestBusiness
+=== RUN   TestBusiness/submit
+=== RUN   TestBusiness/retry
+=== RUN   TestBusiness/consume
+=== RUN   TestBusiness/invalid
+=== RUN   TestBusiness/panic
+=== RUN   TestBusiness/stop
+=== RUN   TestBusiness/failed
+--- PASS: TestBusiness (0.00s)
+    --- PASS: TestBusiness/submit (0.00s)
+    --- PASS: TestBusiness/retry (0.00s)
+    --- PASS: TestBusiness/consume (0.00s)
+    --- PASS: TestBusiness/invalid (0.00s)
+    --- PASS: TestBusiness/panic (0.00s)
+    --- PASS: TestBusiness/stop (0.00s)
+    --- PASS: TestBusiness/failed (0.00s)
+PASS
+ok  	g0e.local/core	0.007s
+exit=0

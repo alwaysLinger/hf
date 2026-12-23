@@ -1,0 +1,758 @@
+=== RUN   TestContract
+=== RUN   TestContract/submit
+2026-12-23T14:24:15.006Z [INFO] pid[113]: http server started listening on [127.0.0.1:36593]
+2026-12-23T14:24:15.006Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:36593 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:36593 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+=== RUN   TestContract/duplicate
+2026-12-23T14:24:15.008Z [INFO] pid[113]: http server started listening on [127.0.0.1:40473]
+2026-12-23T14:24:15.008Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:40473 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:40473 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+=== RUN   TestContract/invalid
+2026-12-23T14:24:15.008Z [INFO] pid[113]: http server started listening on [127.0.0.1:41987]
+2026-12-23T14:24:15.008Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:41987 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:41987 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+=== RUN   TestContract/malformed
+2026-12-23T14:24:15.009Z [INFO] pid[113]: http server started listening on [127.0.0.1:34071]
+2026-12-23T14:24:15.009Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:34071 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:34071 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+=== RUN   TestContract/backend
+2026-12-23T14:24:15.010Z [INFO] pid[113]: http server started listening on [127.0.0.1:46455]
+2026-12-23T14:24:15.010Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:46455 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:46455 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+=== RUN   TestContract/canceled
+2026-12-23T14:24:15.011Z [INFO] pid[113]: http server started listening on [127.0.0.1:41165]
+2026-12-23T14:24:15.011Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:41165 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:41165 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+=== RUN   TestContract/deadline
+2026-12-23T14:24:15.012Z [INFO] pid[113]: http server started listening on [127.0.0.1:44563]
+2026-12-23T14:24:15.012Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:44563 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:44563 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+=== RUN   TestContract/wrongMethod
+2026-12-23T14:24:15.093Z [INFO] pid[113]: http server started listening on [127.0.0.1:39343]
+2026-12-23T14:24:15.093Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:39343 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:39343 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+=== RUN   TestContract/unknown
+2026-12-23T14:24:15.094Z [INFO] pid[113]: http server started listening on [127.0.0.1:35411]
+2026-12-23T14:24:15.094Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:35411 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:35411 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+=== RUN   TestContract/isolation
+2026-12-23T14:24:15.094Z [INFO] pid[113]: http server started listening on [127.0.0.1:37419]
+2026-12-23T14:24:15.094Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:37419 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:37419 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+2026-12-23T14:24:15.094Z [INFO] pid[113]: http server started listening on [127.0.0.1:36227]
+2026-12-23T14:24:15.094Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:36227 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:36227 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+=== RUN   TestContract/version
+2026-12-23T14:24:15.095Z [INFO] pid[113]: http server started listening on [127.0.0.1:43459]
+2026-12-23T14:24:15.095Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:43459 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:43459 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+=== RUN   TestContract/consumer
+2026-12-23T14:24:15.096Z [INFO] pid[113]: http server started listening on [127.0.0.1:42687]
+2026-12-23T14:24:15.096Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:42687 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:42687 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+=== RUN   TestContract/cross
+2026-12-23T14:24:15.096Z [INFO] pid[113]: http server started listening on [127.0.0.1:44983]
+2026-12-23T14:24:15.096Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:44983 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:44983 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+=== RUN   TestContract/retry
+2026-12-23T14:24:15.097Z [INFO] pid[113]: http server started listening on [127.0.0.1:40279]
+2026-12-23T14:24:15.097Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:40279 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:40279 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+=== RUN   TestContract/consumeError
+2026-12-23T14:24:15.099Z [INFO] pid[113]: http server started listening on [127.0.0.1:41547]
+2026-12-23T14:24:15.099Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:41547 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:41547 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+=== RUN   TestContract/consumeCancel
+2026-12-23T14:24:15.100Z [INFO] pid[113]: http server started listening on [127.0.0.1:38449]
+2026-12-23T14:24:15.100Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:38449 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:38449 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+=== RUN   TestContract/retryError
+2026-12-23T14:24:15.100Z [INFO] pid[113]: http server started listening on [127.0.0.1:35687]
+2026-12-23T14:24:15.100Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:35687 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:35687 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+2026-12-23T14:24:15.101Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.101Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.101Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.101Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.101Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.101Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.101Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.101Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.101Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.101Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.101Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.102Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.102Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.102Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.102Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.102Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.102Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.102Z [INFO] pid[113]: all servers shutdown
+--- PASS: TestContract (0.10s)
+    --- PASS: TestContract/submit (0.00s)
+    --- PASS: TestContract/duplicate (0.00s)
+    --- PASS: TestContract/invalid (0.00s)
+    --- PASS: TestContract/malformed (0.00s)
+    --- PASS: TestContract/backend (0.00s)
+    --- PASS: TestContract/canceled (0.00s)
+    --- PASS: TestContract/deadline (0.08s)
+    --- PASS: TestContract/wrongMethod (0.00s)
+    --- PASS: TestContract/unknown (0.00s)
+    --- PASS: TestContract/isolation (0.00s)
+    --- PASS: TestContract/version (0.00s)
+    --- PASS: TestContract/consumer (0.00s)
+    --- PASS: TestContract/cross (0.00s)
+    --- PASS: TestContract/retry (0.00s)
+    --- PASS: TestContract/consumeError (0.00s)
+    --- PASS: TestContract/consumeCancel (0.00s)
+    --- PASS: TestContract/retryError (0.00s)
+=== RUN   TestContract
+=== RUN   TestContract/submit
+2026-12-23T14:24:15.102Z [INFO] pid[113]: http server started listening on [127.0.0.1:34663]
+2026-12-23T14:24:15.102Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:34663 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:34663 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+=== RUN   TestContract/duplicate
+2026-12-23T14:24:15.103Z [INFO] pid[113]: http server started listening on [127.0.0.1:42089]
+2026-12-23T14:24:15.103Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:42089 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:42089 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+=== RUN   TestContract/invalid
+2026-12-23T14:24:15.103Z [INFO] pid[113]: http server started listening on [127.0.0.1:38381]
+2026-12-23T14:24:15.103Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:38381 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:38381 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+=== RUN   TestContract/malformed
+2026-12-23T14:24:15.105Z [INFO] pid[113]: http server started listening on [127.0.0.1:42123]
+2026-12-23T14:24:15.105Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:42123 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:42123 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+=== RUN   TestContract/backend
+2026-12-23T14:24:15.105Z [INFO] pid[113]: http server started listening on [127.0.0.1:45015]
+2026-12-23T14:24:15.105Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:45015 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:45015 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+=== RUN   TestContract/canceled
+2026-12-23T14:24:15.107Z [INFO] pid[113]: http server started listening on [127.0.0.1:34285]
+2026-12-23T14:24:15.107Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:34285 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:34285 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+=== RUN   TestContract/deadline
+2026-12-23T14:24:15.107Z [INFO] pid[113]: http server started listening on [127.0.0.1:40393]
+2026-12-23T14:24:15.107Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:40393 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:40393 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+=== RUN   TestContract/wrongMethod
+2026-12-23T14:24:15.188Z [INFO] pid[113]: http server started listening on [127.0.0.1:33805]
+2026-12-23T14:24:15.188Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:33805 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:33805 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+=== RUN   TestContract/unknown
+2026-12-23T14:24:15.189Z [INFO] pid[113]: http server started listening on [127.0.0.1:37087]
+2026-12-23T14:24:15.189Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:37087 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:37087 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+=== RUN   TestContract/isolation
+2026-12-23T14:24:15.189Z [INFO] pid[113]: http server started listening on [127.0.0.1:44243]
+2026-12-23T14:24:15.189Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:44243 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:44243 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+2026-12-23T14:24:15.190Z [INFO] pid[113]: http server started listening on [127.0.0.1:37697]
+2026-12-23T14:24:15.190Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:37697 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:37697 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+=== RUN   TestContract/version
+2026-12-23T14:24:15.190Z [INFO] pid[113]: http server started listening on [127.0.0.1:36585]
+2026-12-23T14:24:15.190Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:36585 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:36585 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+=== RUN   TestContract/consumer
+2026-12-23T14:24:15.191Z [INFO] pid[113]: http server started listening on [127.0.0.1:38935]
+2026-12-23T14:24:15.191Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:38935 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:38935 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+=== RUN   TestContract/cross
+2026-12-23T14:24:15.191Z [INFO] pid[113]: http server started listening on [127.0.0.1:39567]
+2026-12-23T14:24:15.191Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:39567 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:39567 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+=== RUN   TestContract/retry
+2026-12-23T14:24:15.192Z [INFO] pid[113]: http server started listening on [127.0.0.1:41323]
+2026-12-23T14:24:15.192Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:41323 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:41323 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+=== RUN   TestContract/consumeError
+2026-12-23T14:24:15.192Z [INFO] pid[113]: http server started listening on [127.0.0.1:38245]
+2026-12-23T14:24:15.192Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:38245 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:38245 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+=== RUN   TestContract/consumeCancel
+2026-12-23T14:24:15.193Z [INFO] pid[113]: http server started listening on [127.0.0.1:35431]
+2026-12-23T14:24:15.193Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:35431 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:35431 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+=== RUN   TestContract/retryError
+2026-12-23T14:24:15.194Z [INFO] pid[113]: http server started listening on [127.0.0.1:42161]
+2026-12-23T14:24:15.194Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:42161 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:42161 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+2026-12-23T14:24:15.195Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.195Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.195Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.195Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.195Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.195Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.195Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.195Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.195Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.195Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.195Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.195Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.195Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.195Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.195Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.195Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.195Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.195Z [INFO] pid[113]: all servers shutdown
+--- PASS: TestContract (0.09s)
+    --- PASS: TestContract/submit (0.00s)
+    --- PASS: TestContract/duplicate (0.00s)
+    --- PASS: TestContract/invalid (0.00s)
+    --- PASS: TestContract/malformed (0.00s)
+    --- PASS: TestContract/backend (0.00s)
+    --- PASS: TestContract/canceled (0.00s)
+    --- PASS: TestContract/deadline (0.08s)
+    --- PASS: TestContract/wrongMethod (0.00s)
+    --- PASS: TestContract/unknown (0.00s)
+    --- PASS: TestContract/isolation (0.00s)
+    --- PASS: TestContract/version (0.00s)
+    --- PASS: TestContract/consumer (0.00s)
+    --- PASS: TestContract/cross (0.00s)
+    --- PASS: TestContract/retry (0.00s)
+    --- PASS: TestContract/consumeError (0.00s)
+    --- PASS: TestContract/consumeCancel (0.00s)
+    --- PASS: TestContract/retryError (0.00s)
+=== RUN   TestContract
+=== RUN   TestContract/submit
+2026-12-23T14:24:15.196Z [INFO] pid[113]: http server started listening on [127.0.0.1:34111]
+2026-12-23T14:24:15.196Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:34111 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:34111 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+=== RUN   TestContract/duplicate
+2026-12-23T14:24:15.196Z [INFO] pid[113]: http server started listening on [127.0.0.1:42325]
+2026-12-23T14:24:15.196Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:42325 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:42325 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+=== RUN   TestContract/invalid
+2026-12-23T14:24:15.197Z [INFO] pid[113]: http server started listening on [127.0.0.1:44755]
+2026-12-23T14:24:15.197Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:44755 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:44755 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+=== RUN   TestContract/malformed
+2026-12-23T14:24:15.197Z [INFO] pid[113]: http server started listening on [127.0.0.1:40083]
+2026-12-23T14:24:15.197Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:40083 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:40083 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+=== RUN   TestContract/backend
+2026-12-23T14:24:15.198Z [INFO] pid[113]: http server started listening on [127.0.0.1:45445]
+2026-12-23T14:24:15.198Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:45445 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:45445 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+=== RUN   TestContract/canceled
+2026-12-23T14:24:15.198Z [INFO] pid[113]: http server started listening on [127.0.0.1:36989]
+2026-12-23T14:24:15.198Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:36989 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:36989 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+=== RUN   TestContract/deadline
+2026-12-23T14:24:15.199Z [INFO] pid[113]: http server started listening on [127.0.0.1:34885]
+2026-12-23T14:24:15.199Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:34885 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:34885 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+=== RUN   TestContract/wrongMethod
+2026-12-23T14:24:15.281Z [INFO] pid[113]: http server started listening on [127.0.0.1:38857]
+2026-12-23T14:24:15.281Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:38857 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:38857 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+=== RUN   TestContract/unknown
+2026-12-23T14:24:15.282Z [INFO] pid[113]: http server started listening on [127.0.0.1:36413]
+2026-12-23T14:24:15.282Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:36413 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:36413 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+=== RUN   TestContract/isolation
+2026-12-23T14:24:15.282Z [INFO] pid[113]: http server started listening on [127.0.0.1:38217]
+2026-12-23T14:24:15.282Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:38217 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:38217 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+2026-12-23T14:24:15.283Z [INFO] pid[113]: http server started listening on [127.0.0.1:45673]
+2026-12-23T14:24:15.283Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:45673 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:45673 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+=== RUN   TestContract/version
+2026-12-23T14:24:15.284Z [INFO] pid[113]: http server started listening on [127.0.0.1:40629]
+2026-12-23T14:24:15.284Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:40629 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:40629 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+=== RUN   TestContract/consumer
+2026-12-23T14:24:15.285Z [INFO] pid[113]: http server started listening on [127.0.0.1:44111]
+2026-12-23T14:24:15.285Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:44111 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:44111 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+=== RUN   TestContract/cross
+2026-12-23T14:24:15.286Z [INFO] pid[113]: http server started listening on [127.0.0.1:34955]
+2026-12-23T14:24:15.286Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:34955 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:34955 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+=== RUN   TestContract/retry
+2026-12-23T14:24:15.288Z [INFO] pid[113]: http server started listening on [127.0.0.1:35697]
+2026-12-23T14:24:15.288Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:35697 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:35697 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+=== RUN   TestContract/consumeError
+2026-12-23T14:24:15.289Z [INFO] pid[113]: http server started listening on [127.0.0.1:42797]
+2026-12-23T14:24:15.289Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:42797 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:42797 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+=== RUN   TestContract/consumeCancel
+2026-12-23T14:24:15.290Z [INFO] pid[113]: http server started listening on [127.0.0.1:34581]
+2026-12-23T14:24:15.290Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:34581 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:34581 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+=== RUN   TestContract/retryError
+2026-12-23T14:24:15.291Z [INFO] pid[113]: http server started listening on [127.0.0.1:37389]
+2026-12-23T14:24:15.291Z [INFO] openapi specification is disabled
+
+------------------|--------|-----------------|---------------------------------------------|-------------
+|     ADDRESS     | METHOD |      ROUTE      |                   HANDLER                   | MIDDLEWARE |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:37389 | POST   | /v1/leads       | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+| 127.0.0.1:37389 | POST   | /v1/leads/retry | github.com/gogf/gf/v2/net/ghttp.WrapF.func1 |            |
+------------------|--------|-----------------|---------------------------------------------|-------------
+
+2026-12-23T14:24:15.291Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.291Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.291Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.291Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.291Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.291Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.291Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.292Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.292Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.292Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.292Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.292Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.292Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.292Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.292Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.292Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.292Z [INFO] pid[113]: all servers shutdown
+2026-12-23T14:24:15.292Z [INFO] pid[113]: all servers shutdown
+--- PASS: TestContract (0.10s)
+    --- PASS: TestContract/submit (0.00s)
+    --- PASS: TestContract/duplicate (0.00s)
+    --- PASS: TestContract/invalid (0.00s)
+    --- PASS: TestContract/malformed (0.00s)
+    --- PASS: TestContract/backend (0.00s)
+    --- PASS: TestContract/canceled (0.00s)
+    --- PASS: TestContract/deadline (0.08s)
+    --- PASS: TestContract/wrongMethod (0.00s)
+    --- PASS: TestContract/unknown (0.00s)
+    --- PASS: TestContract/isolation (0.00s)
+    --- PASS: TestContract/version (0.00s)
+    --- PASS: TestContract/consumer (0.00s)
+    --- PASS: TestContract/cross (0.00s)
+    --- PASS: TestContract/retry (0.00s)
+    --- PASS: TestContract/consumeError (0.00s)
+    --- PASS: TestContract/consumeCancel (0.00s)
+    --- PASS: TestContract/retryError (0.00s)
+PASS
+ok  	g0b.local/gf/simpler3zez2b5p	0.305s

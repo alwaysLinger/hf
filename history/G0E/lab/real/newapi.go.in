@@ -1,0 +1,72 @@
+package controller
+
+import (
+	"github.com/QuantumNous/new-api/model"
+	"github.com/gin-gonic/gin"
+	"github.com/glebarez/sqlite"
+	"gorm.io/gorm"
+	"testing"
+)
+
+func TestCrossEntry(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	handle, err := db.DB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer handle.Close()
+	handle.SetMaxOpenConns(1)
+	old := model.DB
+	model.DB = db
+	defer func() { model.DB = old }()
+	if err := db.AutoMigrate(&model.PrefillGroup{}); err != nil {
+		t.Fatal(err)
+	}
+	for i, n := range []string{"first", "second"} {
+		row := model.PrefillGroup{Id: i + 1, Name: n, Type: "model", Items: model.JSONValue(`["A"]`), CreatedTime: 1700000000, UpdatedTime: 1700000001}
+		if err := db.Create(&row).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	r := gin.New()
+	const base = "/api/prefill_group/"
+	r.DELETE(base+":id", DeletePrefillGroup)
+	var rows []record
+	send := func(name, id string) {
+		note(name)
+		rows = append(rows, call(t, r, name, "DELETE", base+id, "", 200))
+	}
+	direct := func(name string, failed bool) {
+		note(name)
+		err := deleteEntry(2)
+		if (err != nil) != failed {
+			t.Fatalf("%s %v", name, err)
+		}
+		text := "ok"
+		if err != nil {
+			text = err.Error()
+		}
+		rows = append(rows, record{Name: name, Body: text})
+	}
+	send("http-ok", "1")
+	direct("synthetic-ok", false)
+	send("http-invalid", "bad")
+	var active, all int64
+	if err := db.Model(&model.PrefillGroup{}).Count(&active).Error; err != nil || active != 0 {
+		t.Fatalf("active %d %v", active, err)
+	}
+	if err := db.Unscoped().Model(&model.PrefillGroup{}).Count(&all).Error; err != nil || all != 2 {
+		t.Fatalf("physical %d %v", all, err)
+	}
+	t.Logf("active=%d physical=%d", active, all)
+	if err := handle.Close(); err != nil {
+		t.Fatal(err)
+	}
+	send("http-closed", "1")
+	direct("synthetic-closed", true)
+	save(t, rows)
+}
