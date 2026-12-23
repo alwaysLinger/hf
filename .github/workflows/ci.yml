@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   verify:
-    name: Go ${{ matrix.go }} / vet, race, generation and adapters
+    name: Go ${{ matrix.go }} / monorepo, race and adapters
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
@@ -31,6 +31,7 @@ jobs:
         with:
           go-version: ${{ matrix.go }}
           cache: false
+      - run: bash scripts/check.sh workspace
       - run: bash scripts/check.sh core
       - run: bash scripts/check.sh adapters
 

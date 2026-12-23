@@ -1,30 +1,50 @@
-# hyperf-go
+# Hyperf Go
 
-用 Go 逐阶段验证 Hyperf 的框架行为。主模块为 `github.com/huangdijia/hyperf-go`，当前验证至 M4。这里保留可执行原型、PHP 对照、已知差异和复测记录。原型使用本地测试账号、固定样例和故障注入，仅用于隔离环境。
+[![CI](https://github.com/huangdijia/hyperf-go/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/huangdijia/hyperf-go/actions/workflows/ci.yml)
 
-| 阶段 | 文档与代码入口 |
-| --- | --- |
-| 计划、三轮评估、G0 至 G0-F | [归档索引](history/README.md) |
-| M1 内核与 HTTP | [源码与验证](history/M1/README.md) |
-| M2 装配与开发链路 | [独立基线](m3/baseline/README.md) |
-| M3 数据、事务和缓存 | [源码、实测和复跑](m3/README.md) |
-| M4 消息与进程 | [跨语言消费](async/queue.go) · [复测与切换说明](m4/README.md) · [实测记录](m4/evidence) |
+一个 Go monorepo，面向 Hyperf 框架能力迁移。当前处于 M4 验证阶段。所有新增框架能力进入同一条主线，由同一个应用容器和命令行装配。现有示例使用隔离实验实例和合成订单。
 
-## 本地验证
+## 从这里开始
 
-使用 Linux x86-64、Go 1.26.12 或 1.27.0、C 编译器、Python 3.10+ 和 Bash。根模块带有 Go 依赖源码，独立中间件模块首次编译需要下载锁定的依赖。
+在仓库根目录执行。推荐 Linux x86-64、Go 1.26.12 或 1.27.0、C 编译器、Bash、Make 和 Python 3.10+。首次下载依赖需要联网。
 
 ~~~bash
-bash scripts/check.sh
-go run ./cmd/hf inspect .
+make check
+go run ./src/cmd/hf inspect .
+go build -o /tmp/hf ./src/cmd/hf
+/tmp/hf new /tmp/hf-demo example.org/demo
+(cd /tmp/hf-demo && go test ./...)
 ~~~
 
-`check.sh core` 运行静态检查、竞态测试、生成一致性和新项目编译。`adapters` 独立检查 7 个子模块。`records` 在离线环境核对历史清单及跨语言实验断言。真实 MySQL 及 Redis 回归另用 `scripts/live.sh`，须先准备全新实例。归档阶段保留各自的模块路径，避免改写历史结果。
+`hf new` 创建一个可独立编译的基础项目。完整订单演示在本仓库的 `src/modules/checkout`，依赖 MySQL 和 Redis。使用[隔离环境](src/labs/infra/README.md)准备空实例后，执行 `make live`。测试会初始化表、重复提交订单、发布和消费事件，并验证重复投递只产生一次数据库效果。不要对已有数据库执行。
 
-## 阶段提交
+## 一个框架，按能力组织
 
-每阶段完成后按 [协作约定](AGENTS.md) 提交到 `main`。检查待提交文件后，可从已暂存的快照运行 `bash scripts/publish-stage.sh M5 "阶段摘要"`。脚本验证仓库、分支、远端基线和快照，运行检查后普通快进推送并回读远端。GitHub Actions 仅需读取代码，仓库写入由当前阶段执行者完成。
+| 模块 | 实现与边界 |
+| --- | --- |
+| [运行时](src/kernel) | 配置、容器、事件、HTTP 生命周期和命令调度 |
+| [开发工具](src/cmd/hf) | 生成项目、分析声明、装配检查和切面生成 |
+| [HTTP](src/web) · [数据](src/data) · [异步](src/async) | 主模块内的可组合能力。订单数据和消息部分目前为限定场景的原型 |
+| [订单应用](src/modules/checkout) · [生成结果](src/wired) | 同一应用支持 `serve`、`drain`、`relay` 和 `consume` |
+| [验证模块](src/labs) | 七个独立子模块与真实 PHP、数据库和消息代理的对照实验 |
+| [历史归档](src/archive) | 初期评估与 M1–M3 的复测快照，排除在工作区之外 |
 
-## 来源
+仓库根目录的 [go.mod](go.mod) 定义主模块，[go.work](go.work) 统一加载主模块及独立验证模块。详见 [monorepo 架构](docs/architecture.md)。
 
-[Hyperf v3.2.9](https://github.com/hyperf/hyperf/tree/111f4122bbd2551726df980a01c040e88bdb4d09) · [官方文档](https://hyperf.wiki/3.1/) · [上游许可](LICENSE.hyperf)。固定依赖及第三方代码保留各自许可。
+## 阶段索引
+
+| 阶段 | 入口 |
+| --- | --- |
+| 计划、三轮评估、G0 至 G0-F | [评估索引](src/archive/assessment/README.md) |
+| M1 内核与 HTTP | [源码与复测](src/archive/m1/README.md) |
+| M2 装配与开发工具 | [源码与复测](src/archive/m2/README.md) |
+| M3 数据、事务和缓存 | [源码与复测](src/archive/m3/README.md) |
+| M4 消息与进程 | [跨语言复测](src/labs/README.md) · [原始记录](src/labs/evidence) |
+
+## 验证与提交
+
+`make workspace` 运行联合构建和竞态测试。`make test` 逐个脱离工作区验证主模块和独立模块。`make verify` 复核存档，包括保留的差异。`make generate` 刷新应用装配。`make check` 汇总上述检查，生成项只读比对。
+
+每阶段结束按 [AGENTS.md](AGENTS.md) 将相关代码、文档、验证结果和 CI 改动提交至 `main`。已选定暂存范围时，可运行 `bash scripts/publish-stage.sh M5 "阶段摘要"`。脚本检查快照后普通快进推送，再回读远端。GitHub Actions 只读验证，不持有回写权限。
+
+[Hyperf 固定源码](https://github.com/hyperf/hyperf/tree/111f4122bbd2551726df980a01c040e88bdb4d09) · [官方文档](https://hyperf.wiki/3.1/) · [上游许可](LICENSE.hyperf)。历史资料保留各自依赖清单和许可。

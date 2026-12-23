@@ -1,13 +1,31 @@
 #!/usr/bin/env bash
 # Continuous checks use local tests and recorded observations. Live runs are separate.
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../src"
 export GOWORK=off GOTOOLCHAIN=local GORACE=atexit_sleep_ms=0 PYTHONDONTWRITEBYTECODE=1
 unset M4_LIVE M3_LIVE M3_DSN M3_POOL_TEST_DSN M3_REDIS_POOL_TEST M3_INJECT
 case "${1:-all}" in
-  all|core|adapters|records) suite=${1:-all} ;;
-  *) echo "usage: bash scripts/check.sh [all|core|adapters|records]" >&2; exit 2;;
+  all|workspace|core|adapters|records) suite=${1:-all} ;;
+  *) echo "usage: bash scripts/check.sh [all|workspace|core|adapters|records]" >&2; exit 2;;
 esac
+if [[ $suite == all || $suite == workspace ]];then
+  (
+    cd ..
+    unset GOWORK
+    python3 - <<'PYTHON'
+import json, pathlib, subprocess
+go = json.loads(subprocess.check_output(["go","work","edit","-json"]))
+members = {pathlib.Path(m["DiskPath"]) for m in go["Use"]}
+expected = {pathlib.Path(".")} | {p.parent for p in pathlib.Path("src").rglob("go.mod") if "archive" not in p.parts and "vendor" not in p.parts}
+if expected != members:
+    raise SystemExit(f"go.work membership drift: {members ^ expected}")
+packages = ["./..." if d == pathlib.Path(".") else "./"+str(d)+"/..." for d in sorted(members)]
+print(f"Checking {len(members)} workspace modules", flush=True)
+subprocess.run(["go","test","-race","-count=1",*packages],check=True)
+PYTHON
+    go run ./src/cmd/hf check .
+  )
+fi
 if [[ $suite == all || $suite == core ]];then
   go version
   go vet ./...
@@ -20,7 +38,7 @@ if [[ $suite == all || $suite == core ]];then
   (cd "$tmp/demo" && go test -race ./...)
 fi
 if [[ $suite == all || $suite == adapters ]];then
-  for mod in m4/*/go.mod;do
+  for mod in labs/*/go.mod;do
     (cd "$(dirname "$mod")"
      echo "Checking $PWD"
      go vet -mod=readonly ./...
@@ -29,9 +47,9 @@ if [[ $suite == all || $suite == adapters ]];then
   done
 fi
 if [[ $suite == all || $suite == records ]];then
-  (cd history/M1 && sha256sum -c --quiet SHA256SUMS)
-  (cd m3/baseline && sha256sum -c --quiet SHA256SUMS)
-  (cd m3 && sha256sum -c --quiet SHA256SUMS && python3 verify/recorded.py)
-  python3 m4/verify/recorded.py
-  for script in scripts/*.sh m4/run.sh m4/*/*.sh;do bash -n "$script";done
+  (cd archive/m1 && sha256sum -c --quiet SHA256SUMS)
+  (cd archive/m2 && sha256sum -c --quiet SHA256SUMS)
+  (cd archive/m3 && sha256sum -c --quiet SHA256SUMS && python3 verify/recorded.py)
+  python3 labs/verify/recorded.py
+  for script in ../scripts/*.sh labs/run.sh labs/*/*.sh;do bash -n "$script";done
 fi
