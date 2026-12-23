@@ -1,0 +1,158 @@
+// Package governance provides process-local admission control and retry budgets.
+package governance
+
+import (
+	"context"
+	"errors"
+	"math"
+	"sync"
+	"time"
+)
+
+var ErrLimited = errors.New("governance: rate limited")
+var ErrOpen = errors.New("governance: circuit open")
+
+type Bucket struct {
+	mu                  sync.Mutex
+	previous            time.Time
+	tokens, rate, burst float64
+}
+
+// NewBucket grants burst requests immediately and refills at rate per second.
+func NewBucket(rate float64, burst int) (*Bucket, error) {
+	if rate <= 0 || math.IsNaN(rate) || math.IsInf(rate, 0) || burst < 1 {
+		return nil, errors.New("governance: invalid bucket")
+	}
+	return &Bucket{previous: time.Now(), tokens: float64(burst), rate: rate, burst: float64(burst)}, nil
+}
+func (b *Bucket) Allow() bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	now := time.Now()
+	b.tokens = min(b.burst, b.tokens+now.Sub(b.previous).Seconds()*b.rate)
+	b.previous = now
+	if b.tokens < 1 {
+		return false
+	}
+	b.tokens--
+	return true
+}
+
+// Breaker counts consecutive failed logical operations. It admits one probe
+// after the cooldown and fences completions from a previous generation.
+type Breaker struct {
+	mu                  sync.Mutex
+	threshold, failures int
+	cooldown            time.Duration
+	until               time.Time
+	probe               bool
+	epoch               uint64
+}
+
+func NewBreaker(threshold int, cooldown time.Duration) (*Breaker, error) {
+	if threshold < 1 || cooldown <= 0 {
+		return nil, errors.New("governance: invalid circuit")
+	}
+	return &Breaker{threshold: threshold, cooldown: cooldown}, nil
+}
+func (b *Breaker) begin() (uint64, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if !b.until.IsZero() {
+		if b.probe || time.Now().Before(b.until) {
+			return 0, ErrOpen
+		}
+		b.probe = true
+	}
+	return b.epoch, nil
+}
+func (b *Breaker) end(epoch uint64, failed, ignored bool) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if epoch != b.epoch {
+		return
+	}
+	probe := b.probe
+	b.probe = false
+	if ignored {
+		return
+	}
+	if !failed {
+		b.failures = 0
+		b.until = time.Time{}
+		if probe {
+			b.epoch++
+		}
+		return
+	}
+	b.failures++
+	if probe || b.failures >= b.threshold {
+		b.epoch++
+		b.until = time.Now().Add(b.cooldown)
+	}
+}
+
+type Policy struct {
+	Attempts      int           // Total, including first. Zero means one.
+	Backoff       time.Duration // Fixed, cancellation-aware, within the parent deadline.
+	Bucket        *Bucket       // Applied to every actual attempt.
+	Breaker       *Breaker
+	CountsFailure func(error) bool // Optional circuit classification, independent of retries.
+}
+
+// Do does not retry a write unless the caller explicitly declares it idempotent.
+// transient should classify only failures of the remote dependency.
+func (p Policy) Do(ctx context.Context, idempotent bool, transient func(error) bool, fn func(context.Context, int) error) (err error) {
+	if fn == nil || transient == nil || p.Backoff < 0 || p.Attempts < 0 || p.Attempts > 100 {
+		return errors.New("governance: invalid policy")
+	}
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	attempts := max(p.Attempts, 1)
+	if !idempotent {
+		attempts = 1
+	}
+	var failed, ignored bool
+	if p.Breaker != nil {
+		epoch, e := p.Breaker.begin()
+		if e != nil {
+			return e
+		}
+		ignored = true
+		defer func() { p.Breaker.end(epoch, failed, ignored) }()
+	}
+	for i := 1; i <= attempts; i++ {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		if p.Bucket != nil && !p.Bucket.Allow() {
+			return ErrLimited
+		}
+		err = fn(ctx, i)
+		if ctx.Err() != nil {
+			// A caller cancel is neutral. Expiring during the call counts once
+			// for the breaker, without granting another retry.
+			failed = errors.Is(ctx.Err(), context.DeadlineExceeded)
+			ignored = !failed
+			return ctx.Err()
+		}
+		retry := err != nil && transient(err)
+		failed = retry
+		if err != nil && p.CountsFailure != nil {
+			failed = p.CountsFailure(err)
+		}
+		ignored = false
+		if !retry || i == attempts {
+			return err
+		}
+		if p.Backoff > 0 {
+			select {
+			case <-ctx.Done():
+				return ctx.Err()
+			case <-time.After(p.Backoff):
+			}
+		}
+	}
+	return err
+}

@@ -2,9 +2,9 @@
 
 [![CI](https://github.com/huangdijia/hyperf-go/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/huangdijia/hyperf-go/actions/workflows/ci.yml)
 
-一个 Go monorepo，面向 Hyperf 框架能力迁移。当前已进入 M4-B，提供可复用的消息驱动、任务调度与进程管理。所有新增框架能力进入同一条主线，由同一个应用容器和命令行装配。现有示例使用隔离实验实例和合成订单。
+一个 Go monorepo，面向 Hyperf 框架能力迁移。当前处于 M5，订单应用已接入 RPC，并提供消息、调度、服务发现、配置和观测组件。所有新增框架能力进入同一条主线，由同一个应用容器和命令行装配。现有示例使用隔离实验实例和合成订单。
 
-[框架源码](src) · [阶段产物](plans/README.md) · [项目文档](docs/README.md) · [M4-B 接入指南](docs/m4-b/README.md) · [M4 验证全景](plans/m4/Hyperf_Go_M4验证全景.html)
+[框架源码](src) · [阶段产物](plans/README.md) · [项目文档](docs/README.md) · [M5 接入指南](docs/m5/README.md) · [M4-B 接入指南](docs/m4-b/README.md) · [M4 验证全景](plans/m4/Hyperf_Go_M4验证全景.html)
 
 ## 从这里开始
 
@@ -29,7 +29,9 @@ go build -o /tmp/hf ./src/cmd/hf
 | [HTTP](src/web) · [数据](src/data) · [异步](src/async) | 主模块内的可组合能力。订单数据和消息部分目前为限定场景的原型 |
 | [通用队列](src/queue) · [任务池](src/task) · [进程](src/process) · [计数器](src/memory) | Redis Streams、RabbitMQ、Kafka、JetStream 和 NSQ，共用任务注册、确认和失败处理 |
 | [调度](src/schedule) · [任务图](src/dag) | 定时执行、租约续期、依赖校验和有界并发 |
-| [订单应用](src/modules/checkout) · [生成结果](src/wired) | 原有订单命令和新增的 `worker`、`supervise`、`schedule`、`reconcile`、`job-status`、`replay` |
+| [RPC](src/rpc) · [gRPC](src/grpc) · [HTTP/2](src/httpclient) · [协议](src/protocol) | HTTP 和 TCP 调用、独立 gRPC 双向互操作、通道关联 |
+| [服务发现](src/discovery) · [配置中心](src/configcenter) · [治理](src/governance) · [观测](src/telemetry) | 动态节点、负载均衡、熔断、限流、重试与追踪 |
+| [订单应用](src/modules/checkout) · [生成结果](src/wired) | 原有订单命令和新增的 `worker`、`supervise`、`schedule`、`reconcile`、`job-status`、`replay`、`rpc-find`、`rpc-tcp` |
 | [验证模块](src/labs) · [指南](docs/m4/README.md) | 七个独立子模块与真实 PHP、数据库和消息代理的对照实验 |
 | [历史归档](src/archive) · [复查说明](docs/README.md) | 初期评估与 M1–M3 的复测快照，排除在工作区之外 |
 
@@ -45,11 +47,12 @@ go build -o /tmp/hf ./src/cmd/hf
 | M3 数据、事务和缓存 | [源码与复测](docs/m3/README.md) |
 | M4 消息与进程 | [评估](docs/m4/Hyperf_Go_M4框架迁移评估.md) · [跨语言复测](docs/m4/README.md) · [原始记录](plans/m4/evidence) |
 | M4-B 公共组件与应用接入 | [指南](docs/m4-b/README.md) · [验收记录](plans/m4-b/README.md) · [组件进度](plans/m4-b/Hyperf_Go_M4-B_108组件迁移进度.csv) |
+| M5 协议、治理与观测 | [指南](docs/m5/README.md) · [验收与差异](plans/m5/README.md) · [组件进度](plans/m5/Hyperf_Go_M5_108组件迁移进度.csv) |
 
 ## 验证与提交
 
 `make workspace` 运行联合构建和竞态测试。`make test` 逐个脱离工作区验证主模块和独立模块。`make verify` 复核存档、文档链接及生成页面。`make generate` 刷新应用装配。`make check` 汇总上述检查，生成项只读比对。
 
-每阶段结束按 [AGENTS.md](AGENTS.md) 将相关代码、文档、验证结果和 CI 改动提交至 `main`。已选定暂存范围时，可运行 `bash scripts/publish-stage.sh M5 "阶段摘要"`。脚本检查快照后普通快进推送，再回读远端。GitHub Actions 只读验证，不持有回写权限。
+每阶段结束按 [AGENTS.md](AGENTS.md) 将相关代码、文档、验证结果和 CI 改动提交至 `main`。已选定暂存范围时，可运行 `bash scripts/publish-stage.sh M6 "阶段摘要"`。脚本检查快照后普通快进推送，再回读远端。GitHub Actions 只读验证，不持有回写权限。
 
 [Hyperf 固定源码](https://github.com/hyperf/hyperf/tree/111f4122bbd2551726df980a01c040e88bdb4d09) · [官方文档](https://hyperf.wiki/3.1/) · [上游许可](LICENSE.hyperf)。历史资料保留各自依赖清单和许可。

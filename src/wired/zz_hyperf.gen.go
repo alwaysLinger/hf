@@ -101,6 +101,22 @@ func Build() (*kernel.App, error) {
 				return mod9.OrderQueue(dep0, dep1), nil
 			})
 		},
+		// modules/checkout/rpc.go:101
+		func(r *di.Registry) error {
+			return di.Provide(r, func(c *di.Container) (*mod9.OrderRPC, error) {
+				dep0, err := di.Get[*mod10.DB](c)
+				if err != nil {
+					return nil, err
+				}
+				v, release, err := mod9.NewOrderRPC(dep0)
+				if release != nil {
+					if ownErr := c.Own(release); ownErr != nil {
+						return nil, ownErr
+					}
+				}
+				return v, err
+			})
+		},
 	}, func(app *kernel.App) error {
 		// modules/checkout/jobs.go:127
 		{
@@ -193,6 +209,38 @@ func Build() (*kernel.App, error) {
 				return err
 			}
 			app.Commands["consume"] = func(ctx context.Context, args []string) (string, error) { return mod9.Consume(ctx, args, dep0) }
+		}
+		// modules/checkout/rpc.go:166
+		{
+			dep0, err := di.Get[*mod9.OrderRPC](app.Container)
+			if err != nil {
+				return err
+			}
+			app.Routes = append(app.Routes, web.Route{Method: "POST", Pattern: "/rpc", Handle: func(r *http.Request) (web.Response, error) { return mod9.OrderCall(r, dep0) }})
+		}
+		// modules/checkout/rpc.go:175
+		{
+			dep0, err := di.Get[*mod9.OrderRPC](app.Container)
+			if err != nil {
+				return err
+			}
+			app.Routes = append(app.Routes, web.Route{Method: "GET", Pattern: "/rpc-metrics", Handle: func(r *http.Request) (web.Response, error) { return mod9.RPCMetrics(r, dep0) }})
+		}
+		// modules/checkout/rpc.go:186
+		{
+			dep0, err := di.Get[*mod9.OrderRPC](app.Container)
+			if err != nil {
+				return err
+			}
+			app.Commands["rpc-find"] = func(ctx context.Context, args []string) (string, error) { return mod9.RPCFind(ctx, args, dep0) }
+		}
+		// modules/checkout/rpc.go:204
+		{
+			dep0, err := di.Get[*mod9.OrderRPC](app.Container)
+			if err != nil {
+				return err
+			}
+			app.Commands["rpc-tcp"] = func(ctx context.Context, args []string) (string, error) { return mod9.RPCTCP(ctx, args, dep0) }
 		}
 		return nil
 	})

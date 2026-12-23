@@ -181,6 +181,60 @@
       "inputs": [
         "*github.com/huangdijia/hyperf-go/src/async.Queue \u003c- github.com/huangdijia/hyperf-go/src/modules/checkout.OrderQueue"
       ]
+    },
+    {
+      "kind": "provide",
+      "symbol": "github.com/huangdijia/hyperf-go/src/modules/checkout.NewOrderRPC",
+      "source": "modules/checkout/rpc.go:101",
+      "inputs": [
+        "*database/sql.DB \u003c- github.com/huangdijia/hyperf-go/src/modules/checkout.Database"
+      ]
+    },
+    {
+      "kind": "route",
+      "symbol": "github.com/huangdijia/hyperf-go/src/modules/checkout.OrderCall",
+      "source": "modules/checkout/rpc.go:166",
+      "arguments": [
+        "POST",
+        "/rpc"
+      ],
+      "inputs": [
+        "*github.com/huangdijia/hyperf-go/src/modules/checkout.OrderRPC \u003c- github.com/huangdijia/hyperf-go/src/modules/checkout.NewOrderRPC"
+      ]
+    },
+    {
+      "kind": "route",
+      "symbol": "github.com/huangdijia/hyperf-go/src/modules/checkout.RPCMetrics",
+      "source": "modules/checkout/rpc.go:175",
+      "arguments": [
+        "GET",
+        "/rpc-metrics"
+      ],
+      "inputs": [
+        "*github.com/huangdijia/hyperf-go/src/modules/checkout.OrderRPC \u003c- github.com/huangdijia/hyperf-go/src/modules/checkout.NewOrderRPC"
+      ]
+    },
+    {
+      "kind": "command",
+      "symbol": "github.com/huangdijia/hyperf-go/src/modules/checkout.RPCFind",
+      "source": "modules/checkout/rpc.go:186",
+      "arguments": [
+        "rpc-find"
+      ],
+      "inputs": [
+        "*github.com/huangdijia/hyperf-go/src/modules/checkout.OrderRPC \u003c- github.com/huangdijia/hyperf-go/src/modules/checkout.NewOrderRPC"
+      ]
+    },
+    {
+      "kind": "command",
+      "symbol": "github.com/huangdijia/hyperf-go/src/modules/checkout.RPCTCP",
+      "source": "modules/checkout/rpc.go:204",
+      "arguments": [
+        "rpc-tcp"
+      ],
+      "inputs": [
+        "*github.com/huangdijia/hyperf-go/src/modules/checkout.OrderRPC \u003c- github.com/huangdijia/hyperf-go/src/modules/checkout.NewOrderRPC"
+      ]
     }
   ],
   "construction": [
@@ -188,6 +242,7 @@
     "github.com/huangdijia/hyperf-go/src/modules/checkout.Cache",
     "github.com/huangdijia/hyperf-go/src/modules/checkout.NewJobs",
     "github.com/huangdijia/hyperf-go/src/modules/checkout.NewService",
-    "github.com/huangdijia/hyperf-go/src/modules/checkout.OrderQueue"
+    "github.com/huangdijia/hyperf-go/src/modules/checkout.OrderQueue",
+    "github.com/huangdijia/hyperf-go/src/modules/checkout.NewOrderRPC"
   ]
 }

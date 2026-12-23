@@ -16,6 +16,14 @@ package consumer
 import (
     "context"
     "errors"
+    "encoding/json"
+    "net/http/httptest"
+    "time"
+    "github.com/huangdijia/hyperf-go/src/discovery"
+    "github.com/huangdijia/hyperf-go/src/governance"
+    "github.com/huangdijia/hyperf-go/src/grpc"
+    "github.com/huangdijia/hyperf-go/src/rpc"
+    "github.com/huangdijia/hyperf-go/src/telemetry"
     "testing"
 
     "github.com/huangdijia/hyperf-go/src/dag"
@@ -40,6 +48,23 @@ var (
     _ queue.Driver = (*redisstream.Driver)(nil)
     _ memory.Counter = (*memory.Shared)(nil)
 )
+
+func TestRPCConsumer(t *testing.T) {
+    g, err := grpc.NewServer(grpc.ServerConfig{Plaintext:true})
+    if err != nil { t.Fatal(err) }
+    defer g.Stop()
+    var spans telemetry.Recorder
+    s,err := rpc.NewServer(time.Second,&spans)
+    if err != nil {t.Fatal(err)}
+    if err=s.Handle("/quote",func(context.Context,json.RawMessage)(any,error){ return "ok",nil });err!=nil{t.Fatal(err)}
+    host:=httptest.NewServer(s)
+    defer host.Close()
+    pool:=discovery.New()
+    if err=pool.Replace([]discovery.Node{{URL:host.URL}});err!=nil{t.Fatal(err)}
+    c:=rpc.Client{Next:func()(string,error){n,e:=pool.Next();return n.URL,e},Timeout:time.Second,Recorder:&spans,Policy:governance.Policy{Attempts:2}}
+    reply,err:=c.Call(t.Context(),rpc.Call{Method:"/quote",Params:[]any{},Idempotent:true})
+    if err!=nil||string(reply.Result)!=`"ok"`||spans.Snapshot().Calls!=3{t.Fatal(reply,err)}
+}
 
 func TestConsumer(t *testing.T) {
     if outbox.Schema == "" { t.Fatal("missing embedded outbox schema") }

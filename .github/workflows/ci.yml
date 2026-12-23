@@ -46,7 +46,7 @@ jobs:
       - run: bash scripts/check.sh records
 
   live:
-    name: MySQL and Redis / commit and redelivery
+    name: MySQL and Redis / jobs and order RPC
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     services:
@@ -78,6 +78,14 @@ jobs:
           go-version: '1.26.12'
           cache: false
       - run: bash scripts/live.sh
+      - name: Hyperf interop / HTTP, TCP, multiplex and gRPC
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m5-live]'))
+        run: |
+          export HYPERF_PHP_HOME="$RUNNER_TEMP/hf-m5"
+          bash src/archive/m2/verify/php-runtime/setup.sh
+          bash scripts/m5-interop.sh
+          bash scripts/m5-grpc.sh
+          bash scripts/m5-discovery-php.sh
 
   m4b-nats-nsq:
     name: M4-B / NATS JetStream and NSQ
@@ -118,3 +126,33 @@ jobs:
           go-version: '1.26.12'
           cache: false
       - run: bash scripts/m4b-rabbit-kafka.sh
+
+  m5-services:
+    name: M5 / ${{ matrix.target }}
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m5-live]'))
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [consul, nacos, etcd-zookeeper, apollo]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.26.12'
+          cache: false
+      - name: Run isolated service tests
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          export PATH="$JAVA_HOME_21_X64/bin:$PATH"
+          case "$TARGET" in
+            consul) bash scripts/m5-discovery-consul.sh ;;
+            nacos) bash scripts/m5-discovery-nacos.sh go test -race -count=1 -timeout=75s -v ./src/discovery ./src/configcenter -run '^TestLiveNacos$' ;;
+            etcd-zookeeper) bash scripts/m5-config.sh --zookeeper ;;
+            apollo) bash scripts/m5-config-apollo.sh ;;
+            *) exit 2 ;;
+          esac
