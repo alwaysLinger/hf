@@ -137,3 +137,10 @@ candidate-check:
 	python3 scripts/m24-candidate.py check
 candidate:
 	python3 scripts/m24-candidate.py all
+
+.PHONY: beta-check beta-stage
+beta-check:
+	python3 scripts/m25-release.py check
+
+beta-stage:
+	python3 scripts/m25-release.py stage --out "$${OUT:?set OUT to a new directory outside the checkout}"

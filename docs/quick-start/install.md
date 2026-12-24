@@ -23,23 +23,54 @@ hf version
 
 普通源码构建会显示 `devel` 和当前工具链、平台。如需在新终端继续使用，可把上面的 `export PATH` 写进 shell 启动文件。运行 `command -v hf` 确认当前命令来自刚才的目录。
 
-## 验证预览包
+## 固定模块版本
 
-单服务验证环境为 Linux/amd64，Go 1.26.12 或 1.27.0。Linux/arm64、macOS/amd64 和 macOS/arm64 只有交叉构建检查。在可信的 GitHub Actions 运行中核对提交和工具链，下载对应产物。下例在包含四个压缩包和 `SHA256SUMS` 的目录中执行，使用 GNU 工具验证 Linux/amd64 包。
+`v0.1.0-beta.1` 正在准备中。现在可用上面的源码构建方式和默认离线工程。**只有在仓库标签可见且 Go 能解析该版本后**，才可在空目录运行以下命令。私有仓库需要匹配的访问权限和模块下载配置。
+
+~~~sh
+export GOWORK=off
+export GOBIN="$HOME/.local/bin"
+go install -trimpath github.com/hyperf/hyperf-go/src/cmd/hf@v0.1.0-beta.1
+"$GOBIN/hf" version
+"$GOBIN/hf" new --require v0.1.0-beta.1 pinned example.org/pinned
+"$GOBIN/hf" doctor pinned
+(cd pinned && go test -mod=readonly ./...)
+~~~
+
+检查输出中的 CLI 版本和 `framework github.com/hyperf/hyperf-go v0.1.0-beta.1`。固定模块工程没有随附的 `framework/`，首次构建需要能下载依赖。
+
+## 验证候选包
+
+单服务验证环境为 Linux/amd64，Go 1.26.12 或 1.27.0。Linux/arm64、macOS/amd64 和 macOS/arm64 只有交叉构建检查。在可信的 GitHub Actions 运行中核对提交和工具链，下载名称以 `hf-beta-candidate-` 开头的产物并解压到空目录。下例在包含四个压缩包和 `SHA256SUMS` 的目录中执行，使用 GNU 工具验证 Linux/amd64 包。
 
 ~~~sh
 sha256sum -c SHA256SUMS
 mkdir -p unpacked
-tar -xzf hf-v0.1.0-alpha-preview-linux-amd64.tar.gz -C unpacked
+tar -xzf hf-v0.1.0-beta.1-linux-amd64.tar.gz -C unpacked
 cat unpacked/BUILD.txt
 ./unpacked/hf version
 ~~~
 
-核对 `BUILD.txt` 中的提交与预期一致。校验清单能检查文件完整性，来源仍需独立确认。预览包保留 Alpha 标识。固定模块的本地安装演练不代表同名版本已在公共代理发布。
+核对 `BUILD.txt` 中的提交与预期一致。校验清单能检查文件完整性，来源仍需独立确认。候选包的版本应为 `hf v0.1.0-beta.1`。文件名包含 `-preview-` 的包是单独的预览构建。固定模块的本地安装演练不代表同名版本已在公共代理发布。
 
 ## 升级和回退
 
 升级前保存可运行的旧 CLI、应用源码、`go.mod`、`go.sum`（如有）、`framework/`（离线工程）和生成清单。在工程副本使用目标 CLI 执行 `hf generate .`、`hf check .` 和 `GOWORK=off go test -mod=readonly ./...`，再运行应用自身的验收命令。使用固定模块时，额外核对 `go list -m -json github.com/hyperf/hyperf-go` 的版本和替换路径，避免仍使用旧的本地运行时。
+
+若应用已使用新模块路径，且目标版本已可下载，可在工程副本里从默认离线工程切换到固定模块。以下命令保留旧运行时目录供回退，解除本模块的本地替换。先检查 `go.mod`，若有按版本设置的其他替换项，先逐项核对。
+
+~~~sh
+export GOWORK=off
+module=github.com/hyperf/hyperf-go
+go mod edit -dropreplace="$module" -require="$module@v0.1.0-beta.1"
+go mod download "$module"
+go list -mod=readonly -m -json "$module"
+hf generate .
+hf check .
+go test -mod=readonly ./...
+~~~
+
+确认 `Version` 为目标版本且没有 `Replace`。默认订单应用可额外执行 `go run -mod=readonly . notify 42`，预期得到 `handled notify:42`。
 
 回退时还原完整应用和原 CLI，重新生成并比对 `wired/manifest.json`，再执行测试与同一条验收命令。应用回退不会撤销数据库迁移、Redis 消息或已经提交的外部操作，这些数据变更需单独安排兼容与恢复。
 

@@ -10,6 +10,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = "69ce35bc3a96dcc13091e70d55a6eb10bc637702"
+M24 = "e2ba5cc30caf9436ee5c855b5087d266edef239b"
 MODULE = "github.com/hyperf/hyperf-go"
 ENV = {k: v for k, v in os.environ.items() if not re.match(r"^(M\d+[A-Z]?_|HF_|HYPERF_|OTEL_)", k)}
 ENV.update(GOWORK="off", GOTOOLCHAIN="local", GORACE="atexit_sleep_ms=0", PYTHONDONTWRITEBYTECODE="1")
@@ -122,13 +123,13 @@ def soak(out):
     return result
 
 
-def upgrade(out, base):
+def upgrade(out, base, stage):
     run(out / "api.log", ["go", "run", "./src/internal/apicheck", "-base-root", str(base),
                           "-check", "plans/m23/api.txt"])
     log = run(out / "install.log", ["bash", "scripts/m7-release.sh"],
-              HF_UPGRADE_SOURCE=str(base), HF_UPGRADE_FROM="M23")
-    for proof in ("installed from local proxy", "M23 pinned application passed",
-                  "M23 offline -> current module -> M23 offline: original manifest and tests restored"):
+              HF_UPGRADE_SOURCE=str(base), HF_UPGRADE_FROM=stage)
+    for proof in ("installed from local proxy", f"{stage} pinned application passed",
+                  f"{stage} offline -> current module -> {stage} offline: original manifest and tests restored"):
         require(proof in log, "missing " + proof)
 
 
@@ -155,7 +156,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=["check", "all", "p0", "soak", "upgrade", "preview"])
     parser.add_argument("--out", type=Path)
+    parser.add_argument("--from-m24", action="store_true", help="use the last Alpha candidate for upgrade checks")
     args = parser.parse_args()
+    stage, revision = ("M24", M24) if args.from_m24 else ("M23", BASE)
     selected = check()
     if args.mode == "check":
         return
@@ -170,21 +173,21 @@ def main():
         go = command("go", "env", "GOVERSION")
         require(go in ("go1.26.12", "go1.27.0") and command("go", "env", "GOHOSTOS", "GOHOSTARCH") == "linux\namd64",
                 "expected supported Go on linux/amd64")
-        result = dict(commit=sha, baseline=BASE, toolchain=go, platform="linux/amd64", mode=args.mode)
+        result = dict(commit=sha, baseline=revision, toolchain=go, platform="linux/amd64", mode=args.mode)
         print("M24 candidate", json.dumps(result), flush=True)
         if args.mode in ("all", "upgrade"):
-            command("git", "merge-base", "--is-ancestor", BASE, sha)
+            command("git", "merge-base", "--is-ancestor", revision, sha)
             index = str(work / "index")
             command("git", "read-tree", sha, GIT_INDEX_FILE=index)
-            command("git", "diff", "--cached", "--check", BASE, GIT_INDEX_FILE=index)
-            base = work / "m23"
+            command("git", "diff", "--cached", "--check", revision, GIT_INDEX_FILE=index)
+            base = work / stage.lower()
             base.mkdir()
-            archive = work / "m23.tar"
-            command("git", "archive", "-o", str(archive), BASE)
+            archive = work / (stage.lower() + ".tar")
+            command("git", "archive", "-o", str(archive), revision)
             command("tar", "-xf", str(archive), "-C", str(base))
             command("go", "mod", "download")
-            upgrade(out, base)
-            result["rollback"] = "M23"
+            upgrade(out, base, stage)
+            result["rollback"] = stage
         if args.mode in ("all", "p0"):
             result["p0"] = witnesses(out, selected)
             log = run(out / "stream.log", ["go", "test", "-race", "-mod=readonly", "-count=10", "-v",

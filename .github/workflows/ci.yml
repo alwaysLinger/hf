@@ -560,7 +560,7 @@ jobs:
           compression-level: 0
 
   candidate:
-    name: M24 / Go ${{ matrix.go }} / P0, rollback, soak and CLI
+    name: M25 / Go ${{ matrix.go }} / P0, rollback, soak and Beta CLI
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m24-rc]'))
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -592,11 +592,28 @@ jobs:
             sudo apt-get install -y mysql-server-core-8.0 mysql-client-core-8.0
           fi
       - name: Exercise candidate and verify evidence
-        run: python3 scripts/m24-candidate.py all --out "$RUNNER_TEMP/m24"
+        run: python3 scripts/m24-candidate.py all --from-m24 --out "$RUNNER_TEMP/m24"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: hf-candidate-${{ github.sha }}-go${{ matrix.go }}
           path: ${{ runner.temp }}/m24/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+      - name: Stage and verify Beta archives without publishing
+        run: |
+          python3 scripts/m25-release.py stage --out "$RUNNER_TEMP/m25"
+          cp -R "$RUNNER_TEMP/m25" "$RUNNER_TEMP/altered"
+          printf x >> "$RUNNER_TEMP/altered/hf-$(cat VERSION)-linux-amd64.tar.gz"
+          if python3 scripts/m25-release.py verify --out "$RUNNER_TEMP/altered" 2>"$RUNNER_TEMP/error.log"; then
+            echo "corrupt package accepted" >&2
+            exit 1
+          fi
+          grep -Fx "archive checksum mismatch" "$RUNNER_TEMP/error.log"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: hf-beta-candidate-${{ github.sha }}-go${{ matrix.go }}
+          path: ${{ runner.temp }}/m25/
           if-no-files-found: error
           retention-days: 14
           compression-level: 0

@@ -4,7 +4,7 @@ Hyperf Go 是一个借鉴 [Hyperf](https://github.com/hyperf/hyperf) 组件设�
 
 框架通过 Go 类型和显式声明管理依赖。`hf` 命令行工具生成装配代码，让 HTTP、JSON-RPC、命令行和队列任务复用同一份业务逻辑。应用独立编译运行，无需 PHP 或 Swoole。
 
-项目目前处于 Alpha 阶段，公开接口仍可能调整。
+当前正在准备 `v0.1.0-beta.1`，公开接口仍可能调整。试用请从源码构建，支持范围见[变更记录](CHANGELOG.md)。
 
 ## 开发文档
 

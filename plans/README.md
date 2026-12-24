@@ -2,7 +2,7 @@
 
 阶段计划、评估、差异、复测说明和原始记录按阶段归档。开发者请从[开发手册](../docs/README.md)开始。
 
-[项目演进与验证流程](project-history.md) · [前期评估](history/assessment.md) · [旧文档目录](history/README.md) · [M24 候选验收](m24/README.md)
+[项目演进与验证流程](project-history.md) · [前期评估](history/assessment.md) · [旧文档目录](history/README.md) · [M25 Beta 发行准备](m25/README.md)
 
 | 阶段 | 产物 |
 | --- | --- |
@@ -35,5 +35,6 @@
 | M22 | [108 组件矩阵](m22/Hyperf_Go_M22_108组件迁移进度.csv) · [数据库验收](m22/README.md) · [API 变化](m22/api-additions.txt) |
 | M23 | [108 组件矩阵](m23/Hyperf_Go_M23_108组件迁移进度.csv) · [缓存与队列验收](m23/README.md) · [API 变化](m23/api-additions.txt) |
 | M24 | [108 组件矩阵](m24/Hyperf_Go_M24_108组件迁移进度.csv) · [候选验收与发行边界](m24/README.md) |
+| M25 | [108 组件矩阵](m25/Hyperf_Go_M25_108组件迁移进度.csv) · [发行准备](m25/README.md) · [预发布说明草稿](m25/release-notes.md) |
 
 历史清单按复测目录的原始布局记录相对路径。执行 `make verify` 会在临时目录组合分散在源码、文档和产物中的文件，再执行对应清单校验。R2 仅保留汇总和原始数据摘要，省略 90 份逐请求压缩表。

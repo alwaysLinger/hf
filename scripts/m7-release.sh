@@ -91,11 +91,12 @@ PYTHON
     go mod download "$module"
     "$hf" generate .
     go test -mod=readonly -race -count=1 ./...
-    if [[ ${HF_UPGRADE_FROM:-} == M23 ]]; then
+    if [[ ${HF_UPGRADE_FROM:-} == M23 || ${HF_UPGRADE_FROM:-} == M24 ]]; then
         [[ "$(go list -mod=readonly -m -f '{{.Version}}' "$module")" == "$version" ]]
         [[ -z "$(go list -mod=readonly -m -f '{{if .Replace}}replaced{{end}}' "$module")" ]]
         [[ "$(go run -mod=readonly . notify 42)" == "handled notify:42" ]]
-        echo "M23 pinned application passed"
+        "$hf" check .
+        echo "$HF_UPGRADE_FROM pinned application passed"
     fi
     cp "$work/original-app/go.mod" .
     cp -R "$work/original-app/modules/." modules/
@@ -109,7 +110,7 @@ PYTHON
     "$work/old-hf" generate .
     cmp wired/manifest.json "$work/original-app/wired/manifest.json"
     go test -mod=readonly -race -count=1 ./...
-    if [[ ${HF_UPGRADE_FROM:-} == M23 ]]; then
+    if [[ ${HF_UPGRADE_FROM:-} == M23 || ${HF_UPGRADE_FROM:-} == M24 ]]; then
         "$work/old-hf" check .
         [[ "$(go run -mod=readonly . notify 42)" == "handled notify:42" ]]
         diff -qr "$work/original-app" .

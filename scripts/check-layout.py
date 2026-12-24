@@ -12,7 +12,7 @@ docs = root / "docs"
 plans = root / "plans"
 handbook = docs / "README.md"
 topics = {handbook}
-for page in [root/"README.md", root/"AGENTS.md", *docs.rglob("*.md"), *plans.rglob("*.md")]:
+for page in [root/"README.md", root/"CHANGELOG.md", root/"AGENTS.md", *docs.rglob("*.md"), *plans.rglob("*.md")]:
     if page.is_relative_to(docs) and re.fullmatch(r"(?:m[0-9]+(?:-[a-z])?|r[0-9]+|g0[a-z]?|plan|history)", page.relative_to(docs).parts[0]):
         errors.append(f"Move stage material into plans: {page.relative_to(root)}")
     fenced = False
