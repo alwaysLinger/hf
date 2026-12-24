@@ -210,6 +210,8 @@ func makeModule(args []string) error {
 	var tmpl, note string
 	kind, pkg := args[0], name
 	switch kind {
+	case "component":
+		pkg, tmpl, note = "component_"+name, componentTemplate, "GET /components/"+name+"/{value}, component:"+name+" VALUE"
 	case "module":
 		tmpl, note = moduleTemplate, fmt.Sprintf("GET /%s, command %s", name, name)
 	case "api":

@@ -2,9 +2,9 @@
 
 [![CI](https://github.com/huangdijia/hyperf-go/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/huangdijia/hyperf-go/actions/workflows/ci.yml)
 
-一个 Go monorepo，面向 Hyperf 框架能力迁移。M14 支持运行时更新配置、固定与恢复版本，并将订单的 HTTP、RPC、SQL、异步消息和 Redis 操作关联到同一条追踪。当前提供 `v0.1.0-alpha` 预览构建，尚未发布版本标签。所有新增框架能力进入同一条主线，由同一个应用容器和命令行装配。现有示例使用隔离实验实例和合成订单。
+一个 Go monorepo，面向 Hyperf 框架能力迁移。M15 支持显式接口绑定、请求级依赖和可注入的切面。可用 hf 生成组件、启用独立 Go 包并解释装配关系。当前提供 `v0.1.0-alpha` 预览构建，尚未发布版本标签。所有新增框架能力进入同一条主线，由同一个应用容器和命令行装配。现有示例使用隔离实验实例和合成订单。
 
-[五分钟起步](docs/m8/README.md) · [M14 配置与观测](docs/m14/README.md) · [M13 微服务](docs/m13/README.md) · [M12 异步任务](docs/m12/README.md) · [M11 Web 应用](docs/m11/README.md) · [M10 接入与升级](docs/m10/README.md) · [框架源码](src) · [阶段产物](plans/README.md) · [项目文档](docs/README.md) · [M6 接入指南](docs/m6/README.md) · [M5 接入指南](docs/m5/README.md) · [M4-B 接入指南](docs/m4-b/README.md) · [M4 验证全景](plans/m4/Hyperf_Go_M4验证全景.html)
+[五分钟起步](docs/m8/README.md) · [M15 依赖注入与扩展](docs/m15/README.md) · [M14 配置与观测](docs/m14/README.md) · [M13 微服务](docs/m13/README.md) · [M12 异步任务](docs/m12/README.md) · [M11 Web 应用](docs/m11/README.md) · [M10 接入与升级](docs/m10/README.md) · [框架源码](src) · [阶段产物](plans/README.md) · [项目文档](docs/README.md) · [M6 接入指南](docs/m6/README.md) · [M5 接入指南](docs/m5/README.md) · [M4-B 接入指南](docs/m4-b/README.md) · [M4 验证全景](plans/m4/Hyperf_Go_M4验证全景.html)
 
 ## 从这里开始
 
@@ -26,6 +26,7 @@ go build -o "$work/hf" ./src/cmd/hf
 | 模块 | 实现与边界 |
 | --- | --- |
 | [运行时](src/kernel) | [配置预检、启动回滚和关闭顺序](docs/m7/runtime.md)、容器、事件、HTTP 和命令调度 |
+| [依赖注入](src/di) · [切面](src/aspect) · [组件装配](src/internal/compiler) | [接口绑定与独立组件](docs/m15/README.md)、[作用域](docs/m15/scope.md)、[接收者切面](docs/m15/aspects.md) |
 | [开发工具](src/cmd/hf) | 生成项目、[生成 RPC](docs/m13/cli.md)、[生成任务与消费者](docs/m12/cli.md)、[生成 API](docs/m11/README.md)、[反查 MySQL 表生成模型](docs/m10/schema.md)、分析声明、装配检查、切面生成和开发期重启 |
 | [HTTP](src/web) · [数据](src/data) · [异步](src/async) | 主模块内的可组合能力。订单数据和消息部分目前为限定场景的原型 |
 | [表单校验](src/validation) · [资源投影](src/resource) · [响应与异常](src/web/json.go) | 表单授权、嵌套规则、条件字段、分页和按应用选择的异常处理链 |
@@ -65,11 +66,12 @@ go build -o "$work/hf" ./src/cmd/hf
 | M12 异步任务与调度 | [接入与示例](docs/m12/README.md) · [双版本验收](plans/m12/README.md) · [组件进度](plans/m12/Hyperf_Go_M12_108组件迁移进度.csv) |
 | M13 微服务调用与治理 | [接入与示例](docs/m13/README.md) · [双版本验收](plans/m13/README.md) · [组件进度](plans/m13/Hyperf_Go_M13_108组件迁移进度.csv) |
 | M14 配置与可观测性 | [接入与示例](docs/m14/README.md) · [双版本验收](plans/m14/README.md) · [组件进度](plans/m14/Hyperf_Go_M14_108组件迁移进度.csv) |
+| M15 依赖注入、切面和组件 | [接入与示例](docs/m15/README.md) · [双版本验收](plans/m15/README.md) · [组件进度](plans/m15/Hyperf_Go_M15_108组件迁移进度.csv) |
 
 ## 验证与提交
 
 `make workspace` 运行联合构建和竞态测试。`make test` 逐个脱离工作区验证主模块和独立模块。`make verify` 复核存档、文档链接及生成页面。`make generate` 刷新应用装配。`make check` 汇总上述检查并验证独立项目与本地代理安装，生成项只读比对。`make components` 检查通用组件与订单模板，`make acceptance` 运行稳定性测试和基准，`make preview` 打包四个 CLI 预览文件。
 
-每阶段结束按 [AGENTS.md](AGENTS.md) 将相关代码、文档、验证结果和 CI 改动提交至 `main`。已选定暂存范围时，可运行 `bash scripts/publish-stage.sh M14 "阶段摘要 [m14-live] [m14-preview]"`。脚本检查快照后普通快进推送，再回读远端。GitHub Actions 只读验证，不持有回写权限。
+每阶段结束按 [AGENTS.md](AGENTS.md) 将相关代码、文档、验证结果和 CI 改动提交至 `main`。已选定暂存范围时，可运行 `bash scripts/publish-stage.sh M15 "阶段摘要 [m15-live] [m15-preview]"`。脚本检查快照后普通快进推送，再回读远端。GitHub Actions 只读验证，不持有回写权限。
 
 [Hyperf 固定源码](https://github.com/hyperf/hyperf/tree/111f4122bbd2551726df980a01c040e88bdb4d09) · [官方文档](https://hyperf.wiki/3.1/) · [上游许可](LICENSE.hyperf)。历史资料保留各自依赖清单和许可。

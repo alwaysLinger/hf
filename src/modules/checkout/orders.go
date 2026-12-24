@@ -29,6 +29,11 @@ type Service struct {
 	bus *event.NamedDispatcher
 }
 
+type OrderWriter interface {
+	Submit(context.Context, *Request) (*Result, error)
+}
+
+//hyperf:bind OrderWriter
 func NewService(db *sql.DB, b *event.NamedDispatcher) *Service { return &Service{db, b} }
 
 type Request struct {
@@ -36,6 +41,10 @@ type Request struct {
 	Fault  string
 	Steps  []string
 }
+
+//hyperf:provide scoped
+func NewRequest(context.Context) *Request { return &Request{} }
+
 type Result struct {
 	ID     string   `json:"id"`
 	State  string   `json:"state"`
@@ -103,7 +112,7 @@ func audit(_ string, next method) method {
 	}
 }
 
-//hyperf:weave Submit guard:50 audit:10
+//hyperf:weave Submit once guard:50 audit:10
 func (s *Service) submit(c context.Context, in *Request) (*Result, error) {
 	r := in.Record
 	end := func(state string, status int) (*Result, error) { return &Result{r.ID, state, status, in.Steps}, nil }
@@ -169,8 +178,7 @@ func (s *Service) submit(c context.Context, in *Request) (*Result, error) {
 }
 
 //hyperf:route POST /orders
-func Post(r *http.Request, s *Service) (web.Response, error) {
-	var input Request
+func Post(r *http.Request, s OrderWriter, input *Request) (web.Response, error) {
 	d := json.NewDecoder(http.MaxBytesReader(nil, r.Body, 1<<20))
 	d.DisallowUnknownFields()
 	if e := d.Decode(&input.Record); e != nil || d.Decode(new(any)) != io.EOF {
@@ -179,7 +187,7 @@ func Post(r *http.Request, s *Service) (web.Response, error) {
 	if os.Getenv("M3_INJECT") == "1" {
 		input.Fault = r.Header.Get("X-M3-Fault")
 	}
-	out, e := s.Submit(r.Context(), &input)
+	out, e := s.Submit(r.Context(), input)
 	if e != nil {
 		return web.Response{}, e
 	}

@@ -22,23 +22,40 @@ func (e *MissingBindingError) Error() string {
 	return fmt.Sprintf("%s: missing binding for %s", e.Source, e.Type)
 }
 
-func lazyArg(t types.Type) (types.Type, bool) {
+func wrapped(t types.Type, name string) (types.Type, bool) {
 	if ptr, ok := types.Unalias(t).(*types.Pointer); ok {
-		if n, ok := ptr.Elem().(*types.Named); ok && n.Obj().Pkg() != nil && n.Obj().Pkg().Path() == core+"di" && n.Obj().Name() == "Lazy" && n.TypeArgs().Len() == 1 {
+		if n, ok := ptr.Elem().(*types.Named); ok && n.Obj().Pkg() != nil && n.Obj().Pkg().Path() == core+"di" && n.Obj().Name() == name && n.TypeArgs().Len() == 1 {
 			return n.TypeArgs().At(0), true
 		}
 	}
 	return t, false
 }
 func (p *Plan) selectService(t types.Type, loc string) (*item, error) {
-	want, lazy := lazyArg(t)
+	want, lazy := wrapped(t, "Lazy")
+	inner, scoped := wrapped(t, "Scoped")
+	if scoped {
+		want = inner
+	}
+	if lazy || scoped {
+		for _, c := range p.providers {
+			if !c.Lazy && !c.Scoped && types.Identical(c.typ, t) {
+				return c, nil
+			}
+		}
+	} else {
+		for _, c := range p.providers {
+			if c.bound != nil && types.Identical(c.bound, want) {
+				return c, nil
+			}
+		}
+	}
 	var best *item
 	var tied []*item
 	for _, c := range append(slices.Clone(p.builtins), p.providers...) {
-		if c.Lazy != lazy || !types.AssignableTo(c.typ, want) {
+		if c.Lazy != lazy || c.Scoped != scoped || !types.AssignableTo(c.typ, want) {
 			continue
 		}
-		if lazy && !types.Identical(c.typ, want) {
+		if (lazy || scoped) && !types.Identical(c.typ, want) {
 			continue
 		}
 		if best == nil || c.Priority > best.Priority {
@@ -78,15 +95,42 @@ func (p *Plan) resolve() error {
 	seen := map[string]string{}
 	var routes []web.Route
 	var locations []string
+	// Compare actual Go types, including aliases nested under pointers.
+	// Normalize explicit wrapper constructors to the same key as generated ones.
+	type registration struct {
+		typ          types.Type
+		kind, origin string
+	}
+	var registrations []registration
+	register := func(t types.Type, kind, origin string) error {
+		for _, old := range registrations {
+			if kind == old.kind && types.Identical(t, old.typ) {
+				return fmt.Errorf("%s: duplicate binding %s%s, first %s", origin, kind, key(t), old.origin)
+			}
+		}
+		registrations = append(registrations, registration{t, kind, origin})
+		return nil
+	}
 	for _, b := range append(slices.Clone(p.builtins), p.providers...) {
-		k := key(b.typ)
+		t, kind := b.typ, ""
 		if b.Lazy {
-			k = "lazy " + k
+			kind = "lazy "
+		} else if b.Scoped {
+			kind = "scoped "
+		} else if inner, ok := wrapped(t, "Lazy"); ok {
+			t, kind = inner, "lazy "
+		} else if inner, ok := wrapped(t, "Scoped"); ok {
+			t, kind = inner, "scoped "
 		}
-		if old, ok := seen[k]; ok {
-			return fmt.Errorf("%s: duplicate binding %s, first %s", b.Source, k, old)
+		origin := b.Source + " " + b.Symbol
+		if err := register(t, kind, origin); err != nil {
+			return err
 		}
-		seen[k] = b.Source + " " + b.Symbol
+		if b.bound != nil {
+			if err := register(b.bound, "", origin); err != nil {
+				return err
+			}
+		}
 	}
 	for _, a := range p.Entries {
 		var skip int
@@ -118,7 +162,10 @@ func (p *Plan) resolve() error {
 			if len(a.Matches) == 0 {
 				return fmt.Errorf("%s: no declared event matches %s", a.Source, key(a.typ))
 			}
-		case "provide", "boot":
+		case "provide", "bind", "boot":
+			if a.Scoped {
+				skip = 1
+			}
 		default:
 			continue
 		}
@@ -128,6 +175,24 @@ func (p *Plan) resolve() error {
 				return fmt.Errorf("%s: empty interface dependency", a.Source)
 			}
 			dep, err := p.selectService(typ, a.Source)
+			// An exact scoped service may only be unwrapped while handling a
+			// request or command. Singletons can explicitly inject *di.Scoped[T].
+			if _, missing := err.(*MissingBindingError); missing {
+				for _, candidate := range p.providers {
+					if !candidate.Scoped || !types.Identical(typ, candidate.typ) {
+						continue
+					}
+					if a.Kind != "command" && a.Kind != "route" {
+						return fmt.Errorf("%s: cannot capture scoped %s at startup, inject *di.Scoped[T]", a.Source, key(typ))
+					}
+					dep, err = candidate, nil
+					if a.resolveInScope == nil {
+						a.resolveInScope = map[int]bool{}
+					}
+					a.resolveInScope[len(a.deps)] = true
+					break
+				}
+			}
 			if err != nil {
 				return err
 			}

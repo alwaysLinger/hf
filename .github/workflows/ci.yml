@@ -34,7 +34,7 @@ jobs:
       - run: bash scripts/check.sh workspace
       - run: bash scripts/check.sh core
       - run: bash scripts/check.sh adapters
-      - name: Standalone HTTP, job, RPC and observability applications and pinned module install
+      - name: Standalone applications, component add/remove and pinned module install
         run: bash scripts/check.sh release
       - name: Lifecycle failures, drain and benchmarks
         run: bash scripts/m7-acceptance.sh
@@ -104,6 +104,9 @@ jobs:
           git archive 35bbb048a2ebe6808c10764b95ea20f714e77603 | tar -x -C "$HF_M9_SOURCE"
           python3 scripts/m9-shop-upgrade.py
       - run: bash scripts/live.sh
+      - name: M15 / scoped concurrent orders, guard and replay
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m15-live]'))
+        run: bash scripts/m15-shop.sh
       - name: M14 / configuration rollback and asynchronous OTLP traces
         if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m14-live]'))
         run: bash scripts/m14-check.sh live
@@ -210,6 +213,21 @@ jobs:
           cache: false
       - run: bash scripts/m12-brokers.sh
 
+  m15-upstream:
+    name: M15 / Hyperf DI, ConfigProvider and proxy comparison
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m15-live]'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Build pinned PHP runtime and verify the extension contract
+        run: |
+          export HYPERF_PHP_HOME="$RUNNER_TEMP/hf-m15"
+          bash src/archive/m2/verify/php-runtime/setup.sh
+          bash scripts/m15-php.sh
+
   m14-centers:
     name: M14 / etcd, Nacos and Apollo configuration rollback
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m14-live]'))
@@ -290,8 +308,8 @@ jobs:
           M3_DB_PORT: '13306'
 
   preview:
-    name: M14 / CLI archives and M6-M13 upgrade checks
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[m7-preview]') || contains(github.event.head_commit.message, '[m8-preview]') || contains(github.event.head_commit.message, '[m9-preview]') || contains(github.event.head_commit.message, '[m10-preview]') || contains(github.event.head_commit.message, '[m11-preview]') || contains(github.event.head_commit.message, '[m12-preview]') || contains(github.event.head_commit.message, '[m13-preview]') || contains(github.event.head_commit.message, '[m14-preview]')))
+    name: M15 / CLI archives and M6-M14 upgrade checks
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[m7-preview]') || contains(github.event.head_commit.message, '[m8-preview]') || contains(github.event.head_commit.message, '[m9-preview]') || contains(github.event.head_commit.message, '[m10-preview]') || contains(github.event.head_commit.message, '[m11-preview]') || contains(github.event.head_commit.message, '[m12-preview]') || contains(github.event.head_commit.message, '[m13-preview]') || contains(github.event.head_commit.message, '[m14-preview]') || contains(github.event.head_commit.message, '[m15-preview]')))
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -384,6 +402,16 @@ jobs:
           mkdir "$HF_UPGRADE_SOURCE"
           git archive 8473a72f1967a1cf272d3aed8ccd44039a22fe91 | tar -x -C "$HF_UPGRADE_SOURCE"
           go run ./src/internal/apicheck -root "$HF_UPGRADE_SOURCE" -check plans/m13/api.txt
+          bash scripts/m7-release.sh
+      - name: Compare M14 public API and restore an M14 offline project
+        env:
+          GOWORK: 'off'
+          GOTOOLCHAIN: local
+        run: |
+          export HF_UPGRADE_SOURCE="$RUNNER_TEMP/m14" HF_UPGRADE_FROM=M14
+          mkdir "$HF_UPGRADE_SOURCE"
+          git archive f1d0f5fbf5b24dba384830034a8b27143df9b1b8 | tar -x -C "$HF_UPGRADE_SOURCE"
+          go run ./src/internal/apicheck -root "$HF_UPGRADE_SOURCE" -check plans/m14/api.txt
           bash scripts/m7-release.sh
       - name: Assemble and verify CLI previews
         run: bash scripts/m7-dist.sh

@@ -200,8 +200,22 @@ func (w *writer) wrapper(t target, sig *types.Signature, contextType types.Type)
 	}
 	fmt.Fprintf(&w.body, "\nfunc (%s %s) %s(%s %s, %s %s) (%s, error) {\n",
 		w.recv, w.typeName(sig.Recv().Type()), t.public, w.ctx, w.typeName(contextType), w.input, w.typeName(in.At(1).Type()), w.typeName(out.At(0).Type()))
-	fmt.Fprintf(&w.body, "%s, %s := %s.Bind(%q, %s.%s", w.bound, w.err, w.aspect, t.public, w.recv, t.method.Name)
+	if t.once {
+		fmt.Fprintf(&w.body, "return %s.InvokeOnce(%s, %q, %s, %s.%s", w.aspect, w.ctx, t.public, w.input, w.recv, t.method.Name)
+	} else {
+		fmt.Fprintf(&w.body, "%s, %s := %s.Bind(%q, %s.%s", w.bound, w.err, w.aspect, t.public, w.recv, t.method.Name)
+	}
 	for _, a := range t.chain {
+		if id, self := strings.CutPrefix(a.name, "self."); self {
+			// The receiver variable is addressable. A method value or an
+			// Around field is checked against the generated call in pass two.
+			obj, _, _ := types.LookupFieldOrMethod(sig.Recv().Type(), true, w.pkg, id)
+			if obj == nil {
+				return fmt.Errorf("missing or ambiguous receiver advice %q", a.name)
+			}
+			fmt.Fprintf(&w.body, ", %s.%s", w.recv, id)
+			continue
+		}
 		obj := w.pkg.Scope().Lookup(a.name)
 		switch obj.(type) {
 		case *types.Func, *types.Var:
@@ -209,6 +223,10 @@ func (w *writer) wrapper(t target, sig *types.Signature, contextType types.Type)
 			return fmt.Errorf("missing package advice %q", a.name)
 		}
 		fmt.Fprintf(&w.body, ", %s", a.name)
+	}
+	if t.once {
+		fmt.Fprintln(&w.body, ")\n}")
+		return nil
 	}
 	fmt.Fprintf(&w.body, ")\nif %s != nil { var %s %s; return %s, %s }\n", w.err, w.zero, w.typeName(out.At(0).Type()), w.zero, w.err)
 	fmt.Fprintf(&w.body, "return %s(%s,%s)\n}\n", w.bound, w.ctx, w.input)

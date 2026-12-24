@@ -1,0 +1,6 @@
+go version go1.27.0 linux/amd64
+{"go":"go1.27.0","server":"8.4.13"}
+shop: 12 concurrent POST /orders, isolated IDs and exact step sequences
+guard: HTTP 422 skipped audit, SQL and cache deletion
+replay: 12 HTTP 200, one HTTP 409, one sent outbox row per order
+shop: SIGTERM exit 0

@@ -1,0 +1,25 @@
+go version go1.26.12 linux/amd64
+app: 23 declarations, 7 constructors
+created modules/component_welcome/entry.go (GET /components/welcome/{value}, component:welcome VALUE)
+shared example.org/catalog/modules/component_welcome.NewService (modules/component_welcome/entry.go:56) binds example.org/catalog/modules/component_welcome.Renderer
+.: 23 declarations, 7 constructors
+enabled example.org/greetings
+shared example.org/greetings.NewService (example.org/greetings/entry.go:56) binds example.org/greetings.Renderer
+scoped example.org/greetings.NewInvocation (example.org/greetings/entry.go:48)
+.: 32 declarations, 11 constructors
+stale external wrapper rejected without rewriting dependency
+duplicate registration and colliding component rejected, generated files restored
+=== RUN   TestM15Extension
+    integration_test.go:52: ConfigProvider loaded, explicit binding beat priority 999, 32 CLI and 32 HTTP calls, 422 and stop verified
+--- PASS: TestM15Extension (0.00s)
+PASS
+ok  	example.org/catalog	0.018s
+.: 33 declarations, 11 constructors
+.: 33 declarations, 11 constructors
+disabled example.org/greetings
+entry.go: OK
+fallback.go: OK
+zz_hyperf_weave.gen.go: OK
+go.mod: OK
+{"id":"42","label":"order-cn-42","steps":["policy.before","log.before","body","audit","state","receipt","log.after","policy.after"]}
+required removal rolled back, unused component removed, external sources unchanged, original command retained

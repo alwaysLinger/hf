@@ -31,6 +31,7 @@ type advice struct {
 type target struct {
 	method *ast.FuncDecl
 	public string
+	once   bool
 	chain  []advice
 }
 
@@ -125,9 +126,39 @@ func scan(dir string) (*unit, error) {
 	if len(input.CgoFiles) != 0 {
 		return nil, fmt.Errorf("weaving does not support cgo targets")
 	}
-	slices.Sort(input.GoFiles)
+	return scanFiles(dir, input.GoFiles)
+}
+
+// CheckComponent verifies wrappers in a dependency without writing its files.
+// The host supplies its active Go files and resolves imports in its own module.
+func CheckComponent(root, dir string, files []string) error {
+	for _, name := range files {
+		if filepath.Base(name) != name || !strings.HasSuffix(name, ".go") {
+			return fmt.Errorf("invalid component source %q", name)
+		}
+	}
+	u, err := scanFiles(dir, slices.Clone(files))
+	if err != nil {
+		return err
+	}
+	expected, err := u.generate(root)
+	if err != nil {
+		return err
+	}
+	actual, err := readOutput(filepath.Join(dir, filename))
+	if err != nil {
+		return err
+	}
+	if !slices.Contains(files, filename) || !bytes.Equal(expected, actual) {
+		return fmt.Errorf("missing or stale component wrappers: regenerate in the component repository")
+	}
+	return nil
+}
+
+func scanFiles(dir string, files []string) (*unit, error) {
+	slices.Sort(files)
 	u := &unit{fset: token.NewFileSet()}
-	for _, name := range input.GoFiles {
+	for _, name := range files {
 		if name == filename {
 			continue
 		}
@@ -181,14 +212,23 @@ func (u *unit) collect(f *ast.File) error {
 func parseTarget(fn *ast.FuncDecl, line string) (target, error) {
 	fields := strings.Fields(line)
 	if len(fields) < 3 || fields[0] != marker || !token.IsIdentifier(fields[1]) || !token.IsExported(fields[1]) {
-		return target{}, fmt.Errorf("expected %s PublicMethod advice:priority [...]", marker)
+		return target{}, fmt.Errorf("expected %s PublicMethod [once] [self.]advice:priority [...]", marker)
 	}
 	t := target{method: fn, public: fields[1]}
+	chain := fields[2:]
+	if chain[0] == "once" {
+		t.once = true
+		chain = chain[1:]
+		if len(chain) == 0 {
+			return target{}, fmt.Errorf("once requires at least one advice")
+		}
+	}
 	seen := map[string]bool{}
-	for _, field := range fields[2:] {
+	for _, field := range chain {
 		name, raw, _ := strings.Cut(field, ":")
 		priority, err := strconv.ParseInt(raw, 10, 64)
-		if err != nil || !token.IsIdentifier(name) || name == "_" {
+		id := strings.TrimPrefix(name, "self.")
+		if err != nil || !token.IsIdentifier(id) || id == "_" {
 			return target{}, fmt.Errorf("invalid advice %q", field)
 		}
 		if seen[name] {

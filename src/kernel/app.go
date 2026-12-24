@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net"
 	"net/http"
 	"os"
@@ -142,9 +143,31 @@ func BuildContext(ctx context.Context, cfg *config.Repository, bus *event.NamedD
 		}
 		a.Routes = opts.Routes
 	}
-	a.HTTP, err = web.NewServer(opts)
+	handler, err := web.NewServer(opts)
 	if err != nil {
 		return nil, err
+	}
+	// Wrap the whole HTTP lifecycle, including Received and Terminated.
+	a.HTTP = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		request, scope := di.WithScope(r.Context())
+		defer func() {
+			if closeErr := scope.Close(); closeErr != nil {
+				// The response is already committed.
+				log.Printf("kernel: HTTP scope cleanup: %v", closeErr)
+			}
+		}()
+		handler.ServeHTTP(w, r.WithContext(request))
+	})
+	for name, command := range a.Commands {
+		a.Commands[name] = func(ctx context.Context, args []string) (output string, err error) {
+			ctx, scope := di.WithScope(ctx)
+			defer func() {
+				if closeErr := scope.Close(); closeErr != nil {
+					err = errors.Join(err, closeErr)
+				}
+			}()
+			return command(ctx, args)
+		}
 	}
 	if err = lc.start(ctx); err != nil {
 		return nil, err

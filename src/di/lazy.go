@@ -32,7 +32,7 @@ func (l *Lazy[T]) Get() (T, error) {
 	if f := l.factory; f != nil {
 		l.factory = nil
 		l.started = true
-		l.value, l.release, l.initErr = acquire(f)
+		l.value, l.release, l.initErr = acquire("lazy", f)
 		if l.initErr != nil {
 			l.value = zero
 			if l.release != nil {
@@ -57,15 +57,15 @@ func isNil(x any) bool {
 	}
 	return false
 }
-func acquire[T any](f func() (T, func() error, error)) (v T, release func() error, err error) {
+func acquire[T any](kind string, f func() (T, func() error, error)) (v T, release func() error, err error) {
 	defer func() {
 		if p := recover(); p != nil {
-			err = fmt.Errorf("di: lazy constructor panic: %v", p)
+			err = fmt.Errorf("di: %s constructor panic: %v", kind, p)
 		}
 	}()
 	v, release, err = f()
 	if err == nil && isNil(v) {
-		err = errors.New("di: nil lazy service")
+		err = fmt.Errorf("di: nil %s service", kind)
 	}
 	return
 }

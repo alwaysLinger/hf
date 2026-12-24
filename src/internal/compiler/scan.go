@@ -1,4 +1,4 @@
-// Package compiler discovers only the active, compiled Go files below modules/.
+// Package compiler discovers active Go files below modules/ and explicit component imports.
 package compiler
 
 import (
@@ -14,32 +14,40 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/huangdijia/hyperf-go/src/weaving"
 )
 
 const core = "github.com/huangdijia/hyperf-go/src/"
 const marker = "//hyperf:"
 
 type item struct {
-	Kind              string   `json:"kind"`
-	Symbol            string   `json:"symbol"`
-	Source            string   `json:"source"`
-	Priority          int      `json:"priority,omitempty"`
-	Lazy              bool     `json:"lazy,omitempty"`
+	Kind              string `json:"kind"`
+	Symbol            string `json:"symbol"`
+	Source            string `json:"source"`
+	Priority          int    `json:"priority,omitempty"`
+	Lazy              bool   `json:"lazy,omitempty"`
+	Scoped            bool   `json:"scoped,omitempty"`
+	Binding           string `json:"binding,omitempty"`
+	bound             types.Type
 	Arguments         []string `json:"arguments,omitempty"`
 	Inputs            []string `json:"inputs,omitempty"`
 	Matches           []string `json:"matches,omitempty"`
 	packagePath, name string
 	sig               *types.Signature
 	typ               types.Type
+	resolveInScope    map[int]bool
 	deps              []*item
 	state             int
 }
 type Plan struct {
 	Format       string   `json:"format"`
 	Entries      []*item  `json:"entries"`
+	Components   []string `json:"components,omitempty"`
 	Construction []string `json:"construction"`
 	builtins     []*item
 	providers    []*item
@@ -126,11 +134,26 @@ func scan(root string) (*Plan, error) {
 		}
 		plan.builtins = append(plan.builtins, &item{Kind: "builtin", Symbol: b[0] + "." + b[1], typ: types.NewPointer(obj.Type())})
 	}
+	origins, err := components(root, units)
+	if err != nil {
+		return nil, err
+	}
 	for _, u := range units {
-		rel, e := filepath.Rel(root, u.Dir)
-		if e != nil || !(rel == "modules" || strings.HasPrefix(filepath.ToSlash(rel), "modules/")) {
+		local := belowModules(root, u.Dir)
+		origin, external := origins[u.ImportPath]
+		if !local && !external {
 			continue
 		}
+		rel, _ := filepath.Rel(root, u.Dir)
+		if external {
+			if local {
+				return nil, fmt.Errorf("%s: component %s is already scanned under modules/", origin, u.ImportPath)
+			}
+			rel = u.ImportPath
+			plan.Components = append(plan.Components, u.ImportPath)
+			delete(origins, u.ImportPath)
+		}
+		start := len(plan.Entries)
 		if u.Name == "main" {
 			return nil, fmt.Errorf("%s: modules cannot be main packages", rel)
 		}
@@ -160,6 +183,13 @@ func scan(root string) (*Plan, error) {
 					id = d.Name.Name
 					method = d.Recv != nil
 				case *ast.GenDecl:
+					if d.Tok == token.IMPORT && local && d.Doc != nil {
+						for _, c := range d.Doc.List {
+							if c.Text == marker+"component" {
+								consumed[c] = true
+							}
+						}
+					}
 					if d.Tok != token.TYPE {
 						continue
 					}
@@ -242,11 +272,20 @@ func scan(root string) (*Plan, error) {
 						a.typ = types.NewPointer(n)
 						plan.events = append(plan.events, a)
 					} else {
-						a.sig = obj.Type().(*types.Signature)
+						fn, ok := obj.(*types.Func)
+						if !ok {
+							return nil, fmt.Errorf("%s: expected a function", source)
+						}
+						a.sig = fn.Signature()
 						if e := checkSignature(a); e != nil {
 							return nil, fmt.Errorf("%s: %w", source, e)
 						}
-						if a.Kind == "provide" {
+						if a.Kind == "bind" {
+							if e := a.contract(pkg); e != nil {
+								return nil, fmt.Errorf("%s: %w", source, e)
+							}
+						}
+						if a.Kind == "provide" || a.Kind == "bind" {
 							plan.providers = append(plan.providers, a)
 						}
 					}
@@ -261,6 +300,29 @@ func scan(root string) (*Plan, error) {
 				}
 			}
 		}
+		if external {
+			found := false
+			checkWeave := slices.Contains(u.GoFiles, "zz_hyperf_weave.gen.go")
+			for _, a := range plan.Entries[start:] {
+				if a.Kind == "weave" {
+					checkWeave = true
+				}
+				if a.Kind == "config" && a.name == "ConfigProvider" {
+					found = true
+				}
+			}
+			if !found {
+				return nil, fmt.Errorf("%s: component %s needs ConfigProvider", origin, u.ImportPath)
+			}
+			if checkWeave {
+				if err := weaving.CheckComponent(root, u.Dir, u.GoFiles); err != nil {
+					return nil, fmt.Errorf("%s: check component %s: %w", origin, u.ImportPath, err)
+				}
+			}
+		}
+	}
+	if len(origins) != 0 {
+		return nil, fmt.Errorf("unresolved component imports: %v", origins)
 	}
 	if len(plan.Entries) == 0 {
 		return nil, fmt.Errorf("no active declarations under modules/")
@@ -276,8 +338,9 @@ func checkSignature(a *item) error {
 	priority := false
 	if a.Kind == "config" || a.Kind == "provide" || a.Kind == "listen" || a.Kind == "boot" {
 		for _, v := range a.Arguments {
-			if v == "lazy" && a.Kind == "provide" && !a.Lazy {
-				a.Lazy = true
+			if (v == "lazy" || v == "scoped") && a.Kind == "provide" && !a.Lazy && !a.Scoped {
+				a.Lazy = v == "lazy"
+				a.Scoped = v == "scoped"
 				continue
 			}
 			n, e := strconv.Atoi(v)
@@ -293,7 +356,10 @@ func checkSignature(a *item) error {
 		if p.Len() != 0 || r.Len() != 1 {
 			return fmt.Errorf("ConfigProvider must be func() map[string]any")
 		}
-	case "provide":
+	case "provide", "bind":
+		if a.Scoped && (p.Len() == 0 || key(p.At(0).Type()) != "context.Context") {
+			return fmt.Errorf("scoped constructor needs context.Context first")
+		}
 		if r.Len() == 0 || r.Len() > 3 || (r.Len() > 1 && key(r.At(r.Len()-1).Type()) != "error") || (r.Len() == 3 && key(r.At(1).Type()) != "func() error") {
 			return fmt.Errorf("constructor must return T, (T,error) or (T,func()error,error)")
 		}

@@ -122,23 +122,36 @@
       "source": "modules/checkout/orders.go:25"
     },
     {
-      "kind": "provide",
+      "kind": "bind",
       "symbol": "github.com/huangdijia/hyperf-go/src/modules/checkout.NewService",
-      "source": "modules/checkout/orders.go:32",
+      "source": "modules/checkout/orders.go:37",
+      "binding": "github.com/huangdijia/hyperf-go/src/modules/checkout.OrderWriter",
+      "arguments": [
+        "OrderWriter"
+      ],
       "inputs": [
         "*database/sql.DB \u003c- github.com/huangdijia/hyperf-go/src/modules/checkout.Database",
         "*github.com/huangdijia/hyperf-go/src/event.NamedDispatcher \u003c- event.NamedDispatcher"
       ]
     },
     {
+      "kind": "provide",
+      "symbol": "github.com/huangdijia/hyperf-go/src/modules/checkout.NewRequest",
+      "source": "modules/checkout/orders.go:46",
+      "scoped": true,
+      "arguments": [
+        "scoped"
+      ]
+    },
+    {
       "kind": "event",
       "symbol": "github.com/huangdijia/hyperf-go/src/modules/checkout.Committed",
-      "source": "modules/checkout/orders.go:47"
+      "source": "modules/checkout/orders.go:56"
     },
     {
       "kind": "listen",
       "symbol": "github.com/huangdijia/hyperf-go/src/modules/checkout.Invalidate",
-      "source": "modules/checkout/orders.go:53",
+      "source": "modules/checkout/orders.go:62",
       "priority": 20,
       "arguments": [
         "20"
@@ -153,9 +166,10 @@
     {
       "kind": "weave",
       "symbol": "github.com/huangdijia/hyperf-go/src/modules/checkout.submit",
-      "source": "modules/checkout/orders.go:107",
+      "source": "modules/checkout/orders.go:116",
       "arguments": [
         "Submit",
+        "once",
         "guard:50",
         "audit:10"
       ]
@@ -163,19 +177,20 @@
     {
       "kind": "route",
       "symbol": "github.com/huangdijia/hyperf-go/src/modules/checkout.Post",
-      "source": "modules/checkout/orders.go:172",
+      "source": "modules/checkout/orders.go:181",
       "arguments": [
         "POST",
         "/orders"
       ],
       "inputs": [
-        "*github.com/huangdijia/hyperf-go/src/modules/checkout.Service \u003c- github.com/huangdijia/hyperf-go/src/modules/checkout.NewService"
+        "github.com/huangdijia/hyperf-go/src/modules/checkout.OrderWriter \u003c- github.com/huangdijia/hyperf-go/src/modules/checkout.NewService",
+        "*github.com/huangdijia/hyperf-go/src/modules/checkout.Request \u003c- github.com/huangdijia/hyperf-go/src/modules/checkout.NewRequest"
       ]
     },
     {
       "kind": "command",
       "symbol": "github.com/huangdijia/hyperf-go/src/modules/checkout.Drain",
-      "source": "modules/checkout/orders.go:193",
+      "source": "modules/checkout/orders.go:201",
       "arguments": [
         "drain"
       ],
@@ -431,6 +446,7 @@
     "github.com/huangdijia/hyperf-go/src/modules/checkout.Cache",
     "github.com/huangdijia/hyperf-go/src/modules/checkout.NewJobs",
     "github.com/huangdijia/hyperf-go/src/modules/checkout.NewService",
+    "github.com/huangdijia/hyperf-go/src/modules/checkout.NewRequest",
     "github.com/huangdijia/hyperf-go/src/modules/checkout.PortalForOrders",
     "github.com/huangdijia/hyperf-go/src/modules/checkout.OrderQueue",
     "github.com/huangdijia/hyperf-go/src/modules/checkout.NewOrderRPC",

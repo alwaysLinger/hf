@@ -4,17 +4,18 @@ package wired
 import (
 	context "context"
 	mod10 "database/sql"
+	mod11 "errors"
 	fmt "fmt"
-	mod12 "github.com/huangdijia/hyperf-go/src/async"
+	mod13 "github.com/huangdijia/hyperf-go/src/async"
 	config "github.com/huangdijia/hyperf-go/src/config"
 	di "github.com/huangdijia/hyperf-go/src/di"
 	event "github.com/huangdijia/hyperf-go/src/event"
 	kernel "github.com/huangdijia/hyperf-go/src/kernel"
 	mod9 "github.com/huangdijia/hyperf-go/src/modules/checkout"
-	mod13 "github.com/huangdijia/hyperf-go/src/modules/products"
+	mod14 "github.com/huangdijia/hyperf-go/src/modules/products"
 	provider "github.com/huangdijia/hyperf-go/src/provider"
 	web "github.com/huangdijia/hyperf-go/src/web"
-	mod11 "github.com/redis/go-redis/v9"
+	mod12 "github.com/redis/go-redis/v9"
 	http "net/http"
 )
 
@@ -38,7 +39,7 @@ func Build() (*kernel.App, error) {
 				v, release, err := mod9.Database()
 				if release != nil {
 					if ownErr := c.Own(release); ownErr != nil {
-						return nil, ownErr
+						return nil, mod11.Join(err, ownErr, release())
 					}
 				}
 				return v, err
@@ -46,11 +47,11 @@ func Build() (*kernel.App, error) {
 		},
 		// modules/checkout/orders.go:25
 		func(r *di.Registry) error {
-			return di.Provide(r, func(c *di.Container) (*mod11.Client, error) {
+			return di.Provide(r, func(c *di.Container) (*mod12.Client, error) {
 				v, release, err := mod9.Cache()
 				if release != nil {
 					if ownErr := c.Own(release); ownErr != nil {
-						return nil, ownErr
+						return nil, mod11.Join(err, ownErr, release())
 					}
 				}
 				return v, err
@@ -63,7 +64,7 @@ func Build() (*kernel.App, error) {
 				if err != nil {
 					return nil, err
 				}
-				dep1, err := di.Get[*mod11.Client](c)
+				dep1, err := di.Get[*mod12.Client](c)
 				if err != nil {
 					return nil, err
 				}
@@ -74,7 +75,7 @@ func Build() (*kernel.App, error) {
 				return mod9.NewJobs(dep0, dep1, dep2), nil
 			})
 		},
-		// modules/checkout/orders.go:32
+		// modules/checkout/orders.go:37
 		func(r *di.Registry) error {
 			return di.Provide(r, func(c *di.Container) (*mod9.Service, error) {
 				dep0, err := di.Get[*mod10.DB](c)
@@ -86,6 +87,16 @@ func Build() (*kernel.App, error) {
 					return nil, err
 				}
 				return mod9.NewService(dep0, dep1), nil
+			})
+		},
+		di.Bind[mod9.OrderWriter, *mod9.Service],
+		// modules/checkout/orders.go:46
+		func(r *di.Registry) error {
+			return di.Provide(r, func(c *di.Container) (*di.Scoped[*mod9.Request], error) {
+				service := di.NewScoped(func(ctx context.Context) (*mod9.Request, func() error, error) {
+					return mod9.NewRequest(ctx), nil, nil
+				})
+				return service, nil
 			})
 		},
 		// modules/checkout/portal.go:36
@@ -100,12 +111,12 @@ func Build() (*kernel.App, error) {
 		},
 		// modules/checkout/queue.go:20
 		func(r *di.Registry) error {
-			return di.Provide(r, func(c *di.Container) (*mod12.Queue, error) {
+			return di.Provide(r, func(c *di.Container) (*mod13.Queue, error) {
 				dep0, err := di.Get[*mod10.DB](c)
 				if err != nil {
 					return nil, err
 				}
-				dep1, err := di.Get[*mod11.Client](c)
+				dep1, err := di.Get[*mod12.Client](c)
 				if err != nil {
 					return nil, err
 				}
@@ -122,7 +133,7 @@ func Build() (*kernel.App, error) {
 				v, release, err := mod9.NewOrderRPC(dep0)
 				if release != nil {
 					if ownErr := c.Own(release); ownErr != nil {
-						return nil, ownErr
+						return nil, mod11.Join(err, ownErr, release())
 					}
 				}
 				return v, err
@@ -130,22 +141,22 @@ func Build() (*kernel.App, error) {
 		},
 		// modules/products/products.go:50
 		func(r *di.Registry) error {
-			return di.Provide(r, func(c *di.Container) (*mod13.Catalog, error) {
+			return di.Provide(r, func(c *di.Container) (*mod14.Catalog, error) {
 				dep0, err := di.Get[*mod10.DB](c)
 				if err != nil {
 					return nil, err
 				}
-				dep1, err := di.Get[*mod11.Client](c)
+				dep1, err := di.Get[*mod12.Client](c)
 				if err != nil {
 					return nil, err
 				}
-				return mod13.NewCatalog(dep0, dep1)
+				return mod14.NewCatalog(dep0, dep1)
 			})
 		},
 		// modules/products/products.go:101
 		func(r *di.Registry) error {
 			return di.Provide(r, func(c *di.Container) (*web.ExceptionChain, error) {
-				return mod13.ProductErrors()
+				return mod14.ProductErrors()
 			})
 		},
 	}, func(app *kernel.App) error {
@@ -215,7 +226,7 @@ func Build() (*kernel.App, error) {
 			if err != nil {
 				return err
 			}
-			dep2, err := di.Get[*mod11.Client](app.Container)
+			dep2, err := di.Get[*mod12.Client](app.Container)
 			if err != nil {
 				return err
 			}
@@ -223,9 +234,9 @@ func Build() (*kernel.App, error) {
 				return mod9.Observe(ctx, args, dep0, dep1, dep2)
 			}
 		}
-		// modules/checkout/orders.go:53
+		// modules/checkout/orders.go:62
 		{
-			dep0, err := di.Get[*mod11.Client](app.Container)
+			dep0, err := di.Get[*mod12.Client](app.Container)
 			if err != nil {
 				return err
 			}
@@ -239,15 +250,25 @@ func Build() (*kernel.App, error) {
 				return err
 			}
 		}
-		// modules/checkout/orders.go:172
+		// modules/checkout/orders.go:181
 		{
 			dep0, err := di.Get[*mod9.Service](app.Container)
 			if err != nil {
 				return err
 			}
-			app.Routes = append(app.Routes, web.Route{Method: "POST", Pattern: "/orders", Handle: func(r *http.Request) (web.Response, error) { return mod9.Post(r, dep0) }})
+			dep1, err := di.Get[*di.Scoped[*mod9.Request]](app.Container)
+			if err != nil {
+				return err
+			}
+			app.Routes = append(app.Routes, web.Route{Method: "POST", Pattern: "/orders", Handle: func(r *http.Request) (web.Response, error) {
+				local1, err := dep1.Get(r.Context())
+				if err != nil {
+					return web.Response{}, err
+				}
+				return mod9.Post(r, dep0, local1)
+			}})
 		}
-		// modules/checkout/orders.go:193
+		// modules/checkout/orders.go:201
 		{
 			dep0, err := di.Get[*mod9.Service](app.Container)
 			if err != nil {
@@ -273,7 +294,7 @@ func Build() (*kernel.App, error) {
 		}
 		// modules/checkout/queue.go:52
 		{
-			dep0, err := di.Get[*mod12.Queue](app.Container)
+			dep0, err := di.Get[*mod13.Queue](app.Container)
 			if err != nil {
 				return err
 			}
@@ -281,7 +302,7 @@ func Build() (*kernel.App, error) {
 		}
 		// modules/checkout/queue.go:66
 		{
-			dep0, err := di.Get[*mod12.Queue](app.Container)
+			dep0, err := di.Get[*mod13.Queue](app.Container)
 			if err != nil {
 				return err
 			}
@@ -357,51 +378,51 @@ func Build() (*kernel.App, error) {
 		}
 		// modules/products/products.go:128
 		{
-			dep0, err := di.Get[*mod13.Catalog](app.Container)
+			dep0, err := di.Get[*mod14.Catalog](app.Container)
 			if err != nil {
 				return err
 			}
-			app.Commands["products-migrate"] = func(ctx context.Context, args []string) (string, error) { return mod13.Migrate(ctx, args, dep0) }
+			app.Commands["products-migrate"] = func(ctx context.Context, args []string) (string, error) { return mod14.Migrate(ctx, args, dep0) }
 		}
 		// modules/products/products.go:146
 		{
-			dep0, err := di.Get[*mod13.Catalog](app.Container)
+			dep0, err := di.Get[*mod14.Catalog](app.Container)
 			if err != nil {
 				return err
 			}
-			app.Commands["product-put"] = func(ctx context.Context, args []string) (string, error) { return mod13.Put(ctx, args, dep0) }
+			app.Commands["product-put"] = func(ctx context.Context, args []string) (string, error) { return mod14.Put(ctx, args, dep0) }
 		}
 		// modules/products/products.go:174
 		{
-			dep0, err := di.Get[*mod13.Catalog](app.Container)
+			dep0, err := di.Get[*mod14.Catalog](app.Container)
 			if err != nil {
 				return err
 			}
-			app.Commands["product-delete"] = func(ctx context.Context, args []string) (string, error) { return mod13.Delete(ctx, args, dep0) }
+			app.Commands["product-delete"] = func(ctx context.Context, args []string) (string, error) { return mod14.Delete(ctx, args, dep0) }
 		}
 		// modules/products/products.go:182
 		{
-			dep0, err := di.Get[*mod13.Catalog](app.Container)
+			dep0, err := di.Get[*mod14.Catalog](app.Container)
 			if err != nil {
 				return err
 			}
-			app.Commands["product-restore"] = func(ctx context.Context, args []string) (string, error) { return mod13.Restore(ctx, args, dep0) }
+			app.Commands["product-restore"] = func(ctx context.Context, args []string) (string, error) { return mod14.Restore(ctx, args, dep0) }
 		}
 		// modules/products/products.go:214
 		{
-			dep0, err := di.Get[*mod13.Catalog](app.Container)
+			dep0, err := di.Get[*mod14.Catalog](app.Container)
 			if err != nil {
 				return err
 			}
-			app.Commands["product-cache-repair"] = func(ctx context.Context, args []string) (string, error) { return mod13.Repair(ctx, args, dep0) }
+			app.Commands["product-cache-repair"] = func(ctx context.Context, args []string) (string, error) { return mod14.Repair(ctx, args, dep0) }
 		}
 		// modules/products/products.go:223
 		{
-			dep0, err := di.Get[*mod13.Catalog](app.Container)
+			dep0, err := di.Get[*mod14.Catalog](app.Container)
 			if err != nil {
 				return err
 			}
-			app.Routes = append(app.Routes, web.Route{Method: "GET", Pattern: "/products/{id}", Handle: func(r *http.Request) (web.Response, error) { return mod13.Show(r, dep0) }})
+			app.Routes = append(app.Routes, web.Route{Method: "GET", Pattern: "/products/{id}", Handle: func(r *http.Request) (web.Response, error) { return mod14.Show(r, dep0) }})
 		}
 		return nil
 	})

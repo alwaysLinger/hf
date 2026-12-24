@@ -1,0 +1,6 @@
+Hyperf 3.2.9 / PHP 8.4.27 / Swoole 6.3.2
+providers: lock discovery, recursive merge, cache and reload; higher priority wins, last on tie
+DI: interface, get shared, make fresh, dependency shared; distinct interface and concrete keys
+AOP: policy before audit, short circuit, same exception; generated proxy with injected trace, repeat rejected after body
+context: two coroutines, independent roots, shared dependency
+M15 PHP parity passed

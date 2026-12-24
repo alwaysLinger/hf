@@ -7,6 +7,9 @@
 | `hf version` | 输出构建版本、Go 工具链和目标平台。本地普通构建为 devel，预览压缩包带 +preview，Go 安装使用模块构建信息 |
 | `hf new DIR [MODULE]` | 创建可搬迁的离线项目，默认模块名 example.org/orders |
 | `hf new --require VERSION DIR [MODULE]` | 固定框架 Go 版本并下载模块，生成项目没有本地 framework 或 replace。版本应已在指定代理可用，不接受 latest 或分支名 |
+| `hf make component NAME [DIR]` | [生成带配置、接口绑定、切面、命令和路由的组件](../m15/README.md) |
+| `hf component add IMPORT_PATH [DIR]`、`hf component remove IMPORT_PATH [DIR]`、`hf component list [DIR]` | 引入、移除或查看已声明的独立 Go 包 |
+| `hf explain TARGET [DIR]` | 查询命令、路由或声明对应的构造器、生命周期与源文件 |
 | `hf make module NAME [DIR]` | 添加服务构造器、HTTP GET 与命令并重新装配。以 catalog 为例，生成 modules/catalog/entry.go，路由为 /catalog，命令为 catalog |
 | `hf doctor [DIR]` | 报告框架来自源码、本地替换或哪个模块版本，预检三个运行时环境变量并执行装配检查。不启动应用或连接数据库 |
 | `hf generate [DIR]`、`hf check [DIR]` | 生成或比对依赖装配、切面与清单。check 遇到过期文件返回错误 |

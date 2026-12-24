@@ -1,6 +1,6 @@
 # Monorepo 架构与迁移边界
 
-框架只有一套现行实现。M1 到 M14 用于排定迁移顺序。已有的 M1–M3 独立包只为重放当时的实验保留。继续开发时，优先查找现有能力包、应用入口和对应回归。
+框架只有一套现行实现。M1 到 M15 用于排定迁移顺序。已有的 M1–M3 独立包只为重放当时的实验保留。继续开发时，优先查找现有能力包、应用入口和对应回归。
 
 ## 仓库分区
 
@@ -41,6 +41,7 @@ flowchart TD
 - [M12 异步任务](m12/README.md) 复用 `queue.Driver`，Redis 保存任务与状态，独立的消息目的地传递领取凭据。定时任务以 UTC 计划秒去重。
 - [M13 微服务](m13/README.md) 共用订单 SQL 读取与参数校验。网关从注册中心更新节点池，通过强类型 JSON-RPC 查询摘要。独立 gRPC 监听器支持一元请求与双向流。
 - [M14 配置与观测](m14/README.md) 由配置中心串行校验和发布，网关读取单次请求快照。RPC 和队列携带追踪标识。录制器向日志、指标和可选 Go SDK 分发，离线模板无需引入 SDK。
+- [M15 组件扩展](m15/README.md) 通过显式导入发现外部包。装配器校验接口、构造顺序和生成包装，运行时按请求与命令划分作用域，启动和停止继续使用同一应用的生命周期钩子。
 - [独立验证模块](../src/labs) 通过 `go.work` 协同开发，各自维护依赖。它们不参与主模块的正常依赖图。协议实测通过后，还需要公共接口、应用接入和失败回归，才能列为框架组件。
 - [历史区](../src/archive) 保存不同阶段的输入、对照实现及锁文件。M2 的安装器仍供 PHP 参考环境复用。修改快照目录的验证路径时同步核对校验清单。新阶段只更新主线与证据，避免再复制整套项目。
 
@@ -50,7 +51,7 @@ flowchart TD
 | --- | --- |
 | `make workspace` | 自动核对工作区成员，联合编译与竞态测试，核对当前生成结果 |
 | `make test` | 使用 `GOWORK=off` 分别核对主模块和独立探针，避免依赖被其他模块补齐。包含创建并编译全新应用 |
-| `make verify` | M1–M3 文件校验、M3 至 M14 记录复核、Bash 语法检查 |
+| `make verify` | M1–M3 文件校验、M3 至 M15 记录复核、Bash 语法检查 |
 | `make live` | 需要 127.0.0.1 上空的 MySQL 13306 和 Redis 16379。验证提交结果未知、重投、回滚和同一应用的 HTTP 与队列命令 |
 | [独立消费与消息代理](../plans/m4-b/README.md) | 外部项目独立引入公共包，队列与调度回归分开记录。四个外部代理按需触发 |
 | [M5 复核](../plans/m5/README.md) | PHP 与 Go 的 HTTP、TCP、gRPC 互操作和独立注册、配置服务验证 |
@@ -63,6 +64,7 @@ flowchart TD
 | [M12 复核](../plans/m12/README.md) | `make jobs` 验证离线生成，`make jobs-live`、`make jobs-php`、`make jobs-brokers` 复测隔离依赖 |
 | [M13 复核](../plans/m13/README.md) | `make services` 验证离线 RPC，`make services-live`、`make services-php`、`make services-nacos`、`make services-consul` 验证隔离服务 |
 | [M14 复核](../plans/m14/README.md) | `make observe` 验证本地和离线应用，`make config-centers` 复测三种配置中心，`make observe-live` 核对真实 Collector、MySQL 和 Redis |
+| [M15 复核](../plans/m15/README.md) | `make extensions` 验证容器、切面与独立组件，`make extensions-live` 和 `make extensions-php` 运行隔离订单及上游对照 |
 | [跨语言专项](m4/README.md) | 真实 Hyperf、TiDB、各消息中间件及进程故障，独立运行 |
 
 `make live` 调用同一份编译产物的多个进程。HTTP 创建和重复请求依次得到 201、200。两次中继返回 `published`、`already_published`。连续消费得到 `applied`、`empty`。`consume` 每次最多处理一个可用任务，收取顺序由队列决定。

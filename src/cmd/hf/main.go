@@ -18,6 +18,10 @@ import (
 
 const usage = `hf new [--require VERSION] DIR [MODULE]
 hf make module NAME [DIR]
+hf make component NAME [DIR]
+hf component add|remove IMPORT_PATH [DIR]
+hf component list [DIR]
+hf explain COMMAND|SYMBOL|"METHOD /path" [DIR]
 hf make api NAME [DIR]
 hf make rpc NAME [DIR]
 hf make job NAME [DIR]
@@ -54,6 +58,10 @@ func run(args []string) error {
 		return nil
 	case "new":
 		return newProject(args[1:])
+	case "component":
+		return component(args[1:])
+	case "explain":
+		return explain(args[1:])
 	case "make":
 		if len(args) > 2 && args[1] == "model" && args[2] == "--from-db" {
 			return fromMySQL(args[3:], dsn)

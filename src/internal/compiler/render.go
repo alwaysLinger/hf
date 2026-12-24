@@ -33,6 +33,9 @@ func (e *emitter) typeOf(t types.Type) string {
 }
 func (e *emitter) typ(a *item) string {
 	t := e.typeOf(a.typ)
+	if a.Scoped {
+		return "*di.Scoped[" + t + "]"
+	}
 	if a.Lazy {
 		return "*di.Lazy[" + t + "]"
 	}
@@ -56,9 +59,16 @@ func (e *emitter) factory(a *item) {
 	e.line("// %s", a.Source)
 	e.line("func(r *di.Registry) error { return di.Provide(r,func(c *di.Container)(%s,error){", e.typ(a))
 	args := e.args(a, "c")
+	if a.Scoped {
+		args = append([]string{"ctx"}, args...)
+	}
 	call := e.fn(a) + "(" + strings.Join(args, ",") + ")"
-	if a.Lazy {
-		e.line("service:=di.NewLazy(func()(%s,func()error,error){", e.typeOf(a.typ))
+	if a.Lazy || a.Scoped {
+		if a.Scoped {
+			e.line("service:=di.NewScoped(func(ctx context.Context)(%s,func()error,error){", e.typeOf(a.typ))
+		} else {
+			e.line("service:=di.NewLazy(func()(%s,func()error,error){", e.typeOf(a.typ))
+		}
 		switch a.sig.Results().Len() {
 		case 1:
 			e.line("return %s,nil,nil", call)
@@ -67,7 +77,11 @@ func (e *emitter) factory(a *item) {
 		case 3:
 			e.line("return %s", call)
 		}
-		e.line("}); return service,c.Own(service.Close)")
+		if a.Scoped {
+			e.line("});return service,nil")
+		} else {
+			e.line("}); return service,c.Own(service.Close)")
+		}
 	} else {
 		switch a.sig.Results().Len() {
 		case 1:
@@ -75,15 +89,30 @@ func (e *emitter) factory(a *item) {
 		case 2:
 			e.line("return %s", call)
 		case 3:
-			e.line("v,release,err:=%s;if release!=nil{if ownErr:=c.Own(release);ownErr!=nil{ return nil,ownErr }};return v,err", call)
+			e.line("v,release,err:=%s;if release!=nil{if ownErr:=c.Own(release);ownErr!=nil{ return nil,%s.Join(err,ownErr,release()) }};return v,err", call, e.pkg("errors"))
 		}
 	}
 	e.line("}) },")
+	if a.bound != nil {
+		e.line("di.Bind[%s,%s],", e.pkg(a.packagePath)+"."+a.Arguments[0], e.typeOf(a.typ))
+	}
 }
 func (e *emitter) bind(a *item) {
 	e.line("// %s\n{", a.Source)
 	deps := e.args(a, "app.Container")
 	fn := e.fn(a)
+	var prologue strings.Builder
+	for i, name := range deps {
+		if !a.resolveInScope[i] {
+			continue
+		}
+		ctx, empty := "ctx", `""`
+		if a.Kind == "route" {
+			ctx, empty = "r.Context()", "web.Response{}"
+		}
+		deps[i] = "local" + strconv.Itoa(i)
+		fmt.Fprintf(&prologue, "%s,err:=%s.Get(%s);if err!=nil{return %s,err};", deps[i], name, ctx, empty)
+	}
 	tail := ""
 	if len(deps) > 0 {
 		tail = "," + strings.Join(deps, ",")
@@ -91,11 +120,11 @@ func (e *emitter) bind(a *item) {
 	switch a.Kind {
 	case "command":
 		e.pkg("context")
-		e.line("app.Commands[%q]=func(ctx context.Context,args []string)(string,error){return %s(ctx,args%s)}", a.Arguments[0], fn, tail)
+		e.line("app.Commands[%q]=func(ctx context.Context,args []string)(string,error){%sreturn %s(ctx,args%s)}", a.Arguments[0], prologue.String(), fn, tail)
 	case "route":
 		e.pkg("net/http")
 		e.pkg(core + "web")
-		e.line("app.Routes=append(app.Routes,web.Route{Method:%q,Pattern:%q,Handle:func(r *http.Request)(web.Response,error){return %s(r%s)}})", a.Arguments[0], a.Arguments[1], fn, tail)
+		e.line("app.Routes=append(app.Routes,web.Route{Method:%q,Pattern:%q,Handle:func(r *http.Request)(web.Response,error){%sreturn %s(r%s)}})", a.Arguments[0], a.Arguments[1], prologue.String(), fn, tail)
 	case "listen":
 		e.pkg("context")
 		e.pkg("fmt")
@@ -121,6 +150,9 @@ func (p *Plan) render() ([]byte, error) {
 	}
 	for _, a := range p.Entries {
 		var add []string
+		if a.Scoped {
+			add = []string{"context"}
+		}
 		switch a.Kind {
 		case "listen":
 			add = []string{"context", "fmt"}

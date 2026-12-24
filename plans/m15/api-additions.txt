@@ -1,0 +1,13 @@
++src/aspect	func InvokeOnce[In, Out any](ctx context.Context, name string, input In, body Method[In, Out], advice ...Around[In, Out]) (Out, error)
++src/aspect	var ErrNextCalled error
++src/di	func (*Scope).Close() error
++src/di	func (*Scoped[T]).Get(ctx context.Context) (T, error)
++src/di	func Bind[I, T any](r *Registry) error
++src/di	func NewScoped[T any](factory func(context.Context) (T, func() error, error)) *Scoped[T]
++src/di	func WithScope(parent context.Context) (context.Context, *Scope)
++src/di	type Scope struct
++src/di	type Scoped[T any] struct
++src/di	var ErrNoScope error
++src/di	var ErrScopeClosed error
++src/di	var ErrScopeCycle error
++src/weaving	func CheckComponent(root string, dir string, files []string) error

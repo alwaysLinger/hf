@@ -8,10 +8,5 @@ import (
 )
 
 func (target *Service) Submit(ctx context.Context, input *Request) (*Result, error) {
-	bound, err := aspect.Bind("Submit", target.submit, guard, audit)
-	if err != nil {
-		var zero *Result
-		return zero, err
-	}
-	return bound(ctx, input)
+	return aspect.InvokeOnce(ctx, "Submit", input, target.submit, guard, audit)
 }
