@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/huangdijia/hyperf-go/src/protocol"
+	"github.com/hyperf/hyperf-go/src/protocol"
 )
 
 // ServeTCP accepts Hyperf's length-prefixed JSON-RPC protocol. The listener

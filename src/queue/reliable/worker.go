@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/huangdijia/hyperf-go/src/invocation"
-	"github.com/huangdijia/hyperf-go/src/queue"
+	"github.com/hyperf/hyperf-go/src/invocation"
+	"github.com/hyperf/hyperf-go/src/queue"
 )
 
 var errProducer = errors.New("reliable: producer has no driver")

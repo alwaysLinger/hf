@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huangdijia/hyperf-go/src/data"
+	"github.com/hyperf/hyperf-go/src/data"
 )
 
 type item struct {

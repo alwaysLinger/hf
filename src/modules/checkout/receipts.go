@@ -9,13 +9,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huangdijia/hyperf-go/src/config"
-	"github.com/huangdijia/hyperf-go/src/queue"
-	"github.com/huangdijia/hyperf-go/src/queue/kafka"
-	"github.com/huangdijia/hyperf-go/src/queue/rabbit"
-	"github.com/huangdijia/hyperf-go/src/queue/redisstream"
-	"github.com/huangdijia/hyperf-go/src/queue/reliable"
-	"github.com/huangdijia/hyperf-go/src/schedule"
+	"github.com/hyperf/hyperf-go/src/config"
+	"github.com/hyperf/hyperf-go/src/queue"
+	"github.com/hyperf/hyperf-go/src/queue/kafka"
+	"github.com/hyperf/hyperf-go/src/queue/rabbit"
+	"github.com/hyperf/hyperf-go/src/queue/redisstream"
+	"github.com/hyperf/hyperf-go/src/queue/reliable"
+	"github.com/hyperf/hyperf-go/src/schedule"
 	"github.com/redis/go-redis/v9"
 )
 

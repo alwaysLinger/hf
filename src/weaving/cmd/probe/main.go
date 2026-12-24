@@ -7,10 +7,10 @@ import (
 	"errors"
 	"os"
 
-	"github.com/huangdijia/hyperf-go/src/aspect"
-	"github.com/huangdijia/hyperf-go/src/di"
-	"github.com/huangdijia/hyperf-go/src/weaving/example"
-	"github.com/huangdijia/hyperf-go/src/weaving/external"
+	"github.com/hyperf/hyperf-go/src/aspect"
+	"github.com/hyperf/hyperf-go/src/di"
+	"github.com/hyperf/hyperf-go/src/weaving/example"
+	"github.com/hyperf/hyperf-go/src/weaving/external"
 )
 
 type method = aspect.Method[*example.Call, string]

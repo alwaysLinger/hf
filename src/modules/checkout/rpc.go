@@ -15,13 +15,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huangdijia/hyperf-go/src/configcenter"
-	"github.com/huangdijia/hyperf-go/src/data"
-	"github.com/huangdijia/hyperf-go/src/discovery"
-	"github.com/huangdijia/hyperf-go/src/governance"
-	"github.com/huangdijia/hyperf-go/src/rpc"
-	"github.com/huangdijia/hyperf-go/src/telemetry"
-	"github.com/huangdijia/hyperf-go/src/web"
+	"github.com/hyperf/hyperf-go/src/configcenter"
+	"github.com/hyperf/hyperf-go/src/data"
+	"github.com/hyperf/hyperf-go/src/discovery"
+	"github.com/hyperf/hyperf-go/src/governance"
+	"github.com/hyperf/hyperf-go/src/rpc"
+	"github.com/hyperf/hyperf-go/src/telemetry"
+	"github.com/hyperf/hyperf-go/src/web"
 )
 
 type OrderRPC struct {

@@ -8,7 +8,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/huangdijia/hyperf-go/src/data"
+	"github.com/hyperf/hyperf-go/src/data"
 )
 
 // PoolOptions sets explicit database/sql limits. Zero lifetimes disable expiry.

@@ -4,7 +4,7 @@ package external
 import (
 	"context"
 
-	"github.com/huangdijia/hyperf-go/src/weaving/example"
+	"github.com/hyperf/hyperf-go/src/weaving/example"
 )
 
 type Service interface {

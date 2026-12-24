@@ -12,10 +12,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huangdijia/hyperf-go/src/cache"
-	"github.com/huangdijia/hyperf-go/src/data"
-	"github.com/huangdijia/hyperf-go/src/starter/catalog"
-	"github.com/huangdijia/hyperf-go/src/telemetry"
+	"github.com/hyperf/hyperf-go/src/cache"
+	"github.com/hyperf/hyperf-go/src/data"
+	"github.com/hyperf/hyperf-go/src/starter/catalog"
+	"github.com/hyperf/hyperf-go/src/telemetry"
 )
 
 func TestM16CatalogLive(t *testing.T) {

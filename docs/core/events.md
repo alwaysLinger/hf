@@ -15,8 +15,8 @@ import (
     "context"
     "strings"
 
-    "github.com/huangdijia/hyperf-go/src/event"
-    "github.com/huangdijia/hyperf-go/src/kernel"
+    "github.com/hyperf/hyperf-go/src/event"
+    "github.com/hyperf/hyperf-go/src/kernel"
 )
 
 //hyperf:event

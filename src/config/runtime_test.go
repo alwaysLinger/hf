@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huangdijia/hyperf-go/src/config"
-	"github.com/huangdijia/hyperf-go/src/provider"
+	"github.com/hyperf/hyperf-go/src/config"
+	"github.com/hyperf/hyperf-go/src/provider"
 )
 
 func TestRuntimeSources(t *testing.T) {

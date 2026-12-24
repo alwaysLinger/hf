@@ -18,11 +18,11 @@ import (
 	"strings"
 )
 
-const prefix = "github.com/huangdijia/hyperf-go/src"
+const module = "github.com/hyperf/hyperf-go"
 
 type unit struct{ ImportPath, Name, Export string }
 
-func public(u unit) bool {
+func public(u unit, prefix string) bool {
 	if u.Name == "main" {
 		return false
 	}
@@ -42,7 +42,7 @@ func public(u unit) bool {
 	return true
 }
 
-func signatures(pkg *types.Package) []string {
+func signatures(pkg *types.Package, prefix string) []string {
 	var lines []string
 	qual := func(p *types.Package) string {
 		if p == pkg {
@@ -106,6 +106,16 @@ func signatures(pkg *types.Package) []string {
 }
 
 func inspect(root string) (*surface, error) {
+	// Resolve each checkout independently so archived modules retain their
+	// original package identities when verified against their own snapshot.
+	mod := exec.Command("go", "list", "-m", "-f", "{{.Path}}")
+	mod.Dir = root
+	mod.Env = append(os.Environ(), "GOWORK=off")
+	name, err := mod.Output()
+	if err != nil {
+		return nil, fmt.Errorf("read module: %w", err)
+	}
+	api := &surface{modulePath: strings.TrimSpace(string(name))}
 	cmd := exec.Command("go", "list", "-mod=readonly", "-deps", "-export", "-json=ImportPath,Name,Export", "./src/...")
 	cmd.Dir = root
 	cmd.Env = append(os.Environ(), "GOWORK=off", "GOOS=linux", "GOARCH=amd64", "CGO_ENABLED=0")
@@ -123,13 +133,12 @@ func inspect(root string) (*surface, error) {
 			return nil, err
 		}
 		exports[u.ImportPath] = u.Export
-		if public(u) {
+		if public(u, api.modulePath+"/src") {
 			paths = append(paths, u.ImportPath)
 		}
 	}
 	slices.Sort(paths)
 	imp := importer.ForCompiler(token.NewFileSet(), "gc", func(p string) (io.ReadCloser, error) { return os.Open(exports[p]) })
-	api := new(surface)
 	for _, path := range paths {
 		pkg, err := imp.Import(path)
 		if err != nil {
@@ -166,6 +175,9 @@ func run() error {
 		before, err := inspect(*base)
 		if err != nil {
 			return fmt.Errorf("inspect baseline: %w", err)
+		}
+		if api.modulePath != module {
+			return fmt.Errorf("unexpected target module %s", api.modulePath)
 		}
 		if err := compatible(before, api); err != nil {
 			return err

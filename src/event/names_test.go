@@ -7,7 +7,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/huangdijia/hyperf-go/src/event"
+	"github.com/hyperf/hyperf-go/src/event"
 )
 
 func named(t *testing.T, table map[string][]string) *event.NamedDispatcher {

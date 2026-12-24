@@ -8,7 +8,7 @@ summary=${2:?supply a short summary}
 [[ $(git branch --show-current) == main ]] || { echo "Use the main branch"; exit 1; }
 for option in '' --push;do
   case "$(git remote get-url $option --all origin)" in
-    https://github.com/huangdijia/hyperf-go|https://github.com/huangdijia/hyperf-go.git|git@github.com:huangdijia/hyperf-go.git|ssh://git@github.com/huangdijia/hyperf-go.git) ;;
+    https://github.com/hyperf/hyperf-go|https://github.com/hyperf/hyperf-go.git|git@github.com:hyperf/hyperf-go.git|ssh://git@github.com/hyperf/hyperf-go.git) ;;
     *) echo "Check origin URL and push URL";exit 1;;
   esac
 done
@@ -30,7 +30,7 @@ git commit -m "$stage: $summary"
 git push origin HEAD:refs/heads/main
 remote=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
 [[ $(git rev-parse HEAD) == "$remote" ]]
-echo "https://github.com/huangdijia/hyperf-go/commit/$remote"
+echo "https://github.com/hyperf/hyperf-go/commit/$remote"
 if command -v gh >/dev/null && gh auth status >/dev/null 2>&1;then
-  gh run list --repo huangdijia/hyperf-go --commit "$remote" --limit 5
+  gh run list --repo hyperf/hyperf-go --commit "$remote" --limit 5
 fi

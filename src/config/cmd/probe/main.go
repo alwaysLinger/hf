@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"os"
 
-	"github.com/huangdijia/hyperf-go/src/config"
+	"github.com/hyperf/hyperf-go/src/config"
 )
 
 type observation struct {

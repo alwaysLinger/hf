@@ -5,7 +5,7 @@
 ## 工作前
 
 1. 读取当前任务、`git status --short --branch`、远端 `main` 的最新提交和相关包。保留用户改动。只有在阶段开发时，才需要从 `plans/README.md` 找上一个阶段的目标、遗留项、验收记录及固定提交。
-2. 主模块为 `github.com/huangdijia/hyperf-go`。根 `go.work` 包含主模块及 `src/labs/` 的独立模块。单模块命令用 `GOWORK=off GOTOOLCHAIN=local`。工具链矩阵以 `.github/workflows/ci.yml` 为准。
+2. 主模块为 `github.com/hyperf/hyperf-go`。根 `go.work` 包含主模块及 `src/labs/` 的独立模块。单模块命令用 `GOWORK=off GOTOOLCHAIN=local`。工具链矩阵以 `.github/workflows/ci.yml` 为准。
 3. 按能力查找实现和现有测试。先查 `src/cmd/hf/main.go` 中的 CLI 语法，以及目标包导出类型。区分仓库主应用、`hf new` 生成的消费项目和实验模块。
 
 ## 修改位置
@@ -30,7 +30,7 @@
 
 ## 阶段提交
 
-- 目标为 `huangdijia/hyperf-go` 的 `main`。按用户持续授权，完成每个阶段后自动提交并推送本阶段相关源码、测试、文档、记录和工作流。仅讨论、只读审阅或用户指定不推送时，不执行阶段发布。
+- 目标为 `hyperf/hyperf-go` 的 `main`。按用户持续授权，完成每个阶段后自动提交并推送本阶段相关源码、测试、文档、记录和工作流。仅讨论、只读审阅或用户指定不推送时，不执行阶段发布。
 - 推送前逐项核对差异和暂存文件，运行 `git diff --cached --check`。使用能说明改动范围的提交信息。检查 CI 触发条件，需要专项验证时使用工作流定义的相应标记。
 - 只允许基于核对过的父提交快进更新。远端变化时先检查并整合并发变更，再复测。禁止强推、覆盖他人提交或绕过保护。不要自行打标签或发布正式版本。
 - 推送后回读远端 SHA，跟踪该提交的 Actions，处理本次变更引入的失败。交付说明给出结果、提交及运行链接，明确未执行的验证和范围限制。若受阻，保留未发布改动并准确报告。

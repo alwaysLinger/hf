@@ -49,7 +49,13 @@ if [[ $suite == all || $suite == core ]];then
   "$tmp/hf" new "$tmp/demo" example.org/demo
   (cd "$tmp/demo" && go test -race ./... && cd framework && go test ./...)
   bash ../scripts/check-consumer.sh
-  (cd .. && go run ./src/internal/apicheck -check plans/m20/api.txt && python3 scripts/m7-licenses.py --check --hf "$tmp/hf")
+  (
+   cd ..
+   # Keep the original M20 evidence unchanged. Only Framework moved.
+   sed 's|^src[[:space:]]const Framework untyped string = "github.com/huangdijia/hyperf-go"$|src	const Framework untyped string = "github.com/hyperf/hyperf-go"|' plans/m20/api.txt > "$tmp/api.txt"
+   go run ./src/internal/apicheck -check "$tmp/api.txt"
+   python3 scripts/m7-licenses.py --check --hf "$tmp/hf"
+  )
 fi
 if [[ $suite == all || $suite == adapters ]];then
   for mod in labs/*/go.mod;do

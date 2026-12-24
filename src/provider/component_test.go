@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huangdijia/hyperf-go/src/provider"
+	"github.com/hyperf/hyperf-go/src/provider"
 )
 
 func TestM20ComponentMerge(t *testing.T) {

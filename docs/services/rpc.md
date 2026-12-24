@@ -40,7 +40,7 @@ package app
 
 import (
 	"context"
-	"github.com/huangdijia/hyperf-go/src/rpc"
+	"github.com/hyperf/hyperf-go/src/rpc"
 )
 
 type StockRequest struct {

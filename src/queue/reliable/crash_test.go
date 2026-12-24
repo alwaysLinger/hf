@@ -13,9 +13,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huangdijia/hyperf-go/src/queue"
-	"github.com/huangdijia/hyperf-go/src/queue/redisstream"
-	"github.com/huangdijia/hyperf-go/src/queue/reliable"
+	"github.com/hyperf/hyperf-go/src/queue"
+	"github.com/hyperf/hyperf-go/src/queue/redisstream"
+	"github.com/hyperf/hyperf-go/src/queue/reliable"
 	"github.com/redis/go-redis/v9"
 )
 

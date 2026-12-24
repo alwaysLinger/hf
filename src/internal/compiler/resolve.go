@@ -7,8 +7,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/huangdijia/hyperf-go/src/event"
-	"github.com/huangdijia/hyperf-go/src/web"
+	"github.com/hyperf/hyperf-go/src/event"
+	"github.com/hyperf/hyperf-go/src/web"
 )
 
 // MissingBindingError identifies an unresolved service without requiring

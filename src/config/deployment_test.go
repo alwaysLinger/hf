@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huangdijia/hyperf-go/src/config"
+	"github.com/hyperf/hyperf-go/src/config"
 )
 
 const deploymentProfile = `{"hf_deployment":{"termination_grace":"30s","drain_delay":"2s","secret_files":["redis.password"]}}`

@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huangdijia/hyperf-go/src/event"
+	"github.com/hyperf/hyperf-go/src/event"
 )
 
 func mustServer(t *testing.T, opts Options) *App {

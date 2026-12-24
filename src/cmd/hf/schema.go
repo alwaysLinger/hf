@@ -12,7 +12,7 @@ import (
 	"strconv"
 	"strings"
 
-	bundle "github.com/huangdijia/hyperf-go/src"
+	bundle "github.com/hyperf/hyperf-go/src"
 )
 
 type schemaType struct{ goName, ddl string }

@@ -14,7 +14,7 @@ package app
 import (
     "net/http"
 
-    "github.com/huangdijia/hyperf-go/src/web"
+    "github.com/hyperf/hyperf-go/src/web"
 )
 
 func noStore(next web.Handler) web.Handler {
@@ -51,7 +51,7 @@ package app
 import (
     "time"
 
-    "github.com/huangdijia/hyperf-go/src/web"
+    "github.com/hyperf/hyperf-go/src/web"
 )
 
 func privateRoutes(verify web.Authenticator, list web.Handler) ([]web.NamedRoute, error) {

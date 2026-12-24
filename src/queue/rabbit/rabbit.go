@@ -10,7 +10,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/huangdijia/hyperf-go/src/queue"
+	"github.com/hyperf/hyperf-go/src/queue"
 	amqp "github.com/rabbitmq/amqp091-go"
 )
 

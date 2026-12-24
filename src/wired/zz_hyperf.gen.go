@@ -5,15 +5,15 @@ import (
 	context "context"
 	mod10 "database/sql"
 	fmt "fmt"
-	mod12 "github.com/huangdijia/hyperf-go/src/async"
-	config "github.com/huangdijia/hyperf-go/src/config"
-	di "github.com/huangdijia/hyperf-go/src/di"
-	event "github.com/huangdijia/hyperf-go/src/event"
-	kernel "github.com/huangdijia/hyperf-go/src/kernel"
-	mod9 "github.com/huangdijia/hyperf-go/src/modules/checkout"
-	mod13 "github.com/huangdijia/hyperf-go/src/modules/products"
-	provider "github.com/huangdijia/hyperf-go/src/provider"
-	web "github.com/huangdijia/hyperf-go/src/web"
+	mod12 "github.com/hyperf/hyperf-go/src/async"
+	config "github.com/hyperf/hyperf-go/src/config"
+	di "github.com/hyperf/hyperf-go/src/di"
+	event "github.com/hyperf/hyperf-go/src/event"
+	kernel "github.com/hyperf/hyperf-go/src/kernel"
+	mod9 "github.com/hyperf/hyperf-go/src/modules/checkout"
+	mod13 "github.com/hyperf/hyperf-go/src/modules/products"
+	provider "github.com/hyperf/hyperf-go/src/provider"
+	web "github.com/hyperf/hyperf-go/src/web"
 	mod11 "github.com/redis/go-redis/v9"
 	http "net/http"
 )
@@ -26,7 +26,7 @@ func Build() (*kernel.App, error) {
 		return nil, err
 	}
 	bus, err := event.NewNamed(map[string][]string{
-		"github.com/huangdijia/hyperf-go/src/modules/checkout.Committed": {},
+		"github.com/hyperf/hyperf-go/src/modules/checkout.Committed": {},
 	})
 	if err != nil {
 		return nil, err
@@ -221,10 +221,10 @@ func Build() (*kernel.App, error) {
 			if err != nil {
 				return err
 			}
-			if err := app.Bus.On("github.com/huangdijia/hyperf-go/src/modules/checkout.Committed", 20, func(ctx context.Context, v any) error {
+			if err := app.Bus.On("github.com/hyperf/hyperf-go/src/modules/checkout.Committed", 20, func(ctx context.Context, v any) error {
 				payload, ok := v.(*mod9.Committed)
 				if !ok {
-					return fmt.Errorf("invalid payload for github.com/huangdijia/hyperf-go/src/modules/checkout.Invalidate: %T", v)
+					return fmt.Errorf("invalid payload for github.com/hyperf/hyperf-go/src/modules/checkout.Invalidate: %T", v)
 				}
 				return mod9.Invalidate(ctx, payload, dep0)
 			}); err != nil {

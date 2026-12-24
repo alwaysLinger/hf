@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"os"
 
-	"github.com/huangdijia/hyperf-go/src/di"
+	"github.com/hyperf/hyperf-go/src/di"
 )
 
 type counter interface{ Next() int }

@@ -6,8 +6,8 @@ import (
 	"context"
 	"errors"
 
-	"github.com/huangdijia/hyperf-go/src/contextx"
-	"github.com/huangdijia/hyperf-go/src/di"
+	"github.com/hyperf/hyperf-go/src/contextx"
+	"github.com/hyperf/hyperf-go/src/di"
 )
 
 // Kind identifies the boundary that owns the current invocation.

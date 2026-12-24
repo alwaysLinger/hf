@@ -8,8 +8,8 @@ import (
 	"mime"
 	"net/http"
 
-	"github.com/huangdijia/hyperf-go/src/serializer"
-	"github.com/huangdijia/hyperf-go/src/validation"
+	"github.com/hyperf/hyperf-go/src/serializer"
+	"github.com/hyperf/hyperf-go/src/validation"
 )
 
 // ExceptionChain can be provided as *web.ExceptionChain in a generated

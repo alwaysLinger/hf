@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"github.com/huangdijia/hyperf-go/src/queue"
+	"github.com/hyperf/hyperf-go/src/queue"
 )
 
 type jobPayload struct {

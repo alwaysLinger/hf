@@ -8,7 +8,7 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/huangdijia/hyperf-go/src/telemetry"
+	"github.com/hyperf/hyperf-go/src/telemetry"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/sdk/resource"
@@ -42,7 +42,7 @@ func NewRecorder(p trace.TracerProvider, observers ...func(context.Context, tele
 	if p == nil {
 		return telemetry.NewRecorder(observers...)
 	}
-	return telemetry.NewTracingRecorder(bridge{p.Tracer("github.com/huangdijia/hyperf-go")}, observers...)
+	return telemetry.NewTracingRecorder(bridge{p.Tracer("github.com/hyperf/hyperf-go")}, observers...)
 }
 
 func remote(value string) trace.SpanContext {

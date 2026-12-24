@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huangdijia/hyperf-go/src/governance"
-	"github.com/huangdijia/hyperf-go/src/telemetry"
+	"github.com/hyperf/hyperf-go/src/governance"
+	"github.com/hyperf/hyperf-go/src/telemetry"
 )
 
 func fixture(t *testing.T) *Server {

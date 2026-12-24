@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/huangdijia/hyperf-go/src/invocation"
+	"github.com/hyperf/hyperf-go/src/invocation"
 )
 
 // Registry is safe for concurrent access. Registration never overwrites a job.

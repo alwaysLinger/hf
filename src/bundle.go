@@ -24,7 +24,7 @@ import (
 //go:embed all:scaffold starter/catalog/*.go starter/tasks/*.go cache/*.go queue/redisstream/*.go queue/reliable/*.go queue/reliable/transition.lua schedule/*.go
 var sources embed.FS
 
-const Framework = "github.com/huangdijia/hyperf-go"
+const Framework = "github.com/hyperf/hyperf-go"
 
 // Create initializes an offline project with a relocatable runtime.
 func Create(root, module string) error {

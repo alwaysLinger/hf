@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huangdijia/hyperf-go/src/schedule"
+	"github.com/hyperf/hyperf-go/src/schedule"
 	"github.com/redis/go-redis/v9"
 )
 

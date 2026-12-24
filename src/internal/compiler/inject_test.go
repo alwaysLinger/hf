@@ -48,10 +48,10 @@ func TestM20Injection(t *testing.T) {
 go 1.26.0
 
 require (
- github.com/huangdijia/hyperf-go v0.0.0
+ github.com/hyperf/hyperf-go v0.0.0
  example.org/plugin v0.0.0
 )
-replace github.com/huangdijia/hyperf-go => %q
+replace github.com/hyperf/hyperf-go => %q
 replace example.org/plugin => ./plugin
 `, framework))
 	write("plugin/go.mod", "module example.org/plugin\n\ngo 1.26.0\n")
@@ -97,7 +97,7 @@ import (
  "errors"
  "strconv"
  "example.org/plugin"
- "github.com/huangdijia/hyperf-go/src/di"
+ "github.com/hyperf/hyperf-go/src/di"
 )
 type Job struct{ Store plugin.Store }
 func NewJob(s plugin.Store)*Job{return &Job{s}}
@@ -154,7 +154,7 @@ import (
  "slices"
  "example.org/plugin"
  "example.org/host/modules/host"
- "github.com/huangdijia/hyperf-go/src/di"
+ "github.com/hyperf/hyperf-go/src/di"
 )
 func TestAssembly(t *testing.T){
  separate:=os.Getenv("SEPARATE")=="true"

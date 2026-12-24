@@ -8,7 +8,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/huangdijia/hyperf-go/src/queue"
+	"github.com/hyperf/hyperf-go/src/queue"
 	js "github.com/nats-io/nats.go"
 )
 

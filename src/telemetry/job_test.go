@@ -2,7 +2,7 @@ package telemetry
 
 import (
 	"context"
-	"github.com/huangdijia/hyperf-go/src/queue"
+	"github.com/hyperf/hyperf-go/src/queue"
 	"testing"
 	"time"
 )

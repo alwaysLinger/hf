@@ -1,4 +1,4 @@
-module github.com/huangdijia/hyperf-go/src/cmd/hf/internal
+module github.com/hyperf/hyperf-go/src/cmd/hf/internal
 
 go 1.26.0
 

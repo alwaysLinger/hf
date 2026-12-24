@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	bundle "github.com/huangdijia/hyperf-go/src"
+	bundle "github.com/hyperf/hyperf-go/src"
 )
 
 func TestJobScaffold(t *testing.T) {
@@ -75,7 +75,7 @@ func Existing(context.Context,[]string)(string,error){return "",nil}
 	unchanged()
 	// A custom registry is shared without adding the default provider.
 	must(os.WriteFile(user, []byte(`package zuser
-import "github.com/huangdijia/hyperf-go/src/queue"
+import "github.com/hyperf/hyperf-go/src/queue"
 //hyperf:provide
 func Custom() *queue.Registry {return new(queue.Registry)}
 `), 0644))

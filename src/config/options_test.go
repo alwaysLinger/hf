@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huangdijia/hyperf-go/src/config"
+	"github.com/hyperf/hyperf-go/src/config"
 )
 
 type retryOptions struct {

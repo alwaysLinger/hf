@@ -30,7 +30,7 @@ func module(t *testing.T, source string) string {
 		t.Fatal(err)
 	}
 	dir := t.TempDir()
-	write(t, dir, "go.mod", fmt.Sprintf("module example.org/client\n\ngo 1.26.0\nrequire github.com/huangdijia/hyperf-go v0.0.0\nreplace github.com/huangdijia/hyperf-go => %q\n", filepath.ToSlash(root)))
+	write(t, dir, "go.mod", fmt.Sprintf("module example.org/client\n\ngo 1.26.0\nrequire github.com/hyperf/hyperf-go v0.0.0\nreplace github.com/hyperf/hyperf-go => %q\n", filepath.ToSlash(root)))
 	write(t, dir, "service.go", source)
 	return dir
 }
@@ -38,7 +38,7 @@ func module(t *testing.T, source string) string {
 const valid = `package client
 import (
     ctxpkg "context"
-    a "github.com/huangdijia/hyperf-go/src/aspect"
+    a "github.com/hyperf/hyperf-go/src/aspect"
 )
 type T struct{}
 type M = a.Method[int,int]
@@ -169,7 +169,7 @@ var _ interface{ Step(ctxpkg.Context,int)(int,error) } = &T{}
 import (
     c "context"
     timestamp "time"
-    a "github.com/huangdijia/hyperf-go/src/aspect"
+    a "github.com/hyperf/hyperf-go/src/aspect"
 )
 type Other struct{}
 var blank a.Around[timestamp.Time, []byte]

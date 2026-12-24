@@ -6,7 +6,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/huangdijia/hyperf-go/src/aspect"
+	"github.com/hyperf/hyperf-go/src/aspect"
 )
 
 func TestM19AspectRules(t *testing.T) {

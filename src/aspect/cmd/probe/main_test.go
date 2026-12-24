@@ -7,7 +7,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/huangdijia/hyperf-go/src/aspect"
+	"github.com/hyperf/hyperf-go/src/aspect"
 )
 
 // wrapper intercepts calls to Step made on itself. Outer is promoted from

@@ -23,7 +23,7 @@ module example.org/greetings
 
 go 1.26.0
 
-require github.com/huangdijia/hyperf-go v0.0.0
+require github.com/hyperf/hyperf-go v0.0.0
 MOD
 cat >../greetings/fallback.go <<'GO'
 package component_welcome
@@ -76,7 +76,7 @@ import (
 
     greetings "example.org/greetings"
     "example.org/catalog/wired"
-    "github.com/huangdijia/hyperf-go/src/di"
+    "github.com/hyperf/hyperf-go/src/di"
 )
 func TestM15Extension(t *testing.T){
     app,err:=wired.Build()

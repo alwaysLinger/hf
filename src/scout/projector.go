@@ -9,8 +9,8 @@ import (
 	"fmt"
 	"unicode/utf8"
 
-	"github.com/huangdijia/hyperf-go/src/data"
-	es "github.com/huangdijia/hyperf-go/src/elasticsearch"
+	"github.com/hyperf/hyperf-go/src/data"
+	es "github.com/hyperf/hyperf-go/src/elasticsearch"
 )
 
 type Change struct {

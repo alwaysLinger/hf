@@ -19,11 +19,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/huangdijia/hyperf-go/src/provider"
-	"github.com/huangdijia/hyperf-go/src/weaving"
+	"github.com/hyperf/hyperf-go/src/provider"
+	"github.com/hyperf/hyperf-go/src/weaving"
 )
 
-const core = "github.com/huangdijia/hyperf-go/src/"
+const core = "github.com/hyperf/hyperf-go/src/"
 const marker = "//hyperf:"
 
 // A binding still depends on the selected constructor, even when the

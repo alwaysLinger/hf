@@ -7,7 +7,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/huangdijia/hyperf-go/src/view"
+	"github.com/hyperf/hyperf-go/src/view"
 )
 
 var (

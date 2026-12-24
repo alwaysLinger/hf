@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huangdijia/hyperf-go/src/async"
+	"github.com/hyperf/hyperf-go/src/async"
 	"github.com/redis/go-redis/v9"
 )
 

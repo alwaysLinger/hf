@@ -24,9 +24,9 @@ import (
     "testing"
     "time"
     _ "github.com/go-sql-driver/mysql"
-    "github.com/huangdijia/hyperf-go/src/data"
-    "github.com/huangdijia/hyperf-go/src/database"
-    "github.com/huangdijia/hyperf-go/src/orm"
+    "github.com/hyperf/hyperf-go/src/data"
+    "github.com/hyperf/hyperf-go/src/database"
+    "github.com/hyperf/hyperf-go/src/orm"
     "example.org/store/migrations"
     "example.org/store/models"
 )

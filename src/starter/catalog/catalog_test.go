@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huangdijia/hyperf-go/src/starter/catalog"
-	"github.com/huangdijia/hyperf-go/src/telemetry"
+	"github.com/hyperf/hyperf-go/src/starter/catalog"
+	"github.com/hyperf/hyperf-go/src/telemetry"
 )
 
 type stubStore struct {

@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	bundle "github.com/huangdijia/hyperf-go/src"
-	"github.com/huangdijia/hyperf-go/src/internal/compiler"
+	bundle "github.com/hyperf/hyperf-go/src"
+	"github.com/hyperf/hyperf-go/src/internal/compiler"
 )
 
 func TestM16BuildProject(t *testing.T) {

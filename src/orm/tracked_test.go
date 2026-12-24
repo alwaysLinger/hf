@@ -12,8 +12,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/huangdijia/hyperf-go/src/database"
-	"github.com/huangdijia/hyperf-go/src/orm"
+	"github.com/hyperf/hyperf-go/src/database"
+	"github.com/hyperf/hyperf-go/src/orm"
 )
 
 func trackingModel(t *testing.T) orm.Model[entry, int] {

@@ -18,7 +18,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/huangdijia/hyperf-go/src/collection"
+	"github.com/hyperf/hyperf-go/src/collection"
 )
 
 type Line struct {

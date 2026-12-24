@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huangdijia/hyperf-go/src/data"
-	hf "github.com/huangdijia/hyperf-go/src/grpc"
+	"github.com/hyperf/hyperf-go/src/data"
+	hf "github.com/hyperf/hyperf-go/src/grpc"
 	g "google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"

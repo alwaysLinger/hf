@@ -9,7 +9,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/huangdijia/hyperf-go/src/event"
+	"github.com/hyperf/hyperf-go/src/event"
 )
 
 func on(t *testing.T, d *event.Dispatcher, name string, priority int, fn event.Listener) {

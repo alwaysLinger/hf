@@ -7,8 +7,8 @@ import (
 	"errors"
 	"regexp"
 
-	"github.com/huangdijia/hyperf-go/src/data"
-	"github.com/huangdijia/hyperf-go/src/database"
+	"github.com/hyperf/hyperf-go/src/data"
+	"github.com/hyperf/hyperf-go/src/database"
 )
 
 // Invalidations records cache keys alongside MySQL writes. A table belongs to

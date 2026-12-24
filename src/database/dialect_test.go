@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huangdijia/hyperf-go/src/data"
+	"github.com/hyperf/hyperf-go/src/data"
 )
 
 func repo(t *testing.T, d Dialect, table string) Repository[item] {

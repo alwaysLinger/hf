@@ -15,8 +15,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/huangdijia/hyperf-go/src/invocation"
-	"github.com/huangdijia/hyperf-go/src/telemetry"
+	"github.com/hyperf/hyperf-go/src/invocation"
+	"github.com/hyperf/hyperf-go/src/telemetry"
 )
 
 const MaxBytes = 1 << 20

@@ -7,7 +7,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 export GOWORK=off GOTOOLCHAIN=local
 cd "$tmp"
-module=github.com/huangdijia/hyperf-go
+module=github.com/hyperf/hyperf-go
 go mod init example.org/consumer
 go mod edit -go=1.26.0 -require="$module@v0.0.0" -replace="$module=$root"
 cat > consumer_test.go <<'GO'
@@ -19,32 +19,32 @@ import (
     "encoding/json"
     "net/http/httptest"
     "time"
-    "github.com/huangdijia/hyperf-go/src/graphql"
-    "github.com/huangdijia/hyperf-go/src/websocket"
-    "github.com/huangdijia/hyperf-go/src/socketio"
-    "github.com/huangdijia/hyperf-go/src/scout"
-    "github.com/huangdijia/hyperf-go/src/elasticsearch"
-    "github.com/huangdijia/hyperf-go/src/viewengine"
+    "github.com/hyperf/hyperf-go/src/graphql"
+    "github.com/hyperf/hyperf-go/src/websocket"
+    "github.com/hyperf/hyperf-go/src/socketio"
+    "github.com/hyperf/hyperf-go/src/scout"
+    "github.com/hyperf/hyperf-go/src/elasticsearch"
+    "github.com/hyperf/hyperf-go/src/viewengine"
     "net/http"
-    "github.com/huangdijia/hyperf-go/src/discovery"
-    "github.com/huangdijia/hyperf-go/src/governance"
-    "github.com/huangdijia/hyperf-go/src/grpc"
-    "github.com/huangdijia/hyperf-go/src/rpc"
-    "github.com/huangdijia/hyperf-go/src/telemetry"
+    "github.com/hyperf/hyperf-go/src/discovery"
+    "github.com/hyperf/hyperf-go/src/governance"
+    "github.com/hyperf/hyperf-go/src/grpc"
+    "github.com/hyperf/hyperf-go/src/rpc"
+    "github.com/hyperf/hyperf-go/src/telemetry"
     "testing"
 
-    "github.com/huangdijia/hyperf-go/src/dag"
-    "github.com/huangdijia/hyperf-go/src/memory"
-    "github.com/huangdijia/hyperf-go/src/process"
-    "github.com/huangdijia/hyperf-go/src/queue"
-    "github.com/huangdijia/hyperf-go/src/queue/kafka"
-    "github.com/huangdijia/hyperf-go/src/queue/nats"
-    "github.com/huangdijia/hyperf-go/src/queue/nsq"
-    "github.com/huangdijia/hyperf-go/src/queue/outbox"
-    "github.com/huangdijia/hyperf-go/src/queue/rabbit"
-    "github.com/huangdijia/hyperf-go/src/queue/redisstream"
-    "github.com/huangdijia/hyperf-go/src/schedule"
-    "github.com/huangdijia/hyperf-go/src/task"
+    "github.com/hyperf/hyperf-go/src/dag"
+    "github.com/hyperf/hyperf-go/src/memory"
+    "github.com/hyperf/hyperf-go/src/process"
+    "github.com/hyperf/hyperf-go/src/queue"
+    "github.com/hyperf/hyperf-go/src/queue/kafka"
+    "github.com/hyperf/hyperf-go/src/queue/nats"
+    "github.com/hyperf/hyperf-go/src/queue/nsq"
+    "github.com/hyperf/hyperf-go/src/queue/outbox"
+    "github.com/hyperf/hyperf-go/src/queue/rabbit"
+    "github.com/hyperf/hyperf-go/src/queue/redisstream"
+    "github.com/hyperf/hyperf-go/src/schedule"
+    "github.com/hyperf/hyperf-go/src/task"
 )
 
 var (
@@ -130,7 +130,7 @@ func TestConsumer(t *testing.T) {
 GO
 # Resolve the consumer's own module graph, then require read-only builds.
 go list -mod=mod -deps -test -f '{{.ImportPath}}' ./... > imports.txt
-if grep -E '^github\.com/huangdijia/hyperf-go/src/(archive|labs)(/|$)' imports.txt; then
+if grep -E '^github\.com/hyperf/hyperf-go/src/(archive|labs)(/|$)' imports.txt; then
     echo "Unexpected dependency on a lab or archive" >&2
     exit 1
 fi

@@ -18,9 +18,9 @@ import (
 	"runtime/debug"
 	"strings"
 
-	bundle "github.com/huangdijia/hyperf-go/src"
-	"github.com/huangdijia/hyperf-go/src/config"
-	"github.com/huangdijia/hyperf-go/src/internal/compiler"
+	bundle "github.com/hyperf/hyperf-go/src"
+	"github.com/hyperf/hyperf-go/src/config"
+	"github.com/hyperf/hyperf-go/src/internal/compiler"
 )
 
 // version is set by the distribution build. go install records the module

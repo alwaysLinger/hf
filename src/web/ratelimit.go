@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/huangdijia/hyperf-go/src/governance"
+	"github.com/hyperf/hyperf-go/src/governance"
 )
 
 // RateLimit returns a process-local token bucket middleware. Each authenticated

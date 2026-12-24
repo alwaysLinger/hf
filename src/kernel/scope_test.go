@@ -11,11 +11,11 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/huangdijia/hyperf-go/src/config"
-	"github.com/huangdijia/hyperf-go/src/di"
-	"github.com/huangdijia/hyperf-go/src/event"
-	"github.com/huangdijia/hyperf-go/src/kernel"
-	"github.com/huangdijia/hyperf-go/src/web"
+	"github.com/hyperf/hyperf-go/src/config"
+	"github.com/hyperf/hyperf-go/src/di"
+	"github.com/hyperf/hyperf-go/src/event"
+	"github.com/hyperf/hyperf-go/src/kernel"
+	"github.com/hyperf/hyperf-go/src/web"
 )
 
 func TestM15ScopeHTTP(t *testing.T) {

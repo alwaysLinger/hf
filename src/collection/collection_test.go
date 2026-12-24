@@ -11,7 +11,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/huangdijia/hyperf-go/src/collection"
+	"github.com/hyperf/hyperf-go/src/collection"
 )
 
 type row struct {

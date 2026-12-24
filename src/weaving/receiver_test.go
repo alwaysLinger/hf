@@ -9,7 +9,7 @@ import (
 const receiverSource = `package client
 import (
 	"context"
-	"github.com/huangdijia/hyperf-go/src/aspect"
+	"github.com/hyperf/hyperf-go/src/aspect"
 )
 type call struct {
 	trace []string

@@ -1,4 +1,4 @@
-module github.com/huangdijia/hyperf-go
+module github.com/hyperf/hyperf-go
 
 go 1.26.0
 

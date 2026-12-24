@@ -11,10 +11,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huangdijia/hyperf-go/src/config"
-	"github.com/huangdijia/hyperf-go/src/event"
-	"github.com/huangdijia/hyperf-go/src/kernel"
-	"github.com/huangdijia/hyperf-go/src/web"
+	"github.com/hyperf/hyperf-go/src/config"
+	"github.com/hyperf/hyperf-go/src/event"
+	"github.com/hyperf/hyperf-go/src/kernel"
+	"github.com/hyperf/hyperf-go/src/web"
 )
 
 func TestM18DrainAdmission(t *testing.T) {

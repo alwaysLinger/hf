@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huangdijia/hyperf-go/src/database"
+	"github.com/hyperf/hyperf-go/src/database"
 )
 
 func TestMigrationSQLite(t *testing.T) {

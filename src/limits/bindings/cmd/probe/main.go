@@ -6,8 +6,8 @@ import (
 	"encoding/json"
 	"os"
 
-	"github.com/huangdijia/hyperf-go/src/di"
-	"github.com/huangdijia/hyperf-go/src/event"
+	"github.com/hyperf/hyperf-go/src/di"
+	"github.com/hyperf/hyperf-go/src/event"
 )
 
 type InvoiceStore struct{ marker byte }

@@ -11,7 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/huangdijia/hyperf-go/src/internal/compiler"
+	"github.com/hyperf/hyperf-go/src/internal/compiler"
 )
 
 // buildProject publishes the executable and its checksum together. Config and

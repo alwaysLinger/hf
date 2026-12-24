@@ -12,7 +12,7 @@ import (
 	"sync"
 
 	gql "github.com/graphql-go/graphql"
-	"github.com/huangdijia/hyperf-go/src/web"
+	"github.com/hyperf/hyperf-go/src/web"
 )
 
 type Request struct {

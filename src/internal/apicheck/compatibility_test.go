@@ -29,9 +29,9 @@ func TestM17APICompatibility(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	write("go.mod", "module github.com/huangdijia/hyperf-go\n\ngo 1.26.0\n")
+	write("go.mod", "module github.com/hyperf/hyperf-go\n\ngo 1.26.0\n")
 	write("client/main.go", `package main
-import "github.com/huangdijia/hyperf-go/src/catalog"
+import "github.com/hyperf/hyperf-go/src/catalog"
 type reader struct{}
 func (reader) Read() {}
 var _ catalog.Store = reader{}
@@ -110,5 +110,22 @@ const Name = "catalog"
 	}
 	if !t.Failed() {
 		t.Log("old consumer: additive change accepted, 9 breaking changes rejected, silent positional swap 7 2 -> 2 7 detected")
+	}
+}
+
+func TestModuleMoveOnlyAllowsFrameworkIdentity(t *testing.T) {
+	before := &surface{modulePath: "example.org/old", lines: []string{frameworkLine("example.org/old"), "src\tfunc Start()"}}
+	after := &surface{modulePath: module, lines: []string{frameworkLine(module), "src\tfunc Start()"}}
+	if err := compatible(before, after); err != nil {
+		t.Fatal(err)
+	}
+	for _, lines := range [][]string{
+		{frameworkLine("example.org/unrelated"), "src\tfunc Start()"},
+		{frameworkLine(module), "src\tfunc Start(int)"},
+	} {
+		after.lines = lines
+		if compatible(before, after) == nil {
+			t.Fatalf("accepted changed declarations: %v", lines)
+		}
 	}
 }

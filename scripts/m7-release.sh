@@ -10,7 +10,7 @@ cleanup() {
 trap cleanup EXIT
 export GOWORK=off GOTOOLCHAIN=local GORACE=atexit_sleep_ms=0
 unset HF_HTTP_ADDR HF_HTTP_MAX_JSON_BYTES HF_SHUTDOWN_GRACE HF_ORDER_DIR
-module=github.com/huangdijia/hyperf-go
+module=github.com/hyperf/hyperf-go
 version=$(cat VERSION)
 go version
 go mod download golang.org/x/mod github.com/graphql-go/graphql
@@ -47,7 +47,7 @@ package main
 import (
     "context"
     "testing"
-    "github.com/huangdijia/hyperf-go/src/graphql"
+    "github.com/hyperf/hyperf-go/src/graphql"
 )
 
 func TestOptionalExtension(t *testing.T) {
@@ -70,17 +70,32 @@ if [[ -n $previous ]]; then
     cd "$work"
     "$work/old-hf" new old example.org/old
     cd old
+    "$work/old-hf" check .
+    cp -R . "$work/original-app"
+    legacy=$(cd framework && go list -m -f '{{.Path}}')
+    if [[ "$legacy" != "$module" ]]; then
+        # Migrate the offline app and its embedded runtime together.
+        python3 - "$legacy" "$module" <<'PYTHON'
+from pathlib import Path
+import sys
+old, new = (value.encode() for value in sys.argv[1:])
+for path in [*Path(".").rglob("*.go"), *Path(".").rglob("go.mod")]:
+    path.write_bytes(path.read_bytes().replace(old, new))
+PYTHON
+        "$hf" generate .
+    fi
     "$hf" check .
-    cp go.mod "$work/offline.mod"
-    cp wired/manifest.json "$work/offline.json"
     go mod edit -dropreplace="$module" -require="$module@$version"
     go mod download "$module"
     "$hf" generate .
     go test -mod=readonly -race -count=1 ./...
-    cp "$work/offline.mod" go.mod
+    cp "$work/original-app/go.mod" .
+    cp -R "$work/original-app/modules/." modules/
+    cp -R "$work/original-app/framework/." framework/
+    cp "$work/original-app/"*.go .
     rm -f go.sum
     "$work/old-hf" generate .
-    cmp wired/manifest.json "$work/offline.json"
+    cmp wired/manifest.json "$work/original-app/wired/manifest.json"
     go test -mod=readonly -race -count=1 ./...
     echo "${HF_UPGRADE_FROM:-M6} offline -> current module -> ${HF_UPGRADE_FROM:-M6} offline: original manifest and tests restored"
 fi

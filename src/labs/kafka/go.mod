@@ -1,4 +1,4 @@
-module github.com/huangdijia/hyperf-go/src/labs/kafka
+module github.com/hyperf/hyperf-go/src/labs/kafka
 
 go 1.26.0
 

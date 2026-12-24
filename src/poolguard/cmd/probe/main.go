@@ -8,7 +8,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/huangdijia/hyperf-go/src/poolguard"
+	"github.com/hyperf/hyperf-go/src/poolguard"
 )
 
 func main() {

@@ -10,8 +10,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/huangdijia/hyperf-go/src/invocation"
-	"github.com/huangdijia/hyperf-go/src/validation"
+	"github.com/hyperf/hyperf-go/src/invocation"
+	"github.com/hyperf/hyperf-go/src/validation"
 )
 
 const (

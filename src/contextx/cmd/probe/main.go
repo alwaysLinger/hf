@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"os"
 
-	"github.com/huangdijia/hyperf-go/src/contextx"
+	"github.com/hyperf/hyperf-go/src/contextx"
 )
 
 type row struct {

@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huangdijia/hyperf-go/src/configcenter"
-	"github.com/huangdijia/hyperf-go/src/telemetry"
+	"github.com/hyperf/hyperf-go/src/configcenter"
+	"github.com/hyperf/hyperf-go/src/telemetry"
 )
 
 func TestM14PolicySchema(t *testing.T) {

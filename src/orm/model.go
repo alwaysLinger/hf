@@ -9,8 +9,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/huangdijia/hyperf-go/src/data"
-	"github.com/huangdijia/hyperf-go/src/database"
+	"github.com/hyperf/hyperf-go/src/data"
+	"github.com/hyperf/hyperf-go/src/database"
 )
 
 type Event string

@@ -1,4 +1,4 @@
-module github.com/huangdijia/hyperf-go/src/labs/rabbit
+module github.com/hyperf/hyperf-go/src/labs/rabbit
 
 go 1.26.12
 

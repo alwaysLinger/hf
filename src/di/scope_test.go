@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huangdijia/hyperf-go/src/di"
+	"github.com/hyperf/hyperf-go/src/di"
 )
 
 func TestM15Scope(t *testing.T) {

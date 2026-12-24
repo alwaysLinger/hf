@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	ws "github.com/huangdijia/hyperf-go/src/websocket"
+	ws "github.com/hyperf/hyperf-go/src/websocket"
 	"github.com/redis/go-redis/v9"
 )
 

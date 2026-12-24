@@ -13,16 +13,16 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huangdijia/hyperf-go/src/config"
-	"github.com/huangdijia/hyperf-go/src/contextx"
-	"github.com/huangdijia/hyperf-go/src/di"
-	"github.com/huangdijia/hyperf-go/src/event"
-	"github.com/huangdijia/hyperf-go/src/invocation"
-	"github.com/huangdijia/hyperf-go/src/kernel"
-	"github.com/huangdijia/hyperf-go/src/queue"
-	"github.com/huangdijia/hyperf-go/src/rpc"
-	"github.com/huangdijia/hyperf-go/src/telemetry"
-	"github.com/huangdijia/hyperf-go/src/web"
+	"github.com/hyperf/hyperf-go/src/config"
+	"github.com/hyperf/hyperf-go/src/contextx"
+	"github.com/hyperf/hyperf-go/src/di"
+	"github.com/hyperf/hyperf-go/src/event"
+	"github.com/hyperf/hyperf-go/src/invocation"
+	"github.com/hyperf/hyperf-go/src/kernel"
+	"github.com/hyperf/hyperf-go/src/queue"
+	"github.com/hyperf/hyperf-go/src/rpc"
+	"github.com/hyperf/hyperf-go/src/telemetry"
+	"github.com/hyperf/hyperf-go/src/web"
 )
 
 func TestM17InvocationLifetime(t *testing.T) {

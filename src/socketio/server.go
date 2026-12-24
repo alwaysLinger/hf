@@ -11,7 +11,7 @@ import (
 	"strings"
 	"sync"
 
-	ws "github.com/huangdijia/hyperf-go/src/websocket"
+	ws "github.com/hyperf/hyperf-go/src/websocket"
 )
 
 var ErrPacket = errors.New("socketio: unsupported or invalid packet")

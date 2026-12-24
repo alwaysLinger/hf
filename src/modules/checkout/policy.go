@@ -12,9 +12,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/huangdijia/hyperf-go/src/configcenter"
-	"github.com/huangdijia/hyperf-go/src/rpc"
-	"github.com/huangdijia/hyperf-go/src/telemetry"
+	"github.com/hyperf/hyperf-go/src/configcenter"
+	"github.com/hyperf/hyperf-go/src/rpc"
+	"github.com/hyperf/hyperf-go/src/telemetry"
 )
 
 var errBadPolicy = errors.New("observe: invalid receipt policy")

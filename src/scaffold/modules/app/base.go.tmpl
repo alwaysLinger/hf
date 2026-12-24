@@ -11,10 +11,10 @@ import (
  [[if .ORM]]"database/sql"[[end]]
 
  [[if .Redis]]"github.com/redis/go-redis/v9"[[end]]
- "github.com/huangdijia/hyperf-go/src/config"
- "github.com/huangdijia/hyperf-go/src/web"
- [[if not .Metrics]]"github.com/huangdijia/hyperf-go/src/telemetry"[[end]]
- [[if or .ORM .Queue]]"github.com/huangdijia/hyperf-go/src/validation"[[end]]
+ "github.com/hyperf/hyperf-go/src/config"
+ "github.com/hyperf/hyperf-go/src/web"
+ [[if not .Metrics]]"github.com/hyperf/hyperf-go/src/telemetry"[[end]]
+ [[if or .ORM .Queue]]"github.com/hyperf/hyperf-go/src/validation"[[end]]
 )
 
 const Features="[[.Features]]"

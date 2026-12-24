@@ -13,9 +13,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huangdijia/hyperf-go/src/data"
-	"github.com/huangdijia/hyperf-go/src/database"
-	"github.com/huangdijia/hyperf-go/src/orm"
+	"github.com/hyperf/hyperf-go/src/data"
+	"github.com/hyperf/hyperf-go/src/database"
+	"github.com/hyperf/hyperf-go/src/orm"
 )
 
 type entry struct {

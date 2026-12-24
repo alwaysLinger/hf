@@ -7,7 +7,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/huangdijia/hyperf-go/src/aspect"
+	"github.com/hyperf/hyperf-go/src/aspect"
 )
 
 func TestM15InvokeOnce(t *testing.T) {

@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huangdijia/hyperf-go/src/cmd/hf/internal/mysqlmeta"
+	"github.com/hyperf/hyperf-go/src/cmd/hf/internal/mysqlmeta"
 )
 
 //go:embed internal/mysqlprobe/main.go internal/mysqlprobe/probe.mod internal/mysqlprobe/probe.sum internal/mysqlmeta/column.go

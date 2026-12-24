@@ -14,7 +14,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/huangdijia/hyperf-go/src/validation"
+	"github.com/hyperf/hyperf-go/src/validation"
 )
 
 // Bind reads a flat struct with explicit bind:"source,name[,optional]" tags.

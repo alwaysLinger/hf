@@ -4,7 +4,7 @@ package example
 import (
 	"context"
 
-	"github.com/huangdijia/hyperf-go/src/aspect"
+	"github.com/hyperf/hyperf-go/src/aspect"
 )
 
 // Target may be shared. Each caller owns its own Call.

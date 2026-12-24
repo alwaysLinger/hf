@@ -7,8 +7,8 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/huangdijia/hyperf-go/src/contextx"
-	"github.com/huangdijia/hyperf-go/src/di"
+	"github.com/hyperf/hyperf-go/src/contextx"
+	"github.com/hyperf/hyperf-go/src/di"
 )
 
 // Parallel executes tasks with at most limit independent DI scopes open.

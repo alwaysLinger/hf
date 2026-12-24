@@ -14,8 +14,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huangdijia/hyperf-go/src/event"
-	"github.com/huangdijia/hyperf-go/src/validation"
+	"github.com/hyperf/hyperf-go/src/event"
+	"github.com/hyperf/hyperf-go/src/validation"
 )
 
 type bindUpdate struct {

@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huangdijia/hyperf-go/src/application"
-	"github.com/huangdijia/hyperf-go/src/di"
-	"github.com/huangdijia/hyperf-go/src/kernel"
+	"github.com/hyperf/hyperf-go/src/application"
+	"github.com/hyperf/hyperf-go/src/di"
+	"github.com/hyperf/hyperf-go/src/kernel"
 )
 
 func setup(b *testing.B) *kernel.App {

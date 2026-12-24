@@ -1,9 +1,9 @@
 package main
 
 import (
-	"github.com/huangdijia/hyperf-go/src/kernel"
-	"github.com/huangdijia/hyperf-go/src/wired"
 	"fmt"
+	"github.com/hyperf/hyperf-go/src/kernel"
+	"github.com/hyperf/hyperf-go/src/wired"
 	"os"
 )
 

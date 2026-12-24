@@ -16,17 +16,17 @@ import (
 
 	"github.com/redis/go-redis/v9"
 
-	"github.com/huangdijia/hyperf-go/src/cache"
-	"github.com/huangdijia/hyperf-go/src/data"
-	"github.com/huangdijia/hyperf-go/src/database"
-	"github.com/huangdijia/hyperf-go/src/logger"
-	"github.com/huangdijia/hyperf-go/src/modelcache"
-	"github.com/huangdijia/hyperf-go/src/orm"
-	"github.com/huangdijia/hyperf-go/src/resource"
-	"github.com/huangdijia/hyperf-go/src/session"
-	"github.com/huangdijia/hyperf-go/src/stringable"
-	"github.com/huangdijia/hyperf-go/src/validation"
-	"github.com/huangdijia/hyperf-go/src/web"
+	"github.com/hyperf/hyperf-go/src/cache"
+	"github.com/hyperf/hyperf-go/src/data"
+	"github.com/hyperf/hyperf-go/src/database"
+	"github.com/hyperf/hyperf-go/src/logger"
+	"github.com/hyperf/hyperf-go/src/modelcache"
+	"github.com/hyperf/hyperf-go/src/orm"
+	"github.com/hyperf/hyperf-go/src/resource"
+	"github.com/hyperf/hyperf-go/src/session"
+	"github.com/hyperf/hyperf-go/src/stringable"
+	"github.com/hyperf/hyperf-go/src/validation"
+	"github.com/hyperf/hyperf-go/src/web"
 )
 
 type product struct {

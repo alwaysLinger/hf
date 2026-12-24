@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huangdijia/hyperf-go/src/queue"
+	"github.com/hyperf/hyperf-go/src/queue"
 )
 
 func TestPersistentNames(t *testing.T) {

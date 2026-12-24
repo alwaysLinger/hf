@@ -14,7 +14,7 @@
 
 ~~~sh
 go version
-git clone https://github.com/huangdijia/hyperf-go.git
+git clone https://github.com/hyperf/hyperf-go.git
 mkdir -p "$HOME/.local/bin"
 (cd hyperf-go && GOWORK=off go build -o "$HOME/.local/bin/hf" ./src/cmd/hf)
 export PATH="$HOME/.local/bin:$PATH"
@@ -22,6 +22,10 @@ hf version
 ~~~
 
 普通源码构建会显示 `devel` 和当前工具链、平台。如需在新终端继续使用，可把上面的 `export PATH` 写进 shell 启动文件。运行 `command -v hf` 确认当前命令来自刚才的目录。
+
+## 从旧模块迁移
+
+新模块路径为 `github.com/hyperf/hyperf-go`，命令仍为 `hf`。先提交或备份现有应用，再将应用源码的 import、`go.mod` 的 require 和 replace 同步改为新路径。离线项目还要更新 `framework/go.mod` 和内置框架源码中的引用。使用新构建的 `hf` 执行 `hf generate .`、`hf check .` 和 `GOWORK=off go test ./...`。依赖远端模块的项目需选用迁移后的提交，并确保有权读取私有仓库。
 
 ## 检查环境
 

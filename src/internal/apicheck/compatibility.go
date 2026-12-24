@@ -11,8 +11,9 @@ import (
 // from both source trees with the same toolchain to avoid losing field order
 // and method sets when the human-readable snapshot is sorted.
 type surface struct {
-	lines     []string
-	contracts map[string]string
+	modulePath string
+	lines      []string
+	contracts  map[string]string
 }
 
 func (s *surface) snapshot() []byte {
@@ -20,8 +21,8 @@ func (s *surface) snapshot() []byte {
 }
 
 func (s *surface) add(pkg *types.Package) {
-	path := strings.TrimPrefix(pkg.Path(), "github.com/huangdijia/hyperf-go/") + "\t"
-	for _, line := range signatures(pkg) {
+	path := strings.TrimPrefix(pkg.Path(), s.modulePath+"/") + "\t"
+	for _, line := range signatures(pkg, s.modulePath+"/src") {
 		s.lines = append(s.lines, path+line)
 	}
 	if s.contracts == nil {
@@ -59,12 +60,18 @@ func (s *surface) add(pkg *types.Package) {
 			var methods []string
 			for i := 0; i < def.NumMethods(); i++ {
 				method := def.Method(i)
-				methods = append(methods, method.Id()+strings.TrimPrefix(types.TypeString(method.Type(), nil), "func"))
+				methods = append(methods, method.Id()+strings.TrimPrefix(types.TypeString(method.Type(), func(p *types.Package) string {
+					return strings.TrimPrefix(p.Path(), s.modulePath+"/")
+				}), "func"))
 			}
 			slices.Sort(methods)
 			s.contracts[path+"interface methods "+name] = "{" + strings.Join(methods, ", ") + "}"
 		}
 	}
+}
+
+func frameworkLine(path string) string {
+	return fmt.Sprintf("src\tconst Framework untyped string = %q", path)
 }
 
 func compatible(before, after *surface) error {
@@ -74,6 +81,11 @@ func compatible(before, after *surface) error {
 	}
 	var diff []string
 	for _, line := range before.lines {
+		// Only the framework identity constant is expected to change when
+		// comparing snapshots across the repository move.
+		if before.modulePath != after.modulePath && line == frameworkLine(before.modulePath) {
+			line = frameworkLine(after.modulePath)
+		}
 		if !current[line] {
 			diff = append(diff, "removed or changed: "+line)
 		}

@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huangdijia/hyperf-go/src/config"
+	"github.com/hyperf/hyperf-go/src/config"
 )
 
 func putProfile(t *testing.T, dir, name, data string) {

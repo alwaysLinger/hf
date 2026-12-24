@@ -6,7 +6,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/huangdijia/hyperf-go/src/contextx"
+	"github.com/hyperf/hyperf-go/src/contextx"
 )
 
 func TestM20Fork(t *testing.T) {

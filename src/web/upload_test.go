@@ -16,7 +16,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huangdijia/hyperf-go/src/event"
+	"github.com/hyperf/hyperf-go/src/event"
 )
 
 type uploadPart struct{ name, filename, value string }

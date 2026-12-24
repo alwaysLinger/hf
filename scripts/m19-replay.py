@@ -69,6 +69,10 @@ def run():
         baseline = ROOT / f"plans/m19/audit-go{tag}.txt"
         for line in baseline.read_text().splitlines()[1:]:
             action, package, test = line.split("\t")
+            # Historical logs keep the import path used at the time of the run.
+            legacy = "github.com/huangdijia/hyperf-go/"
+            if package.startswith(legacy):
+                package = "github.com/hyperf/hyperf-go/" + package[len(legacy):]
             expected[package, test] = action
         if set(expected) != {key for group in groups.values() for key in group}:
             raise SystemExit("wrong set of M19 tests")

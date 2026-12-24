@@ -16,7 +16,7 @@ import (
 	"errors"
 	"log/slog"
 
-	"github.com/huangdijia/hyperf-go/src/kernel"
+	"github.com/hyperf/hyperf-go/src/kernel"
 )
 
 type Index struct{ titles map[string]string }

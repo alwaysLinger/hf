@@ -16,7 +16,7 @@ import (
 	"errors"
 	"log/slog"
 
-	"github.com/huangdijia/hyperf-go/src/aspect"
+	"github.com/hyperf/hyperf-go/src/aspect"
 )
 
 type Reader struct{}

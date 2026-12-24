@@ -10,9 +10,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huangdijia/hyperf-go/src/application"
-	"github.com/huangdijia/hyperf-go/src/socketio"
-	ws "github.com/huangdijia/hyperf-go/src/websocket"
+	"github.com/hyperf/hyperf-go/src/application"
+	"github.com/hyperf/hyperf-go/src/socketio"
+	ws "github.com/hyperf/hyperf-go/src/websocket"
 )
 
 // Realtime uses the same tenant-bound lookup as GraphQL. Upgrade routes need
