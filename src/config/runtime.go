@@ -74,6 +74,9 @@ func LoadRuntime(r *Repository, lookup func(string) (string, bool)) (Runtime, er
 	if grace <= 0 {
 		return Runtime{}, fmt.Errorf("config: %s requires a positive duration", source)
 	}
+	if _, err := r.DrainDelay(grace); err != nil {
+		return Runtime{}, err
+	}
 	return Runtime{HTTPAddr: addr, MaxJSONBytes: limit, ShutdownGrace: grace}, nil
 }
 

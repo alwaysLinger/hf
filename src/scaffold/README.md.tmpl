@@ -22,7 +22,9 @@ go run . catalog:migrate
 - `GET /metrics` exposes the HTTP process's counters. Each process logs spans to stderr.[[end]]
 
 Use `hf make service greeting` to add a typed service with HTTP, RPC, command and job handlers.[[if .Queue]]
-Use `jobs:publish` and `jobs:work` for registered jobs. They use a separate stream from `worker`.[[end]]
+Use `jobs:publish` and `jobs:work` for registered jobs. They use a separate stream from `worker`.
+For durable retries, pipe a message to `jobs:dispatch` and run `jobs:run`. Check
+`jobs:stats`, `jobs:dead` and `jobs:status ID` before `jobs:replay ID GENERATION`.[[end]]
 
 Run `hf generate .` after editing declarations. `HF_ENV` selects local (default),
 test or prod. Mount both app.json and the selected profile. Supply credentials
@@ -39,3 +41,13 @@ docker run --rm -v "$PWD/config:/config:ro" hf-service app:info
 The image listens on port 8080 by default. Provide reachable service endpoints
 in the container network. Publish only on a trusted interface. This minimal
 image has no shell, CA store or external timezone database.
+
+For an explicitly configured deployment, select `HF_ENV=production`, provide
+`HF_CFG__APP__NAME` and set `HF_CONFIG_DIR` to your mounted profile directory.[[if .Redis]]
+Set `HF_CFG__REDIS__ADDR` and an isolated `HF_CFG__REDIS__PREFIX`.[[end]][[if or .Redis .ORM]]
+Mount the single-line files named in `config/production.json` outside the project.
+Set `HF_SECRETS_DIR` to that absolute directory. Leave secret placeholders empty.[[end]]
+Run `./dist/app app:preflight` before serving traffic.[[if .ORM]] Migrate the catalog
+separately before preflight.[[end]] Match the supervisor timeout to termination_grace.
+On SIGTERM the HTTP process rejects new work during drain_delay, then closes
+the listener and waits up to shutdown.grace for active requests.

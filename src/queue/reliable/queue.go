@@ -232,6 +232,12 @@ func (q *Queue) Replay(ctx context.Context, id string) error {
 	if r.State != "dead" {
 		return ErrConflict
 	}
-	_, err = q.change(ctx, "replay", id, r.Message.Generation)
+	return q.ReplayAt(ctx, id, r.Message.Generation)
+}
+
+// ReplayAt atomically requires a dead job at the operator's observed generation.
+// A stale request cannot reset a later generation's exhausted retry budget.
+func (q *Queue) ReplayAt(ctx context.Context, id string, generation uint64) error {
+	_, err := q.change(ctx, "replay", id, generation)
 	return err
 }

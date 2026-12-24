@@ -2,6 +2,7 @@
 # Native Linux Docker smoke test with no registry push and no backing services.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+scripts=$PWD/scripts
 export GOWORK=off GOTOOLCHAIN=local GORACE=atexit_sleep_ms=0
 unset HF_ENV HF_CONFIG_DIR HF_HTTP_ADDR HF_HTTP_MAX_JSON_BYTES HF_SHUTDOWN_GRACE
 for name in ${!HF_CFG__@}; do unset "$name"; done
@@ -30,3 +31,5 @@ endpoint="http://$(docker port "$cid" 8080/tcp)"
 docker stop --time 10 "$cid" >/dev/null
 [[ $(docker inspect -f '{{.State.ExitCode}}' "$cid") == 0 ]]
 echo "scratch image: non-root, read-only, mounted config, health 200, unready 503, SIGTERM exit 0"
+
+if [[ ${M18_IMAGE:-0} == 1 ]]; then bash "$scripts/m18-image.sh" "$image"; fi

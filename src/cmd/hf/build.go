@@ -93,6 +93,17 @@ func checkBuildInputs(root string) error {
 	if err != nil {
 		return err
 	}
+	secrets := os.Getenv("HF_SECRETS_DIR")
+	if secrets != "" {
+		if !filepath.IsAbs(secrets) {
+			return errors.New("hf build: HF_SECRETS_DIR requires an absolute path")
+		}
+		if resolved, err := filepath.EvalSymlinks(secrets); err == nil {
+			secrets = resolved
+		} else if !os.IsNotExist(err) {
+			return errors.New("hf build: cannot check mounted secret path")
+		}
+	}
 	main := false
 	dec := json.NewDecoder(bytes.NewReader(b))
 	for dec.More() {
@@ -108,12 +119,18 @@ func checkBuildInputs(root string) error {
 			main = true
 		}
 		for _, file := range pkg.EmbedFiles {
-			rel, err := filepath.Rel(root, filepath.Join(pkg.Dir, file))
+			full := filepath.Join(pkg.Dir, file)
+			if secrets != "" {
+				if part, err := filepath.Rel(secrets, full); err == nil && filepath.IsLocal(part) {
+					return errors.New("hf build: mounted secrets must not be embedded")
+				}
+			}
+			rel, err := filepath.Rel(root, full)
 			if err != nil || !filepath.IsLocal(rel) {
 				continue
 			}
 			base := filepath.Base(rel)
-			if strings.HasPrefix(filepath.ToSlash(rel), "config/") || base == ".env" || strings.HasPrefix(base, ".env.") {
+			if strings.HasPrefix(filepath.ToSlash(rel), "config/") || strings.HasPrefix(filepath.ToSlash(rel), "secrets/") || base == ".env" || strings.HasPrefix(base, ".env.") {
 				return errors.New("hf build: runtime configuration must not be embedded")
 			}
 		}

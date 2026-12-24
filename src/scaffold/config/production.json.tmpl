@@ -1,0 +1,11 @@
+{
+  "app": {"name": ""},
+  "shutdown": {"grace": "15s"},
+  "hf_deployment": {
+    "termination_grace": "40s",
+    "drain_delay": "2s",
+    "secret_files": [ [[if .ORM]]"database.dsn"[[if .Redis]], [[end]][[end]][[if .Redis]]"redis.password"[[end]] ]
+  }[[if .ORM]],
+  "database": {"dsn": ""}[[end]][[if .Redis]],
+  "redis": {"addr": "", "password": "", "prefix": ""}[[end]]
+}

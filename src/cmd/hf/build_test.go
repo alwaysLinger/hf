@@ -66,7 +66,14 @@ func TestM16BuildProject(t *testing.T) {
 	const sentinel = "m16-build-keep-this-fixture-private"
 	write("config/local.json", `{"secret":"`+sentinel+`"}`)
 	write(".env", "APP_SECRET="+sentinel)
-	for _, path := range []string{"config/local.json", ".env"} {
+	for _, dir := range []string{"secrets", "private"} {
+		if err := os.Mkdir(filepath.Join(root, dir), 0700); err != nil {
+			t.Fatal(err)
+		}
+		write(dir+"/redis.password", sentinel)
+	}
+	t.Setenv("HF_SECRETS_DIR", filepath.Join(root, "private"))
+	for _, path := range []string{"config/local.json", ".env", "secrets/redis.password", "private/redis.password"} {
 		write("probe.go", "package main\nimport _ \"embed\"\n//go:embed "+path+"\nvar probe string\n")
 		failClean("must not be embedded")
 	}

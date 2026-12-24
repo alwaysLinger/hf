@@ -11,9 +11,11 @@ import (
 	"os"
 	"os/signal"
 	"reflect"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"syscall"
+	"time"
 
 	"github.com/huangdijia/hyperf-go/src/application"
 	"github.com/huangdijia/hyperf-go/src/config"
@@ -33,10 +35,12 @@ type App struct {
 	Routes    []web.Route
 	Lifecycle *Lifecycle
 
-	runtime   config.Runtime
-	closeOnce sync.Once
-	closed    atomic.Bool
-	closeErr  error
+	runtime    config.Runtime
+	drainDelay time.Duration
+	closeOnce  sync.Once
+	draining   atomic.Bool
+	closed     atomic.Bool
+	closeErr   error
 }
 
 const Boot = "framework.BootApplication"
@@ -127,6 +131,10 @@ func BuildContext(ctx context.Context, cfg *config.Repository, bus *event.NamedD
 	if err != nil {
 		return nil, err
 	}
+	a.drainDelay, err = cfg.DrainDelay(runtime.ShutdownGrace)
+	if err != nil {
+		return nil, err
+	}
 	a.runtime = runtime
 	apply(runtime)
 	opts := web.Options{Events: bus, Routes: a.Routes, MaxJSONBytes: int64(runtime.MaxJSONBytes)}
@@ -150,7 +158,7 @@ func BuildContext(ctx context.Context, cfg *config.Repository, bus *event.NamedD
 		return nil, err
 	}
 	// The web adapter owns the HTTP scope through the Terminated event.
-	a.HTTP = handler
+	a.HTTP = a.admission(handler)
 	for name, command := range a.Commands {
 		a.Commands[name] = func(ctx context.Context, args []string) (string, error) {
 			return invocation.Run(ctx, invocation.Command, name, func(child context.Context) (string, error) {
@@ -167,11 +175,49 @@ func BuildContext(ctx context.Context, cfg *config.Repository, bus *event.NamedD
 // Runtime returns an immutable snapshot of the settings used at startup.
 func (a *App) Runtime() config.Runtime { return a.runtime }
 
+// BeginDrain stops accepting new HTTP work on the assembled handler. It is
+// idempotent and one-way. The existing liveness probe remains available.
+// Cancel RunContext separately when traffic removal has propagated.
+func (a *App) BeginDrain() { a.draining.Store(true) }
+
+// Draining reports whether HTTP admission has stopped. It does not indicate
+// that in-flight handlers or background work have finished.
+func (a *App) Draining() bool { return a.draining.Load() }
+
+func (a *App) admission(next http.Handler) http.Handler {
+	// Allow only the explicitly registered liveness route. A wildcard
+	// business endpoint must not bypass the gate by requesting /healthz.
+	var get, head, dynamicHead bool
+	for _, route := range a.Routes {
+		if route.Pattern == "/healthz" {
+			get = get || strings.EqualFold(route.Method, http.MethodGet)
+			head = head || strings.EqualFold(route.Method, http.MethodHead)
+		} else if strings.EqualFold(route.Method, http.MethodHead) && strings.HasPrefix(route.Pattern, "/{") && strings.Count(route.Pattern, "/") == 1 {
+			dynamicHead = true
+		}
+	}
+	// The router prefers an explicit HEAD match to a GET fallback.
+	head = head || get && !dynamicHead
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if a.Draining() {
+			probe := r.URL.EscapedPath() == "/healthz" &&
+				(get && r.Method == http.MethodGet || head && r.Method == http.MethodHead)
+			if !probe || a.closed.Load() {
+				w.Header().Set("Cache-Control", "no-store")
+				http.Error(w, "shutting down", http.StatusServiceUnavailable)
+				return
+			}
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
 // Close runs stop hooks in reverse start order before releasing dependencies.
 // Call it after all users have drained. Concurrent and repeated calls share
 // one result. Hooks must not recursively close the application.
 func (a *App) Close() error {
 	a.closeOnce.Do(func() {
+		a.BeginDrain()
 		a.closed.Store(true)
 		if a.Lifecycle != nil {
 			ctx, cancel := context.WithTimeout(context.Background(), a.runtime.ShutdownGrace)
@@ -251,5 +297,12 @@ func RunContext(ctx context.Context, a *App, args []string, output io.Writer) (e
 		return err
 	}
 	handedOff = true
+	if a.drainDelay > 0 {
+		var finish func()
+		ctx, finish = a.delayedShutdown(ctx)
+		defer finish()
+	}
+	stopDrain := context.AfterFunc(ctx, a.BeginDrain)
+	defer stopDrain()
 	return application.Serve(ctx, ln, a.HTTP, nil, a.runtime.ShutdownGrace)
 }

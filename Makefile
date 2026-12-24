@@ -81,3 +81,13 @@ contracts:
 	bash scripts/m17-demo.sh
 contracts-live:
 	bash scripts/m17-live.sh
+
+.PHONY: stability stability-live soak
+stability:
+	bash scripts/m18-core.sh
+	M18_RACE=1 bash scripts/m18-soak.sh
+stability-live:
+	bash scripts/m18-queue.sh
+	bash scripts/m18-deploy.sh
+soak:
+	M18_SECONDS=10 M18_ROUNDS=10 bash scripts/m18-soak.sh

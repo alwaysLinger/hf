@@ -2,14 +2,20 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"net/url"
+	"os"
+	"regexp"
+	"strconv"
 	"time"
 
 	"github.com/huangdijia/hyperf-go/src/config"
 	"github.com/huangdijia/hyperf-go/src/queue"
 	"github.com/huangdijia/hyperf-go/src/queue/redisstream"
+	"github.com/huangdijia/hyperf-go/src/queue/reliable"
 [[if .ORM]]
 	"github.com/huangdijia/hyperf-go/src/starter/catalog"
 [[end]]
@@ -163,4 +169,114 @@ func WorkJobs(ctx context.Context, args []string, registry *queue.Registry, driv
 		return "", errors.New("invalid job worker policy")
 	}
 	return loopResult(ctx, worker.Run(ctx, driver), "job worker failed")
+}
+
+// The durable stream carries delivery tickets, never jobs:publish envelopes.
+// The reliable queue, not the per-delivery worker, owns the retry budget.
+//
+//hyperf:provide
+func DurableJobs(client *redis.Client, cfg *config.Repository, registry *queue.Registry) (*reliable.Queue, func() error, error) {
+	prefix, _ := cfg.Get("redis.prefix", nil).(string)
+	if prefix == "" {
+		return nil, nil, errors.New("missing durable queue prefix")
+	}
+	prefix += ":durable"
+	handler, err := queue.NewWorker(registry, queue.Policy{})
+	if err != nil {
+		return nil, nil, err
+	}
+	driver, err := redisstream.NewExclusive(redisstream.Config{
+		Client: client, Stream: prefix + "|stream", Group: "durable", Idle: 5 * time.Second,
+	})
+	if err != nil {
+		return nil, nil, err
+	}
+	q, err := reliable.New(reliable.Config{
+		Redis: client, Prefix: prefix, Driver: driver, Handler: handler.Handle,
+		Attempts: 3, RetryDelays: []time.Duration{time.Second, 2 * time.Second},
+		Timeout: 3 * time.Second, Lease: 5 * time.Second, Retention: 24 * time.Hour,
+	})
+	return q, driver.Close, err
+}
+
+var durableID = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$`)
+
+func durableResult(value any, err error) (string, error) {
+	if err != nil {
+		for _, known := range []error{reliable.ErrConflict, reliable.ErrNotFound, queue.ErrInvalid} {
+			if errors.Is(err, known) {
+				return "", known
+			}
+		}
+		return "", errors.New("durable queue operation failed")
+	}
+	data, err := json.Marshal(value)
+	return string(data), err
+}
+
+//hyperf:command jobs:dispatch
+func DispatchJob(ctx context.Context, args []string, q *reliable.Queue) (string, error) {
+	if len(args) != 0 {
+		return "", errors.New("usage: jobs:dispatch < message.json")
+	}
+	// Allow the trailing newline from a piped encoder.
+	const limit = 64 << 10
+	raw, err := io.ReadAll(io.LimitReader(os.Stdin, limit+2))
+	if err != nil || len(raw) > limit && (len(raw) != limit+1 || raw[limit] != '\n') {
+		return "", queue.ErrInvalid
+	}
+	m, err := queue.Decode(raw)
+	if err != nil || !durableID.MatchString(m.ID) {
+		return "", queue.ErrInvalid
+	}
+	return durableResult(map[string]string{"status":"accepted"}, q.Publish(ctx, m))
+}
+
+//hyperf:command jobs:run
+func RunJobs(ctx context.Context, args []string, q *reliable.Queue) (string, error) {
+	if len(args) != 0 {
+		return "", errors.New("usage: jobs:run")
+	}
+	return loopResult(ctx, q.Run(ctx, 100*time.Millisecond, 32), "durable worker failed")
+}
+
+//hyperf:command jobs:status
+func JobStatus(ctx context.Context, args []string, q *reliable.Queue) (string, error) {
+	if len(args) != 1 || !durableID.MatchString(args[0]) {
+		return "", errors.New("usage: jobs:status ID")
+	}
+	record, err := q.Lookup(ctx, args[0])
+	return durableResult(map[string]any{
+		"state": record.State, "generation": record.Message.Generation,
+		"attempts": record.Attempts, "reason": record.Reason,
+	}, err)
+}
+
+//hyperf:command jobs:stats
+func JobStats(ctx context.Context, args []string, q *reliable.Queue) (string, error) {
+	if len(args) != 0 {
+		return "", errors.New("usage: jobs:stats")
+	}
+	return durableResult(q.Stats(ctx))
+}
+
+//hyperf:command jobs:dead
+func DeadJobs(ctx context.Context, args []string, q *reliable.Queue) (string, error) {
+	if len(args) != 0 {
+		return "", errors.New("usage: jobs:dead")
+	}
+	return durableResult(q.Dead(ctx, 100))
+}
+
+//hyperf:command jobs:replay
+func ReplayJob(ctx context.Context, args []string, q *reliable.Queue) (string, error) {
+	const usage = "usage: jobs:replay ID GENERATION"
+	if len(args) != 2 || !durableID.MatchString(args[0]) {
+		return "", errors.New(usage)
+	}
+	generation, err := strconv.ParseUint(args[1], 10, 64)
+	if err != nil {
+		return "", errors.New(usage)
+	}
+	return durableResult(map[string]string{"status":"scheduled"}, q.ReplayAt(ctx, args[0], generation))
 }

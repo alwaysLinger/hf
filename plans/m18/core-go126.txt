@@ -1,0 +1,43 @@
+go version go1.26.12 linux/amd64
+=== RUN   TestM18MountedSecrets
+    deployment_test.go:85: mounted secret isolation, rotation on reload, conflicts, path confinement and redacted errors verified
+--- PASS: TestM18MountedSecrets (0.01s)
+=== RUN   TestM18DeploymentBudget
+    deployment_test.go:106: shutdown budget includes drain delay, effective grace and positive cleanup margin
+--- PASS: TestM18DeploymentBudget (0.00s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/config	0.024s
+=== RUN   TestM18DrainDeadline
+    drain_test.go:77: listener closed and request canceled at deadline while upgrade drain was blocked; release waited for both
+--- PASS: TestM18DrainDeadline (0.10s)
+=== RUN   TestM18DrainFaults
+=== RUN   TestM18DrainFaults/panic
+=== RUN   TestM18DrainFaults/goexit
+=== RUN   TestM18DrainFaults/error
+=== NAME  TestM18DrainFaults
+    drain_test.go:142: accept, listener close, upgrade drain and dependency errors retained; panic payload redacted
+--- PASS: TestM18DrainFaults (0.01s)
+    --- PASS: TestM18DrainFaults/panic (0.01s)
+    --- PASS: TestM18DrainFaults/goexit (0.00s)
+    --- PASS: TestM18DrainFaults/error (0.00s)
+=== RUN   TestM18DrainHijacked
+    drain_test.go:193: real hijacked socket retained until grace expired; both handler and drainer joined
+--- PASS: TestM18DrainHijacked (0.10s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/application	0.230s
+=== RUN   TestM18DrainAdmission
+    drain_test.go:141: 32 drain signals; readiness and new calls rejected, liveness retained, active request completed, fresh app ready
+--- PASS: TestM18DrainAdmission (0.01s)
+=== RUN   TestM18DrainDynamicRoutes
+    drain_test.go:168: wildcard routes cannot bypass drain via health path
+--- PASS: TestM18DrainDynamicRoutes (0.00s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/kernel	0.027s
+=== RUN   TestM18CanceledAdmin
+--- PASS: TestM18CanceledAdmin (0.00s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/queue/reliable	0.031s
+=== RUN   TestM18ExclusiveOptIn
+--- PASS: TestM18ExclusiveOptIn (0.00s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/queue/redisstream	0.011s

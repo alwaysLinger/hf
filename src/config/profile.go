@@ -33,6 +33,7 @@ var (
 // LoadProfile overlays app.json and <env>.json in a trusted directory onto a
 // private copy of defaults. A non-nil lookup can override existing scalar
 // leaves, e.g. HF_CFG__APP__NAME. The caller selects the directory and profile.
+// Profiles declaring hf_deployment may load named files via HF_SECRETS_DIR.
 // This step precedes LoadRuntime, which still owns the runtime overrides.
 func LoadProfile(defaults map[string]any, dir, env string, lookup func(string) (string, bool)) (map[string]any, error) {
 	if dir == "" {
@@ -65,6 +66,9 @@ func LoadProfile(defaults map[string]any, dir, env string, lookup func(string) (
 		if err := overrideProfile(values, "HF_CFG", lookup); err != nil {
 			return nil, err
 		}
+	}
+	if err := mountSecrets(values, lookup); err != nil {
+		return nil, err
 	}
 	return values, nil
 }

@@ -25,6 +25,7 @@ type Config struct {
 }
 type Driver struct {
 	cfg            Config
+	exclusive      bool
 	active, closed atomic.Bool
 }
 
@@ -40,6 +41,19 @@ func New(c Config) (*Driver, error) {
 	c.Idle = c.Idle.Truncate(time.Millisecond) // Redis stores idle times in milliseconds.
 	return &Driver{cfg: c}, nil
 }
+
+// NewExclusive is for a dedicated stream where exactly one group owns the
+// entries. Successful acknowledgments remove consumed entries. Multiple
+// consumers of that group are supported. Do not use for fan-out or archives.
+func NewExclusive(c Config) (*Driver, error) {
+	d, err := New(c)
+	if err != nil {
+		return nil, err
+	}
+	d.exclusive = true
+	return d, nil
+}
+
 func (d *Driver) Close() error { d.closed.Store(true); return nil }
 func (d *Driver) Publish(ctx context.Context, m queue.Message) error {
 	if d.closed.Load() {
@@ -57,13 +71,20 @@ func (d *Driver) Publish(ctx context.Context, m queue.Message) error {
 var owned = redis.NewScript(`
 local p=redis.call('XPENDING', KEYS[1],ARGV[1],ARGV[3],ARGV[3],1)
 if #p~=1 or p[1][2]~=ARGV[2] then return 0 end
-if ARGV[4]=='ack' then return redis.call('XACK',KEYS[1],ARGV[1],ARGV[3]) end
+if ARGV[4]=='ack' then
+    -- Never delete a delivery needed by another group. The normal driver
+    -- does not require XINFO or XDEL privileges.
+    local remove=ARGV[5]=='1' and #redis.call('XINFO','GROUPS',KEYS[1])==1
+    local n=redis.call('XACK',KEYS[1],ARGV[1],ARGV[3])
+    if n==1 and remove then redis.call('XDEL',KEYS[1],ARGV[3]) end
+    return n
+end
 return #redis.call('XCLAIM',KEYS[1],ARGV[1],ARGV[2],0,ARGV[3],'JUSTID')
 `)
 
 func (d *Driver) action(ctx context.Context, owner, id, op string) error {
 	c := d.cfg
-	n, err := owned.Run(ctx, c.Client, []string{c.Stream}, c.Group, owner, id, op).Int()
+	n, err := owned.Run(ctx, c.Client, []string{c.Stream}, c.Group, owner, id, op, d.exclusive).Int()
 	if err != nil {
 		return err
 	}

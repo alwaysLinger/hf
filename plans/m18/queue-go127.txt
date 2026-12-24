@@ -1,0 +1,26 @@
+go version go1.27.0 linux/amd64
+=== RUN   TestM18ExclusiveOptIn
+--- PASS: TestM18ExclusiveOptIn (0.00s)
+=== RUN   TestLiveExclusiveAck
+    exclusive_test.go:67: stale ACK fenced, exclusive ticket removed, second group retained its entry
+--- PASS: TestLiveExclusiveAck (0.01s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/queue/redisstream	0.018s
+=== RUN   TestM18CanceledAdmin
+--- PASS: TestM18CanceledAdmin (0.00s)
+=== RUN   TestLiveGenerationAndStats
+    stats_test.go:82: 16 contenders, one replay winner; stale replay rejected after second failure
+--- PASS: TestLiveGenerationAndStats (0.02s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/queue/reliable	0.051s
+<work>/demo: 24 declarations, 8 constructors
+created <work>/demo/modules/hfrpc/entry.go (shared rpc.Server)
+created <work>/demo/modules/service_greeting/entry.go (POST /services/greeting, RPC /greeting/run, service:greeting TEXT, job:greeting ID TEXT)
+<work>/demo: 36 declarations, 12 constructors
+<work>/demo/dist
+app: OK
+same ID before/after completion: one attempt; conflicting body rejected
+SIGKILL inside handler; replacement recovered after lease expiry on attempt 2
+retry preserved across restart; exhausted after 3 attempts; dead=1
+generation 0 replayed once; stale replay refused; generation 1 succeeded
+unknown handler parked immediately; diagnostics redacted; SIGTERM exit 0

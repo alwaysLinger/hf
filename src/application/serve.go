@@ -11,7 +11,8 @@ import (
 )
 
 // Drainer closes upgraded connections that net/http can no longer see.
-// Drain is called after admission stops and before dependencies are released.
+// Drain runs once after admission stops, in parallel with HTTP shutdown.
+// It must honor its deadline. Serve waits for it before releasing resources.
 type Drainer interface {
 	Drain(context.Context) error
 }
@@ -82,9 +83,12 @@ func Serve(ctx context.Context, ln net.Listener, handler http.Handler, closeApp 
 	admission.Unlock()
 	limit, stop := context.WithTimeout(context.Background(), grace)
 	defer stop()
-	var drainErr error
+	// Upgraded connections and HTTP share the same grace window. A slow
+	// drainer must not hold the listening socket open or prevent forced
+	// cancellation of ordinary requests at the deadline.
+	var drained <-chan error
 	if d, ok := handler.(Drainer); ok {
-		drainErr = d.Drain(limit)
+		drained = startDrain(limit, d)
 	}
 	shutdownErr := srv.Shutdown(limit)
 	<-exited
@@ -93,11 +97,44 @@ func Serve(ctx context.Context, ln net.Listener, handler http.Handler, closeApp 
 	}
 	if shutdownErr != nil {
 		shutdownErr = errors.Join(shutdownErr, srv.Close())
+		cancel()
+	}
+	var drainErr error
+	if drained != nil {
+		select {
+		case drainErr = <-drained:
+		case <-limit.Done():
+			// Shutdown can finish early if only hijacked connections remain.
+			// Signal cancellation, but never release dependencies under a
+			// drainer that is still using them.
+			cancel()
+			drainErr = <-drained
+		}
 	}
 	cancel()
 	// Server.Close closes sockets but does not join the handlers.
 	active.Wait()
 	return errors.Join(serveErr, drainErr, shutdownErr)
+}
+
+func startDrain(ctx context.Context, d Drainer) <-chan error {
+	done := make(chan error, 1)
+	go func() {
+		// Always notify Serve, including on panic or runtime.Goexit. Do not
+		// expose the panic payload and never skip HTTP teardown on failure.
+		err := errors.New("application: drainer exited without returning")
+		defer func() {
+			if recover() != nil {
+				err = errors.New("application: drainer panicked")
+			}
+			if ctx.Err() != nil && !errors.Is(err, ctx.Err()) {
+				err = errors.Join(err, ctx.Err())
+			}
+			done <- err
+		}()
+		err = d.Drain(ctx)
+	}()
+	return done
 }
 
 type ownedListener struct {

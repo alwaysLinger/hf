@@ -31,6 +31,13 @@ func NewApplication(c *config.Repository)(*Application,error){
  if strings.TrimSpace(name)=="" || strings.ContainsAny(name,"\r\n"){return nil,errors.New("invalid app.name")}
  env:=os.Getenv("HF_ENV")
  if env==""{env="local"}
+ if env=="production"{
+  keys,ok:=c.Get("hf_deployment.secret_files",nil).([]any)
+  if !ok{return nil,errors.New("production requires hf_deployment")}
+  required:=map[string]bool{[[if .ORM]]"database.dsn":true,[[end]][[if .Redis]]"redis.password":true,[[end]]}
+  for _,k:=range keys {if name,ok:=k.(string);ok{delete(required,name)}}
+  if len(required)>0{return nil,errors.New("production requires mounted credentials")}
+ }
  return &Application{name,env},nil
 }
 
@@ -52,19 +59,32 @@ func Health(_ *http.Request)(web.Response,error){return web.Text(200,"ok"),nil}
 
 //hyperf:route GET /readyz
 func Ready(r *http.Request[[if .ORM]],db *sql.DB[[end]][[if .Redis]],rc *redis.Client[[end]])(web.Response,error){
+ if !ready(r.Context()[[if .ORM]],db[[end]][[if .Redis]],rc[[end]]){return web.Text(503,"not ready"),nil}
+ return web.Text(200,"ready"),nil
+}
+
+//hyperf:command app:preflight
+func Preflight(ctx context.Context,args []string,a *Application[[if .ORM]],db *sql.DB[[end]][[if .Redis]],rc *redis.Client[[end]])(string,error){
+ if len(args)!=0 || a.Environment!="production"{return "",errors.New("app:preflight requires HF_ENV=production and no arguments")}
+ if !ready(ctx[[if .ORM]],db[[end]][[if .Redis]],rc[[end]]){return "",errors.New("deployment dependencies not ready")}
+ return "production preflight OK",nil
+}
+
+// Check the same dependencies for deployments and HTTP readiness.
+func ready(ctx context.Context[[if .ORM]],db *sql.DB[[end]][[if .Redis]],rc *redis.Client[[end]]) bool {
  [[if or .Redis .ORM]]
- ctx,cancel:=context.WithTimeout(r.Context(),2*time.Second)
+ ctx,cancel:=context.WithTimeout(ctx,2*time.Second)
  defer cancel()
  [[end]]
  [[if .ORM]]
  // Readiness requires both connectivity and a deployed schema.
  rows,err:=db.QueryContext(ctx,"SELECT id, name FROM hf_catalog LIMIT 0")
- if err!=nil || rows.Close()!=nil{return web.Text(503,"not ready"),nil}
+ if err!=nil || rows.Close()!=nil{return false}
  [[end]]
  [[if .Redis]]
- if rc.Ping(ctx).Err()!=nil{return web.Text(503,"not ready"),nil}
+ if rc.Ping(ctx).Err()!=nil{return false}
  [[end]]
- return web.Text(200,"ready"),nil
+ return ctx.Err()==nil
 }
 
 [[if or .ORM .Queue]]
