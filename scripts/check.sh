@@ -87,6 +87,7 @@ if [[ $suite == all || $suite == records ]];then
   python3 ../scripts/m18-records.py --check
   python3 ../scripts/m19-records.py --check
   python3 ../scripts/m20-records.py --check
+  python3 ../scripts/m24-candidate.py check
   python3 labs/verify/recorded.py
   for script in ../scripts/*.sh labs/run.sh labs/*/*.sh;do bash -n "$script";done
 fi

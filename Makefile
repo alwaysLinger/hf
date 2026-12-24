@@ -131,3 +131,9 @@ redis-boundaries:
 	bash scripts/m23-redis.sh core
 redis-boundaries-live:
 	bash scripts/m23-redis.sh live
+
+.PHONY: candidate-check candidate
+candidate-check:
+	python3 scripts/m24-candidate.py check
+candidate:
+	python3 scripts/m24-candidate.py all

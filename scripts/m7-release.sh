@@ -89,13 +89,28 @@ PYTHON
     go mod download "$module"
     "$hf" generate .
     go test -mod=readonly -race -count=1 ./...
+    if [[ ${HF_UPGRADE_FROM:-} == M23 ]]; then
+        [[ "$(go list -mod=readonly -m -f '{{.Version}}' "$module")" == "$version" ]]
+        [[ -z "$(go list -mod=readonly -m -f '{{if .Replace}}replaced{{end}}' "$module")" ]]
+        [[ "$(go run -mod=readonly . notify 42)" == "handled notify:42" ]]
+        echo "M23 pinned application passed"
+    fi
     cp "$work/original-app/go.mod" .
     cp -R "$work/original-app/modules/." modules/
     cp -R "$work/original-app/framework/." framework/
     cp "$work/original-app/"*.go .
-    rm -f go.sum
+    if [[ -f "$work/original-app/go.sum" ]]; then
+        cp "$work/original-app/go.sum" .
+    else
+        rm -f go.sum
+    fi
     "$work/old-hf" generate .
     cmp wired/manifest.json "$work/original-app/wired/manifest.json"
     go test -mod=readonly -race -count=1 ./...
+    if [[ ${HF_UPGRADE_FROM:-} == M23 ]]; then
+        "$work/old-hf" check .
+        [[ "$(go run -mod=readonly . notify 42)" == "handled notify:42" ]]
+        diff -qr "$work/original-app" .
+    fi
     echo "${HF_UPGRADE_FROM:-M6} offline -> current module -> ${HF_UPGRADE_FROM:-M6} offline: original manifest and tests restored"
 fi

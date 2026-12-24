@@ -4,7 +4,7 @@
 
 ## 快速入门
 
-- [安装与环境要求](quick-start/install.md) · 从源码构建命令行工具，验证本地环境
+- [安装与环境要求](quick-start/install.md) · 从源码安装、校验预览包和回退应用
 - [创建第一个服务](quick-start/overview.md) · 生成、调用、修改和重启
 - [目录结构](quick-start/structure.md) · 区分业务源码、配置和自动生成的文件
 - [命令行](quick-start/cli.md) · 选择应用骨架、添加模块、检查依赖

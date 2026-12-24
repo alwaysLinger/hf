@@ -146,13 +146,13 @@ jobs:
         if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[m19-live]') || contains(github.event.head_commit.message, '[m20-live]')))
         run: bash scripts/m19-live.sh
       - name: M16 / standalone service, shared catalog, workers and scheduled tasks
-        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[m16-live]') || (contains(github.event.head_commit.message, '[m17-live]') || contains(github.event.head_commit.message, '[m18-live]'))))
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[m16-live]') || (contains(github.event.head_commit.message, '[m17-live]') || (contains(github.event.head_commit.message, '[m18-live]') || contains(github.event.head_commit.message, '[m24-rc]')))))
         run: bash scripts/m16-live.sh
       - name: M17 / generated handlers and Redis Streams redelivery
-        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[m17-live]') || contains(github.event.head_commit.message, '[m18-live]')))
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[m17-live]') || (contains(github.event.head_commit.message, '[m18-live]') || contains(github.event.head_commit.message, '[m24-rc]'))))
         run: bash scripts/m17-live.sh
       - name: M18 / reliable jobs, consumer crash and authenticated Redis outage
-        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m18-live]'))
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[m18-live]') || contains(github.event.head_commit.message, '[m24-rc]')))
         run: make stability-live
       - name: M15 / scoped concurrent orders, guard and replay
         if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m15-live]'))
@@ -555,6 +555,48 @@ jobs:
         with:
           name: hf-preview-${{ github.sha }}
           path: out/hf/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+
+  candidate:
+    name: M24 / Go ${{ matrix.go }} / P0, rollback, soak and CLI
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m24-rc]'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        go: ['1.26.12', '1.27.0']
+    services:
+      redis:
+        image: redis:8.0
+        ports:
+          - 16379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s --health-timeout=5s --health-retries=12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: ${{ matrix.go }}
+          cache: false
+      - name: Check private MySQL fixture binaries
+        run: |
+          if [[ ! -x /usr/sbin/mysqld || ! -x /usr/bin/mysql ]]; then
+            sudo apt-get update
+            sudo apt-get install -y mysql-server-core-8.0 mysql-client-core-8.0
+          fi
+      - name: Exercise candidate and verify evidence
+        run: python3 scripts/m24-candidate.py all --out "$RUNNER_TEMP/m24"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: hf-candidate-${{ github.sha }}-go${{ matrix.go }}
+          path: ${{ runner.temp }}/m24/
           if-no-files-found: error
           retention-days: 14
           compression-level: 0
