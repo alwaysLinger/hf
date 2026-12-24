@@ -71,6 +71,10 @@ def closed():
             return False
     except ConnectionRefusedError:
         return True
+    except (ConnectionResetError, ConnectionAbortedError):
+        # The SYN can cross listener shutdown. A reset is not proof of
+        # closure. Retry until a new connection is actually refused.
+        return False
 
 
 app = subprocess.Popen(args, env=dict(os.environ, M20_GATE=str(work), HF_SHUTDOWN_GRACE="10s"),
