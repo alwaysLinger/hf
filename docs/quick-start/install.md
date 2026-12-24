@@ -51,7 +51,7 @@ go install -trimpath "$module/src/cmd/hf@$version"
 
 ## 固定模块版本
 
-`v0.1.0-beta.1` 正在准备中。现在可用上面的源码构建方式和默认离线工程。**只有在仓库标签可见且 Go 能解析该版本后**，才可在空目录运行以下命令。私有仓库需要匹配的访问权限和模块下载配置。
+在[发行页](https://github.com/hyperf/hyperf-go/releases)核对 `v0.1.0-beta.1`。私有仓库需要先完成上面的 Git 认证与私有模块配置。标签可见后，在空目录运行以下命令。
 
 ~~~sh
 export GOWORK=off
@@ -65,9 +65,9 @@ go install -trimpath github.com/hyperf/hyperf-go/src/cmd/hf@v0.1.0-beta.1
 
 检查输出中的 CLI 版本和 `framework github.com/hyperf/hyperf-go v0.1.0-beta.1`。固定模块工程没有随附的 `framework/`，首次构建需要能下载依赖。
 
-## 验证候选包
+## 校验发行包
 
-单服务验证环境为 Linux/amd64，Go 1.26.12 或 1.27.0。Linux/arm64、macOS/amd64 和 macOS/arm64 只有交叉构建检查。在可信的 GitHub Actions 运行中核对提交和工具链，下载名称以 `hf-beta-candidate-` 开头的产物并解压到空目录。下例在包含四个压缩包和 `SHA256SUMS` 的目录中执行，使用 GNU 工具验证 Linux/amd64 包。
+单服务验证环境为 Linux/amd64，Go 1.26.12 或 1.27.0。Linux/arm64、macOS/amd64 和 macOS/arm64 只有交叉构建检查。在可信的 GitHub Pre-release 中核对提交和工具链，下载四个压缩包和 `SHA256SUMS` 到独立目录。下例在包含四个压缩包和 `SHA256SUMS` 的目录中执行，使用 GNU 工具验证 Linux/amd64 包。
 
 ~~~sh
 sha256sum -c SHA256SUMS
@@ -77,7 +77,7 @@ cat unpacked/BUILD.txt
 ./unpacked/hf version
 ~~~
 
-核对 `BUILD.txt` 中的提交与预期一致。校验清单能检查文件完整性，来源仍需独立确认。候选包的版本应为 `hf v0.1.0-beta.1`。文件名包含 `-preview-` 的包是单独的预览构建。固定模块的本地安装演练不代表同名版本已在公共代理发布。
+核对 `BUILD.txt` 中的提交与预期一致。校验清单能检查文件完整性，来源仍需独立确认。发行包的版本应为 `hf v0.1.0-beta.1`。文件名包含 `-preview-` 的包是单独的预览构建。私有模块需要 Git 读取权限。
 
 ## 升级和回退
 
