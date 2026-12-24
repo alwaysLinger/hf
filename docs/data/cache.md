@@ -1,0 +1,138 @@
+# 缓存与租约
+
+[开发者手册](../README.md) · [数据库与事务](database.md) · [ORM 模型](orm.md) · [数据库迁移](migrations.md)
+
+`cache.Store` 通过 Redis 存取字节串。适合缓存查询结果、合并同一键的并发回源，以及为短时任务申请独立租约。请先决定缓存键对应哪一份数据、允许陈旧多久、写入数据库后由谁删除缓存。
+
+## 配置 Redis
+
+[商品应用](database.md)用 `hf new --preset minimal --with cache` 创建。模板在 `modules/app/redis.go` 提供 `*redis.Client` 和 `*cache.Store`，可以把需要的类型直接写进命令或路由函数的参数。配置项为 `redis.addr`、`redis.password`、`redis.prefix`。环境配置可以覆盖默认值。
+
+已有同步 `go-redis/v9` 客户端也可直接调用 `store, err := cache.New(client, "inventory_local")`。客户端由创建者关闭。命名空间只能包含 1–64 个英文字母、数字、下划线或连字符。按应用和环境区分命名空间，按租户、权限范围和数据版本区分业务键，避免不同用户共用不应共享的数据。
+
+| 方法 | 行为 |
+| --- | --- |
+| `store.Get(ctx, key)` | 返回 `value, hit, err`。先检查 `err`，再检查 `hit`。空字节串也能命中 |
+| `store.Set(ctx, key, value, ttl)` | 覆盖现有值，撤销旧加载器的回填资格 |
+| `store.Delete(ctx, key)` | 删除值并阻止仍在执行的旧加载器重新写回 |
+| `store.Remember(ctx, key, ttl, load)` | 命中时返回已有值，未命中时竞争加载资格，成功后写回并返回 |
+
+键不能为空。写入和回填的 TTL 至少为 1 毫秒，按整毫秒向下取整。框架保留字节内容，使用 JSON 时由调用方控制编码格式。
+
+## 缓存商品标题
+
+接续[模型示例](orm.md)，确认商品 42 已写入。在 `modules/app/title.go` 中添加读取命令。这里只缓存单一语言、同一可见范围内的公开标题。
+
+~~~go
+package app
+
+import (
+    "context"
+    "database/sql"
+    "fmt"
+    "time"
+
+    "github.com/huangdijia/hyperf-go/src/cache"
+)
+
+func titleKey(id uint64) string {
+    return fmt.Sprintf("product-title:v1:%d", id)
+}
+
+//hyperf:command products:title
+func ProductTitle(ctx context.Context, _ []string, db *sql.DB, store *cache.Store) (string, error) {
+    products, err := productModel()
+    if err != nil {
+        return "", err
+    }
+    ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+    defer cancel()
+    const id = 42
+    raw, err := store.Remember(ctx, titleKey(id), time.Minute,
+        func(ctx context.Context) ([]byte, error) {
+            row, err := products.Find(ctx, db, id)
+            if err != nil {
+                return nil, err
+            }
+            return []byte(row.Title), nil
+        })
+    if err != nil {
+        return "", err
+    }
+    return string(raw), nil
+}
+~~~
+
+`Remember` 的加载资格持续 30 秒，与本例缓存的 1 分钟有效期相互独立。其他请求约每 20 毫秒重新检查一次，所以应给上下文设置期限。回源函数应能重复执行，避免递归等待同一键。回源返回错误时不会缓存该错误。加载过慢、并发删除或覆盖会让旧请求失去写回资格，此时可能返回 `cache.ErrLost`。
+
+## 在事务提交后删除旧值
+
+创建 `modules/app/change_title.go`。在写入事务内登记删除回调，事务回滚时保留原缓存。此例专门操作前面创建的商品 42。
+
+~~~go
+package app
+
+import (
+    "context"
+    "database/sql"
+    "errors"
+    "fmt"
+
+    "github.com/huangdijia/hyperf-go/src/cache"
+    "github.com/huangdijia/hyperf-go/src/data"
+)
+
+//hyperf:command products:rename
+func ChangeTitle(ctx context.Context, args []string, db *sql.DB, store *cache.Store) (string, error) {
+    if len(args) != 1 || args[0] == "" {
+        return "", errors.New("usage: products:rename TITLE")
+    }
+    products, err := productModel()
+    if err != nil {
+        return "", err
+    }
+    const id = 42
+    out := data.Within(ctx, db, func(tx *data.Scope) error {
+        before, err := products.Find(ctx, tx, id)
+        if err != nil {
+            return err
+        }
+        next := before
+        next.Title = args[0]
+        if err := products.UpdateDirty(ctx, tx, before, next); err != nil {
+            return err
+        }
+        tx.AfterCommit(func(ctx context.Context) error {
+            return store.Delete(ctx, titleKey(id))
+        })
+        return nil
+    })
+    if out.Err != nil {
+        return "", fmt.Errorf("rename (%s): %w", out.State, out.Err)
+    }
+    return "updated", nil
+}
+~~~
+
+在项目根目录运行。第一次应返回 `茶杯`，修改后再次读取应返回 `青瓷杯`。
+
+~~~bash
+hf generate .
+go run . products:title
+go run . products:rename 青瓷杯
+go run . products:title
+~~~
+
+数据库提交与 Redis 删除之间存在时间窗口。如果命令报错且状态为 `committed`，数据库已更新，需补偿缓存删除。状态为 `unknown` 时先向主库核实结果。线上应用需让修改、软删除和恢复等所有写入路径执行相同的失效处理，例如集中到 `orm.Options.AfterCommit`。提交回调在进程退出时可能丢失，强一致读取应直接访问主库。
+
+## 需要缓存完整模型时
+
+使用完整框架模块的项目还可导入 `github.com/huangdijia/hyperf-go/src/modelcache`。默认离线模板没有内嵌该包。`modelcache.New` 接收存储、有效期、主键提取函数和缓存键构造函数。模型须能无损地进行 JSON 编解码。
+
+搭配[数据库会话](database.md)使用时，`Model.Find` 在普通未命中时从主库回填并核对主键。事务中、提交后需读取主库的会话以及带 GTID 位置的会话会绕过共享缓存。`Model.AfterCommit` 可接到 ORM 的同名回调，`Forget` 可用于补偿单条失效。
+
+## 独立任务租约
+
+`lock, err := store.Acquire(ctx, "report:daily", 10*time.Second)` 为业务任务申请租约。已有持有者时返回 `cache.ErrBusy`。持有者可以调用 `lock.Renew(ctx, ttl)` 和 `lock.Release(ctx)`，两者都会校验当前令牌。失去资格会返回 `cache.ErrLost`，此时应停止需要独占执行的工作。
+
+租约到期后新持有者可以进入，旧进程可能仍在运行。外部写入仍需使用数据库约束、版本校验或业务幂等键。缓存值、加载资格和业务租约分别存储，同名缓存的删除不会释放业务租约。

@@ -1,0 +1,126 @@
+# 数据库连接、查询与事务
+
+[开发者手册](../README.md) · [数据库迁移](migrations.md) · [ORM 模型](orm.md) · [缓存](cache.md)
+
+`database/sql` 负责连接池。框架的 `database.Repository` 用显式列映射构建参数化查询，`data.Within` 管理事务和提交后的回调。需要软删除、变更追踪或模型事件时，在仓储上再创建 `orm.Model`。
+
+## 准备商品应用
+
+下面四篇数据访问示例使用同一个应用 `example.com/inventory`。`--with cache` 同时生成 MySQL 和 Redis 的连接配置。只使用数据库时改为 `--with orm`，可跳过缓存章节。
+
+~~~bash
+hf new --preset minimal --with cache inventory example.com/inventory
+cd inventory
+hf make model Product products id:uint64,category_id:uint64,title:string,deleted_at:nulltime
+~~~
+
+在 `config/local.json` 中合并[本地配置](../core/config.md)。下面假设本机已有独立的 `inventory` 数据库，开发账号可在该库建表，Redis 监听回环地址。按实际环境调整账号和端口，密码不要写入版本库。
+
+~~~json
+{
+  "database": {"dsn": "shop@tcp(127.0.0.1:3306)/inventory?parseTime=true&loc=UTC"},
+  "redis": {"addr": "127.0.0.1:6379", "prefix": "inventory_local"}
+}
+~~~
+
+连接串中的 `parseTime=true` 用于扫描 `deleted_at`。`loc=UTC` 设置驱动解析时间时使用的时区，数据库会话时区也应与应用约定一致。示例使用 `local` 环境，必要时可在当前终端设置 `export HF_ENV=local`。
+
+先按[数据库迁移](migrations.md)建立 `products` 表，再运行本页的应用命令。模板自带的 `catalog:migrate` 用于准备另一张表 `hf_catalog`。若要使用模板的 `/readyz`，还需单独初始化它。
+
+## 查询与分页
+
+生成的 `models/product_model.go` 提供 `models.Product`、`ProductModel()` 和 `ProductRepository()`。创建 `modules/app/products.go`，加入商品列表命令。
+
+~~~go
+package app
+
+import (
+    "context"
+    "database/sql"
+    "fmt"
+
+    "example.com/inventory/models"
+    "github.com/huangdijia/hyperf-go/src/database"
+)
+
+//hyperf:command products:list
+func ListProducts(ctx context.Context, _ []string, db *sql.DB) (string, error) {
+    repo, err := models.ProductRepository()
+    if err != nil {
+        return "", err
+    }
+    q := database.Query{}.
+        Where("deleted_at", "=", nil).
+        WhereIn("category_id", 7, 8).
+        OrderBy("title", false).
+        Page(20, 0)
+    rows, total, err := repo.Paginate(ctx, db, q)
+    if err != nil {
+        return "", err
+    }
+    return fmt.Sprintf("total=%d rows=%v", total, rows), nil
+}
+~~~
+
+执行 `hf generate .` 和 `go run . products:list`。新表返回 `total=0 rows=[]`。使用[模型示例](orm.md)写入商品后，可再次运行查看标题。直接查询仓储需要显式排除已软删除的行。
+
+| 方法 | 约定 |
+| --- | --- |
+| `repo.Find(ctx, db, id)` | 根据单列主键读取，未命中用 `errors.Is(err, sql.ErrNoRows)` 判断 |
+| `Where` 与 `WhereIn` | 多个条件取交集。支持 `=`、`!=`、`<`、`<=`、`>`、`>=`。与 `nil` 判等生成 `IS NULL`，空的 `WhereIn` 匹配零行 |
+| `OrderBy(column, descending)` | `false` 表示升序。按非主键排序时再用主键区分同值记录 |
+| `Page(limit, offset)` | 从偏移量 0 开始，每页 1–1000 条。省略时默认最多 100 条 |
+| `List`、`Count`、`Paginate` | 列表、匹配总数、列表加总数。`Paginate` 发起两次查询，需要严格一致时传入具有相同快照的事务 |
+| `Aggregate` | 支持 `COUNT`、`SUM`、`MIN`、`MAX` 和 `AVG`。结果可能为 SQL NULL 时使用可空目标类型 |
+| `SelectSQL(q)` | 返回 SQL、参数切片和错误，可在执行前检查生成语句。记录日志时注意隐藏参数值 |
+
+查询方法返回新值，分步增加条件用 `q = q.Where(...)`。表和列名取自映射，值使用驱动占位符。关联筛选可用 `Join`、`LeftJoin` 或 `WhereInQuery`，目标表通过另一仓储的 `Source()` 提供。连接查询只返回主表字段，一对多连接可能让主表行重复。需要按父键组织结果时用[批量加载](orm.md)。
+
+## 显式事务
+
+下面的函数可保存为 `modules/app/insert.go`。传入同一个 `tx`，确保插入与随后的读取在同一事务里执行。仓储的 `Insert` 从独立参数取得主键，`Update` 会写入所有映射的非主键字段，包括零值。
+
+~~~go
+package app
+
+import (
+    "context"
+    "database/sql"
+
+    "example.com/inventory/models"
+    "github.com/huangdijia/hyperf-go/src/data"
+)
+
+func insertProduct(ctx context.Context, db *sql.DB, p models.Product) data.Outcome {
+    repo, err := models.ProductRepository()
+    if err != nil {
+        return data.Outcome{State: data.NotStarted, Err: err}
+    }
+    return data.Within(ctx, db, func(tx *data.Scope) error {
+        if err := repo.Insert(ctx, tx, p.ID, p); err != nil {
+            return err
+        }
+        _, err := repo.Find(ctx, tx, p.ID)
+        return err
+    })
+}
+~~~
+
+回调返回错误会触发回滚。`*data.Scope` 限当前回调内单个 goroutine 使用。局部失败需要保存点时调用 `tx.Nested(ctx, fn)`，SQL Server 使用 `tx.NestedSQLServer(ctx, fn)`。保存点回滚会撤销在其内部登记的提交回调。
+
+| `Outcome.State` | 调用方处理 |
+| --- | --- |
+| `data.NotStarted` | 事务未开始，检查配置、连接和上下文 |
+| `data.RolledBack` | 已确认回滚，按业务错误决定是否重试 |
+| `data.Committed` | 写入已提交。若 `Err` 非空，检查提交后回调，只补偿失败的后续工作 |
+| `data.Unknown` | 提交或回滚结果无法确认，先按业务唯一键核实状态，避免重复写入 |
+
+把缓存失效等操作注册到 `tx.AfterCommit`。多个回调按登记顺序运行，共用 3 秒上下文预算，单项失败后仍执行后续项。对必须可靠投递的任务，在同一事务内持久化待处理记录，不能只依赖进程内回调。
+
+## 连接池和读写分离
+
+模板的 `modules/app/orm.go` 创建并注册共享 `*sql.DB`，在应用退出时关闭。建池不会自动验证连通性，可在需要时调用 `db.PingContext(ctx)`。自建连接池可用 `database.ConfigurePool` 设置 `MaxOpen`、`MaxIdle`、`Lifetime`、`IdleTimeout`，最大空闲连接数不得超过最大打开数。
+
+- `database.NewRepository` 默认 MySQL。其他驱动由应用注册，用 `database.NewRepositoryFor(database.PostgreSQL, models.ProductModel())` 等创建匹配的仓储。支持 MySQL、PostgreSQL、SQLite 和 SQL Server 的查询方言，列类型与取值范围仍要匹配目标数据库。
+- `database.NewRouter(writer, replica)` 借用已有连接池。每个请求调用一次 `router.Session()`。普通查询传 `s.Reader()`，强制读取主库传 `s.Primary()`。通过 `s.Within` 写入后，已提交或结果未知的会话会继续读取主库。不要跨请求共享会话。
+- 启用 MySQL GTID 且复制拓扑固定时，可在确认提交后用 `router.MySQLPosition(ctx)` 采样。用同一实例的 `router.SessionAfterMySQL(ctx, pos)` 创建后续会话，副本尚未追上时改读主库，探测失败会返回错误。位置只在当前进程和原路由器内有效。

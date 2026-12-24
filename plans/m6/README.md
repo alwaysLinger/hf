@@ -1,6 +1,6 @@
 # M6 · 可选扩展验收
 
-[108 组件进度](Hyperf_Go_M6_108组件迁移进度.csv) · [源码和在线文档摘要](sources.csv) · [接入与复测](../../docs/m6/README.md) · [发行与回退](../../docs/m6/release.md) · [M5 基准](../m5/README.md)
+[108 组件进度](Hyperf_Go_M6_108组件迁移进度.csv) · [源码和在线文档摘要](sources.csv) · [接入与复测](docs/README.md) · [发行与回退](docs/release.md) · [M5 基准](../m5/README.md)
 
 15 项扩展已纳入同一 Go 主模块。M1–M6 分别有 9、21、14、10、30、15 项进入分项评估，合计 99 项。M4-B 加深原有组件的验证，不重复计数。另有 9 项沿用 X 类决策，不单独重写。各项实现深度不同，数量只表示范围。完整框架的发行验收仍单独进行。
 
@@ -23,10 +23,10 @@
 - 长连接验证限 Engine.IO 3 直连 WebSocket 和 JSON 事件。Redis Pub/Sub 不保存断线期间的历史消息。跨实例用同一进程内两个服务模拟独立部署，未做跨主机容量测试。
 - 显式 schema 和服务契约可用于所测订单入口。GraphQLite、Swagger 注解、任意查询复杂度及完整 API 面板尚未覆盖。开发期监听只回收直接子进程。
 - 真实 Elasticsearch 8.17.0、MySQL 8.4.13 和 RustFS 1.1.0 验证通过。失败注入部分使用替身。搜索重建依赖停写快照，提交后同步失败仍需持久化补偿。未验证公有云各厂商。
-- PHP 日期对象别名会随加天变化，Go 原值保留。地区缺词时本例 PHP 回退到英语，Go 先尝试基础语言。单个 `[0]` 的处理不同。Go HTML 模板拦截样本中的 `legacy:` 链接。详见[逐项对照](../../docs/m6/presentation.md)。
+- PHP 日期对象别名会随加天变化，Go 原值保留。地区缺词时本例 PHP 回退到英语，Go 先尝试基础语言。单个 `[0]` 的处理不同。Go HTML 模板拦截样本中的 `legacy:` 链接。详见[逐项对照](docs/presentation.md)。
 
 ## 证据维护
 
 基于 [Hyperf v3.2.9](https://github.com/hyperf/hyperf/tree/111f4122bbd2551726df980a01c040e88bdb4d09) 递归核对 15 个组件的 272 份 PHP 源文件。15 篇 [3.1 在线文档](https://hyperf.wiki/3.1/) 与固定源码中对应文档的 SHA256 均一致。Carbon 使用既有路线表指定的 support 文档。源码对照范围与真实 PHP 执行范围分别列示。
 
-`python3 scripts/m6-records.py --check` 校验 M5 清单、M6 范围、两版记录与差异断言。更新时先复测，再运行 `python3 scripts/m6-records.py`。联网复核使用 `scripts/m6-sources.py`，完整命令见[复测指南](../../docs/m6/README.md#复测)。
+`python3 scripts/m6-records.py --check` 校验 M5 清单、M6 范围、两版记录与差异断言。更新时先复测，再运行 `python3 scripts/m6-records.py`。联网复核使用 `scripts/m6-sources.py`，完整命令见[复测指南](docs/README.md#复测)。

@@ -46,14 +46,25 @@ func (e *emitter) args(a *item, c, failure string) []string {
 	var out []string
 	for i, d := range a.deps {
 		name := "dep" + strconv.Itoa(i)
-		e.line("%s,err:=di.Get[%s](%s); if err!=nil{%s}", name, e.typ(d), c, failure)
+		var lookup string
+		if d.separate {
+			lookup = e.contract(d.service)
+		} else {
+			lookup = e.typ(d.service)
+		}
+		e.line("%s,err:=di.Get[%s](%s); if err!=nil{%s}", name, lookup, c, failure)
 		out = append(out, name)
 	}
 	return out
 }
+func (e *emitter) contract(a *item) string {
+	// Use the declared alias. The underlying contract may be in an external
+	// component's internal package, inaccessible to the generated application.
+	return e.pkg(a.packagePath) + "." + a.Arguments[0]
+}
 func (e *emitter) factory(a *item, resources bool) {
 	e.line("// %s", a.Source)
-	managed := resources && a.Kind != "options" && !a.Scoped && !a.Lazy && a.sig.Results().Len() == 3
+	managed := resources && a.sig != nil && !a.Scoped && !a.Lazy && a.sig.Results().Len() == 3
 	register, results, failure := "Provide", ",error", "return nil,err"
 	if managed {
 		register, results, failure = "ProvideResource", ",func()error,error", "return nil,nil,err"
@@ -64,7 +75,13 @@ func (e *emitter) factory(a *item, resources bool) {
 		args = append([]string{"ctx"}, args...)
 	}
 	call := e.fn(a) + "(" + strings.Join(args, ",") + ")"
-	if a.Kind == "options" {
+	if a.Kind == "inject" {
+		e.line("return &%s{", e.fn(a))
+		for i, field := range a.fields {
+			e.line("%s:%s,", field.Name(), args[i])
+		}
+		e.line("},nil")
+	} else if a.Kind == "options" {
 		e.line("return config.Decode[%s](%s,%q)", e.fn(a), args[0], a.Arguments[0])
 	} else if managed {
 		e.line("return %s", call)
@@ -99,7 +116,11 @@ func (e *emitter) factory(a *item, resources bool) {
 	}
 	e.line("}) },")
 	if a.bound != nil {
-		e.line("di.Bind[%s,%s],", e.pkg(a.packagePath)+"."+a.Arguments[0], e.typeOf(a.typ))
+		bind := "Bind"
+		if a.Separate {
+			bind = "BindSeparate"
+		}
+		e.line("di.%s[%s,%s],", bind, e.contract(a), e.typeOf(a.typ))
 	}
 }
 func (e *emitter) bind(a *item) {
@@ -108,7 +129,7 @@ func (e *emitter) bind(a *item) {
 	fn := e.fn(a)
 	var prologue strings.Builder
 	for i, name := range deps {
-		if !a.resolveInScope[i] {
+		if !a.deps[i].inScope {
 			continue
 		}
 		ctx, failure := "ctx", `return "",err`
@@ -190,7 +211,15 @@ func (p *Plan) render() ([]byte, error) {
 			e.names[path] = known[path]
 		}
 	}
-	e.line("func Build() (*kernel.App,error){")
+	contextual := slices.ContainsFunc(p.Entries, (*item).componentConfig)
+	if contextual {
+		e.pkg("context")
+		e.names["context"] = "context"
+		e.line("func Build() (*kernel.App,error){return BuildContext(context.Background())}")
+		e.line("func BuildContext(ctx context.Context) (*kernel.App,error){")
+	} else {
+		e.line("func Build() (*kernel.App,error){")
+	}
 	var configs []*item
 	for _, a := range p.Entries {
 		if a.Kind == "config" {
@@ -206,9 +235,24 @@ func (p *Plan) render() ([]byte, error) {
 		}
 		return 0
 	})
-	e.line("values,err:=provider.Assemble(")
-	for _, a := range configs {
-		e.line("provider.Source{Name:%q, Load:%s},", a.Source, e.fn(a))
+	if contextual {
+		e.line("values,err:=provider.AssembleContext(ctx,")
+		for _, a := range configs {
+			load := e.fn(a)
+			if !a.StartupContext {
+				tail := ""
+				if !a.ConfigError {
+					tail = ",nil"
+				}
+				load = "func(context.Context)(map[string]any,error){return " + load + "()" + tail + "}"
+			}
+			e.line("provider.Component{Name:%q,Path:%q,Load:%s},", a.Source+" "+a.Symbol, a.Mount, load)
+		}
+	} else {
+		e.line("values,err:=provider.Assemble(")
+		for _, a := range configs {
+			e.line("provider.Source{Name:%q, Load:%s},", a.Source, e.fn(a))
+		}
 	}
 	e.line(");if err!=nil{return nil,err}")
 	if p.UsesProfile() {
@@ -223,7 +267,11 @@ func (p *Plan) render() ([]byte, error) {
 		e.line("},")
 	}
 	e.line("});if err!=nil{return nil,err}")
-	e.line("return kernel.Build(config.New(values),bus,[]di.Provider{")
+	if contextual {
+		e.line("return kernel.BuildContext(ctx,config.New(values),bus,[]di.Provider{")
+	} else {
+		e.line("return kernel.Build(config.New(values),bus,[]di.Provider{")
+	}
 	// Offline projects from previous releases retain their original runtime
 	// and byte-identical assembly until they update the framework.
 	resources := p.loaded[core+"di"].Scope().Lookup("ProvideResource") != nil

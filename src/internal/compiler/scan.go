@@ -19,21 +19,34 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/huangdijia/hyperf-go/src/provider"
 	"github.com/huangdijia/hyperf-go/src/weaving"
 )
 
 const core = "github.com/huangdijia/hyperf-go/src/"
 const marker = "//hyperf:"
 
+// A binding still depends on the selected constructor, even when the
+// lookup key is an independently cached interface. Keep both on the edge.
+type dependency struct {
+	service  *item
+	separate bool
+	inScope  bool
+}
+
 type item struct {
 	Kind              string `json:"kind"`
 	Symbol            string `json:"symbol"`
 	Source            string `json:"source"`
 	Priority          int    `json:"priority,omitempty"`
+	Mount             string `json:"mount,omitempty"`
+	ConfigError       bool   `json:"config_error,omitempty"`
+	StartupContext    bool   `json:"startup_context,omitempty"`
 	Profile           bool   `json:"profile,omitempty"`
 	Lazy              bool   `json:"lazy,omitempty"`
 	Scoped            bool   `json:"scoped,omitempty"`
 	Binding           string `json:"binding,omitempty"`
+	Separate          bool   `json:"separate,omitempty"`
 	bound             types.Type
 	Arguments         []string `json:"arguments,omitempty"`
 	Inputs            []string `json:"inputs,omitempty"`
@@ -41,8 +54,8 @@ type item struct {
 	packagePath, name string
 	sig               *types.Signature
 	typ               types.Type
-	resolveInScope    map[int]bool
-	deps              []*item
+	fields            []*types.Var
+	deps              []dependency
 	state             int
 }
 type Plan struct {
@@ -82,7 +95,7 @@ func run(root string, args ...string) ([]byte, error) {
 func list(root string, compiled bool) ([]unit, error) {
 	args := []string{"list", "-deps", "-json=ImportPath,Dir,Name,GoFiles,Export"}
 	if compiled {
-		args = append(args, "-export", core+"config", core+"event", core+"di", core+"web", core+"kernel")
+		args = append(args, "-export", core+"config", core+"event", core+"di", core+"web", core+"kernel", core+"provider")
 	}
 	args = append(args, "./modules/...")
 	out, err := run(root, args...)
@@ -126,7 +139,7 @@ func scan(root string) (*Plan, error) {
 		return os.Open(path)
 	})
 	plan := &Plan{Format: "hf/v1", loaded: map[string]*types.Package{}, aliases: map[string][]string{}}
-	for _, mod := range []string{"config", "event", "di", "web", "kernel"} {
+	for _, mod := range []string{"config", "event", "di", "web", "kernel", "provider"} {
 		pkg, err := imp.Import(core + mod)
 		if err != nil {
 			return nil, err
@@ -282,6 +295,9 @@ func scan(root string) (*Plan, error) {
 						if e := checkSignature(a); e != nil {
 							return nil, fmt.Errorf("%s: %w", source, e)
 						}
+						if a.componentConfig() && (plan.loaded[core+"provider"].Scope().Lookup("AssembleContext") == nil || plan.loaded[core+"kernel"].Scope().Lookup("BuildContext") == nil) {
+							return nil, fmt.Errorf("%s: config provider requires a runtime with provider.AssembleContext and kernel.BuildContext", source)
+						}
 						if (a.Kind == "rpc" || a.Kind == "job") && exports[core+"invocation"] == "" {
 							return nil, fmt.Errorf("%s: %s needs a framework runtime with invocation scopes", source, a.Kind)
 						}
@@ -297,6 +313,9 @@ func scan(root string) (*Plan, error) {
 						if a.Kind == "bind" {
 							if e := a.contract(pkg); e != nil {
 								return nil, fmt.Errorf("%s: %w", source, e)
+							}
+							if a.Separate && plan.loaded[core+"di"].Scope().Lookup("BindSeparate") == nil {
+								return nil, fmt.Errorf("%s: separate binding requires a runtime with di.BindSeparate", source)
 							}
 						}
 						if a.Kind == "provide" || a.Kind == "bind" {
@@ -343,6 +362,8 @@ func scan(root string) (*Plan, error) {
 	}
 	return plan, nil
 }
+func (a *item) componentConfig() bool { return a.Kind == "config" && (a.Mount != "" || a.ConfigError) }
+
 func checkSignature(a *item) error {
 	s := a.sig
 	p, r := s.Params(), s.Results()
@@ -352,6 +373,13 @@ func checkSignature(a *item) error {
 	priority := false
 	if a.Kind == "config" || a.Kind == "provide" || a.Kind == "listen" || a.Kind == "boot" {
 		for _, v := range a.Arguments {
+			if path, ok := strings.CutPrefix(v, "path="); ok && a.Kind == "config" {
+				if a.Mount != "" || !provider.ValidMount(path) {
+					return fmt.Errorf("invalid or duplicate config path")
+				}
+				a.Mount = path
+				continue
+			}
 			if v == "profile" && a.Kind == "config" {
 				if a.Profile {
 					return fmt.Errorf("duplicate config profile option")
@@ -375,8 +403,10 @@ func checkSignature(a *item) error {
 	switch a.Kind {
 	case "config":
 		result := types.NewMap(types.Typ[types.String], types.Universe.Lookup("any").Type())
-		if p.Len() != 0 || r.Len() != 1 || !types.Identical(r.At(0).Type(), result) {
-			return fmt.Errorf("ConfigProvider must be func() map[string]any")
+		a.ConfigError = r.Len() == 2 && key(r.At(1).Type()) == "error"
+		a.StartupContext = p.Len() == 1 && key(p.At(0).Type()) == "context.Context"
+		if (p.Len() != 0 && !(a.StartupContext && a.ConfigError)) || (r.Len() != 1 && !a.ConfigError) || !types.Identical(r.At(0).Type(), result) {
+			return fmt.Errorf("ConfigProvider must be func() map[string]any, func() (map[string]any,error) or func(context.Context) (map[string]any,error)")
 		}
 	case "provide", "bind":
 		if a.Scoped && (p.Len() == 0 || key(p.At(0).Type()) != "context.Context") {

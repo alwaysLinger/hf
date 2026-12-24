@@ -80,8 +80,12 @@ func (u *unit) generate(dir string) ([]byte, error) {
 	config := types.Config{Importer: deps, IgnoreFuncBodies: true, Error: func(error) {}}
 	info := types.Info{Defs: map[*ast.Ident]types.Object{}}
 	pkg, _ := config.Check("_/"+u.name, u.fset, u.files, &info)
+	targets, err := u.resolveRules(&info)
+	if err != nil {
+		return nil, err
+	}
 	w := newWriter(pkg)
-	for _, t := range u.targets {
+	for _, t := range targets {
 		fn, ok := info.Defs[t.method.Name].(*types.Func)
 		if !ok {
 			return nil, fmt.Errorf("invalid or duplicate method %s", t.method.Name)

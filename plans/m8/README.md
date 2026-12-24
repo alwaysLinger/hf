@@ -1,6 +1,6 @@
 # M8 · 通用组件验收
 
-[使用指南](../../docs/m8/README.md) · [108 组件进度](Hyperf_Go_M8_108组件迁移进度.csv) · [API 清单](api.txt) · [相对 M7 新增](api-additions.txt)
+[使用指南](docs/README.md) · [108 组件进度](Hyperf_Go_M8_108组件迁移进度.csv) · [API 清单](api.txt) · [相对 M7 新增](api-additions.txt)
 
 以 [M7 主线提交](https://github.com/huangdijia/hyperf-go/commit/d418e480569d86de0c3536a828dfc0ecfcec4540) 为基线。实测环境为 Linux amd64、MySQL 8.4.13、Redis 8.0.2、Hyperf v3.2.9、PHP 8.4.27 和 Swoole 6.3.2。实例仅用于合成数据。双版本均启用竞态检查，压缩包安装和构建步骤按实际命令执行。
 
@@ -20,7 +20,7 @@
 
 ## 复测
 
-仓库根目录运行 `make check` 检查整个工作区、独立模块、API、记录和安装。`make components` 聚焦 M8 通用组件及订单示例。`make live` 会初始化表并写测试数据，仅对[隔离空实例](../../docs/m4/infra/README.md)执行。下面最后一行仅运行 M8 的存储测试，需要相同实例。
+仓库根目录运行 `make check` 检查整个工作区、独立模块、API、记录和安装。`make components` 聚焦 M8 通用组件及订单示例。`make live` 会初始化表并写测试数据，仅对[隔离空实例](../m4/docs/infra/README.md)执行。下面最后一行仅运行 M8 的存储测试，需要相同实例。
 
 ~~~bash
 make components

@@ -1,6 +1,6 @@
 # M9 · ORM 与数据库验收
 
-[接入与升级](../../docs/m9/README.md) · [108 组件进度](Hyperf_Go_M9_108组件迁移进度.csv) · [API 清单](api.txt) · [相对 M8 新增](api-additions.txt)
+[接入与升级](docs/README.md) · [108 组件进度](Hyperf_Go_M9_108组件迁移进度.csv) · [API 清单](api.txt) · [相对 M8 新增](api-additions.txt)
 
 基线为 [M8 主线提交](https://github.com/huangdijia/hyperf-go/commit/b829938bfbd07faccff05fe7e5ca1711fc906191)。本轮更新 10 个组件的验证范围，其他行沿用历史证据。矩阵记录迁移进度，不表示所有组件都与 PHP 等价。主模块导出清单按 Linux amd64、默认标签、关闭 CGO 统计，60 个包、992 项，较 M8 增加 80 项，无删除。未据此推断 ABI 或行为完全兼容。
 
@@ -21,7 +21,7 @@ SQL Server 记录摘自 [M9 隔离任务](https://github.com/huangdijia/hyperf-g
 - [PHP 参考程序](../../src/orm/testdata/reference.php)与 [Go 对照](../../src/orm/live_test.go)按创建、修改、软删除和恢复逐项比较 16 个写事件以及删除后的不可见、恢复后的可见状态。无注解扫描、动态属性及所有读事件的等价保证。
 - 多个父对象的一对一、一对多和多对多各执行 1、1、2 条关联查询。该数字来自当前小样本，超过批量窗口时会追加查询。未将其外推为性能结论。
 - [双版本商品实测](../../scripts/m9-shop-upgrade.py)发现，M9 软删除后返回 404，旧 M8 进程仍返回 200，再请求 M9 保持 404，恢复后返回 200 且原标题未变。缓存分区可以隔离旧值，无法阻止旧实例展示已删除数据。
-- 同一 MySQL 上两个连接池验证连接等待、事务绕过缓存、回滚保留、提交后失效和回调异常。未测真实复制延迟。提交后错误需修复缓存，不能据此重放 SQL。软删除前请先阅读[升级边界](../../docs/m9/README.md)。
+- 同一 MySQL 上两个连接池验证连接等待、事务绕过缓存、回滚保留、提交后失效和回调异常。未测真实复制延迟。提交后错误需修复缓存，不能据此重放 SQL。软删除前请先阅读[升级边界](docs/README.md)。
 - [CLI 生成验证](../../scripts/m9-generated.sh)使用独立临时应用，执行建表、提交、精确整数与中文字段读取、撤销。生成器以字段声明为输入，不读取线上结构。离线应用回退不包含商品数据。
 
 ## 复测
@@ -35,7 +35,7 @@ python3 scripts/m9-records.py --check
 GOWORK=off go run ./src/internal/apicheck -check plans/m9/api.txt
 ~~~
 
-服务套件会写入和清理测试表，只能指向隔离实验实例。MySQL 和 Redis 使用[回环约定](../../docs/m4/infra/README.md)。PHP 对照使用[既有安装脚本](../../src/archive/m2/verify/php-runtime/setup.sh)准备的 `HYPERF_PHP_HOME`。PostgreSQL 为本机 15432 的 postgres 库，用户 labadmin，按需设置 `PGPASSWORD`。
+服务套件会写入和清理测试表，只能指向隔离实验实例。MySQL 和 Redis 使用[回环约定](../m4/docs/infra/README.md)。PHP 对照使用[既有安装脚本](../../src/archive/m2/verify/php-runtime/setup.sh)准备的 `HYPERF_PHP_HOME`。PostgreSQL 为本机 15432 的 postgres 库，用户 labadmin，按需设置 `PGPASSWORD`。
 
 ~~~bash
 bash scripts/m9-check.sh live

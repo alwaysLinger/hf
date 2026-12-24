@@ -1,6 +1,6 @@
 # M14 · 配置与可观测性验收
 
-[接入与演练](../../docs/m14/README.md) · [108 组件矩阵](Hyperf_Go_M14_108组件迁移进度.csv) · [配置策略](../../docs/m14/config.md) · [指标与日志](../../docs/m14/signals.md) · [追踪导出](../../docs/m14/otlp.md) · [复核程序](../../scripts/m14-records.py)
+[接入与演练](docs/README.md) · [108 组件矩阵](Hyperf_Go_M14_108组件迁移进度.csv) · [配置策略](docs/config.md) · [指标与日志](docs/signals.md) · [追踪导出](docs/otlp.md) · [复核程序](../../scripts/m14-records.py)
 
 本轮在 Linux amd64 上，以 M13 提交 [8473a72](https://github.com/huangdijia/hyperf-go/commit/8473a72f1967a1cf272d3aed8ccd44039a22fe91) 为基线。两版 Go 各保留五组记录，均通过。矩阵更新 15 行，其余 93 行保留原证据和边界。108 是清单总数，不能换算成功能兼容率。
 

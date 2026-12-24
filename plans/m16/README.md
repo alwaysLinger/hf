@@ -1,6 +1,6 @@
 # M16 · 骨架、联调与构建验收
 
-[使用指南](../../docs/m16/README.md) · [108 组件矩阵](Hyperf_Go_M16_108组件迁移进度.csv) · [新增 API](api-additions.txt) · [当前 API](api.txt) · [依赖与许可](dependencies.csv)
+[使用指南](docs/README.md) · [108 组件矩阵](Hyperf_Go_M16_108组件迁移进度.csv) · [新增 API](api-additions.txt) · [当前 API](api.txt) · [依赖与许可](dependencies.csv)
 
 在 Linux amd64 使用 Go 1.26.12 和 1.27.0 分别生成并运行项目。两个版本的完整服务均由 26 条声明和 11 个构造器装配。最终只移动二进制、校验和与独立配置目录，不依赖源码工作目录。数据来自本地隔离的 MySQL 8.4.13 和 Redis 8.0.2，未连接业务实例。
 
@@ -22,7 +22,7 @@
 
 ## 复测
 
-在仓库根目录使用目标 Go 版本。`make starter-live` 只对一次性测试实例执行，会建表、写入随机 ID 和新 Redis 命名空间。按[隔离环境说明](../../docs/m4/infra/README.md)准备 MySQL 端口 13306 和 Redis 端口 16379。`make starter-image` 需要原生 Linux Docker，使用本机构建的镜像，不向镜像仓库推送。
+在仓库根目录使用目标 Go 版本。`make starter-live` 只对一次性测试实例执行，会建表、写入随机 ID 和新 Redis 命名空间。按[隔离环境说明](../m4/docs/infra/README.md)准备 MySQL 端口 13306 和 Redis 端口 16379。`make starter-image` 需要原生 Linux Docker，使用本机构建的镜像，不向镜像仓库推送。
 
 ~~~bash
 make starter
@@ -46,4 +46,4 @@ HF_UPGRADE_FROM=M15 HF_UPGRADE_SOURCE="$previous" bash scripts/m7-release.sh
 
 - 64 种输入是 6 个开关的子集，自动补齐依赖后部分输入等价。只对表中的代表性组合执行完整编译，未启动 64 套服务。
 - 复用框架已有能力，本阶段未新增 PHP 侧对照执行。历史验证来自各自阶段，矩阵不表示全部 Hyperf 功能达成语义等价。
-- 未发布 Go 模块版本、容器镜像或生产服务。示例的鉴权、业务幂等、数据保留和多节点高可用策略见[运行边界](../../docs/m16/README.md)。
+- 未发布 Go 模块版本、容器镜像或生产服务。示例的鉴权、业务幂等、数据保留和多节点高可用策略见[运行边界](docs/README.md)。

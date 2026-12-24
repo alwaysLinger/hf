@@ -1,6 +1,6 @@
 # M18 · 稳定性与故障恢复验收
 
-2026-12-24。基于 [M17 固定提交](https://github.com/huangdijia/hyperf-go/commit/5a8268a2569234243a701451341819fa4625105d)。[部署指南](../../docs/m18/README.md) · [108 组件进度](Hyperf_Go_M18_108组件迁移进度.csv) · [性能数据](baseline.csv) · [公开 API](api.txt) · [变化](api-additions.txt) · [依赖](dependencies.csv)
+2026-12-24。基于 [M17 固定提交](https://github.com/huangdijia/hyperf-go/commit/5a8268a2569234243a701451341819fa4625105d)。[部署指南](docs/README.md) · [108 组件进度](Hyperf_Go_M18_108组件迁移进度.csv) · [性能数据](baseline.csv) · [公开 API](api.txt) · [变化](api-additions.txt) · [依赖](dependencies.csv)
 
 ## 五分钟持续运行
 
@@ -26,7 +26,7 @@
 | 16 | 117,406 | 2.10 | 115,965 | 2.36 |
 | 64 | 139,285 | 7.34 | 146,950 | 5.51 |
 
-每个客户端串行发起一次回环 HTTP、一次进程内命令、一次进程内 RPC、一次内存队列处理。合计速率除以四才是单个入口在此混合负载下的完成速率。客户端与服务端共享 CPU，测量不含外部网络、数据库与 Broker。结果可作同机回归参照，不作为生产容量或版本快慢的结论。[测量方法](../../docs/m18/soak.md)
+每个客户端串行发起一次回环 HTTP、一次进程内命令、一次进程内 RPC、一次内存队列处理。合计速率除以四才是单个入口在此混合负载下的完成速率。客户端与服务端共享 CPU，测量不含外部网络、数据库与 Broker。结果可作同机回归参照，不作为生产容量或版本快慢的结论。[测量方法](docs/soak.md)
 
 ## 功能与故障验证
 

@@ -1,6 +1,6 @@
 # M15 · 组件扩展与依赖注入验收
 
-[接入指南](../../docs/m15/README.md) · [108 组件矩阵](Hyperf_Go_M15_108组件迁移进度.csv) · [PHP 差异](../../docs/m15/parity.md) · [复核脚本](../../scripts/m15-records.py)
+[接入指南](docs/README.md) · [108 组件矩阵](Hyperf_Go_M15_108组件迁移进度.csv) · [PHP 差异](docs/parity.md) · [复核脚本](../../scripts/m15-records.py)
 
 基线为 M14 提交 [f1d0f5f](https://github.com/huangdijia/hyperf-go/commit/f1d0f5fbf5b24dba384830034a8b27143df9b1b8)。Linux amd64 上运行两版 Go 的四组测试，另有一份独立 PHP 对照。矩阵更新 12 行，另外 96 行沿用前次结论。每行记录已验证的使用场景和限制，不能按组件行数推算兼容率。
 
@@ -28,7 +28,7 @@
 
 ## 复测
 
-在仓库根目录运行。PHP 运行时首次准备需要一个不存在的绝对路径。真实服务命令只在[隔离的可丢弃实例](../../docs/m4/infra/README.md)上执行，会初始化表并写入合成数据。
+在仓库根目录运行。PHP 运行时首次准备需要一个不存在的绝对路径。真实服务命令只在[隔离的可丢弃实例](../m4/docs/infra/README.md)上执行，会初始化表并写入合成数据。
 
 ~~~bash
 make extensions

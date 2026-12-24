@@ -47,13 +47,16 @@ func (p *Plan) Explain(query string) (string, error) {
 		}
 		if a.bound != nil {
 			fmt.Fprintf(&buf, " binds %s", a.Binding)
+			if a.Separate {
+				buf.WriteString(" (separate)")
+			}
 		}
 		fmt.Fprintln(&buf)
 		for _, input := range a.Inputs {
 			fmt.Fprintf(&buf, "  %s\n", input)
 		}
 		for _, dep := range a.deps {
-			visit(dep)
+			visit(dep.service)
 		}
 	}
 	visit(root)
@@ -61,7 +64,7 @@ func (p *Plan) Explain(query string) (string, error) {
 }
 
 func (a *item) matchesQuery(query string) bool {
-	if a.Symbol == query || (a.Binding != "" && a.Binding == query) {
+	if a.Symbol == query || (a.Binding != "" && (a.Binding == query || a.packagePath+"."+a.Arguments[0] == query)) {
 		return true
 	}
 	switch a.Kind {

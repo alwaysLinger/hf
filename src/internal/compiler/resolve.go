@@ -82,7 +82,7 @@ func (p *Plan) visit(c *item, path []string) error {
 	}
 	c.state = 1
 	for _, dep := range c.deps {
-		if err := p.visit(dep, append(path, c.Symbol)); err != nil {
+		if err := p.visit(dep.service, append(path, c.Symbol)); err != nil {
 			return err
 		}
 	}
@@ -135,6 +135,13 @@ func (p *Plan) resolve() error {
 	for _, a := range p.Entries {
 		var skip int
 		switch a.Kind {
+		case "inject":
+			for _, f := range a.fields {
+				if err := p.addDependency(a, f.Type(), f.Name()); err != nil {
+					return err
+				}
+			}
+			continue
 		case "options":
 			if err := p.requireService(a, "*"+core+"config.Repository"); err != nil {
 				return err
@@ -186,34 +193,9 @@ func (p *Plan) resolve() error {
 			continue
 		}
 		for i := skip; i < a.sig.Params().Len(); i++ {
-			typ := a.sig.Params().At(i).Type()
-			if it, ok := typ.Underlying().(*types.Interface); ok && it.NumMethods() == 0 {
-				return fmt.Errorf("%s: empty interface dependency", a.Source)
-			}
-			dep, err := p.selectService(typ, a.Source)
-			// An exact scoped service may only be unwrapped while handling a
-			// request, command, RPC or job. Singletons can explicitly inject *di.Scoped[T].
-			if _, missing := err.(*MissingBindingError); missing {
-				for _, candidate := range p.providers {
-					if !candidate.Scoped || !types.Identical(typ, candidate.typ) {
-						continue
-					}
-					if a.Kind != "command" && a.Kind != "route" && a.Kind != "job" && a.Kind != "rpc" {
-						return fmt.Errorf("%s: cannot capture scoped %s at startup, inject *di.Scoped[T]", a.Source, key(typ))
-					}
-					dep, err = candidate, nil
-					if a.resolveInScope == nil {
-						a.resolveInScope = map[int]bool{}
-					}
-					a.resolveInScope[len(a.deps)] = true
-					break
-				}
-			}
-			if err != nil {
+			if err := p.addDependency(a, a.sig.Params().At(i).Type(), ""); err != nil {
 				return err
 			}
-			a.Inputs = append(a.Inputs, key(typ)+" <- "+dep.Symbol)
-			a.deps = append(a.deps, dep)
 		}
 	}
 	validate := func(list []web.Route) error {
@@ -236,3 +218,44 @@ func (p *Plan) resolve() error {
 	return nil
 }
 func eventKey(t types.Type) string { return strings.TrimPrefix(key(t), "*") }
+
+// Constructor parameters and injected fields use the same selection,
+// lifetime checks and topological traversal.
+func (p *Plan) addDependency(a *item, typ types.Type, field string) error {
+	loc, label := a.Source, key(typ)
+	if field != "" {
+		loc += " " + a.name + "." + field
+		label = field + ": " + label
+	}
+	if it, ok := typ.Underlying().(*types.Interface); ok && it.NumMethods() == 0 {
+		return fmt.Errorf("%s: empty interface dependency", loc)
+	}
+	dep, err := p.selectService(typ, loc)
+	inScope := false
+	// An exact scoped service may only be unwrapped while handling a
+	// request, command, RPC or job. Singletons can explicitly inject *di.Scoped[T].
+	if _, missing := err.(*MissingBindingError); missing {
+		for _, candidate := range p.providers {
+			if !candidate.Scoped || !types.Identical(typ, candidate.typ) {
+				continue
+			}
+			switch a.Kind {
+			case "command", "route", "job", "rpc":
+				dep, err, inScope = candidate, nil, true
+			default:
+				return fmt.Errorf("%s: cannot capture scoped %s at startup, inject *di.Scoped[T]", loc, key(typ))
+			}
+			break
+		}
+	}
+	if err != nil {
+		return err
+	}
+	separate := dep.Separate && types.Identical(dep.bound, typ)
+	if separate {
+		label += " (separate)"
+	}
+	a.Inputs = append(a.Inputs, label+" <- "+dep.Symbol)
+	a.deps = append(a.deps, dependency{service: dep, separate: separate, inScope: inScope})
+	return nil
+}

@@ -1,0 +1,136 @@
+hyperf.tar.gz: OK
+PHP 8.4.27 / Swoole 6.3.2 / Hyperf 3.2.9
+go version go1.27.0 linux/amd64
+=== RUN   TestM20CleanupCause
+--- PASS: TestM20CleanupCause (0.00s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/di	0.017s
+=== RUN   TestM20Injection
+    inject_test.go:216: M20 DI: 2 binding modes, external alias, injected fields, scoped requests and reverse release passed
+    inject_test.go:244: M20 DI: cycle, duplicate, scoped capture, missing dependency and ambiguity rejected without replacing output
+--- PASS: TestM20Injection (6.42s)
+=== RUN   TestM20InjectionDiagnostics
+--- PASS: TestM20InjectionDiagnostics (0.00s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/internal/compiler	6.452s
+=== RUN   TestM20RuleCalls
+    rules_test.go:102: M20 AOP: 7 generated calls matched
+    rules_test.go:108: M20 AOP PHP parity: 7 calls matched
+--- PASS: TestM20RuleCalls (1.58s)
+=== RUN   TestM20RuleValidation
+    rules_test.go:174: M20 AOP: receiver isolation, FIFO, legacy output, stale and invalid rules checked
+--- PASS: TestM20RuleValidation (1.05s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/weaving	2.687s
+=== RUN   TestM20ComponentMerge
+    component_test.go:35: M20 components: root, mounted defaults, recursive merge and snapshot passed
+--- PASS: TestM20ComponentMerge (0.00s)
+=== RUN   TestM20ComponentAbort
+    component_test.go:85: M20 components: preflight, cause, panic, shape and cancellation rejected atomically
+--- PASS: TestM20ComponentAbort (0.00s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/provider	0.014s
+=== RUN   TestM20Fork
+    fork_test.go:44: M20 context: allowlist, snapshot, typed null, false and cancellation passed
+--- PASS: TestM20Fork (0.00s)
+=== RUN   TestM20ConcurrentPublish
+--- PASS: TestM20ConcurrentPublish (0.00s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/contextx	0.014s
+=== RUN   TestM20Parallel
+    parallel_test.go:77: M20 parallel: 8 tasks, limit 2, private scopes, ordered results and 9 releases
+--- PASS: TestM20Parallel (0.00s)
+=== RUN   TestM20ParallelAbort
+=== RUN   TestM20ParallelAbort/error
+=== RUN   TestM20ParallelAbort/panic
+=== RUN   TestM20ParallelAbort/exit
+=== RUN   TestM20ParallelAbort/cleanup
+=== RUN   TestM20ParallelAbort/parent
+=== NAME  TestM20ParallelAbort
+    parallel_test.go:129: M20 parallel: error, panic, Goexit, cleanup and parent cancellation drained siblings
+--- PASS: TestM20ParallelAbort (0.00s)
+    --- PASS: TestM20ParallelAbort/error (0.00s)
+    --- PASS: TestM20ParallelAbort/panic (0.00s)
+    --- PASS: TestM20ParallelAbort/exit (0.00s)
+    --- PASS: TestM20ParallelAbort/cleanup (0.00s)
+    --- PASS: TestM20ParallelAbort/parent (0.00s)
+=== RUN   TestM20ParallelPreflight
+--- PASS: TestM20ParallelPreflight (0.00s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/invocation	0.030s
+=== RUN   TestM20StartupAbort
+=== RUN   TestM20StartupAbort/bind
+=== RUN   TestM20StartupAbort/boot
+=== RUN   TestM20StartupAbort/start
+=== RUN   TestM20StartupAbort/error
+=== RUN   TestM20StartupAbort/panic
+=== NAME  TestM20StartupAbort
+    shutdown_test.go:135: M20 startup: 5 abort paths, reverse rollback, panic identity and cleanup causes retained
+--- PASS: TestM20StartupAbort (0.00s)
+    --- PASS: TestM20StartupAbort/bind (0.00s)
+    --- PASS: TestM20StartupAbort/boot (0.00s)
+    --- PASS: TestM20StartupAbort/start (0.00s)
+    --- PASS: TestM20StartupAbort/error (0.00s)
+    --- PASS: TestM20StartupAbort/panic (0.00s)
+=== RUN   TestM20StopDuringStartup
+    shutdown_test.go:183: M20 startup: external shutdown canceled startup before one stop
+--- PASS: TestM20StopDuringStartup (0.00s)
+=== RUN   TestM20HTTPShutdown
+    shutdown_test.go:290: M20 HTTP: wait timeout, inflight 200, late 503, 32 closes, one stop and one release
+--- PASS: TestM20HTTPShutdown (0.01s)
+=== RUN   TestM20CommandShutdown
+=== RUN   TestM20CommandShutdown/call
+=== RUN   TestM20CommandShutdown/direct
+=== RUN   TestM20CommandShutdown/run
+=== NAME  TestM20CommandShutdown
+    shutdown_test.go:330: M20 commands: call, direct and run canceled inside callback and released after return
+--- PASS: TestM20CommandShutdown (0.00s)
+    --- PASS: TestM20CommandShutdown/call (0.00s)
+    --- PASS: TestM20CommandShutdown/direct (0.00s)
+    --- PASS: TestM20CommandShutdown/run (0.00s)
+=== RUN   TestM20StartupContextLifetime
+    shutdown_test.go:379: M20 startup: cancellation before binding released DI, cancellation after build left HTTP usable
+--- PASS: TestM20StartupContextLifetime (0.00s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/kernel	0.044s
+go version go1.27.0 linux/amd64
+demo: 8 declarations, 3 constructors
+.: 21 declarations, 7 constructors
+.: 21 declarations, 7 constructors
+hf devel go1.27.0 linux/amd64
+framework github.com/huangdijia/hyperf-go replacement
+profile files OK
+runtime environment OK
+assembly OK (21 declarations, 7 constructors)
+command example.org/demo/modules/orders.Read (modules/orders/orders.go:190)
+  *example.org/demo/modules/orders.Reader <- example.org/demo/modules/orders.Reader
+  example.org/demo/modules/orders.Store (separate) <- example.org/demo/modules/orders.NewPrimary
+  *example.org/demo/modules/orders.Primary <- example.org/demo/modules/orders.NewPrimary
+  *example.org/demo/modules/orders.Session <- example.org/demo/modules/orders.NewSession
+inject example.org/demo/modules/orders.Reader (modules/orders/orders.go:107)
+  Repo: example.org/demo/modules/orders.Store (separate) <- example.org/demo/modules/orders.NewPrimary
+  Impl: *example.org/demo/modules/orders.Primary <- example.org/demo/modules/orders.NewPrimary
+  Config: *github.com/huangdijia/hyperf-go/src/config.Repository <- config.Repository
+  Session: *github.com/huangdijia/hyperf-go/src/di.Scoped[*example.org/demo/modules/orders.Session] <- example.org/demo/modules/orders.NewSession
+shared example.org/demo/modules/orders.NewPrimary (modules/orders/orders.go:94) binds example.org/demo/modules/orders.Store (separate)
+  *example.org/demo/modules/orders.Trace <- example.org/demo/modules/orders.NewTrace
+shared example.org/demo/modules/orders.NewTrace (modules/orders/orders.go:54)
+builtin config.Repository
+scoped example.org/demo/modules/orders.NewSession (modules/orders/orders.go:99)
+.: 21 declarations, 7 constructors
+=== RUN   TestApp
+--- PASS: TestApp (0.00s)
+=== RUN   TestStartup
+    orders_test.go:52: M20 generated startup: pre-cancel, provider cancel, config failure, rollback and restart passed
+--- PASS: TestStartup (0.00s)
+PASS
+ok  	example.org/demo	0.015s
+?   	example.org/demo/modules/app	[no test files]
+?   	example.org/demo/modules/orders	[no test files]
+?   	example.org/demo/wired	[no test files]
+<work>/demo/dist
+app: OK
+M20 PHP parity: merged config, 4 DI identities, 2 children and parent matched
+M20 generated app: config and start failures exited before LISTEN
+M20 generated app: 17 HTTP 200, SIGTERM drained, 51 sessions closed, 68 advice calls, 1 stop and release
+M20 PHP differential checks passed

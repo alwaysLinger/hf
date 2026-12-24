@@ -1,6 +1,6 @@
 # M17 · 服务接口与开发体验验收
 
-2026-12-24。在同一 Go monorepo 上验证服务生成、依赖装配、调用隔离与升级兼容性。历史对照为 [M16 固定提交](https://github.com/huangdijia/hyperf-go/commit/6cb55d08d7c3fe571eada8e004d6ac5e681d5f6c)。[使用指南](../../docs/m17/README.md) · [108 组件进度](Hyperf_Go_M17_108组件迁移进度.csv) · [公开 API](api.txt) · [变化](api-additions.txt) · [依赖清单](dependencies.csv)
+2026-12-24。在同一 Go monorepo 上验证服务生成、依赖装配、调用隔离与升级兼容性。历史对照为 [M16 固定提交](https://github.com/huangdijia/hyperf-go/commit/6cb55d08d7c3fe571eada8e004d6ac5e681d5f6c)。[使用指南](docs/README.md) · [108 组件进度](Hyperf_Go_M17_108组件迁移进度.csv) · [公开 API](api.txt) · [变化](api-additions.txt) · [依赖清单](dependencies.csv)
 
 ## 专项结果
 
@@ -19,10 +19,10 @@
 ## 应当如何解读结果
 
 - [四入口测试](../../src/fixtures/m17/entries_test.go.tmpl) 在同一进程内检查每次调用都拿到独立依赖。错误输入分别映射为 HTTP 422、RPC -32602、命令错误和永久任务错误。这组计数用于核对隔离与输入输出，不能换算成吞吐量。
-- [配置与资源](../../docs/m17/options.md) 覆盖嵌套结构、类型越界、错误脱敏和部分初始化失败。[调用测试](../../docs/m17/lifecycle.md) 主动注入清理失败，日志中的相应错误用于验证已完成的外部操作不会因此重做。
+- [配置与资源](docs/options.md) 覆盖嵌套结构、类型越界、错误脱敏和部分初始化失败。[调用测试](docs/lifecycle.md) 主动注入清理失败，日志中的相应错误用于验证已完成的外部操作不会因此重做。
 - [Redis 实测](../../scripts/m17-flow.py) 让一个模拟消费者读取后不确认，用 `XCLAIM IDLE` 将闲置时间提前至接管阈值，再由真实 Worker 通过 `XAUTOCLAIM` 接管。`XPENDING` 从 1 降至 0。同内容重复投递生成一致的结果文件。未知任务让进程以错误退出，消息仍待确认。`serve`、`jobs:work` 和原有 `worker` 在正常路径收到 SIGTERM 后退出码均为 0。
-- 队列保证至少一次投递。示例按任务 ID 写文件，相同 ID 的不同内容可能覆盖，实际业务需自行做幂等与死信处置。示例 HTTP 未加鉴权。详见[任务运维](../../docs/m17/streams.md)。
-- [API 检查](../../docs/m17/compatibility.md) 用 9 个破坏性变更和 1 个允许扩展做反例与正例测试。检查限于静态声明与所列类型约束，不能证明语义、线上协议或所有构建目标保持兼容。
+- 队列保证至少一次投递。示例按任务 ID 写文件，相同 ID 的不同内容可能覆盖，实际业务需自行做幂等与死信处置。示例 HTTP 未加鉴权。详见[任务运维](docs/streams.md)。
+- [API 检查](docs/compatibility.md) 用 9 个破坏性变更和 1 个允许扩展做反例与正例测试。检查限于静态声明与所列类型约束，不能证明语义、线上协议或所有构建目标保持兼容。
 
 ## 复现
 

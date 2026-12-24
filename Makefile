@@ -102,3 +102,10 @@ parity-audit:
 parity-php:
 	python3 scripts/m19-records.py --check --upstream "$${HYPERF_PHP_HOME:?}/hyperf"
 	bash scripts/m19-php.sh
+
+.PHONY: foundation foundation-php
+foundation:
+	bash scripts/m20-core.sh
+	bash scripts/m20-demo.sh
+foundation-php:
+	bash scripts/m20-php.sh

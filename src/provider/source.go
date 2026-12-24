@@ -2,6 +2,8 @@ package provider
 
 import "fmt"
 
+var executableKeys = []string{"dependencies", "listeners", "commands", "aspects", "annotations", "publish"}
+
 // Source gives application startup diagnostics the same path:line as the plan.
 type Source struct {
 	Name string
@@ -21,7 +23,7 @@ func Assemble(sources ...Source) (map[string]any, error) {
 			return nil, fmt.Errorf("%s: %w", s.Name, err)
 		}
 	}
-	for _, k := range []string{"dependencies", "listeners", "commands", "aspects", "annotations", "publish"} {
+	for _, k := range executableKeys {
 		if _, exists := out[k]; exists {
 			return nil, fmt.Errorf("unsupported executable configuration %q: use generated declarations instead", k)
 		}

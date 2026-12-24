@@ -70,3 +70,29 @@ func TestM19SeparateBinding(t *testing.T) {
 	}
 	t.Log("DI separate binding: 2 resource lifecycles and 4 rejected graphs")
 }
+
+func TestM20CleanupCause(t *testing.T) {
+	start, release, rollback := errors.New("acquire"), errors.New("release"), errors.New("rollback")
+	var closed []int
+	acquired := 0
+	c, err := Build(func(r *Registry) error {
+		return ProvideResource(r, func(*Container) (*namedImplementation, func() error, error) {
+			acquired++
+			id := acquired
+			close := func() error {
+				closed = append(closed, id)
+				if id == 2 {
+					panic(rollback)
+				}
+				return release
+			}
+			if id == 2 {
+				return nil, close, start
+			}
+			return &namedImplementation{&id}, close, nil
+		})
+	}, BindSeparate[namedService, *namedImplementation])
+	if c != nil || !errors.Is(err, start) || !errors.Is(err, release) || !errors.Is(err, rollback) || !slices.Equal(closed, []int{2, 1}) {
+		t.Fatalf("rollback: %v closed %v", err, closed)
+	}
+}

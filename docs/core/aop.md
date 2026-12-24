@@ -1,0 +1,106 @@
+# 面向切面编程
+
+[开发手册](../README.md) · [依赖注入](di.md) · [调用上下文](context.md)
+
+切面把审计、参数规范化等横跨多个方法的逻辑放到业务方法外层。每个切面都能在调用 `next` 前后执行代码，也可以直接返回结果或错误。`hf generate` 根据声明生成公开方法，调用者像使用普通 Go 方法一样使用这些入口。
+
+## 为一组方法添加审计
+
+在用 `hf new --preset minimal demo example.org/demo` 创建的应用中，新建 `modules/catalog/reader.go`。下面的 `ReadThrough` 调用同一实例的 `ReadOne`。两个入口都记录审计信息，只有 `ReadOne` 检查能否读取指定记录。
+
+~~~go
+package catalog
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+
+	"github.com/huangdijia/hyperf-go/src/aspect"
+)
+
+type Reader struct{}
+type read = aspect.Method[string, string]
+
+func NewReader() *Reader { return &Reader{} }
+
+//hyperf:weave rule 100 Read* ReadOne
+func (r *Reader) audit(name string, next read) read {
+	return func(ctx context.Context, key string) (string, error) {
+		slog.InfoContext(ctx, "begin", "method", name)
+		defer slog.InfoContext(ctx, "end", "method", name)
+		return next(ctx, key)
+	}
+}
+
+//hyperf:weave rule 10 ReadOne
+func (r *Reader) guard(_ string, next read) read {
+	return func(ctx context.Context, key string) (string, error) {
+		if key == "private" {
+			return "", errors.New("denied")
+		}
+		return next(ctx, key)
+	}
+}
+
+//hyperf:weave ReadOne rules
+func (r *Reader) readOne(_ context.Context, key string) (string, error) {
+	return "item:" + key, nil
+}
+
+//hyperf:weave ReadThrough rules
+func (r *Reader) readThrough(ctx context.Context, key string) (string, error) {
+	return r.ReadOne(ctx, key)
+}
+
+//hyperf:command catalog:read
+func Read(ctx context.Context, args []string, reader *Reader) (string, error) {
+	if len(args) != 1 {
+		return "", errors.New("expected one key")
+	}
+	return reader.ReadThrough(ctx, args[0])
+}
+~~~
+
+在应用根目录 `demo/` 运行。
+
+~~~sh
+hf generate .
+hf check .
+go run . catalog:read 42
+go run . catalog:read private
+~~~
+
+第一条业务命令输出 `item:42`。日志依次显示进入 `ReadThrough`、进入 `ReadOne`、退出 `ReadOne`、退出 `ReadThrough`。第二条命令报错 `denied` 并以非零状态退出。守卫没有调用 `next`，因此跳过了读取逻辑，两层审计的 `defer` 仍会执行。示例中的字符串检查仅用于演示短路。
+
+## 选择方法
+
+在私有切面方法上使用 `//hyperf:weave rule 优先级 模式 [更多模式]`，在私有业务方法上使用 `//hyperf:weave 公开方法名 rules`。
+
+- 匹配目标为同一接收者上显式选择 `rules` 的公开方法名，区分大小写。`*` 可以匹配零个或多个字符。`Read*` 和 `ReadOne` 同时命中时，同一条规则只执行一次。
+- 优先级数值大的在外层。同优先级按包内文件名的字典序、文件内声明顺序进入。外层最先进入、最后返回。
+- `Reader` 和 `*Reader` 分别匹配。业务方法接收者须为非泛型类型，方法签名为 `(context.Context, In) (Out, error)`。多个参数或结果可以组合成结构体。切面的 `aspect.Method[In, Out]` 必须和目标方法匹配。
+- 规则不会自动应用到没有标记的方法或其他接收者。如果某条规则没有匹配任何入口，或选择了 `rules` 的入口没有匹配规则，生成器会报告源文件位置。
+
+## 在内部调用时保留切面
+
+生成器在 `modules/catalog/zz_hyperf_weave.gen.go` 里写入 `ReadOne` 和 `ReadThrough`。业务代码也要调用生成的公开方法。若将示例中的 `r.ReadOne(ctx, key)` 改为 `r.readOne(ctx, key)`，生成器会报告 `bypasses advice, use ReadOne`。该检查只覆盖本次构建选中的包源码。权限敏感的操作仍应校验真实调用者和资源归属。
+
+共享接收者上的切面可以访问[构造时注入的服务](di.md)。每次调用的计时、跟踪信息请保存在返回函数的局部变量或 `ctx` 里。跨请求共享的可变字段需要自行同步。
+
+## 显式声明一条调用链
+
+若各业务方法使用的切面差别很大，也可以直接列出切面。要将上例改成显式链，移除 `audit` 和 `guard` 上两条 `rule` 声明，保留两个方法体，再分别将业务方法的声明替换为下表中的内容。
+
+| 业务方法 | 替换声明 |
+| --- | --- |
+| `readOne` | `//hyperf:weave ReadOne once self.guard:10 self.audit:100` |
+| `readThrough` | `//hyperf:weave ReadThrough once self.audit:100` |
+
+`self.` 引用当前接收者的方法或已初始化的函数字段。包级切面直接写名称。显式链同优先级时按列出顺序进入。替换后重新执行 `hf generate .`，两个命令的业务行为保持一致。
+
+## 控制委托次数
+
+使用 `rules` 或显式链上的 `once` 时，每次调用都重新建立切面链，每一层最多委托一次。第二次调用 `next` 会得到输出类型的零值和 `aspect.ErrNextCalled`，即使第一次调用失败或触发 panic 也不会恢复次数。不要保存 `next` 留给下一次请求。
+
+省略显式链的 `once` 时允许多次委托，应先确认业务操作可安全重复。需要手动装配时，可选用 `aspect.Bind` 绑定固定顺序的切面，或用 `aspect.BindRules` 在装配时为一个方法匹配规则。调用方须通过返回的函数进入切面链，直接调用原函数会跳过切面。

@@ -12,7 +12,6 @@ import (
 	"os/signal"
 	"reflect"
 	"strings"
-	"sync"
 	"sync/atomic"
 	"syscall"
 	"time"
@@ -37,10 +36,8 @@ type App struct {
 
 	runtime    config.Runtime
 	drainDelay time.Duration
-	closeOnce  sync.Once
+	shutdown   shutdown
 	draining   atomic.Bool
-	closed     atomic.Bool
-	closeErr   error
 }
 
 const Boot = "framework.BootApplication"
@@ -112,20 +109,46 @@ func BuildContext(ctx context.Context, cfg *config.Repository, bus *event.NamedD
 		return nil, err
 	}
 	a := &App{Container: c, Config: cfg, Bus: bus, Commands: map[string]Command{}, Lifecycle: lc, runtime: runtime}
+	// Build owns this fresh instance until the last hook has returned.
+	ctx, startup, err := a.shutdown.enter(ctx, startupSession)
+	if err != nil {
+		return nil, errors.Join(err, a.Close())
+	}
 	defer func() {
-		if x := recover(); x != nil {
-			_ = a.Close()
-			panic(x)
+		crash := recover()
+		canceled := ctx.Err()
+		// On failure never reopen the gate between startup and rollback.
+		if out == nil || err != nil || canceled != nil {
+			a.RequestShutdown()
+			a.shutdown.leave(startup)
+		} else if a.shutdown.leave(startup) {
+			canceled = context.Canceled
 		}
-		if err != nil {
+		if canceled != nil && !errors.Is(err, canceled) {
+			err = errors.Join(err, canceled)
+		}
+		if err != nil || out == nil {
+			out = nil
 			err = errors.Join(err, a.Close())
 		}
+		if crash != nil {
+			panic(crash)
+		}
 	}()
+	if err = ctx.Err(); err != nil {
+		return nil, err
+	}
 	if err = bind(a); err != nil {
+		return nil, err
+	}
+	if err = ctx.Err(); err != nil {
 		return nil, err
 	}
 	if err = bus.Dispatch(ctx, Boot, a); err != nil {
 		return nil, fmt.Errorf("boot: %w", err)
+	}
+	if err = ctx.Err(); err != nil {
+		return nil, err
 	}
 	runtime, err = config.LoadRuntime(cfg, lookup)
 	if err != nil {
@@ -161,6 +184,14 @@ func BuildContext(ctx context.Context, cfg *config.Repository, bus *event.NamedD
 	a.HTTP = a.admission(handler)
 	for name, command := range a.Commands {
 		a.Commands[name] = func(ctx context.Context, args []string) (string, error) {
+			if ctx == nil {
+				return "", errors.New("kernel: missing command context")
+			}
+			ctx, call, err := a.shutdown.enter(ctx, commandSession)
+			if err != nil {
+				return "", err
+			}
+			defer a.shutdown.leave(call)
 			return invocation.Run(ctx, invocation.Command, name, func(child context.Context) (string, error) {
 				return command(child, args)
 			})
@@ -199,41 +230,21 @@ func (a *App) admission(next http.Handler) http.Handler {
 	// The router prefers an explicit HEAD match to a GET fallback.
 	head = head || get && !dynamicHead
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if a.Draining() {
-			probe := r.URL.EscapedPath() == "/healthz" &&
-				(get && r.Method == http.MethodGet || head && r.Method == http.MethodHead)
-			if !probe || a.closed.Load() {
-				w.Header().Set("Cache-Control", "no-store")
-				http.Error(w, "shutting down", http.StatusServiceUnavailable)
-				return
-			}
+		allowed := !a.Draining() || r.URL.EscapedPath() == "/healthz" &&
+			(get && r.Method == http.MethodGet || head && r.Method == http.MethodHead)
+		if !allowed || !a.shutdown.admitHTTP() {
+			w.Header().Set("Cache-Control", "no-store")
+			http.Error(w, "shutting down", http.StatusServiceUnavailable)
+			return
 		}
+		defer a.shutdown.active.Done()
 		next.ServeHTTP(w, r)
 	})
 }
 
-// Close runs stop hooks in reverse start order before releasing dependencies.
-// Call it after all users have drained. Concurrent and repeated calls share
-// one result. Hooks must not recursively close the application.
-func (a *App) Close() error {
-	a.closeOnce.Do(func() {
-		a.BeginDrain()
-		a.closed.Store(true)
-		if a.Lifecycle != nil {
-			ctx, cancel := context.WithTimeout(context.Background(), a.runtime.ShutdownGrace)
-			defer cancel()
-			a.closeErr = a.Lifecycle.stop(ctx)
-		}
-		if a.Container != nil {
-			a.closeErr = errors.Join(a.closeErr, a.Container.Close())
-		}
-	})
-	return a.closeErr
-}
-
 func (a *App) Call(ctx context.Context, name string, args ...string) (string, error) {
-	if a.closed.Load() {
-		return "", errors.New("kernel: application closed")
+	if !a.shutdown.ready() {
+		return "", errors.New("kernel: application closed or starting")
 	}
 	f, ok := a.Commands[name]
 	if !ok {
@@ -256,12 +267,21 @@ func RunContext(ctx context.Context, a *App, args []string, output io.Writer) (e
 	if a == nil {
 		return errors.New("kernel: missing application")
 	}
-	defer func() { err = errors.Join(err, a.Close()) }()
-	if ctx == nil || output == nil {
-		return errors.New("kernel: missing context or output")
+	invalid := ctx == nil || output == nil
+	if ctx == nil {
+		ctx = context.Background()
 	}
-	if a.closed.Load() {
-		return errors.New("kernel: application closed")
+	ctx, owner, err := a.shutdown.enter(ctx, runSession)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		a.RequestShutdown()
+		a.shutdown.leave(owner)
+		err = errors.Join(err, a.Close())
+	}()
+	if invalid {
+		return errors.New("kernel: missing context or output")
 	}
 	if err := ctx.Err(); err != nil {
 		return err

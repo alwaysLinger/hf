@@ -85,7 +85,11 @@ func (l *Lifecycle) stop(ctx context.Context) error {
 func stopHook(ctx context.Context, f func(context.Context) error) (err error) {
 	defer func() {
 		if v := recover(); v != nil {
-			err = fmt.Errorf("panic: %v", v)
+			if e, ok := v.(error); ok {
+				err = fmt.Errorf("panic: %w", e)
+			} else {
+				err = fmt.Errorf("panic: %v", v)
+			}
 		}
 	}()
 	return f(ctx)

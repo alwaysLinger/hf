@@ -1,6 +1,6 @@
 # M12 · 异步任务、消息与调度验收
 
-[接入指南](../../docs/m12/README.md) · [108 组件矩阵](Hyperf_Go_M12_108组件迁移进度.csv) · [公开 API 清单](api.txt) · [新增项](api-additions.txt) · [M11 基线](../m11/README.md)
+[接入指南](docs/README.md) · [108 组件矩阵](Hyperf_Go_M12_108组件迁移进度.csv) · [公开 API 清单](api.txt) · [新增项](api-additions.txt) · [M11 基线](../m11/README.md)
 
 以 [M11 提交](https://github.com/huangdijia/hyperf-go/commit/5bbd6c92776a4540d685a890a27a590619a2146e) 为基线。新增 `src/queue/reliable`，受检包从 60 增至 61。公开声明和字段从 1,042 增至 1,080，新增 38 项，旧项移除 0 项。该统计不衡量业务语义或生产可用性。
 
@@ -23,7 +23,7 @@
 | --- | --- |
 | PHP 的 `maxAttempts` 与 Go `Attempts` 口径不同 | [PHP 脚本](../../src/queue/reliable/testdata/retry.php)验证最大重试数 4 对应总执行 5 次，间隔为 1、5、10、10 秒。空列表回退到每次 10 秒 |
 | 发布端没有收到确认 | [受控驱动与真实 Redis](../../src/queue/reliable/live_test.go)模拟超时。凭据允许再次发送，消费者先于第二次发布确认完成，结果保留 `done` |
-| 业务写入后进程退出 | [真实 Redis Streams 子进程](../../docs/m12/crash.md)退出时待确认数为 1。剩余一次机会时同一业务键执行两次、实际写入一次。预算耗尽时转死信，两组最终待确认数均为 0 |
+| 业务写入后进程退出 | [真实 Redis Streams 子进程](docs/crash.md)退出时待确认数为 1。剩余一次机会时同一业务键执行两次、实际写入一次。预算耗尽时转死信，两组最终待确认数均为 0 |
 | 旧凭据重投 | [三驱动实测](../../src/queue/reliable/transport_test.go)检查成功后再投和重放前旧代次。Redis 待确认数 0，RabbitMQ 待消费数 0，Kafka 下一提交位点 6 |
 | 多实例调度 | [真实租约竞争](../../src/schedule/slot_live_test.go)中 16 个实例竞争一个时刻，仅一个执行。进程退出后租期失效，显式补跑同一时刻一次。夏令时回拨的两个实际时刻分别执行 |
 | 订单缺失 | [应用演练](../../scripts/m12-flow.py)中任务失败 3 次后进入死信。通过真实 HTTP 补录订单，启动两个新工作进程后重放，代次 1 首次处理即成功。两调度进程只投递一次计数任务 |
@@ -47,7 +47,7 @@ bash src/archive/m2/verify/php-runtime/setup.sh
 make jobs-php
 ~~~
 
-`make jobs-brokers` 使用[隔离驱动环境](../../docs/m12/drivers.md)。`make jobs-live` 使用 [CI](../../.github/workflows/ci.yml) 同规格的一次性 MySQL 13306、Redis 16379，初始化测试表并写合成订单。严禁连接真实业务库。回退需要仓库历史。
+`make jobs-brokers` 使用[隔离驱动环境](docs/drivers.md)。`make jobs-live` 使用 [CI](../../.github/workflows/ci.yml) 同规格的一次性 MySQL 13306、Redis 16379，初始化测试表并写合成订单。严禁连接真实业务库。回退需要仓库历史。
 
 ~~~bash
 export HF_UPGRADE_SOURCE="$(mktemp -d)" HF_UPGRADE_FROM=M11

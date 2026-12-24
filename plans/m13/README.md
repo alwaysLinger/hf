@@ -1,6 +1,6 @@
 # M13 · 微服务调用与治理验收
 
-[开发文档](../../docs/m13/README.md) · [108 组件矩阵](Hyperf_Go_M13_108组件迁移进度.csv) · [API 快照](api.txt) · [新增项](api-additions.txt) · [M12 基线](https://github.com/huangdijia/hyperf-go/commit/452909c389a7df1fc736acc74aea83cc9fc00e08)
+[开发文档](docs/README.md) · [108 组件矩阵](Hyperf_Go_M13_108组件迁移进度.csv) · [API 快照](api.txt) · [新增项](api-additions.txt) · [M12 基线](https://github.com/huangdijia/hyperf-go/commit/452909c389a7df1fc736acc74aea83cc9fc00e08)
 
 M13 在 M5 的 RPC、注册中心和观测包上增加强类型调用及进程生命周期管理。沿用单一主模块、`hf` 和 `shop`，未增加模块依赖。61 个受检包的公开声明与字段由 1,080 项增至 1,092 项，新增 12 项，旧项移除 0 项。组件矩阵本轮更新 19 行，余下 89 行沿用历史证据。该数字表示验证范围，不能据此推算整体兼容率。
 
@@ -31,7 +31,7 @@ Linux amd64 本机记录来自隔离环境。日志中的临时构建和测试�
 
 ## 复测方法
 
-从仓库根目录运行。两版 Go 分别执行。适用的服务命令会在临时库建表并写入合成订单，只使用[隔离环境](../../docs/m4/infra/README.md)，MySQL 和 Redis 分别映射至回环端口 13306 和 16379。注册中心脚本校验固定版本的下载摘要，在临时目录内启动独立实例。需要 Linux amd64、C 工具链、Python 3、curl、unzip 和 JDK 21。
+从仓库根目录运行。两版 Go 分别执行。适用的服务命令会在临时库建表并写入合成订单，只使用[隔离环境](../m4/docs/infra/README.md)，MySQL 和 Redis 分别映射至回环端口 13306 和 16379。注册中心脚本校验固定版本的下载摘要，在临时目录内启动独立实例。需要 Linux amd64、C 工具链、Python 3、curl、unzip 和 JDK 21。
 
 ~~~bash
 make services

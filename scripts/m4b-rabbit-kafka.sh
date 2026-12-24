@@ -35,7 +35,7 @@ if [[ "$target" != rabbit && -z "${M4_KAFKA_HOME:-}" ]]; then
 fi
 [[ ( "$target" == kafka || -d "${M4_RABBIT_HOME:-}/base/usr/lib/rabbitmq" ) &&
    ( "$target" == rabbit || -x "${M4_KAFKA_HOME:-}/kafka/bin/kafka-server-start.sh" ) ]] || {
-    echo "Install the two broker runtimes first (docs/m4-b/brokers.md)." >&2
+    echo "Install the two broker runtimes first (plans/m4-b/docs/brokers.md)." >&2
     exit 2
 }
 export GOWORK=off GOTOOLCHAIN=local PYTHONDONTWRITEBYTECODE=1 GORACE=atexit_sleep_ms=0

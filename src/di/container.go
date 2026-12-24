@@ -163,7 +163,11 @@ func (c *Container) Close() error {
 func runCleanup(fn func() error) (err error) {
 	defer func() {
 		if v := recover(); v != nil {
-			err = fmt.Errorf("cleanup panic: %v", v)
+			if cause, ok := v.(error); ok {
+				err = fmt.Errorf("cleanup panic: %w", cause)
+			} else {
+				err = fmt.Errorf("cleanup panic: %v", v)
+			}
 		}
 	}()
 	return fn()

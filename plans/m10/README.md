@@ -1,6 +1,6 @@
 # M10 · 数据库迁移与一致性验收
 
-[接入和升级指南](../../docs/m10/README.md) · [108 组件矩阵](Hyperf_Go_M10_108组件迁移进度.csv) · [公开 API](api.txt) · [相对 M9 新增](api-additions.txt)
+[接入和升级指南](docs/README.md) · [108 组件矩阵](Hyperf_Go_M10_108组件迁移进度.csv) · [公开 API](api.txt) · [相对 M9 新增](api-additions.txt)
 
 以 [M9 主线提交](https://github.com/huangdijia/hyperf-go/commit/35bbb048a2ebe6808c10764b95ea20f714e77603) 为基线。本轮更新 8 个组件的验证状态，其余行保留原阶段证据。Linux amd64、默认标签、关闭 CGO 的主模块清单覆盖 60 个包、1006 条导出声明及字段，相对 M9 增加 14 条，未移除旧条目。清单不保证所有平台、行为或 ABI 兼容。
 
@@ -32,7 +32,7 @@ python3 scripts/m10-records.py --check
 GOWORK=off go run ./src/internal/apicheck -check plans/m10/api.txt
 ~~~
 
-以下命令会改动实验数据。先准备[隔离空 MySQL 和 Redis](../../docs/m4/infra/README.md)、[独立 PHP 环境](../../src/archive/m2/verify/php-runtime/setup.sh)和回环 PostgreSQL（15432、postgres 库、labadmin，按需设置 `PGPASSWORD`）。商品升级必须先于其他商品用例。完整 Git 历史用于取出旧版本。
+以下命令会改动实验数据。先准备[隔离空 MySQL 和 Redis](../m4/docs/infra/README.md)、[独立 PHP 环境](../../src/archive/m2/verify/php-runtime/setup.sh)和回环 PostgreSQL（15432、postgres 库、labadmin，按需设置 `PGPASSWORD`）。商品升级必须先于其他商品用例。完整 Git 历史用于取出旧版本。
 
 ~~~bash
 work=$(mktemp -d)

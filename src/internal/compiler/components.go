@@ -66,7 +66,12 @@ func components(root string, units []unit) (map[string]string, error) {
 // Bindings name a package-local interface (or alias to an imported contract).
 // Store the canonical type to make aliases and imports resolve identically.
 func (a *item) contract(pkg *types.Package) error {
-	if len(a.Arguments) != 1 || !token.IsExported(a.Arguments[0]) {
+	if len(a.Arguments) == 2 && a.Arguments[1] == "separate" {
+		a.Separate = true
+	} else if len(a.Arguments) != 1 {
+		return fmt.Errorf("bind requires one exported interface and optional separate")
+	}
+	if !token.IsExported(a.Arguments[0]) {
 		return fmt.Errorf("bind requires one exported interface")
 	}
 	obj, ok := pkg.Scope().Lookup(a.Arguments[0]).(*types.TypeName)

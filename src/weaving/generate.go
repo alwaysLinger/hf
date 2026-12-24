@@ -32,6 +32,7 @@ type target struct {
 	method *ast.FuncDecl
 	public string
 	once   bool
+	rules  bool
 	chain  []advice
 }
 
@@ -39,6 +40,7 @@ type unit struct {
 	fset    *token.FileSet
 	files   []*ast.File
 	targets []target
+	rules   []methodRule
 	name    string
 }
 
@@ -198,7 +200,17 @@ func (u *unit) collect(f *ast.File) error {
 			if fn == nil || fn.Recv == nil || fn.Body == nil || fn.Name.IsExported() || fn.Name.Name == "_" {
 				return fmt.Errorf("%s: %s needs one private method body", pos, marker)
 			}
-			t, err := parseTarget(fn, c.Text)
+			fields := strings.Fields(c.Text)
+			if len(fields) > 1 && fields[0] == marker && fields[1] == "rule" {
+				rule, err := parseRule(fn, fields[2:])
+				if err != nil {
+					return fmt.Errorf("%s: %w", pos, err)
+				}
+				u.rules = append(u.rules, rule)
+				fn = nil
+				continue
+			}
+			t, err := parseTarget(fn, fields)
 			if err != nil {
 				return fmt.Errorf("%s: %w", pos, err)
 			}
@@ -209,13 +221,19 @@ func (u *unit) collect(f *ast.File) error {
 	return nil
 }
 
-func parseTarget(fn *ast.FuncDecl, line string) (target, error) {
-	fields := strings.Fields(line)
+func parseTarget(fn *ast.FuncDecl, fields []string) (target, error) {
 	if len(fields) < 3 || fields[0] != marker || !token.IsIdentifier(fields[1]) || !token.IsExported(fields[1]) {
-		return target{}, fmt.Errorf("expected %s PublicMethod [once] [self.]advice:priority [...]", marker)
+		return target{}, fmt.Errorf("expected %s PublicMethod rules or PublicMethod [once] [self.]advice:priority [...]", marker)
 	}
 	t := target{method: fn, public: fields[1]}
 	chain := fields[2:]
+	if chain[0] == "rules" {
+		if len(chain) != 1 {
+			return target{}, fmt.Errorf("rules cannot be combined with explicit advice")
+		}
+		t.rules, t.once = true, true
+		return t, nil
+	}
 	if chain[0] == "once" {
 		t.once = true
 		chain = chain[1:]
@@ -237,7 +255,11 @@ func parseTarget(fn *ast.FuncDecl, line string) (target, error) {
 		seen[name] = true
 		t.chain = append(t.chain, advice{name, priority})
 	}
-	// Hyperf's SplPriorityQueue emits higher priorities first, then FIFO.
-	slices.SortStableFunc(t.chain, func(a, b advice) int { return cmp.Compare(b.priority, a.priority) })
+	sortChain(t.chain)
 	return t, nil
+}
+
+func sortChain(chain []advice) {
+	// Hyperf's SplPriorityQueue emits higher priorities first, then FIFO.
+	slices.SortStableFunc(chain, func(a, b advice) int { return cmp.Compare(b.priority, a.priority) })
 }

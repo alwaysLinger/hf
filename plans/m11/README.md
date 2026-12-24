@@ -1,6 +1,6 @@
 # M11 · Web 应用验收
 
-[接入指南](../../docs/m11/README.md) · [108 组件矩阵](Hyperf_Go_M11_108组件迁移进度.csv) · [API 清单](api.txt) · [新增项](api-additions.txt) · [前一阶段](../m10/README.md)
+[接入指南](docs/README.md) · [108 组件矩阵](Hyperf_Go_M11_108组件迁移进度.csv) · [API 清单](api.txt) · [新增项](api-additions.txt) · [前一阶段](../m10/README.md)
 
 以 [M10 主线](https://github.com/huangdijia/hyperf-go/commit/7abf9d9443c0d735371f741c5fb078902a8c00d6) 为起点，保留主模块和原有生成路径。60 个受检包的公开声明和字段从 1,006 项增至 1,042 项，新增 36 项，旧项移除 0 项。清单检查签名和公开字段，不代表行为完全兼容。
 

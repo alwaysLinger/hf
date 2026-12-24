@@ -1,6 +1,6 @@
 # M5 · 迁移验收记录
 
-[108 组件进度](Hyperf_Go_M5_108组件迁移进度.csv) · [源码与在线文档摘要](sources.csv) · [接入指南](../../docs/m5/README.md) · [M4-B 基线](../m4-b/README.md)
+[108 组件进度](Hyperf_Go_M5_108组件迁移进度.csv) · [源码与在线文档摘要](sources.csv) · [接入指南](docs/README.md) · [M4-B 基线](../m4-b/README.md)
 
 M5 对 30 个组件做了分项验证。M1 至 M5 累计 84 项进入阶段评估，M6 还有 15 项，另有 9 项不单独迁移。数量只描述覆盖范围。平台依赖和生产可用性需分别验收。
 
@@ -28,7 +28,7 @@ M5 对 30 个组件做了分项验证。M1 至 M5 累计 84 项进入阶段评�
 
 ## 复核顺序
 
-下列命令从仓库根目录运行。先准备[全新的本机测试库](../../docs/m4/infra/README.md)。`scripts/m5-interop.sh` 使用 `make live` 建好的表和另一组固定订单号。需要 Bash、Go、C 编译器、Python、curl、unzip 及独立的 Linux x86-64 测试环境。
+下列命令从仓库根目录运行。先准备[全新的本机测试库](../m4/docs/infra/README.md)。`scripts/m5-interop.sh` 使用 `make live` 建好的表和另一组固定订单号。需要 Bash、Go、C 编译器、Python、curl、unzip 及独立的 Linux x86-64 测试环境。
 
 ~~~bash
 export HYPERF_PHP_HOME=/tmp/hfphp-app

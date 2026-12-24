@@ -10,7 +10,11 @@ root = Path(__file__).resolve().parents[1]
 errors = []
 docs = root / "docs"
 plans = root / "plans"
-for page in [root/"README.md", *docs.rglob("*.md"), *plans.rglob("*.md")]:
+handbook = docs / "README.md"
+topics = {handbook}
+for page in [root/"README.md", root/"AGENTS.md", *docs.rglob("*.md"), *plans.rglob("*.md")]:
+    if page.is_relative_to(docs) and re.fullmatch(r"(?:m[0-9]+(?:-[a-z])?|r[0-9]+|g0[a-z]?|plan|history)", page.relative_to(docs).parts[0]):
+        errors.append(f"Move stage material into plans: {page.relative_to(root)}")
     fenced = False
     for i, line in enumerate(page.read_text(encoding="utf-8").splitlines(),1):
         if line.lstrip().startswith(("~~~", "```")):
@@ -23,8 +27,14 @@ for page in [root/"README.md", *docs.rglob("*.md"), *plans.rglob("*.md")]:
             if url.scheme or url.netloc or not url.path:
                 continue
             target = (page.parent / unquote(url.path)).resolve()
+            if page == handbook and target.is_relative_to(docs):
+                topics.add(target)
             if not target.is_relative_to(root) or not target.exists():
                 errors.append(f"{page.relative_to(root)}:{i}: {link}")
+
+for page in docs.rglob("*.md"):
+    if page not in topics:
+        errors.append(f"Add a handbook entry for {page.relative_to(root)}")
 
 for p in (root/"src").rglob("*"):
     if "archive" in p.parts or not p.is_file():

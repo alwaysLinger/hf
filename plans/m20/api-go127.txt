@@ -1,0 +1,3 @@
+go version go1.27.0 linux/amd64
+public API matches api.txt (1248 declarations and fields)
+public API compatible: 1248 previous entries, 11 additions, 249 baseline contracts checked

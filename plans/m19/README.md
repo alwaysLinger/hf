@@ -1,6 +1,6 @@
 # M19 · 组件审计与回归记录
 
-2026-12-24 · [M18 基线](https://github.com/huangdijia/hyperf-go/commit/47420b00529c9d9485013eba0f49f79f288b4ec4) · [迁移评估](../../docs/m19/README.md) · [Beta 准入](../../docs/m19/beta.md) · [108 组件矩阵](Hyperf_Go_M19_108组件迁移进度.csv)
+2026-12-24 · [M18 基线](https://github.com/huangdijia/hyperf-go/commit/47420b00529c9d9485013eba0f49f79f288b4ec4) · [迁移评估](docs/README.md) · [Beta 准入](docs/beta.md) · [108 组件矩阵](Hyperf_Go_M19_108组件迁移进度.csv)
 
 ## 怎样核对一行
 

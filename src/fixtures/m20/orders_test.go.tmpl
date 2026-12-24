@@ -1,0 +1,53 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"testing"
+
+	"example.org/demo/modules/orders"
+	"example.org/demo/wired"
+)
+
+func TestStartup(t *testing.T) {
+	before := orders.Loads.Load()
+	got := orders.Acquired.Load()
+	closed := orders.Released.Load()
+	stopped := orders.Stops.Load()
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if a, err := wired.BuildContext(ctx); a != nil || !errors.Is(err, context.Canceled) || orders.Loads.Load() != before {
+		t.Fatal(a, err)
+	}
+	ctx, cancel = context.WithCancel(t.Context())
+	defer cancel()
+	if a, err := wired.BuildContext(context.WithValue(ctx, orders.CancelKey{}, cancel)); a != nil || !errors.Is(err, context.Canceled) || orders.Loads.Load() != before+1 {
+		t.Fatal(a, err)
+	}
+	t.Setenv("M20_FAIL", "config")
+	if a, err := wired.Build(); a != nil || !errors.Is(err, orders.ErrConfig) || strings.Contains(err.Error(), "fixture-password") || !strings.Contains(err.Error(), "orders.go:") || orders.Acquired.Load() != got {
+		t.Fatal(a, err)
+	}
+	t.Setenv("M20_FAIL", "start")
+	if a, err := wired.Build(); a != nil || !errors.Is(err, orders.ErrStart) || orders.Acquired.Load() != got+1 || orders.Released.Load() != closed+1 || orders.Stops.Load() != stopped+1 {
+		t.Fatal(a, err)
+	}
+	t.Setenv("M20_FAIL", "")
+	a, err := wired.Build()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer a.Close()
+	n := orders.Sessions.Load()
+	if _, err = a.Call(t.Context(), "orders:read"); err != nil {
+		t.Fatal(err)
+	}
+	if orders.Sessions.Load() != n+3 || orders.Closed.Load() != n+3 {
+		t.Fatal("per invocation release mismatch")
+	}
+	if a.Shutdown(t.Context()) != nil || a.Close() != nil || orders.Released.Load() != closed+2 || orders.Stops.Load() != stopped+2 {
+		t.Fatal("wrong release counts")
+	}
+	t.Log("M20 generated startup: pre-cancel, provider cancel, config failure, rollback and restart passed")
+}

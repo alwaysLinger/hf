@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Continuous checks use local tests and recorded observations. Live runs are separate.
 set -euo pipefail
-unset M19_LIVE M19_PHP HF_SECRETS_DIR M18_SOAK M18_IMAGE M16_TASKS_LIVE M16_CATALOG_LIVE HF_ENV HF_CONFIG_DIR
+unset M20_PHP M20_FAIL M20_GATE M19_LIVE M19_PHP HF_SECRETS_DIR M18_SOAK M18_IMAGE M16_TASKS_LIVE M16_CATALOG_LIVE HF_ENV HF_CONFIG_DIR
 for name in ${!HF_CFG__@};do unset "$name";done
 unset M14_COLLECTOR_URL OTEL_EXPORTER_OTLP_TRACES_ENDPOINT HF_POLICY_KIND HF_POLICY_SOURCE HF_POLICY_TOKEN
 unset M13_PHP M13_GRPC_SHOP M13_CHECKOUT_PHP M5_PROTOBUF_ROOT
@@ -49,7 +49,7 @@ if [[ $suite == all || $suite == core ]];then
   "$tmp/hf" new "$tmp/demo" example.org/demo
   (cd "$tmp/demo" && go test -race ./... && cd framework && go test ./...)
   bash ../scripts/check-consumer.sh
-  (cd .. && go run ./src/internal/apicheck -check plans/m19/api.txt && python3 scripts/m7-licenses.py --check --hf "$tmp/hf")
+  (cd .. && go run ./src/internal/apicheck -check plans/m20/api.txt && python3 scripts/m7-licenses.py --check --hf "$tmp/hf")
 fi
 if [[ $suite == all || $suite == adapters ]];then
   for mod in labs/*/go.mod;do
@@ -79,6 +79,7 @@ if [[ $suite == all || $suite == records ]];then
   python3 ../scripts/m17-records.py --check
   python3 ../scripts/m18-records.py --check
   python3 ../scripts/m19-records.py --check
+  python3 ../scripts/m20-records.py --check
   python3 labs/verify/recorded.py
   for script in ../scripts/*.sh labs/run.sh labs/*/*.sh;do bash -n "$script";done
 fi
@@ -94,5 +95,7 @@ if [[ $suite == all || $suite == release ]];then
    bash scripts/m16-demo.sh
    bash scripts/m17-demo.sh
    bash scripts/m19-demo.sh
+   bash scripts/m20-demo.sh
+   bash scripts/check-guide.sh
    bash scripts/m7-release.sh)
 fi

@@ -1,6 +1,6 @@
 # M7 · 工程化验收
 
-[使用指南](../../docs/m7/README.md) · [108 组件索引](Hyperf_Go_M7_108组件迁移进度.csv) · [M6 基准](../m6/README.md) · [发行演练](../../docs/m7/release.md)
+[使用指南](docs/README.md) · [108 组件索引](Hyperf_Go_M7_108组件迁移进度.csv) · [M6 基准](../m6/README.md) · [发行演练](docs/release.md)
 
 本阶段验证开发者能否用同一个框架创建、扩展、测试、升级和独立运行应用。沿用 M1–M6 的 99 项评估与 9 项不单独重写的决定。当前交付为源码和 CLI 预览，不代表全部组件达到生产可用。
 
@@ -27,8 +27,8 @@
 | 待专项验证 | 6 | logger、stringable、macroable、serializer、validation、resource。现有示例不等于通用组件验证 |
 | 不单独重写 | 9 | 延续原迁移替代策略 |
 
-[稳定性实测](../../docs/m7/performance.md) 使用本地回环和内存应用，144 个在途请求已计入 3,600 次成功 HTTP。示例收据存储仅支持单写入进程。升级回退以 M6 脚手架为样本。框架 API 仍处于预览期，发布标签与项目许可尚未确定。
+[稳定性实测](docs/performance.md) 使用本地回环和内存应用，144 个在途请求已计入 3,600 次成功 HTTP。示例收据存储仅支持单写入进程。升级回退以 M6 脚手架为样本。框架 API 仍处于预览期，发布标签与项目许可尚未确定。
 
 ## 复查
 
-在根目录运行 `make check`。`make acceptance` 执行独立压力与分配采样，`make live` 需要隔离的空 MySQL 与 Redis。`python3 scripts/m7-records.py --check` 校验索引、API 和八份双版本记录。升级演练及打包命令见[发行指南](../../docs/m7/release.md)。
+在根目录运行 `make check`。`make acceptance` 执行独立压力与分配采样，`make live` 需要隔离的空 MySQL 与 Redis。`python3 scripts/m7-records.py --check` 校验索引、API 和八份双版本记录。升级演练及打包命令见[发行指南](docs/release.md)。

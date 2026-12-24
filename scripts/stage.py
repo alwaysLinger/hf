@@ -15,7 +15,7 @@ def restore(stage, output):
     dest.mkdir(parents=True,exist_ok=False)
     current = stage.startswith("m")
     source = root / "src/archive" / (stage if current else "assessment/" + stage.upper())
-    for base in (source, root / "docs" / stage, root / "plans" / stage):
+    for base in (source, root / "plans" / stage):
         for path in sorted(base.rglob("*")):
             if not path.is_file() or "__pycache__" in path.parts:
                 continue

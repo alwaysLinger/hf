@@ -24,6 +24,11 @@ func (p *Plan) addType(a *item, obj types.Object) error {
 	}
 	a.typ = types.NewPointer(n)
 	switch a.Kind {
+	case "inject":
+		if err := a.injectFields(n.Underlying().(*types.Struct)); err != nil {
+			return err
+		}
+		p.providers = append(p.providers, a)
 	case "event":
 		if len(a.Arguments) != 0 {
 			return fmt.Errorf("event takes no arguments")
@@ -77,7 +82,7 @@ func (p *Plan) requireService(a *item, want string) error {
 			continue
 		}
 		a.Inputs = append(a.Inputs, want+" <- "+d.Symbol)
-		a.deps = append(a.deps, d)
+		a.deps = append(a.deps, dependency{service: d})
 		return nil
 	}
 	return &MissingBindingError{Source: a.Source, Type: want}
