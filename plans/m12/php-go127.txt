@@ -1,0 +1,15 @@
+go version go1.27.0 linux/amd64
+PHP 8.4.27 / Swoole 6.3.2
+=== RUN   TestHyperfRetry
+    queue_test.go:176: Hyperf maxAttempts=0 -> Go executions=1, retry seconds=[]
+    queue_test.go:176: Hyperf maxAttempts=1 -> Go executions=2, retry seconds=[2]
+    queue_test.go:176: Hyperf maxAttempts=4 -> Go executions=5, retry seconds=[1 5 10 10]
+    queue_test.go:176: Hyperf maxAttempts=3 -> Go executions=4, retry seconds=[10 10 10]
+--- PASS: TestHyperfRetry (0.07s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/queue/reliable	0.083s
+=== RUN   TestHyperfSlot
+    slot_test.go:167: Hyperf Crontab Parser and Go agree on 18 cases including repeated seconds, DST folds, day matching and invalid rule
+--- PASS: TestHyperfSlot (0.09s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/schedule	0.102s

@@ -1,0 +1,6 @@
+package hfjobs
+
+import "github.com/huangdijia/hyperf-go/src/queue"
+
+//hyperf:provide
+func Registry() *queue.Registry { return new(queue.Registry) }

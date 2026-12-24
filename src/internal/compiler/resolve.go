@@ -1,14 +1,26 @@
 package compiler
 
 import (
-	"github.com/huangdijia/hyperf-go/src/event"
-	"github.com/huangdijia/hyperf-go/src/web"
 	"fmt"
 	"go/types"
 	"net/http"
 	"slices"
 	"strings"
+
+	"github.com/huangdijia/hyperf-go/src/event"
+	"github.com/huangdijia/hyperf-go/src/web"
 )
+
+// MissingBindingError identifies an unresolved service without requiring
+// scaffolding tools to parse a human-readable compiler diagnostic.
+type MissingBindingError struct {
+	Source string
+	Type   string
+}
+
+func (e *MissingBindingError) Error() string {
+	return fmt.Sprintf("%s: missing binding for %s", e.Source, e.Type)
+}
 
 func lazyArg(t types.Type) (types.Type, bool) {
 	if ptr, ok := types.Unalias(t).(*types.Pointer); ok {
@@ -37,7 +49,7 @@ func (p *Plan) selectService(t types.Type, loc string) (*item, error) {
 		}
 	}
 	if best == nil {
-		return nil, fmt.Errorf("%s: missing binding for %s", loc, key(t))
+		return nil, &MissingBindingError{Source: loc, Type: key(t)}
 	}
 	if len(tied) > 1 {
 		return nil, fmt.Errorf("%s: ambiguous %s at priority %d: %s (%s) and %s (%s)", loc, key(t), best.Priority, best.Symbol, best.Source, tied[1].Symbol, tied[1].Source)

@@ -170,10 +170,22 @@ var moduleTemplate string
 //go:embed api.go.tmpl
 var apiTemplate string
 
+//go:embed job.go.tmpl
+var jobTemplate string
+
+//go:embed consumer.go.tmpl
+var consumerTemplate string
+
+//go:embed command.go.tmpl
+var commandTemplate string
+
+//go:embed registry.go.tmpl
+var registryTemplate string
+
 var validName = regexp.MustCompile("^[a-z][a-z0-9_]{0,62}$")
 
 func makeModule(args []string) error {
-	if len(args) < 2 || len(args) > 3 || (args[0] != "module" && args[0] != "api") {
+	if len(args) < 2 || len(args) > 3 {
 		return errors.New(usage)
 	}
 	name := args[1]
@@ -189,38 +201,80 @@ func makeModule(args []string) error {
 	if fi, err := os.Lstat(modules); err != nil || !fi.IsDir() {
 		return fmt.Errorf("expected a modules directory in %s", root)
 	}
-	tmpl := moduleTemplate
-	if args[0] == "api" {
-		tmpl = apiTemplate
+	var tmpl, note string
+	kind, pkg := args[0], name
+	switch kind {
+	case "module":
+		tmpl, note = moduleTemplate, fmt.Sprintf("GET /%s, command %s", name, name)
+	case "api":
+		tmpl, note = apiTemplate, fmt.Sprintf("/%s/v1, set HF_API_READER and HF_API_WRITER to enable access", name)
+	case "job":
+		pkg, tmpl, note = kind+"_"+name, jobTemplate, "job:"+name+" ID TEXT"
+	case "consumer":
+		pkg, tmpl, note = kind+"_"+name, consumerTemplate, "consume:"+name+" MESSAGE"
+	case "command":
+		pkg, tmpl, note = kind+"_"+name, commandTemplate, name+" TEXT"
+	default:
+		return errors.New(usage)
 	}
-	data, err := format.Source([]byte(strings.ReplaceAll(tmpl, "{{name}}", name)))
+	entry, err := createModule(modules, pkg, strings.ReplaceAll(tmpl, "{{name}}", name))
 	if err != nil {
 		return err
 	}
-	dest := filepath.Join(modules, name)
-	if err = os.Mkdir(dest, 0755); err != nil {
-		return err
-	}
-	src := filepath.Join(dest, "entry.go")
-	f, err := os.OpenFile(src, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0644)
-	if err != nil {
-		_ = os.Remove(dest)
-		return err
-	}
-	_, err = f.Write(data)
-	if err = errors.Join(err, f.Close()); err == nil {
-		_, err = compiler.Generate(root, false)
-	}
-	if err != nil {
-		if current, e := os.ReadFile(src); e == nil && bytes.Equal(current, data) {
-			return errors.Join(err, os.Remove(src), os.Remove(dest))
+
+	_, err = compiler.Generate(root, false)
+	// Let an existing application provider win, even under a user-defined
+	// package name. Generate a shared default only for this exact missing DI
+	// dependency. Never add files to an existing hfjobs directory.
+	var missing *compiler.MissingBindingError
+	if (kind == "job" || kind == "consumer") && errors.As(err, &missing) && missing.Type == "*"+bundle.Framework+"/src/queue.Registry" {
+		registry, createErr := createModule(modules, "hfjobs", registryTemplate)
+		if createErr != nil {
+			return errors.Join(err, createErr, entry.rollback())
 		}
-		return fmt.Errorf("check incomplete module %s: %w", src, err)
+		_, err = compiler.Generate(root, false)
+		if err != nil {
+			return errors.Join(err, registry.rollback(), entry.rollback())
+		}
+		fmt.Printf("created %s (shared queue.Registry)\n", registry.path)
 	}
-	if args[0] == "api" {
-		fmt.Printf("created %s (/%s/v1, set HF_API_READER and HF_API_WRITER to enable access)\n", src, name)
-	} else {
-		fmt.Printf("created %s (GET /%s, command %s)\n", src, name, name)
+	if err != nil {
+		return errors.Join(err, entry.rollback())
 	}
+	fmt.Printf("created %s (%s)\n", entry.path, note)
 	return nil
+}
+
+type moduleFile struct {
+	path    string
+	content []byte
+}
+
+func createModule(modules, pkg, source string) (moduleFile, error) {
+	data, err := format.Source([]byte(source))
+	if err != nil {
+		return moduleFile{}, err
+	}
+	dest := filepath.Join(modules, pkg)
+	if err = os.Mkdir(dest, 0755); err != nil {
+		return moduleFile{}, err
+	}
+	entry := moduleFile{filepath.Join(dest, "entry.go"), data}
+	f, err := os.OpenFile(entry.path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0644)
+	if err != nil {
+		return moduleFile{}, errors.Join(err, os.Remove(dest))
+	}
+	n, err := f.Write(data)
+	if err = errors.Join(err, f.Close()); err != nil {
+		entry.content = data[:n]
+		return moduleFile{}, errors.Join(err, entry.rollback())
+	}
+	return entry, nil
+}
+
+func (m moduleFile) rollback() error {
+	if current, e := os.ReadFile(m.path); e == nil && bytes.Equal(current, m.content) {
+		return errors.Join(os.Remove(m.path), os.Remove(filepath.Dir(m.path)))
+	}
+	return fmt.Errorf("check changed module %s", m.path)
 }

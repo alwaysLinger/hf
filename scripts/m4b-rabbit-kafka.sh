@@ -5,16 +5,25 @@ umask 077
 cd "$(dirname "$0")/.."
 [[ "$(uname -sm)" == "Linux x86_64" ]] || { echo 'The M4-B broker lab requires Linux x86-64.' >&2; exit 2; }
 root="$PWD"
+# The M12 test adds a second, independent queue/topic on each lab broker.
+target=all
+extra=()
+if [[ ${1:-} == m12 ]]; then
+    : "${HF_M12_REDIS_ADDR:?use scripts/m12-brokers.sh to supply disposable Redis}"
+    target=${2:-all}
+    case "$target" in rabbit|kafka|all) ;; *) exit 2 ;; esac
+    extra=(-p=1 -run '^Test(LiveTransport|LiveMandatoryAndRecovery|LiveOffsetRecovery|InvalidConfig|ConfigAndCRC32)$' ./src/queue/reliable)
+fi
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 trap 'exit 130' INT TERM
-if [[ -z "${M4_RABBIT_HOME:-}" ]]; then
+if [[ "$target" != kafka && -z "${M4_RABBIT_HOME:-}" ]]; then
     export M4_RABBIT_HOME="$tmp/rabbit"
     mkdir -p "$M4_RABBIT_HOME"/{base,pkg}
     ( cd "$M4_RABBIT_HOME"
       python3 "$root/src/labs/rabbit/fetch.py" "$root/src/labs/rabbit/packages.sha256" )
 fi
-if [[ -z "${M4_KAFKA_HOME:-}" ]]; then
+if [[ "$target" != rabbit && -z "${M4_KAFKA_HOME:-}" ]]; then
     export M4_KAFKA_HOME="$tmp/kafka"
     mkdir "$M4_KAFKA_HOME"
     ( cd "$M4_KAFKA_HOME"
@@ -24,14 +33,19 @@ if [[ -z "${M4_KAFKA_HOME:-}" ]]; then
       tar -xzf kafka.tgz
       ln -s kafka_2.13-3.9.1 kafka )
 fi
-[[ -d "$M4_RABBIT_HOME/base/usr/lib/rabbitmq" && -x "$M4_KAFKA_HOME/kafka/bin/kafka-server-start.sh" ]] || {
+[[ ( "$target" == kafka || -d "${M4_RABBIT_HOME:-}/base/usr/lib/rabbitmq" ) &&
+   ( "$target" == rabbit || -x "${M4_KAFKA_HOME:-}/kafka/bin/kafka-server-start.sh" ) ]] || {
     echo "Install the two broker runtimes first (docs/m4-b/brokers.md)." >&2
     exit 2
 }
 export GOWORK=off GOTOOLCHAIN=local PYTHONDONTWRITEBYTECODE=1 GORACE=atexit_sleep_ms=0
 go version
 go vet -mod=readonly ./src/queue/rabbit ./src/queue/kafka
-M4B_BROKER=rabbit python3 src/labs/rabbit/lab.py \
-    go test -mod=readonly -race -count=1 -timeout=60s -v ./src/queue/rabbit
-M4B_BROKER=kafka bash src/labs/kafka/broker.sh \
-    go test -mod=readonly -race -count=1 -timeout=90s -v ./src/queue/kafka
+if [[ "$target" != kafka ]]; then
+    M4B_BROKER=rabbit M12_DRIVER=rabbit python3 src/labs/rabbit/lab.py \
+        go test -mod=readonly -race -count=1 -timeout=60s -v "${extra[@]}" ./src/queue/rabbit
+fi
+if [[ "$target" != rabbit ]]; then
+    M4B_BROKER=kafka M12_DRIVER=kafka bash src/labs/kafka/broker.sh \
+        go test -mod=readonly -race -count=1 -timeout=90s -v "${extra[@]}" ./src/queue/kafka
+fi

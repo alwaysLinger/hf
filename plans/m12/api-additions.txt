@@ -1,0 +1,38 @@
++src/queue/reliable	field Config.Attempts int
++src/queue/reliable	field Config.Backoff time.Duration
++src/queue/reliable	field Config.Driver queue.Driver
++src/queue/reliable	field Config.Handler queue.Handler
++src/queue/reliable	field Config.Lease time.Duration
++src/queue/reliable	field Config.Prefix string
++src/queue/reliable	field Config.Redis *github.com/redis/go-redis/v9.Client
++src/queue/reliable	field Config.Retention time.Duration
++src/queue/reliable	field Config.RetryDelays []time.Duration
++src/queue/reliable	field Config.Timeout time.Duration
++src/queue/reliable	field Record.Attempts int json:"attempts"
++src/queue/reliable	field Record.Message queue.Message json:"message"
++src/queue/reliable	field Record.NextAt time.Time json:"next_at"
++src/queue/reliable	field Record.Reason string json:"reason,omitempty"
++src/queue/reliable	field Record.State string json:"state"
++src/queue/reliable	func (*Queue).Consume(ctx context.Context) error
++src/queue/reliable	func (*Queue).Dead(ctx context.Context, limit int) ([]string, error)
++src/queue/reliable	func (*Queue).Dispatch(ctx context.Context, m queue.Message, delay time.Duration) error
++src/queue/reliable	func (*Queue).Handle(ctx context.Context, ticket queue.Message) error
++src/queue/reliable	func (*Queue).Lookup(ctx context.Context, id string) (Record, error)
++src/queue/reliable	func (*Queue).Publish(ctx context.Context, m queue.Message) error
++src/queue/reliable	func (*Queue).Pump(ctx context.Context, limit int) (int, error)
++src/queue/reliable	func (*Queue).Replay(ctx context.Context, id string) error
++src/queue/reliable	func (*Queue).Run(ctx context.Context, interval time.Duration, limit int) error
++src/queue/reliable	func (Config).WithHyperfRetries(maxRetries int, delays ...time.Duration) Config
++src/queue/reliable	func New(cfg Config) (*Queue, error)
++src/queue/reliable	type Config struct
++src/queue/reliable	type Queue struct
++src/queue/reliable	type Record struct
++src/queue/reliable	var ErrConflict error
++src/queue/reliable	var ErrLeaseLost error
++src/queue/reliable	var ErrNotFound error
++src/schedule	func (*SlotJob).Run(ctx context.Context) error
++src/schedule	func (*SlotJob).RunAt(ctx context.Context, tick time.Time) error
++src/schedule	func NewSlotJob(cfg Config, retention time.Duration, action func(context.Context, time.Time) error) (*SlotJob, error)
++src/schedule	func NewSlotPublisher(cfg Config, retention time.Duration, publisher queue.Publisher, name string, payload any) (*SlotJob, error)
++src/schedule	type SlotJob struct
++src/schedule	var ErrSlotDone error

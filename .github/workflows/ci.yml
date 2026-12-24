@@ -34,7 +34,7 @@ jobs:
       - run: bash scripts/check.sh workspace
       - run: bash scripts/check.sh core
       - run: bash scripts/check.sh adapters
-      - name: Standalone applications, M11 HTTP and pinned module install
+      - name: Standalone HTTP and job applications and pinned module install
         run: bash scripts/check.sh release
       - name: Lifecycle failures, drain and benchmarks
         run: bash scripts/m7-acceptance.sh
@@ -110,8 +110,8 @@ jobs:
         run: |
           bash scripts/m9-check.sh postgres
           bash scripts/m10-check.sh dialects
-      - name: M8-M11 / Hyperf components, model events and HTTP semantics
-        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[m8-live]') || (contains(github.event.head_commit.message, '[m9-live]') || contains(github.event.head_commit.message, '[m10-live]') || contains(github.event.head_commit.message, '[m11-live]'))))
+      - name: M8-M12 / Hyperf components, HTTP, retry policy and cron
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[m8-live]') || (contains(github.event.head_commit.message, '[m9-live]') || contains(github.event.head_commit.message, '[m10-live]') || contains(github.event.head_commit.message, '[m11-live]') || contains(github.event.head_commit.message, '[m12-live]'))))
         run: |
           export HYPERF_PHP_HOME="$RUNNER_TEMP/hf-m8"
           bash src/archive/m2/verify/php-runtime/setup.sh
@@ -119,6 +119,7 @@ jobs:
           bash scripts/m9-check.sh php
           bash scripts/m10-check.sh php
           bash scripts/m11-check.sh php
+          bash scripts/m12-check.sh php
       - name: Hyperf interop / HTTP, TCP, multiplex and gRPC
         if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m5-live]'))
         run: |
@@ -175,8 +176,8 @@ jobs:
       - run: bash scripts/m4b-nats-nsq.sh
 
   m4b-rabbit-kafka:
-    name: M4-B / RabbitMQ and Kafka
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[broker-live]'))
+    name: M12 / Redis Streams, RabbitMQ and Kafka
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[broker-live]') || contains(github.event.head_commit.message, '[m12-live]')))
     runs-on: ubuntu-24.04
     # The pinned Erlang crypto NIF needs OpenSSL 3.4 symbols from Debian 13.
     container: debian:trixie-slim
@@ -189,7 +190,7 @@ jobs:
           apt-get -o Acquire::Retries=3 update
           apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
             bash ca-certificates curl gcc git gzip libc6-dev libssl3t64 libstdc++6 \
-            libsystemd0 libtinfo6 openjdk-21-jdk-headless procps python3 tar zlib1g
+            libsystemd0 libtinfo6 openjdk-21-jdk-headless procps python3 redis-server tar zlib1g
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
@@ -197,7 +198,7 @@ jobs:
         with:
           go-version: '1.26.12'
           cache: false
-      - run: bash scripts/m4b-rabbit-kafka.sh
+      - run: bash scripts/m12-brokers.sh
 
   m5-services:
     name: M5 / ${{ matrix.target }}
@@ -261,8 +262,8 @@ jobs:
           M3_DB_PORT: '13306'
 
   preview:
-    name: M11 / CLI archives and M6-M10 upgrade checks
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[m7-preview]') || contains(github.event.head_commit.message, '[m8-preview]') || contains(github.event.head_commit.message, '[m9-preview]') || contains(github.event.head_commit.message, '[m10-preview]') || contains(github.event.head_commit.message, '[m11-preview]')))
+    name: M12 / CLI archives and M6-M11 upgrade checks
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[m7-preview]') || contains(github.event.head_commit.message, '[m8-preview]') || contains(github.event.head_commit.message, '[m9-preview]') || contains(github.event.head_commit.message, '[m10-preview]') || contains(github.event.head_commit.message, '[m11-preview]') || contains(github.event.head_commit.message, '[m12-preview]')))
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -325,6 +326,16 @@ jobs:
           mkdir "$HF_UPGRADE_SOURCE"
           git archive 7abf9d9443c0d735371f741c5fb078902a8c00d6 | tar -x -C "$HF_UPGRADE_SOURCE"
           go run ./src/internal/apicheck -root "$HF_UPGRADE_SOURCE" -check plans/m10/api.txt
+          bash scripts/m7-release.sh
+      - name: Compare M11 public API and restore an M11 offline project
+        env:
+          GOWORK: 'off'
+          GOTOOLCHAIN: local
+        run: |
+          export HF_UPGRADE_SOURCE="$RUNNER_TEMP/m11" HF_UPGRADE_FROM=M11
+          mkdir "$HF_UPGRADE_SOURCE"
+          git archive 5bbd6c92776a4540d685a890a27a590619a2146e | tar -x -C "$HF_UPGRADE_SOURCE"
+          go run ./src/internal/apicheck -root "$HF_UPGRADE_SOURCE" -check plans/m11/api.txt
           bash scripts/m7-release.sh
       - name: Assemble and verify CLI previews
         run: bash scripts/m7-dist.sh

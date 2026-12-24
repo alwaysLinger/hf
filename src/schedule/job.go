@@ -44,11 +44,19 @@ type Job struct {
 	cfg          Config
 	spec         *cron.SpecSchedule
 	seconds      []int
-	action       func(context.Context) error
+	action       func(context.Context, time.Time) error
+	retention    time.Duration
 	active, loop atomic.Bool
 }
 
 func New(cfg Config, action func(context.Context) error) (*Job, error) {
+	if action == nil {
+		return nil, errors.New("schedule: name and action required")
+	}
+	return newJob(cfg, 0, func(ctx context.Context, _ time.Time) error { return action(ctx) })
+}
+
+func newJob(cfg Config, retention time.Duration, action func(context.Context, time.Time) error) (*Job, error) {
 	if strings.TrimSpace(cfg.Name) == "" || action == nil {
 		return nil, errors.New("schedule: name and action required")
 	}
@@ -81,7 +89,7 @@ func New(cfg Config, action func(context.Context) error) (*Job, error) {
 	}
 	spec := parsed.(*cron.SpecSchedule)
 	spec.Location = loc
-	j := &Job{cfg: cfg, spec: spec, action: action}
+	j := &Job{cfg: cfg, spec: spec, action: action, retention: retention}
 	if !cfg.Native && len(fields) == 6 && strings.Contains(fields[0], ",") {
 		// A bit set alone loses multiplicity and source order.
 		for _, part := range strings.Split(fields[0], ",") {
@@ -155,7 +163,7 @@ func (j *Job) Run(ctx context.Context) error {
 			if time.Since(tick) >= time.Second {
 				continue
 			}
-			if err = j.RunOnce(ctx); err != nil && err != ErrOverlap {
+			if err = j.runOnce(ctx, tick.UTC()); err != nil && err != ErrOverlap && err != ErrSlotDone {
 				return err
 			}
 			after = time.Now()
@@ -181,6 +189,10 @@ func waitUntil(ctx context.Context, t time.Time) error {
 // RunOnce requests immediate execution with the same overlap and lease policy
 // as Run. The callback must honor cancellation. A panic becomes an error.
 func (j *Job) RunOnce(ctx context.Context) error {
+	return j.runOnce(ctx, time.Time{})
+}
+
+func (j *Job) runOnce(ctx context.Context, tick time.Time) error {
 	if ctx.Err() != nil {
 		return context.Cause(ctx)
 	}
@@ -189,12 +201,12 @@ func (j *Job) RunOnce(ctx context.Context) error {
 	}
 	defer j.active.Store(false)
 	if j.cfg.Redis != nil {
-		return j.leased(ctx)
+		return j.leased(ctx, tick)
 	}
-	return j.invoke(ctx)
+	return j.invoke(ctx, tick)
 }
 
-func (j *Job) invoke(ctx context.Context) (err error) {
+func (j *Job) invoke(ctx context.Context, tick time.Time) (err error) {
 	if ctx.Err() != nil {
 		return context.Cause(ctx)
 	}
@@ -203,7 +215,7 @@ func (j *Job) invoke(ctx context.Context) (err error) {
 			err = fmt.Errorf("schedule %q panic: %v\n%s", j.cfg.Name, p, debug.Stack())
 		}
 	}()
-	if err = j.action(ctx); err != nil {
+	if err = j.action(ctx, tick); err != nil {
 		return fmt.Errorf("schedule %q: %w", j.cfg.Name, err)
 	}
 	return context.Cause(ctx)

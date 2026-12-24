@@ -1,0 +1,26 @@
+go version go1.26.12 linux/amd64
+app: 23 declarations, 7 constructors
+created app/modules/hfjobs/entry.go (shared queue.Registry)
+created app/modules/consumer_inbox/entry.go (consume:inbox MESSAGE)
+created app/modules/job_welcome/entry.go (job:welcome ID TEXT)
+created app/modules/job_receipt/entry.go (job:receipt ID TEXT)
+created app/modules/consumer_archive/entry.go (consume:archive MESSAGE)
+created app/modules/command_greet/entry.go (greet TEXT)
+created app/modules/command_reply/entry.go (reply TEXT)
+app: 34 declarations, 10 constructors
+shared registry and duplicate rollback verified
+ok  	example.org/dispatch	0.028s
+?   	example.org/dispatch/modules/command_greet	[no test files]
+?   	example.org/dispatch/modules/command_reply	[no test files]
+?   	example.org/dispatch/modules/consumer_archive	[no test files]
+?   	example.org/dispatch/modules/consumer_inbox	[no test files]
+?   	example.org/dispatch/modules/hfjobs	[no test files]
+?   	example.org/dispatch/modules/job_receipt	[no test files]
+?   	example.org/dispatch/modules/job_welcome	[no test files]
+?   	example.org/dispatch/modules/orders	[no test files]
+?   	example.org/dispatch/modules/store	[no test files]
+?   	example.org/dispatch/modules/transport	[no test files]
+?   	example.org/dispatch/wired	[no test files]
+offline binary: job, consumer and command passed
+dead letters: unknown=0 permanent=1 exhausted=3
+failed parking returned error

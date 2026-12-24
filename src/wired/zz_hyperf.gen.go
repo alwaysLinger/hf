@@ -269,6 +269,18 @@ func Build() (*kernel.App, error) {
 			}
 			app.Commands["realtime"] = func(ctx context.Context, args []string) (string, error) { return mod9.Realtime(ctx, args, dep0) }
 		}
+		// modules/checkout/receipts.go:87
+		{
+			dep0, err := di.Get[*mod9.Jobs](app.Container)
+			if err != nil {
+				return err
+			}
+			dep1, err := di.Get[*config.Repository](app.Container)
+			if err != nil {
+				return err
+			}
+			app.Commands["jobs"] = func(ctx context.Context, args []string) (string, error) { return mod9.Receipts(ctx, args, dep0, dep1) }
+		}
 		// modules/checkout/rpc.go:166
 		{
 			dep0, err := di.Get[*mod9.OrderRPC](app.Container)

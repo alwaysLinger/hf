@@ -233,6 +233,18 @@
       ]
     },
     {
+      "kind": "command",
+      "symbol": "github.com/huangdijia/hyperf-go/src/modules/checkout.Receipts",
+      "source": "modules/checkout/receipts.go:87",
+      "arguments": [
+        "jobs"
+      ],
+      "inputs": [
+        "*github.com/huangdijia/hyperf-go/src/modules/checkout.Jobs \u003c- github.com/huangdijia/hyperf-go/src/modules/checkout.NewJobs",
+        "*github.com/huangdijia/hyperf-go/src/config.Repository \u003c- config.Repository"
+      ]
+    },
+    {
       "kind": "provide",
       "symbol": "github.com/huangdijia/hyperf-go/src/modules/checkout.NewOrderRPC",
       "source": "modules/checkout/rpc.go:101",

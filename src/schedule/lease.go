@@ -18,29 +18,48 @@ return 0`)
 
 var release = redis.NewScript(`
 if redis.call("GET",KEYS[1]) == ARGV[1] then
+    if #KEYS == 2 then
+        redis.call("SET", KEYS[2], "1", "PX", ARGV[2])
+    end
     return redis.call("DEL", KEYS[1])
 end
 return 0`)
 
-func (j *Job) leased(ctx context.Context) (err error) {
+func (j *Job) leased(ctx context.Context, tick time.Time) (err error) {
 	c := j.cfg
 	token := rand.Text()
 	start := time.Now()
 	acquire, stop := context.WithTimeout(ctx, c.TTL)
-	ok, err := c.Redis.SetNX(acquire, c.LeaseKey, token, c.TTL).Result()
+	var marker string
+	if j.retention > 0 {
+		marker = slotKey(c.LeaseKey+":done", tick)
+		err = claimSlot(acquire, c, marker, token)
+	} else {
+		var ok bool
+		ok, err = c.Redis.SetNX(acquire, c.LeaseKey, token, c.TTL).Result()
+		if err == nil && !ok {
+			err = ErrOverlap
+		}
+	}
 	stop()
+	if err == ErrOverlap || err == ErrSlotDone {
+		return err
+	}
 	if err != nil {
 		return fmt.Errorf("schedule acquire: %w", err)
 	}
-	if !ok {
-		return ErrOverlap
-	}
+	completed := false
 	// Once acquired, compare-and-delete even on caller cancellation. A new
 	// owner's token can never be deleted or extended by this invocation.
 	defer func() {
 		cleanup, stop := context.WithTimeout(context.WithoutCancel(ctx), min(c.TTL, 2*time.Second))
 		defer stop()
-		n, e := release.Run(cleanup, c.Redis, []string{c.LeaseKey}, token).Int()
+		keys := []string{c.LeaseKey}
+		if completed && err == nil && marker != "" {
+			// A stale owner cannot record completion after losing its lease.
+			keys = append(keys, marker)
+		}
+		n, e := release.Run(cleanup, c.Redis, keys, token, j.retention.Milliseconds()).Int()
 		if e != nil || n != 1 {
 			err = errors.Join(err, fmt.Errorf("schedule release: %w", errors.Join(ErrLeaseLost, e)))
 		}
@@ -64,7 +83,9 @@ func (j *Job) leased(ctx context.Context) (err error) {
 			err = errors.Join(err, cause)
 		}
 	}()
-	return j.invoke(work)
+	err = j.invoke(work, tick)
+	completed = err == nil
+	return err
 }
 
 // Use request start, not response time, as the conservative ownership clock.

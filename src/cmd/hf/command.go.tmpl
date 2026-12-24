@@ -1,0 +1,18 @@
+package command_{{name}}
+
+import (
+	"context"
+	"errors"
+	"strings"
+)
+
+//hyperf:command {{name}}
+func Execute(ctx context.Context, args []string) (string, error) {
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
+	if len(args) != 1 || strings.TrimSpace(args[0]) == "" {
+		return "", errors.New("usage: {{name}} TEXT")
+	}
+	return "{{name}}: " + args[0], nil
+}
