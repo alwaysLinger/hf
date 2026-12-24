@@ -87,6 +87,16 @@ func Build() (*kernel.App, error) {
 				return mod9.NewService(dep0, dep1), nil
 			})
 		},
+		// modules/checkout/portal.go:36
+		func(r *di.Registry) error {
+			return di.Provide(r, func(c *di.Container) (*mod9.Portal, error) {
+				dep0, err := di.Get[*mod10.DB](c)
+				if err != nil {
+					return nil, err
+				}
+				return mod9.PortalForOrders(dep0)
+			})
+		},
 		// modules/checkout/queue.go:20
 		func(r *di.Registry) error {
 			return di.Provide(r, func(c *di.Container) (*mod12.Queue, error) {
@@ -118,6 +128,10 @@ func Build() (*kernel.App, error) {
 			})
 		},
 	}, func(app *kernel.App) error {
+		// modules/checkout/contracts.go:11
+		{
+			app.Commands["openapi"] = func(ctx context.Context, args []string) (string, error) { return mod9.OpenAPI(ctx, args) }
+		}
 		// modules/checkout/jobs.go:127
 		{
 			dep0, err := di.Get[*mod9.Jobs](app.Container)
@@ -194,6 +208,22 @@ func Build() (*kernel.App, error) {
 			}
 			app.Commands["drain"] = func(ctx context.Context, args []string) (string, error) { return mod9.Drain(ctx, args, dep0) }
 		}
+		// modules/checkout/portal.go:102
+		{
+			dep0, err := di.Get[*mod9.Portal](app.Container)
+			if err != nil {
+				return err
+			}
+			app.Routes = append(app.Routes, web.Route{Method: "POST", Pattern: "/graphql", Handle: func(r *http.Request) (web.Response, error) { return mod9.QueryOrder(r, dep0) }})
+		}
+		// modules/checkout/portal.go:112
+		{
+			dep0, err := di.Get[*mod9.Portal](app.Container)
+			if err != nil {
+				return err
+			}
+			app.Commands["receipt"] = func(ctx context.Context, args []string) (string, error) { return mod9.Receipt(ctx, args, dep0) }
+		}
 		// modules/checkout/queue.go:52
 		{
 			dep0, err := di.Get[*mod12.Queue](app.Container)
@@ -209,6 +239,14 @@ func Build() (*kernel.App, error) {
 				return err
 			}
 			app.Commands["consume"] = func(ctx context.Context, args []string) (string, error) { return mod9.Consume(ctx, args, dep0) }
+		}
+		// modules/checkout/realtime.go:22
+		{
+			dep0, err := di.Get[*mod9.Portal](app.Container)
+			if err != nil {
+				return err
+			}
+			app.Commands["realtime"] = func(ctx context.Context, args []string) (string, error) { return mod9.Realtime(ctx, args, dep0) }
 		}
 		// modules/checkout/rpc.go:166
 		{

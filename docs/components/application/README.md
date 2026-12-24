@@ -14,6 +14,7 @@ return application.Serve(ctx, ln, app, closeApp, 3*time.Second)
 
 - `grace` 必须大于零。已取消的上下文会跳过启动。参数校验失败和跳过启动时，仍会关闭传入的监听器并调用非空的 `closeApp`。调用方无需再次关闭。
 - 取消上下文或监听器发生永久错误时，关闭请求入口并执行 `http.Server.Shutdown`。即使连接已建立，尚未获准进入的请求也不会调用业务处理函数，客户端可能看到断开或 503。
+- 实现 `application.Drainer` 的顶层处理器会在停止接入后先收到 `Drain(ctx)`，与 HTTP 共用剩余宽限期。已升级的连接由处理器自行关闭。普通 mux 需显式转发，参见[长连接示例](../../../src/modules/checkout/realtime.go)。
 - 已进入的请求保留上层上下文的值。停机信号和上层截止时间只触发排空，客户端断开仍可取消请求。业务超时应在请求内部单独设置。HTTP 读请求头的超时为 5 秒。
 - 宽限期耗尽时，强制断开连接并取消请求上下文。处理函数及其 `defer` 全部返回后，才调用一次 `closeApp`。若传入 `di.Container.Close`，它会按 `Own` 登记的逆序释放资源。用 `errors.Is` 可同时识别 `context.DeadlineExceeded`、监听错误和应用清理错误。
 

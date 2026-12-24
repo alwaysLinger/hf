@@ -3,6 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../src"
 export GOWORK=off GOTOOLCHAIN=local GORACE=atexit_sleep_ms=0 PYTHONDONTWRITEBYTECODE=1
+unset HF_PORTAL_TENANT M6_SHOP M6_ES_URL M6_OBJECT_URLS M6_CONNECTION_REDIS M6_CONNECTION_NODE M6_CONNECTION_PHP HYPERF_PHP_HOME
 unset HF_RPC_NODES HF_RPC_ETCD HF_RPC_NACOS HF_RPC_CONSUL HF_RPC_DEBUG M5_MULTIPLEX_ADDR M5_GRPC_PHP
 unset M5_DISCOVERY_CONSUL M5_DISCOVERY_NACOS M5_DISCOVERY_PHP M5_CONFIG_ETCD M5_CONFIG_ZK M5_CONFIG_NACOS M5_CONFIG_APOLLO
 unset M4B_TEST_NATS M4B_TEST_NSQ M4B_TEST_NSQ_HTTP M4B_BROKER M4B_LIVE HF_AUDIT_JOBS HF_AUDIT_FAIL HF_JOB_DRIVER HF_JOB_RULE HF_JOB_ENDPOINT M4_LIVE M3_LIVE M3_DSN M3_POOL_TEST_DSN M3_REDIS_POOL_TEST M3_INJECT
@@ -54,6 +55,7 @@ if [[ $suite == all || $suite == records ]];then
   python3 ../scripts/check-layout.py
   python3 ../scripts/m4b-records.py --check
   python3 ../scripts/m5-records.py --check
+  python3 ../scripts/m6-records.py --check
   python3 labs/verify/recorded.py
   for script in ../scripts/*.sh labs/run.sh labs/*/*.sh;do bash -n "$script";done
 fi

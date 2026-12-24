@@ -2,6 +2,14 @@
   "format": "hf/v1",
   "entries": [
     {
+      "kind": "command",
+      "symbol": "github.com/huangdijia/hyperf-go/src/modules/checkout.OpenAPI",
+      "source": "modules/checkout/contracts.go:11",
+      "arguments": [
+        "openapi"
+      ]
+    },
+    {
       "kind": "config",
       "symbol": "github.com/huangdijia/hyperf-go/src/modules/checkout.ConfigProvider",
       "source": "modules/checkout/jobs.go:39"
@@ -153,6 +161,37 @@
     },
     {
       "kind": "provide",
+      "symbol": "github.com/huangdijia/hyperf-go/src/modules/checkout.PortalForOrders",
+      "source": "modules/checkout/portal.go:36",
+      "inputs": [
+        "*database/sql.DB \u003c- github.com/huangdijia/hyperf-go/src/modules/checkout.Database"
+      ]
+    },
+    {
+      "kind": "route",
+      "symbol": "github.com/huangdijia/hyperf-go/src/modules/checkout.QueryOrder",
+      "source": "modules/checkout/portal.go:102",
+      "arguments": [
+        "POST",
+        "/graphql"
+      ],
+      "inputs": [
+        "*github.com/huangdijia/hyperf-go/src/modules/checkout.Portal \u003c- github.com/huangdijia/hyperf-go/src/modules/checkout.PortalForOrders"
+      ]
+    },
+    {
+      "kind": "command",
+      "symbol": "github.com/huangdijia/hyperf-go/src/modules/checkout.Receipt",
+      "source": "modules/checkout/portal.go:112",
+      "arguments": [
+        "receipt"
+      ],
+      "inputs": [
+        "*github.com/huangdijia/hyperf-go/src/modules/checkout.Portal \u003c- github.com/huangdijia/hyperf-go/src/modules/checkout.PortalForOrders"
+      ]
+    },
+    {
+      "kind": "provide",
       "symbol": "github.com/huangdijia/hyperf-go/src/modules/checkout.OrderQueue",
       "source": "modules/checkout/queue.go:20",
       "inputs": [
@@ -180,6 +219,17 @@
       ],
       "inputs": [
         "*github.com/huangdijia/hyperf-go/src/async.Queue \u003c- github.com/huangdijia/hyperf-go/src/modules/checkout.OrderQueue"
+      ]
+    },
+    {
+      "kind": "command",
+      "symbol": "github.com/huangdijia/hyperf-go/src/modules/checkout.Realtime",
+      "source": "modules/checkout/realtime.go:22",
+      "arguments": [
+        "realtime"
+      ],
+      "inputs": [
+        "*github.com/huangdijia/hyperf-go/src/modules/checkout.Portal \u003c- github.com/huangdijia/hyperf-go/src/modules/checkout.PortalForOrders"
       ]
     },
     {
@@ -242,6 +292,7 @@
     "github.com/huangdijia/hyperf-go/src/modules/checkout.Cache",
     "github.com/huangdijia/hyperf-go/src/modules/checkout.NewJobs",
     "github.com/huangdijia/hyperf-go/src/modules/checkout.NewService",
+    "github.com/huangdijia/hyperf-go/src/modules/checkout.PortalForOrders",
     "github.com/huangdijia/hyperf-go/src/modules/checkout.OrderQueue",
     "github.com/huangdijia/hyperf-go/src/modules/checkout.NewOrderRPC"
   ]

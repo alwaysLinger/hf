@@ -19,6 +19,13 @@ import (
     "encoding/json"
     "net/http/httptest"
     "time"
+    "github.com/huangdijia/hyperf-go/src/graphql"
+    "github.com/huangdijia/hyperf-go/src/websocket"
+    "github.com/huangdijia/hyperf-go/src/socketio"
+    "github.com/huangdijia/hyperf-go/src/scout"
+    "github.com/huangdijia/hyperf-go/src/elasticsearch"
+    "github.com/huangdijia/hyperf-go/src/viewengine"
+    "net/http"
     "github.com/huangdijia/hyperf-go/src/discovery"
     "github.com/huangdijia/hyperf-go/src/governance"
     "github.com/huangdijia/hyperf-go/src/grpc"
@@ -41,6 +48,9 @@ import (
 )
 
 var (
+    _ http.Handler = (*websocket.Server)(nil)
+    _ http.Handler = (*socketio.Server)(nil)
+    _ scout.Engine = (*elasticsearch.Client)(nil)
     _ queue.Driver = (*kafka.Driver)(nil)
     _ queue.Driver = (*nats.Driver)(nil)
     _ queue.Driver = (*nsq.Driver)(nil)
@@ -48,6 +58,16 @@ var (
     _ queue.Driver = (*redisstream.Driver)(nil)
     _ memory.Counter = (*memory.Shared)(nil)
 )
+
+func TestExtensions(t *testing.T) {
+    loader:=graphql.NewLoader(t.Context(),1,func(context.Context,[]string)(map[string]string,error){return map[string]string{"a":"<ok>"},nil})
+    value,err:=loader.Load("a")()
+    if err!=nil{t.Fatal(err)}
+    v,err:=viewengine.Blade(map[string]string{"demo":"{{ $name }}"})
+    if err!=nil{t.Fatal(err)}
+    out,err:=v.Render("demo",map[string]any{"name":value})
+    if err!=nil||out!="&lt;ok&gt;"{t.Fatal(out,err)}
+}
 
 func TestRPCConsumer(t *testing.T) {
     g, err := grpc.NewServer(grpc.ServerConfig{Plaintext:true})

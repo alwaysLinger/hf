@@ -2,9 +2,9 @@
 
 [![CI](https://github.com/huangdijia/hyperf-go/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/huangdijia/hyperf-go/actions/workflows/ci.yml)
 
-一个 Go monorepo，面向 Hyperf 框架能力迁移。当前处于 M5，订单应用已接入 RPC，并提供消息、调度、服务发现、配置和观测组件。所有新增框架能力进入同一条主线，由同一个应用容器和命令行装配。现有示例使用隔离实验实例和合成订单。
+一个 Go monorepo，面向 Hyperf 框架能力迁移。当前已完成 M6 分项评估，订单应用已接入 RPC、GraphQL、WebSocket、Socket.IO 和收据导出。完整框架发行验收另行进行。所有新增框架能力进入同一条主线，由同一个应用容器和命令行装配。现有示例使用隔离实验实例和合成订单。
 
-[框架源码](src) · [阶段产物](plans/README.md) · [项目文档](docs/README.md) · [M5 接入指南](docs/m5/README.md) · [M4-B 接入指南](docs/m4-b/README.md) · [M4 验证全景](plans/m4/Hyperf_Go_M4验证全景.html)
+[框架源码](src) · [阶段产物](plans/README.md) · [项目文档](docs/README.md) · [M6 接入指南](docs/m6/README.md) · [M5 接入指南](docs/m5/README.md) · [M4-B 接入指南](docs/m4-b/README.md) · [M4 验证全景](plans/m4/Hyperf_Go_M4验证全景.html)
 
 ## 从这里开始
 
@@ -25,13 +25,16 @@ go build -o /tmp/hf ./src/cmd/hf
 | 模块 | 实现与边界 |
 | --- | --- |
 | [运行时](src/kernel) | 配置、容器、事件、HTTP 生命周期和命令调度 |
-| [开发工具](src/cmd/hf) | 生成项目、分析声明、装配检查和切面生成 |
+| [开发工具](src/cmd/hf) | 生成项目、分析声明、装配检查、切面生成和开发期重启 |
 | [HTTP](src/web) · [数据](src/data) · [异步](src/async) | 主模块内的可组合能力。订单数据和消息部分目前为限定场景的原型 |
 | [通用队列](src/queue) · [任务池](src/task) · [进程](src/process) · [计数器](src/memory) | Redis Streams、RabbitMQ、Kafka、JetStream 和 NSQ，共用任务注册、确认和失败处理 |
 | [调度](src/schedule) · [任务图](src/dag) | 定时执行、租约续期、依赖校验和有界并发 |
 | [RPC](src/rpc) · [gRPC](src/grpc) · [HTTP/2](src/httpclient) · [协议](src/protocol) | HTTP 和 TCP 调用、独立 gRPC 双向互操作、通道关联 |
 | [服务发现](src/discovery) · [配置中心](src/configcenter) · [治理](src/governance) · [观测](src/telemetry) | 动态节点、负载均衡、熔断、限流、重试与追踪 |
-| [订单应用](src/modules/checkout) · [生成结果](src/wired) | 原有订单命令和新增的 `worker`、`supervise`、`schedule`、`reconcile`、`job-status`、`replay`、`rpc-find`、`rpc-tcp` |
+| [WebSocket](src/websocket) · [Socket.IO](src/socketio) · [GraphQL](src/graphql) · [Swagger](src/swagger) | 长连接、房间广播、按请求批量加载与按服务生成 OpenAPI |
+| [搜索](src/elasticsearch) · [Scout](src/scout) · [文件](src/filesystem) | 版本化索引、事务提交后同步、本地与预签名对象读写 |
+| [时间](src/carbon) · [常量](src/constants) · [计算](src/rpn) · [翻译](src/translation) · [视图](src/view) · [模板](src/viewengine) | 语言工具、显式编码与受限的 Blade 模板迁移 |
+| [订单应用](src/modules/checkout) · [生成结果](src/wired) | 原有订单命令和新增的 `worker`、`supervise`、`schedule`、`reconcile`、`job-status`、`replay`、`rpc-find`、`rpc-tcp`、`realtime`、`openapi`、`receipt` |
 | [验证模块](src/labs) · [指南](docs/m4/README.md) | 七个独立子模块与真实 PHP、数据库和消息代理的对照实验 |
 | [历史归档](src/archive) · [复查说明](docs/README.md) | 初期评估与 M1–M3 的复测快照，排除在工作区之外 |
 
@@ -48,6 +51,7 @@ go build -o /tmp/hf ./src/cmd/hf
 | M4 消息与进程 | [评估](docs/m4/Hyperf_Go_M4框架迁移评估.md) · [跨语言复测](docs/m4/README.md) · [原始记录](plans/m4/evidence) |
 | M4-B 公共组件与应用接入 | [指南](docs/m4-b/README.md) · [验收记录](plans/m4-b/README.md) · [组件进度](plans/m4-b/Hyperf_Go_M4-B_108组件迁移进度.csv) |
 | M5 协议、治理与观测 | [指南](docs/m5/README.md) · [验收与差异](plans/m5/README.md) · [组件进度](plans/m5/Hyperf_Go_M5_108组件迁移进度.csv) |
+| M6 可选扩展 | [指南](docs/m6/README.md) · [验收与差异](plans/m6/README.md) · [组件进度](plans/m6/Hyperf_Go_M6_108组件迁移进度.csv) |
 
 ## 验证与提交
 

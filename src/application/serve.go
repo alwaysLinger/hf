@@ -10,6 +10,12 @@ import (
 	"time"
 )
 
+// Drainer closes upgraded connections that net/http can no longer see.
+// Drain is called after admission stops and before dependencies are released.
+type Drainer interface {
+	Drain(context.Context) error
+}
+
 // Serve takes ownership of ln and calls closeApp (if present) after the last
 // synchronous handler returns. Canceling ctx starts a graceful shutdown. After
 // grace, Serve closes connections and cancels all request contexts. A handler
@@ -76,6 +82,10 @@ func Serve(ctx context.Context, ln net.Listener, handler http.Handler, closeApp 
 	admission.Unlock()
 	limit, stop := context.WithTimeout(context.Background(), grace)
 	defer stop()
+	var drainErr error
+	if d, ok := handler.(Drainer); ok {
+		drainErr = d.Drain(limit)
+	}
 	shutdownErr := srv.Shutdown(limit)
 	<-exited
 	if serveErr == http.ErrServerClosed && ctx.Err() != nil {
@@ -87,7 +97,7 @@ func Serve(ctx context.Context, ln net.Listener, handler http.Handler, closeApp 
 	cancel()
 	// Server.Close closes sockets but does not join the handlers.
 	active.Wait()
-	return errors.Join(serveErr, shutdownErr)
+	return errors.Join(serveErr, drainErr, shutdownErr)
 }
 
 type ownedListener struct {

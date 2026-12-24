@@ -46,7 +46,7 @@ jobs:
       - run: bash scripts/check.sh records
 
   live:
-    name: MySQL and Redis / jobs and order RPC
+    name: MySQL and Redis / jobs, order RPC and portal
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     services:
@@ -86,6 +86,15 @@ jobs:
           bash scripts/m5-interop.sh
           bash scripts/m5-grpc.sh
           bash scripts/m5-discovery-php.sh
+      - name: M6 / PHP, Socket.IO and Redis
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m6-live]'))
+        env:
+          M6_CONNECTION_REDIS: '127.0.0.1:16379'
+        run: |
+          export HYPERF_PHP_HOME="$RUNNER_TEMP/hf-m6"
+          bash src/archive/m2/verify/php-runtime/setup.sh
+          bash scripts/m6-connections.sh
+          GOWORK=off go test -race -count=1 -v ./src/view -run '^TestHyperfPresentation$'
 
   m4b-nats-nsq:
     name: M4-B / NATS JetStream and NSQ
@@ -156,3 +165,34 @@ jobs:
             apollo) bash scripts/m5-config-apollo.sh ;;
             *) exit 2 ;;
           esac
+
+  m6-storage:
+    name: M6 / MySQL, Elasticsearch, RustFS and OpenAPI
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m6-live]'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_RANDOM_ROOT_PASSWORD: 'yes'
+          MYSQL_DATABASE: m3test
+          MYSQL_USER: m3
+          MYSQL_PASSWORD: m3test
+        ports:
+          - 13306:3306
+        options: >-
+          --health-cmd="mysql -h127.0.0.1 -um3 -pm3test m3test -e 'SELECT 1'"
+          --health-interval=5s --health-timeout=5s --health-retries=24
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.26.12'
+          cache: false
+      - run: bash scripts/m6-services.sh
+        env:
+          M3_LIVE: '1'
+          M3_DB_PORT: '13306'
