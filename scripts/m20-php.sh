@@ -31,3 +31,5 @@ echo 'M20 PHP differential checks passed'
 bash scripts/m21-http.sh php
 
 bash scripts/m22-data.sh php
+
+bash scripts/m23-redis.sh live

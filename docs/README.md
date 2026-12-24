@@ -34,11 +34,11 @@
 - [数据库与事务](data/database.md)
 - [模型与 ORM、部分保存和事务回滚](data/orm.md)
 - [数据库迁移](data/migrations.md)
-- [缓存](data/cache.md)
+- [缓存、提前刷新与租约](data/cache.md)
 
 ## 异步任务与微服务
 
-- [异步队列](services/queue.md) · [定时任务](services/scheduler.md)
+- [异步队列、幂等与接管](services/queue.md) · [定时任务](services/scheduler.md)
 - [RPC](services/rpc.md) · [服务注册与发现](services/discovery.md)
 
 ## 运行与部署

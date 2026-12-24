@@ -144,7 +144,7 @@ type stallClient struct {
 }
 
 func (s *stallClient) EvalSha(ctx context.Context, sha string, keys []string, args ...any) *redis.Cmd {
-	if len(args) == 4 && args[3] == "renew" && s.armed.CompareAndSwap(true, false) {
+	if len(args) == 5 && args[3] == "renew" && s.armed.CompareAndSwap(true, false) {
 		close(s.entered)
 		<-s.resume
 	}

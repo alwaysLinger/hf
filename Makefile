@@ -125,3 +125,9 @@ data-boundaries-php:
 	bash scripts/m22-data.sh php
 data-boundaries-replica:
 	bash scripts/m22-data.sh replica
+
+.PHONY: redis-boundaries redis-boundaries-live
+redis-boundaries:
+	bash scripts/m23-redis.sh core
+redis-boundaries-live:
+	bash scripts/m23-redis.sh live

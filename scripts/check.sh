@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Continuous checks use local tests and recorded observations. Live runs are separate.
 set -euo pipefail
-unset M22_PHP M22_LIVE M22_SWITCH M21_PHP M20_PHP M20_FAIL M20_GATE M19_LIVE M19_PHP HF_SECRETS_DIR M18_SOAK M18_IMAGE M16_TASKS_LIVE M16_CATALOG_LIVE HF_ENV HF_CONFIG_DIR
+unset M23_SWITCH M23_LIVE M23_PASSWORD M22_PHP M22_LIVE M22_SWITCH M21_PHP M20_PHP M20_FAIL M20_GATE M19_LIVE M19_PHP HF_SECRETS_DIR M18_SOAK M18_IMAGE M16_TASKS_LIVE M16_CATALOG_LIVE HF_ENV HF_CONFIG_DIR
 for name in ${!HF_CFG__@};do unset "$name";done
 unset M14_COLLECTOR_URL OTEL_EXPORTER_OTLP_TRACES_ENDPOINT HF_POLICY_KIND HF_POLICY_SOURCE HF_POLICY_TOKEN
 unset M13_PHP M13_GRPC_SHOP M13_CHECKOUT_PHP M5_PROTOBUF_ROOT
@@ -42,6 +42,7 @@ if [[ $suite == all || $suite == core ]];then
   go version
   bash ../scripts/m21-http.sh
   bash ../scripts/m22-data.sh core
+  bash ../scripts/m23-redis.sh core
   go vet ./...
   go test -race -count=1 ./...
   go run ./cmd/hf check .
@@ -53,7 +54,7 @@ if [[ $suite == all || $suite == core ]];then
   bash ../scripts/check-consumer.sh
   (
    cd ..
-   go run ./src/internal/apicheck -check plans/m22/api.txt
+   go run ./src/internal/apicheck -check plans/m23/api.txt
    python3 scripts/m7-licenses.py --check --hf "$tmp/hf"
   )
 fi

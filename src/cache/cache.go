@@ -105,36 +105,7 @@ func (s *Store) Remember(ctx context.Context, key string, ttl time.Duration, loa
 		if err != nil {
 			return nil, err
 		}
-		// Best effort on loader failure, cancellation or panic. A failed
-		// release cannot leave a permanent reservation.
-		committed := false
-		defer func() {
-			if !committed {
-				cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Second)
-				defer cancel()
-				_ = lease.Release(cleanup)
-			}
-		}()
-		// Another writer may have completed between a miss and SET NX.
-		if b, hit, err := s.Get(ctx, key); hit || err != nil {
-			return b, err
-		}
-		b, err := load(ctx)
-		if err != nil {
-			return nil, err
-		}
-		if err = ctx.Err(); err != nil {
-			return nil, err
-		}
-		n, err := s.client.Eval(ctx, put, s.keys(key), b, ttl.Milliseconds(), lease.token).Int64()
-		if err != nil {
-			return nil, err
-		}
-		if n != 1 {
-			return nil, ErrLost
-		}
-		committed = true
-		return b, nil
+		return s.fill(ctx, key, ttl, lease, recheckMiss, load)
 	}
 }
 

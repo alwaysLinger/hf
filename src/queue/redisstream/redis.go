@@ -16,7 +16,7 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
-var ErrLost = errors.New("redisstream: delivery belongs to another consumer")
+var ErrLost = errors.New("redisstream: delivery expired or belongs to another consumer")
 
 type Config struct {
 	Client        redis.UniversalClient
@@ -70,11 +70,11 @@ func (d *Driver) Publish(ctx context.Context, m queue.Message) error {
 // acknowledgment must be atomic relative to XAUTOCLAIM.
 var owned = redis.NewScript(`
 local p=redis.call('XPENDING', KEYS[1],ARGV[1],ARGV[3],ARGV[3],1)
-if #p~=1 or p[1][2]~=ARGV[2] then return 0 end
+if #p~=1 or p[1][2]~=ARGV[2] or p[1][3]>=tonumber(ARGV[5]) then return 0 end
 if ARGV[4]=='ack' then
     -- Never delete a delivery needed by another group. The normal driver
     -- does not require XINFO or XDEL privileges.
-    local remove=ARGV[5]=='1' and #redis.call('XINFO','GROUPS',KEYS[1])==1
+    local remove=ARGV[6]=='1' and #redis.call('XINFO','GROUPS',KEYS[1])==1
     local n=redis.call('XACK',KEYS[1],ARGV[1],ARGV[3])
     if n==1 and remove then redis.call('XDEL',KEYS[1],ARGV[3]) end
     return n
@@ -84,9 +84,9 @@ return #redis.call('XCLAIM',KEYS[1],ARGV[1],ARGV[2],0,ARGV[3],'JUSTID')
 
 func (d *Driver) action(ctx context.Context, owner, id, op string) error {
 	c := d.cfg
-	// Keep renewal and shared ACK arguments stable. Only exclusive ACKs
-	// need permission to delete the confirmed entry.
-	args := []any{c.Group, owner, id, op}
+	// A lease can expire before the next consumer claims the entry.
+	// Check server-side idle time even when the owner still matches.
+	args := []any{c.Group, owner, id, op, c.Idle.Milliseconds()}
 	if d.exclusive && op == "ack" {
 		args = append(args, "1")
 	}

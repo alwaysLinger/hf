@@ -17,3 +17,5 @@ if grep -q -- '--- SKIP:' "$log"; then exit 1; fi
 echo 'M19 live: 10 targeted MySQL / Redis tests passed'
 
 bash scripts/m22-data.sh live
+
+bash scripts/m23-redis.sh live
