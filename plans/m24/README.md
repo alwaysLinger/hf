@@ -31,6 +31,10 @@ python3 scripts/m24-candidate.py all --out "$(mktemp -d)/report"
 
 可用 `p0`、`upgrade`、`soak`、`preview` 替换 `all` 单独排查。[候选脚本](../../scripts/m24-candidate.py)不代替工作流中的 PHP、独立服务与容器测试。
 
+## 补充回归
+
+首次执行时，示例命令把运行数据写入工程的 var 目录，导致回退后多出文件。演练将订单目录放到工程外，继续逐项比较整个工程。另有一次 gRPC 流在截止时间收到 Canceled。增加两条显式处理器错误映射断言，分别核对 DeadlineExceeded 和 Canceled。真实计时场景要求不提前结束、短上下文确实超时、父上下文仍有效且服务端处理器退出。每个工具链另跑十次，记录在 `stream.log`。此项不扩展 Beta 的协议支持范围。
+
 ## 支持边界
 
 - [装配](../m20/README.md)与[HTTP](../m21/README.md)沿用显式绑定和单监听器边界。类型校验差异仍保留。未承诺完整 PHP 语义。

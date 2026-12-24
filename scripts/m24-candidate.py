@@ -187,6 +187,11 @@ def main():
             result["rollback"] = "M23"
         if args.mode in ("all", "p0"):
             result["p0"] = witnesses(out, selected)
+            log = run(out / "stream.log", ["go", "test", "-race", "-mod=readonly", "-count=10", "-v",
+                                            "-run", "^TestM13StreamControls$", "./src/grpc"])
+            require(log.count("--- PASS: TestM13StreamControls ") == 10 and "--- SKIP:" not in log,
+                    "stream timeout regression incomplete")
+            result["stream_checks"] = 10
         if args.mode in ("all", "soak"):
             result["load"] = soak(out)
         if args.mode in ("all", "preview"):

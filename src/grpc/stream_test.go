@@ -33,6 +33,10 @@ func (w *watchService) Watch(req *pb.HealthCheckRequest, stream g.ServerStreamin
 		panic("private panic")
 	case "error":
 		return errors.New("private database details")
+	case "deadline":
+		return context.DeadlineExceeded
+	case "cancel":
+		return context.Canceled
 	case "wrapped":
 		return fmt.Errorf("private details: %w", status.Error(codes.Aborted, "conflict"))
 	}
@@ -104,14 +108,31 @@ func TestM13StreamControls(t *testing.T) {
 	call(ctx, "panic", codes.Internal)
 	call(ctx, "error", codes.Internal)
 	call(ctx, "wrapped", codes.Aborted)
+	// Check each handler error mapping while the transport is still live.
+	call(ctx, "deadline", codes.DeadlineExceeded)
+	call(ctx, "cancel", codes.Canceled)
 	short, stop := context.WithTimeout(hf.WithRequestID(ctx, "request-13"), 500*time.Millisecond)
 	defer stop()
 	stream, err := client.Watch(short, &pb.HealthCheckRequest{})
 	must(t, err)
 	_, err = stream.Recv()
 	must(t, err)
-	if _, err = stream.Recv(); status.Code(err) != codes.DeadlineExceeded {
-		t.Fatal(err)
+	// During a real timeout the peer can observe cancellation and close
+	// the stream before the client delivers its local deadline status.
+	// Reject early termination and require the deadline on the caller.
+	deadline, _ := short.Deadline()
+	_, err = stream.Recv()
+	code := status.Code(err)
+	if time.Now().Before(deadline) || (code != codes.DeadlineExceeded && code != codes.Canceled) {
+		t.Fatalf("unexpected stream termination: %v", err)
+	}
+	select {
+	case <-short.Done():
+		if !errors.Is(short.Err(), context.DeadlineExceeded) || ctx.Err() != nil {
+			t.Fatalf("short deadline: %v, parent: %v", short.Err(), ctx.Err())
+		}
+	case <-ctx.Done():
+		t.Fatal("missing client deadline")
 	}
 	select {
 	case err = <-service.exited:
