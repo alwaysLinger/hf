@@ -1,0 +1,12 @@
++src/discovery	func (*Consul).Watch(ctx context.Context, service string, pool *Pool, wait time.Duration, onError func(error)) error
++src/discovery	func (*Pool).Len() int
++src/discovery	func (*Registration).Close() error
++src/discovery	func (*Registration).Done() <-chan struct{}
++src/discovery	func RegisterScoped(ctx context.Context, r Registry, v Instance) (*Registration, error)
++src/discovery	type Registration struct
++src/grpc	func Serve(ctx context.Context, server *google.golang.org/grpc.Server, listener net.Listener, grace time.Duration) error
++src/grpc	func StreamClient(ctx context.Context, desc *google.golang.org/grpc.StreamDesc, cc *google.golang.org/grpc.ClientConn, method string, open google.golang.org/grpc.Streamer, opts ...google.golang.org/grpc.CallOption) (google.golang.org/grpc.ClientStream, error)
++src/grpc	func StreamServer(maxLifetime time.Duration) google.golang.org/grpc.StreamServerInterceptor
++src/rpc	func Invoke[In, Out any](ctx context.Context, client *Client, method string, input In, idempotent bool) (Out, error)
++src/rpc	func Register[In, Out any](s *Server, method string, handler func(context.Context, In) (Out, error)) error
++src/telemetry	func (*Recorder).Prometheus() net/http.Handler

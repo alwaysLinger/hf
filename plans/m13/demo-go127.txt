@@ -1,0 +1,25 @@
+go version go1.27.0 linux/amd64
+app: 23 declarations, 7 constructors
+created app/modules/desk/entry.go (/desk/v1, set HF_API_READER and HF_API_WRITER to enable access)
+created app/modules/hfjobs/entry.go (shared queue.Registry)
+created app/modules/job_receipt/entry.go (job:receipt ID TEXT)
+created app/modules/hfrpc/entry.go (shared rpc.Server)
+created app/modules/rpc_billing/entry.go (/billing/echo, rpc:billing ENDPOINT TEXT)
+created app/modules/rpc_inventory/entry.go (/inventory/echo, rpc:inventory ENDPOINT TEXT)
+app: 33 declarations, 10 constructors
+duplicate RPC module and command rejected; assembly unchanged
+ok  	example.org/services	0.038s
+?   	example.org/services/modules/desk	[no test files]
+?   	example.org/services/modules/hfjobs	[no test files]
+?   	example.org/services/modules/hfrpc	[no test files]
+?   	example.org/services/modules/job_receipt	[no test files]
+?   	example.org/services/modules/orders	[no test files]
+?   	example.org/services/modules/rpc_billing	[no test files]
+?   	example.org/services/modules/rpc_inventory	[no test files]
+?   	example.org/services/modules/store	[no test files]
+?   	example.org/services/modules/transport	[no test files]
+?   	example.org/services/wired	[no test files]
+offline RPC: two typed clients, two services, one POST /rpc, named and positional params
+RPC errors: unknown method, invalid params, invalid endpoint and HTTP 400/404/413/415
+existing API auth and job command retained
+RPC process: graceful stop verified

@@ -1,0 +1,8 @@
+go version go1.26.12 linux/amd64
+PHP 8.4.27 / Swoole 6.3.2
+=== RUN   TestHyperfTyped
+    typed_php_test.go:86: Hyperf PHP -> Go: named and positional, integer and string IDs, invalid params and business error
+    typed_php_test.go:108: Go -> Hyperf PHP: exact ID and amount, trace and deadline, business error and malformed result rejected
+--- PASS: TestHyperfTyped (0.11s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/rpc	0.130s

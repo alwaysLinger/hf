@@ -58,9 +58,10 @@ type Stats struct {
 	Spans   []Span    `json:"spans"`
 }
 type Recorder struct {
-	mu    sync.Mutex
-	stats Stats
-	next  int
+	totalMicros uint64
+	mu          sync.Mutex
+	stats       Stats
+	next        int
 }
 
 func (r *Recorder) Snapshot() Stats {
@@ -99,6 +100,7 @@ func (r *Recorder) Begin(ctx context.Context, role, method string) (context.Cont
 		r.mu.Lock()
 		defer r.mu.Unlock()
 		r.stats.Calls++
+		r.totalMicros += uint64(elapsed.Microseconds())
 		if outcome != "ok" {
 			r.stats.Errors++
 		}

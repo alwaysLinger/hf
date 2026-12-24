@@ -86,6 +86,14 @@ func (p *Pool) apply(nodes []Node, seq uint64) error {
 	return nil
 }
 
+// Len returns the size of the last accepted snapshot without advancing
+// round robin. Callers must still handle ErrNoNodes when selecting a node.
+func (p *Pool) Len() int {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return len(p.nodes)
+}
+
 // Next uses smooth weighted round robin. Equal weights give ordinary round robin.
 func (p *Pool) Next() (Node, error) {
 	p.mu.Lock()
@@ -118,6 +126,13 @@ type Registry interface {
 	Deregister(context.Context, Instance) error
 }
 
+func (p *Pool) reserve() uint64 {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.issued++
+	return p.issued
+}
+
 // Refresh retains the last snapshot on transport and protocol errors.
 // Use a single source of updates for each pool.
 func (p *Pool) Refresh(ctx context.Context, r Resolver, service string) error {
@@ -127,10 +142,7 @@ func (p *Pool) Refresh(ctx context.Context, r Resolver, service string) error {
 	if e := ctx.Err(); e != nil {
 		return e
 	}
-	p.mu.Lock()
-	p.issued++
-	seq := p.issued
-	p.mu.Unlock()
+	seq := p.reserve()
 	nodes, e := r.Resolve(ctx, service)
 	if e != nil {
 		return e
@@ -164,33 +176,10 @@ func (p *Pool) Watch(ctx context.Context, r Resolver, service string, interval t
 // Serve owns a registration until cancellation or heartbeat failure. The
 // application owns its HTTP listener and must make it ready before this call.
 func Serve(ctx context.Context, r Registry, v Instance) (err error) {
-	if r == nil {
-		return ErrInvalid
+	reg, err := RegisterScoped(ctx, r, v)
+	if err != nil {
+		return err
 	}
-	if e := r.Register(ctx, v); e != nil {
-		return e
-	}
-	defer func() {
-		cleanup, stop := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
-		defer stop()
-		err = errors.Join(err, r.Deregister(cleanup, v))
-	}()
-	if beater, ok := r.(interface {
-		Heartbeat(context.Context, Instance) error
-	}); ok {
-		tick := time.NewTicker(5 * time.Second)
-		defer tick.Stop()
-		for {
-			select {
-			case <-ctx.Done():
-				return ctx.Err()
-			case <-tick.C:
-				if e := beater.Heartbeat(ctx, v); e != nil {
-					return e
-				}
-			}
-		}
-	}
-	<-ctx.Done()
-	return ctx.Err()
+	<-reg.Done()
+	return errors.Join(ctx.Err(), reg.Close())
 }

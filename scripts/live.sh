@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Run on new, disposable loopback MySQL and Redis services only.
 set -euo pipefail
+unset M13_PHP M13_GRPC_SHOP M13_CHECKOUT_PHP
 unset M12_DRIVER M12_REDIS M12_PHP HF_M12_CRASH_CHILD M12_SLOT_CHILD HF_JOB_DIR
 unset M10_LIVE M10_PHP M10_REPLICA M10_REPLICA_PASSWORD M10_EXIT_FIXTURE HF_MYSQL_DSN
 unset M9_LIVE M9_PHP M9_PG M9_MSSQL
@@ -24,3 +25,4 @@ bash ../scripts/m8-check.sh live
 bash ../scripts/m9-check.sh live
 bash ../scripts/m10-check.sh live
 bash ../scripts/m12-check.sh live
+bash ../scripts/m13-grpc.sh live

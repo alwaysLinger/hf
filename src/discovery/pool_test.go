@@ -11,7 +11,7 @@ import (
 
 func TestPool(t *testing.T) {
 	p := New()
-	if _, e := p.Next(); !errors.Is(e, ErrNoNodes) {
+	if _, e := p.Next(); !errors.Is(e, ErrNoNodes) || p.Len() != 0 {
 		t.Fatal(e)
 	}
 	a := Node{"http://a/rpc", 3}
@@ -32,6 +32,9 @@ func TestPool(t *testing.T) {
 			t.Fatal(n)
 		}
 		require(t, p.Replace([]Node{a, b}))
+		if p.Len() != 2 {
+			t.Fatal(p.Len())
+		}
 	}
 	if order != "AABAAABA" {
 		t.Fatal(order)
@@ -58,7 +61,7 @@ func TestPool(t *testing.T) {
 		t.Fatal("lost previous snapshot")
 	}
 	require(t, p.Replace(nil))
-	if _, e := p.Next(); !errors.Is(e, ErrNoNodes) {
+	if _, e := p.Next(); !errors.Is(e, ErrNoNodes) || p.Len() != 0 {
 		t.Fatal(e)
 	}
 }
@@ -75,8 +78,8 @@ func TestPoolConcurrent(t *testing.T) {
 					t.Error(err)
 					return
 				}
-				if _, err := p.Next(); err != nil {
-					t.Error(err)
+				if _, err := p.Next(); err != nil || p.Len() != len(nodes) {
+					t.Error(err, p.Len())
 					return
 				}
 			}
@@ -127,7 +130,7 @@ func TestPoll(t *testing.T) {
 			t.Fatal("lost snapshot")
 		}
 		require(t, p.Refresh(t.Context(), r, "orders"))
-		if _, e := p.Next(); !errors.Is(e, ErrNoNodes) {
+		if _, e := p.Next(); !errors.Is(e, ErrNoNodes) || p.Len() != 0 {
 			t.Fatal("stale node retained after successful empty snapshot")
 		}
 		ctx, cancel := context.WithTimeout(t.Context(), 1500*time.Millisecond)
@@ -178,7 +181,7 @@ func TestLateRefreshCannotRestoreDrainedPool(t *testing.T) {
 	require(t, p.Refresh(t.Context(), d, "second"))
 	close(d.release)
 	require(t, <-done)
-	if _, e := p.Next(); !errors.Is(e, ErrNoNodes) {
+	if _, e := p.Next(); !errors.Is(e, ErrNoNodes) || p.Len() != 0 {
 		t.Fatal("late response restored a removed instance")
 	}
 }

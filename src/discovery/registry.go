@@ -61,13 +61,18 @@ func build(c Config) (registry, error) {
 	return registry{c, h}, nil
 }
 func (r *registry) request(ctx context.Context, method, path string, params url.Values, body []byte) ([]byte, error) {
+	raw, _, err := r.requestHeaders(ctx, method, path, params, body)
+	return raw, err
+}
+
+func (r *registry) requestHeaders(ctx context.Context, method, path string, params url.Values, body []byte) ([]byte, http.Header, error) {
 	addr := r.config.Endpoint + path
 	if len(params) > 0 {
 		addr += "?" + params.Encode()
 	}
 	req, err := http.NewRequestWithContext(ctx, method, addr, bytes.NewReader(body))
 	if err != nil {
-		return nil, ErrInvalid
+		return nil, nil, ErrInvalid
 	}
 	if r.config.Token != "" {
 		req.Header.Set("X-Consul-Token", r.config.Token)
@@ -80,24 +85,24 @@ func (r *registry) request(ctx context.Context, method, path string, params url.
 	}
 	res, err := r.client.Do(req)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	defer res.Body.Close()
 	if res.StatusCode == 404 && strings.HasPrefix(path, "/v1/kv/") {
-		return nil, ErrMissing
+		return nil, nil, ErrMissing
 	}
 	if res.StatusCode != 200 {
-		return nil, fmt.Errorf("%w: HTTP %d", ErrResponse, res.StatusCode)
+		return nil, nil, fmt.Errorf("%w: HTTP %d", ErrResponse, res.StatusCode)
 	}
 	const maxSize = 4 << 20
 	raw, err := io.ReadAll(io.LimitReader(res.Body, maxSize+1))
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if len(raw) > maxSize {
-		return nil, ErrResponse
+		return nil, nil, ErrResponse
 	}
-	return raw, nil
+	return raw, res.Header, nil
 }
 
 type address struct {

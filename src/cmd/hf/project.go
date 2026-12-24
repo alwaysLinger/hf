@@ -170,6 +170,12 @@ var moduleTemplate string
 //go:embed api.go.tmpl
 var apiTemplate string
 
+//go:embed rpc.go.tmpl
+var rpcTemplate string
+
+//go:embed rpcserver.go.tmpl
+var rpcServerTemplate string
+
 //go:embed job.go.tmpl
 var jobTemplate string
 
@@ -208,6 +214,8 @@ func makeModule(args []string) error {
 		tmpl, note = moduleTemplate, fmt.Sprintf("GET /%s, command %s", name, name)
 	case "api":
 		tmpl, note = apiTemplate, fmt.Sprintf("/%s/v1, set HF_API_READER and HF_API_WRITER to enable access", name)
+	case "rpc":
+		pkg, tmpl, note = kind+"_"+name, rpcTemplate, "/"+name+"/echo, rpc:"+name+" ENDPOINT TEXT"
 	case "job":
 		pkg, tmpl, note = kind+"_"+name, jobTemplate, "job:"+name+" ID TEXT"
 	case "consumer":
@@ -224,19 +232,27 @@ func makeModule(args []string) error {
 
 	_, err = compiler.Generate(root, false)
 	// Let an existing application provider win, even under a user-defined
-	// package name. Generate a shared default only for this exact missing DI
-	// dependency. Never add files to an existing hfjobs directory.
+	// package name. Add a shared default only for the expected dependency.
 	var missing *compiler.MissingBindingError
-	if (kind == "job" || kind == "consumer") && errors.As(err, &missing) && missing.Type == "*"+bundle.Framework+"/src/queue.Registry" {
-		registry, createErr := createModule(modules, "hfjobs", registryTemplate)
-		if createErr != nil {
-			return errors.Join(err, createErr, entry.rollback())
+	if errors.As(err, &missing) {
+		var shared, source string
+		switch {
+		case (kind == "job" || kind == "consumer") && missing.Type == "*"+bundle.Framework+"/src/queue.Registry":
+			shared, source = "hfjobs", registryTemplate
+		case kind == "rpc" && missing.Type == "*"+bundle.Framework+"/src/rpc.Server":
+			shared, source = "hfrpc", rpcServerTemplate
 		}
-		_, err = compiler.Generate(root, false)
-		if err != nil {
-			return errors.Join(err, registry.rollback(), entry.rollback())
+		if shared != "" {
+			provider, createErr := createModule(modules, shared, source)
+			if createErr != nil {
+				return errors.Join(err, createErr, entry.rollback())
+			}
+			_, err = compiler.Generate(root, false)
+			if err != nil {
+				return errors.Join(err, provider.rollback(), entry.rollback())
+			}
+			fmt.Printf("created %s (shared %s)\n", provider.path, strings.TrimPrefix(missing.Type, "*"+bundle.Framework+"/src/"))
 		}
-		fmt.Printf("created %s (shared queue.Registry)\n", registry.path)
 	}
 	if err != nil {
 		return errors.Join(err, entry.rollback())

@@ -48,6 +48,12 @@ type transportError struct{ error }
 
 func (t transportError) Unwrap() error { return t.error }
 func (c *Client) Call(ctx context.Context, call Call) (reply Reply, err error) {
+	return c.call(ctx, call, nil)
+}
+
+// Validate typed results before finishing either span and before the breaker
+// records the outcome. A contract error is a protocol failure, not a retry.
+func (c *Client) call(ctx context.Context, call Call, validate func(json.RawMessage) error) (reply Reply, err error) {
 	if c.Next == nil || c.Timeout <= 0 || call.Method == "" || !telemetry.Current(ctx).Valid() {
 		return reply, errors.New("rpc: invalid client or call")
 	}
@@ -96,6 +102,9 @@ func (c *Client) Call(ctx context.Context, call Call) (reply Reply, err error) {
 			return errors.New("rpc: oversized or invalid request")
 		}
 		reply, e = c.post(child, endpoint, body, md)
+		if e == nil && validate != nil {
+			e = validate(reply.Result)
+		}
 		return e
 	})
 	return reply, err

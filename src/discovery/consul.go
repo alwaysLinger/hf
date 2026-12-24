@@ -52,6 +52,10 @@ func (c *Consul) Resolve(ctx context.Context, name string) ([]Node, error) {
 	if e != nil {
 		return nil, e
 	}
+	return c.decodeHealth(raw)
+}
+
+func (c *Consul) decodeHealth(raw []byte) ([]Node, error) {
 	var entries []struct {
 		Service struct {
 			Address string
@@ -75,6 +79,9 @@ records:
 			if check.Status != "passing" {
 				continue records
 			}
+		}
+		if s.Weights.Passing < 0 {
+			return nil, ErrResponse
 		}
 		n, e := (address{s.Address, s.Port, s.Meta["Scheme"], s.Meta["Path"], max(1, s.Weights.Passing)}).node()
 		if e != nil {

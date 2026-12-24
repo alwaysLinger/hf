@@ -1,0 +1,15 @@
+syntax = "proto3";
+package grpc;
+
+import "google/protobuf/wrappers.proto";
+import "google/protobuf/struct.proto";
+
+// StringValue contains a canonical unsigned decimal order ID greater than zero.
+// Struct fields: id, tenant, amount, placed_at and payload_json are strings,
+// note is nullable text, version is a number (currently 1).
+service Checkout {
+  rpc Find(google.protobuf.StringValue) returns (google.protobuf.Struct);
+  // Require a transport deadline <= 30s. Each ID yields one response, in order.
+  // A non-OK status ends the stream, including an invalid or unknown ID.
+  rpc Exchange(stream google.protobuf.StringValue) returns (stream google.protobuf.Struct);
+}

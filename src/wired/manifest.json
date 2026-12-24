@@ -10,6 +10,17 @@
       ]
     },
     {
+      "kind": "command",
+      "symbol": "github.com/huangdijia/hyperf-go/src/modules/checkout.GRPC",
+      "source": "modules/checkout/grpc.go:96",
+      "arguments": [
+        "grpc"
+      ],
+      "inputs": [
+        "*database/sql.DB \u003c- github.com/huangdijia/hyperf-go/src/modules/checkout.Database"
+      ]
+    },
+    {
       "kind": "config",
       "symbol": "github.com/huangdijia/hyperf-go/src/modules/checkout.ConfigProvider",
       "source": "modules/checkout/jobs.go:39"
@@ -247,7 +258,7 @@
     {
       "kind": "provide",
       "symbol": "github.com/huangdijia/hyperf-go/src/modules/checkout.NewOrderRPC",
-      "source": "modules/checkout/rpc.go:101",
+      "source": "modules/checkout/rpc.go:107",
       "inputs": [
         "*database/sql.DB \u003c- github.com/huangdijia/hyperf-go/src/modules/checkout.Database"
       ]
@@ -255,7 +266,7 @@
     {
       "kind": "route",
       "symbol": "github.com/huangdijia/hyperf-go/src/modules/checkout.OrderCall",
-      "source": "modules/checkout/rpc.go:166",
+      "source": "modules/checkout/rpc.go:175",
       "arguments": [
         "POST",
         "/rpc"
@@ -267,7 +278,7 @@
     {
       "kind": "route",
       "symbol": "github.com/huangdijia/hyperf-go/src/modules/checkout.RPCMetrics",
-      "source": "modules/checkout/rpc.go:175",
+      "source": "modules/checkout/rpc.go:184",
       "arguments": [
         "GET",
         "/rpc-metrics"
@@ -279,7 +290,7 @@
     {
       "kind": "command",
       "symbol": "github.com/huangdijia/hyperf-go/src/modules/checkout.RPCFind",
-      "source": "modules/checkout/rpc.go:186",
+      "source": "modules/checkout/rpc.go:195",
       "arguments": [
         "rpc-find"
       ],
@@ -290,9 +301,31 @@
     {
       "kind": "command",
       "symbol": "github.com/huangdijia/hyperf-go/src/modules/checkout.RPCTCP",
-      "source": "modules/checkout/rpc.go:204",
+      "source": "modules/checkout/rpc.go:213",
       "arguments": [
         "rpc-tcp"
+      ],
+      "inputs": [
+        "*github.com/huangdijia/hyperf-go/src/modules/checkout.OrderRPC \u003c- github.com/huangdijia/hyperf-go/src/modules/checkout.NewOrderRPC"
+      ]
+    },
+    {
+      "kind": "command",
+      "symbol": "github.com/huangdijia/hyperf-go/src/modules/checkout.RPCServe",
+      "source": "modules/checkout/services.go:61",
+      "arguments": [
+        "rpc-serve"
+      ],
+      "inputs": [
+        "*github.com/huangdijia/hyperf-go/src/modules/checkout.OrderRPC \u003c- github.com/huangdijia/hyperf-go/src/modules/checkout.NewOrderRPC"
+      ]
+    },
+    {
+      "kind": "command",
+      "symbol": "github.com/huangdijia/hyperf-go/src/modules/checkout.RPCGateway",
+      "source": "modules/checkout/services.go:151",
+      "arguments": [
+        "rpc-gateway"
       ],
       "inputs": [
         "*github.com/huangdijia/hyperf-go/src/modules/checkout.OrderRPC \u003c- github.com/huangdijia/hyperf-go/src/modules/checkout.NewOrderRPC"

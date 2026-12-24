@@ -19,6 +19,7 @@ import (
 const usage = `hf new [--require VERSION] DIR [MODULE]
 hf make module NAME [DIR]
 hf make api NAME [DIR]
+hf make rpc NAME [DIR]
 hf make job NAME [DIR]
 hf make consumer NAME [DIR]
 hf make command NAME [DIR]

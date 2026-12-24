@@ -19,10 +19,11 @@
 | 数据迁移与一致性 | [M10 升级](m10/README.md) · [事务迁移](m10/migrations.md) · [现有表建模](m10/schema.md) · [脏字段](m10/dirty.md) · [主从与失效补偿](m10/consistency.md) |
 | Web 应用 | [M11 API 生成与路由](m11/README.md) · [参数绑定](m11/binding.md) · [上传](m11/upload.md) · [认证授权与限流](m11/access.md) |
 | 异步任务与调度 | [M12 可靠投递](m12/README.md) · [开发命令](m12/cli.md) · [三种驱动](m12/drivers.md) · [进程恢复](m12/crash.md) · [定时调度](m12/schedule.md) |
+| 微服务调用与治理 | [M13 接入](m13/README.md) · [生成 RPC](m13/cli.md) · [PHP 互通](m13/interop.md) · [订单 gRPC](m13/grpc.md) · [服务发现](m13/discovery.md) |
 
 ## 评估与报告
 
-[最初计划](plan/Hyperf_Go重写评估计划与交付物.md) · [前三轮及 G0 系列](assessment.md) · [M1](m1/Hyperf_Go_M1框架迁移评估.md) · [M2](m2/Hyperf_Go_M2框架迁移评估.md) · [M3](m3/Hyperf_Go_M3框架迁移评估.md) · [M4](m4/Hyperf_Go_M4框架迁移评估.md) · [M4-B](m4-b/README.md) · [M5](m5/README.md) · [M6](m6/README.md) · [M7](m7/README.md) · [M8](m8/README.md) · [M9](m9/README.md) · [M10](m10/README.md) · [M11](m11/README.md) · [M12](m12/README.md)
+[最初计划](plan/Hyperf_Go重写评估计划与交付物.md) · [前三轮及 G0 系列](assessment.md) · [M1](m1/Hyperf_Go_M1框架迁移评估.md) · [M2](m2/Hyperf_Go_M2框架迁移评估.md) · [M3](m3/Hyperf_Go_M3框架迁移评估.md) · [M4](m4/Hyperf_Go_M4框架迁移评估.md) · [M4-B](m4-b/README.md) · [M5](m5/README.md) · [M6](m6/README.md) · [M7](m7/README.md) · [M8](m8/README.md) · [M9](m9/README.md) · [M10](m10/README.md) · [M11](m11/README.md) · [M12](m12/README.md) · [M13](m13/README.md)
 
 ## 复查旧版本
 
@@ -34,4 +35,4 @@ python3 scripts/stage.py m3 "$work"
 (cd "$work/m3" && python3 verify/recorded.py)
 ~~~
 
-当前 M4、M4-B、M5、M6、M7、M8、M9、M10、M11、M12 和后续新能力直接从主线运行。生成或查看 M4 页面时，在根目录执行 `python3 scripts/build-view.py`，再打开 [HTML 产物](../plans/m4/Hyperf_Go_M4验证全景.html)。
+当前 M4、M4-B、M5、M6、M7、M8、M9、M10、M11、M12、M13 和后续新能力直接从主线运行。生成或查看 M4 页面时，在根目录执行 `python3 scripts/build-view.py`，再打开 [HTML 产物](../plans/m4/Hyperf_Go_M4验证全景.html)。

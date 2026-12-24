@@ -25,11 +25,12 @@ import (
 )
 
 type OrderRPC struct {
-	server  *rpc.Server
-	client  rpc.Client
-	traces  *telemetry.Recorder
-	pool    *discovery.Pool
-	refresh func(context.Context) error
+	server   *rpc.Server
+	client   rpc.Client
+	traces   *telemetry.Recorder
+	pool     *discovery.Pool
+	registry discovery.Registry
+	refresh  func(context.Context) error
 }
 
 func orderID(params json.RawMessage) (string, error) {
@@ -42,6 +43,10 @@ func orderID(params json.RawMessage) (string, error) {
 	} else if fields, e := rpc.Object(params); e == nil && len(fields) == 1 {
 		_ = json.Unmarshal(fields["id"], &id)
 	}
+	return validateOrderID(id)
+}
+
+func validateOrderID(id string) (string, error) {
 	n, e := strconv.ParseUint(id, 10, 64)
 	if e != nil || n == 0 || strconv.FormatUint(n, 10) != id {
 		return "", &rpc.Error{Code: rpc.InvalidParams, Message: "Invalid order id"}
@@ -92,6 +97,7 @@ func (g *OrderRPC) configure() error {
 		if e != nil {
 			return e
 		}
+		g.registry = r
 		g.refresh = func(ctx context.Context) error { return g.pool.Refresh(ctx, r, "orders") }
 	}
 	return nil
@@ -149,6 +155,9 @@ func NewOrderRPC(db *sql.DB) (*OrderRPC, func() error, error) {
 		}
 		return reply.Result, nil
 	})
+	if err == nil {
+		err = registerSummary(server, db)
+	}
 	return g, release, err
 }
 func (g *OrderRPC) remote(parent context.Context, path string, p any) (rpc.Reply, error) {

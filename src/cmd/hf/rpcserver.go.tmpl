@@ -1,0 +1,41 @@
+package hfrpc
+
+import (
+	"errors"
+	"io"
+	"mime"
+	"net/http"
+	"time"
+
+	"github.com/huangdijia/hyperf-go/src/rpc"
+	"github.com/huangdijia/hyperf-go/src/web"
+)
+
+//hyperf:provide
+func Server() (*rpc.Server, error) {
+	return rpc.NewServer(2*time.Second, nil)
+}
+
+// All generated methods register with this server during boot.
+// Add application-specific access control before exposing this endpoint.
+//
+//hyperf:route POST /rpc
+func Dispatch(r *http.Request, server *rpc.Server) (web.Response, error) {
+	media, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+	if err != nil || media != "application/json" {
+		return web.Text(http.StatusUnsupportedMediaType, "Expected application/json"), nil
+	}
+	body, err := io.ReadAll(http.MaxBytesReader(nil, r.Body, rpc.MaxBytes))
+	if err != nil {
+		var oversized *http.MaxBytesError
+		if errors.As(err, &oversized) {
+			return web.Text(http.StatusRequestEntityTooLarge, "Request too large"), nil
+		}
+		return web.Text(http.StatusBadRequest, "Cannot read body"), nil
+	}
+	return web.Response{
+		Status: http.StatusOK,
+		Headers: http.Header{"Content-Type": {"application/json"}},
+		Body: server.RespondHTTP(r, body),
+	}, nil
+}

@@ -71,13 +71,9 @@ func NewClient(target string, c ClientConfig, opts ...g.DialOption) (*g.ClientCo
 		return nil, e
 	}
 	intercept := func(ctx context.Context, method string, req, reply any, cc *g.ClientConn, invoke g.UnaryInvoker, opts ...g.CallOption) error {
-		md, _ := metadata.FromOutgoingContext(ctx)
-		if ids := md.Get(requestHeader); len(ids) > 1 || len(ids) == 1 && !validID.MatchString(ids[0]) {
-			return status.Error(codes.InvalidArgument, "invalid request id")
-		} else if len(ids) == 0 {
-			if id := RequestID(ctx); id != "" {
-				ctx = WithRequestID(ctx, id)
-			}
+		ctx, err := clientContext(ctx)
+		if err != nil {
+			return err
 		}
 		ctx, cancel := context.WithTimeout(ctx, t)
 		defer cancel()
@@ -111,13 +107,8 @@ func NewServer(c ServerConfig, opts ...g.ServerOption) (*g.Server, error) {
 				err = status.Error(codes.Internal, "handler failed")
 			}
 		}()
-		if values := metadata.ValueFromIncomingContext(ctx, requestHeader); len(values) > 0 {
-			if RequestID(ctx) == "" {
-				return nil, status.Error(codes.InvalidArgument, "invalid request id")
-			}
-			if err := g.SetHeader(ctx, metadata.Pairs(requestHeader, values[0])); err != nil {
-				return nil, status.Error(codes.Internal, "header failed")
-			}
+		if err := echoRequestID(ctx); err != nil {
+			return nil, err
 		}
 		ctx, cancel := context.WithTimeout(ctx, t)
 		defer cancel()
@@ -128,24 +119,55 @@ func NewServer(c ServerConfig, opts ...g.ServerOption) (*g.Server, error) {
 		if err == nil {
 			return reply, nil
 		}
-		if errors.Is(err, context.Canceled) {
-			return nil, status.FromContextError(context.Canceled).Err()
-		}
-		if errors.Is(err, context.DeadlineExceeded) {
-			return nil, status.FromContextError(context.DeadlineExceeded).Err()
-		}
-		// Return only the original explicitly supplied status, never wrapper text.
-		var typed interface{ GRPCStatus() *status.Status }
-		if errors.As(err, &typed) {
-			if s := typed.GRPCStatus(); s != nil && s.Code() != codes.OK {
-				return nil, s.Err()
-			}
-		}
-		return nil, status.Error(codes.Internal, "handler failed")
+		return nil, publicStatus(err)
 	}
 	base := []g.ServerOption{g.ChainUnaryInterceptor(intercept), g.MaxRecvMsgSize(n), g.MaxSendMsgSize(n)}
 	if c.Credentials != nil {
 		base = append(base, g.Creds(c.Credentials))
 	}
 	return g.NewServer(append(base, opts...)...), nil
+}
+
+func clientContext(ctx context.Context) (context.Context, error) {
+	md, _ := metadata.FromOutgoingContext(ctx)
+	if ids := md.Get(requestHeader); len(ids) > 1 || len(ids) == 1 && !validID.MatchString(ids[0]) {
+		return nil, status.Error(codes.InvalidArgument, "invalid request id")
+	} else if len(ids) == 0 {
+		if id := RequestID(ctx); id != "" {
+			ctx = WithRequestID(ctx, id)
+		}
+	}
+	return ctx, nil
+}
+
+func echoRequestID(ctx context.Context) error {
+	if values := metadata.ValueFromIncomingContext(ctx, requestHeader); len(values) > 0 {
+		if RequestID(ctx) == "" {
+			return status.Error(codes.InvalidArgument, "invalid request id")
+		}
+		if err := g.SetHeader(ctx, metadata.Pairs(requestHeader, values[0])); err != nil {
+			return status.Error(codes.Internal, "header failed")
+		}
+	}
+	return nil
+}
+
+func publicStatus(err error) error {
+	if err == nil {
+		return nil
+	}
+	if errors.Is(err, context.Canceled) {
+		return status.FromContextError(context.Canceled).Err()
+	}
+	if errors.Is(err, context.DeadlineExceeded) {
+		return status.FromContextError(context.DeadlineExceeded).Err()
+	}
+	// Return only the original explicitly supplied status, never wrapper text.
+	var typed interface{ GRPCStatus() *status.Status }
+	if errors.As(err, &typed) {
+		if s := typed.GRPCStatus(); s != nil && s.Code() != codes.OK {
+			return s.Err()
+		}
+	}
+	return status.Error(codes.Internal, "handler failed")
 }
