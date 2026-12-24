@@ -84,7 +84,13 @@ return #redis.call('XCLAIM',KEYS[1],ARGV[1],ARGV[2],0,ARGV[3],'JUSTID')
 
 func (d *Driver) action(ctx context.Context, owner, id, op string) error {
 	c := d.cfg
-	n, err := owned.Run(ctx, c.Client, []string{c.Stream}, c.Group, owner, id, op, d.exclusive).Int()
+	// Keep renewal and shared ACK arguments stable. Only exclusive ACKs
+	// need permission to delete the confirmed entry.
+	args := []any{c.Group, owner, id, op}
+	if d.exclusive && op == "ack" {
+		args = append(args, "1")
+	}
+	n, err := owned.Run(ctx, c.Client, []string{c.Stream}, args...).Int()
 	if err != nil {
 		return err
 	}

@@ -4,15 +4,18 @@ go version go1.27.0 linux/amd64
 === RUN   TestLiveExclusiveAck
     exclusive_test.go:67: stale ACK fenced, exclusive ticket removed, second group retained its entry
 --- PASS: TestLiveExclusiveAck (0.01s)
+=== RUN   TestBlockedRenewalCancelsHandler
+    redis_test.go:189: stalled renewal: handler canceled before socket resumed, pending=1
+--- PASS: TestBlockedRenewalCancelsHandler (0.30s)
 PASS
-ok  	github.com/huangdijia/hyperf-go/src/queue/redisstream	0.018s
+ok  	github.com/huangdijia/hyperf-go/src/queue/redisstream	0.329s
 === RUN   TestM18CanceledAdmin
 --- PASS: TestM18CanceledAdmin (0.00s)
 === RUN   TestLiveGenerationAndStats
     stats_test.go:82: 16 contenders, one replay winner; stale replay rejected after second failure
 --- PASS: TestLiveGenerationAndStats (0.02s)
 PASS
-ok  	github.com/huangdijia/hyperf-go/src/queue/reliable	0.051s
+ok  	github.com/huangdijia/hyperf-go/src/queue/reliable	0.042s
 <work>/demo: 24 declarations, 8 constructors
 created <work>/demo/modules/hfrpc/entry.go (shared rpc.Server)
 created <work>/demo/modules/service_greeting/entry.go (POST /services/greeting, RPC /greeting/run, service:greeting TEXT, job:greeting ID TEXT)
