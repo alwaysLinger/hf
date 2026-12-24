@@ -1,10 +1,10 @@
 # M7-F · 发行依赖核对
 
-[当前主线清单](../../plans/m13/dependencies.csv) · [M7 历史清单](../../plans/m7/dependencies.csv) · [复测脚本](../../scripts/m7-licenses.py) · [主模块](../../go.mod) · [上游 Hyperf 许可](../../LICENSE.hyperf)
+[当前主线清单](../../plans/m14/dependencies.csv) · [M7 历史清单](../../plans/m7/dependencies.csv) · [复测脚本](../../scripts/m7-licenses.py) · [主模块](../../go.mod) · [上游 Hyperf 许可](../../LICENSE.hyperf)
 
 ## M7 核对结果
 
-以下数据保留 M7 当时的构建结果。主线复测脚本使用 M13 清单，Protobuf 的导入包数由 33 增至 35，详见 [M13 验收](../../plans/m13/README.md)。
+以下数据保留 M7 当时的构建结果。[M13](../../plans/m13/dependencies.csv) 引入的 Protobuf 包数为 35。[M14](../../plans/m14/README.md) 接入 OpenTelemetry Go SDK，主线构建依赖由 26 个外部模块增加到 34 个，hf 仍只使用其中的 x/mod。
 
 固定目标为 Linux amd64、GOAMD64=v1、CGO_ENABLED=0，使用主模块、默认构建标签，不载入工作区。Go 1.26.12 与 1.27.0 的结果一致。
 

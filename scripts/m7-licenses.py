@@ -8,7 +8,7 @@ from pathlib import Path
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT = ROOT / "plans/m13/dependencies.csv"
+OUTPUT = ROOT / "plans/m14/dependencies.csv"
 ENV = dict(os.environ, GOWORK="off", GOTOOLCHAIN="local", GOFLAGS="", GOPROXY="off", GONOPROXY="none",
            GOOS="linux", GOARCH="amd64", GOAMD64="v1", CGO_ENABLED="0")
 TEMPLATE = ("{{if and .Module (not .Module.Main)}}{{.Module.Path}}\t{{.Module.Version}}\t"

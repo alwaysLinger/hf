@@ -2,9 +2,9 @@
 
 [![CI](https://github.com/huangdijia/hyperf-go/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/huangdijia/hyperf-go/actions/workflows/ci.yml)
 
-一个 Go monorepo，面向 Hyperf 框架能力迁移。M13 支持生成强类型 JSON-RPC 服务和客户端，订单示例接入 gRPC 双向流、Consul 阻塞查询和 Nacos 多实例切换。当前提供 `v0.1.0-alpha` 预览构建，尚未发布版本标签。所有新增框架能力进入同一条主线，由同一个应用容器和命令行装配。现有示例使用隔离实验实例和合成订单。
+一个 Go monorepo，面向 Hyperf 框架能力迁移。M14 支持运行时更新配置、固定与恢复版本，并将订单的 HTTP、RPC、SQL、异步消息和 Redis 操作关联到同一条追踪。当前提供 `v0.1.0-alpha` 预览构建，尚未发布版本标签。所有新增框架能力进入同一条主线，由同一个应用容器和命令行装配。现有示例使用隔离实验实例和合成订单。
 
-[五分钟起步](docs/m8/README.md) · [M13 微服务](docs/m13/README.md) · [M12 异步任务](docs/m12/README.md) · [M11 Web 应用](docs/m11/README.md) · [M10 接入与升级](docs/m10/README.md) · [框架源码](src) · [阶段产物](plans/README.md) · [项目文档](docs/README.md) · [M6 接入指南](docs/m6/README.md) · [M5 接入指南](docs/m5/README.md) · [M4-B 接入指南](docs/m4-b/README.md) · [M4 验证全景](plans/m4/Hyperf_Go_M4验证全景.html)
+[五分钟起步](docs/m8/README.md) · [M14 配置与观测](docs/m14/README.md) · [M13 微服务](docs/m13/README.md) · [M12 异步任务](docs/m12/README.md) · [M11 Web 应用](docs/m11/README.md) · [M10 接入与升级](docs/m10/README.md) · [框架源码](src) · [阶段产物](plans/README.md) · [项目文档](docs/README.md) · [M6 接入指南](docs/m6/README.md) · [M5 接入指南](docs/m5/README.md) · [M4-B 接入指南](docs/m4-b/README.md) · [M4 验证全景](plans/m4/Hyperf_Go_M4验证全景.html)
 
 ## 从这里开始
 
@@ -35,11 +35,11 @@ go build -o "$work/hf" ./src/cmd/hf
 | [通用队列](src/queue) · [任务池](src/task) · [进程](src/process) · [计数器](src/memory) | Redis Streams、RabbitMQ、Kafka、JetStream 和 NSQ，共用任务注册、确认和失败处理 |
 | [调度](src/schedule) · [任务图](src/dag) | 定时执行、租约续期、依赖校验和有界并发 |
 | [RPC](src/rpc) · [gRPC](src/grpc) · [HTTP/2](src/httpclient) · [协议](src/protocol) | HTTP 和 TCP 调用、独立 gRPC 双向互操作、通道关联 |
-| [服务发现](src/discovery) · [配置中心](src/configcenter) · [治理](src/governance) · [观测](src/telemetry) | 动态节点、负载均衡、熔断、限流、重试与追踪 |
+| [服务发现](src/discovery) · [配置中心](src/configcenter) · [治理](src/governance) · [观测](src/telemetry) | 动态节点、负载均衡、熔断、限流、重试、[版本回滚](docs/m14/config.md)、[指标和日志](docs/m14/signals.md)、[OTLP](docs/m14/otlp.md) |
 | [WebSocket](src/websocket) · [Socket.IO](src/socketio) · [GraphQL](src/graphql) · [Swagger](src/swagger) | 长连接、房间广播、按请求批量加载与按服务生成 OpenAPI |
 | [搜索](src/elasticsearch) · [Scout](src/scout) · [文件](src/filesystem) | 版本化索引、事务提交后同步、本地与预签名对象读写 |
 | [时间](src/carbon) · [常量](src/constants) · [计算](src/rpn) · [翻译](src/translation) · [视图](src/view) · [模板](src/viewengine) | 语言工具、显式编码与受限的 Blade 模板迁移 |
-| [订单应用](src/modules/checkout) · [生成结果](src/wired) | 原有订单命令和新增的 `worker`、`supervise`、`schedule`、`reconcile`、`job-status`、`replay`、`rpc-find`、`rpc-tcp`、`realtime`、`openapi`、`receipt` |
+| [订单应用](src/modules/checkout) · [生成结果](src/wired) | 原有订单命令和新增的 `worker`、`supervise`、`schedule`、`reconcile`、`job-status`、`replay`、`rpc-find`、`rpc-tcp`、`realtime`、`openapi`、`receipt`、`observe` |
 | [验证模块](src/labs) · [指南](docs/m4/README.md) | 八个独立子模块与真实 PHP、数据库和消息代理的对照实验 |
 | [历史归档](src/archive) · [复查说明](docs/README.md) | 初期评估与 M1–M3 的复测快照，排除在工作区之外 |
 
@@ -64,11 +64,12 @@ go build -o "$work/hf" ./src/cmd/hf
 | M11 Web 应用 | [接入与示例](docs/m11/README.md) · [双版本验收](plans/m11/README.md) · [组件进度](plans/m11/Hyperf_Go_M11_108组件迁移进度.csv) |
 | M12 异步任务与调度 | [接入与示例](docs/m12/README.md) · [双版本验收](plans/m12/README.md) · [组件进度](plans/m12/Hyperf_Go_M12_108组件迁移进度.csv) |
 | M13 微服务调用与治理 | [接入与示例](docs/m13/README.md) · [双版本验收](plans/m13/README.md) · [组件进度](plans/m13/Hyperf_Go_M13_108组件迁移进度.csv) |
+| M14 配置与可观测性 | [接入与示例](docs/m14/README.md) · [双版本验收](plans/m14/README.md) · [组件进度](plans/m14/Hyperf_Go_M14_108组件迁移进度.csv) |
 
 ## 验证与提交
 
 `make workspace` 运行联合构建和竞态测试。`make test` 逐个脱离工作区验证主模块和独立模块。`make verify` 复核存档、文档链接及生成页面。`make generate` 刷新应用装配。`make check` 汇总上述检查并验证独立项目与本地代理安装，生成项只读比对。`make components` 检查通用组件与订单模板，`make acceptance` 运行稳定性测试和基准，`make preview` 打包四个 CLI 预览文件。
 
-每阶段结束按 [AGENTS.md](AGENTS.md) 将相关代码、文档、验证结果和 CI 改动提交至 `main`。已选定暂存范围时，可运行 `bash scripts/publish-stage.sh M13 "阶段摘要 [m13-live] [m13-preview]"`。脚本检查快照后普通快进推送，再回读远端。GitHub Actions 只读验证，不持有回写权限。
+每阶段结束按 [AGENTS.md](AGENTS.md) 将相关代码、文档、验证结果和 CI 改动提交至 `main`。已选定暂存范围时，可运行 `bash scripts/publish-stage.sh M14 "阶段摘要 [m14-live] [m14-preview]"`。脚本检查快照后普通快进推送，再回读远端。GitHub Actions 只读验证，不持有回写权限。
 
 [Hyperf 固定源码](https://github.com/hyperf/hyperf/tree/111f4122bbd2551726df980a01c040e88bdb4d09) · [官方文档](https://hyperf.wiki/3.1/) · [上游许可](LICENSE.hyperf)。历史资料保留各自依赖清单和许可。

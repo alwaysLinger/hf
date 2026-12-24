@@ -1,0 +1,28 @@
++src/configcenter	field File.Path string
++src/configcenter	func (*Center).Pinned() bool
++src/configcenter	func (*Center).Resume(ctx context.Context, expectedVersion string) error
++src/configcenter	func (*Center).Rollback(ctx context.Context, expectedVersion string, targetVersion string) error
++src/configcenter	func (*Center).Status() ([]string, bool)
++src/configcenter	func (*Center).Versions() []string
++src/configcenter	func (File).Fetch(ctx context.Context) (Snapshot, error)
++src/configcenter	func NewWithHistory(source Source, apply func(context.Context, Snapshot) error, limit int) (*Center, error)
++src/configcenter	func WriteFile(path string, data []byte) error
++src/configcenter	type File struct
++src/telemetry	field CompletedSpan.Span Span embedded
++src/telemetry	field CompletedSpan.Start time.Time
++src/telemetry	func (*Signals).Observe(ctx context.Context, span CompletedSpan)
++src/telemetry	func (*Signals).Prometheus() net/http.Handler
++src/telemetry	func Measure[T any](ctx context.Context, r *Recorder, role string, method string, run func(context.Context) (T, error)) (T, error)
++src/telemetry	func NewRecorder(observers ...func(context.Context, CompletedSpan)) *Recorder
++src/telemetry	func NewSignals(log *log/slog.Logger) *Signals
++src/telemetry	func NewTracingRecorder(t Tracer, observers ...func(context.Context, CompletedSpan)) *Recorder
++src/telemetry	func RequestContext(req *net/http.Request) (context.Context, error)
++src/telemetry	type CompletedSpan struct
++src/telemetry	type Signals struct
++src/telemetry	type Tracer interface{Start(ctx context.Context, role string) (context.Context, string, func(string))}
++src/telemetry/otel	func NewProvider(service string, exporter go.opentelemetry.io/otel/sdk/trace.SpanExporter) (*go.opentelemetry.io/otel/sdk/trace.TracerProvider, error)
++src/telemetry/otel	func NewRecorder(p go.opentelemetry.io/otel/trace.TracerProvider, observers ...func(context.Context, telemetry.CompletedSpan)) *telemetry.Recorder
++src/telemetry/otlp	func (*Exporter).ExportSpans(ctx context.Context, batch []go.opentelemetry.io/otel/sdk/trace.ReadOnlySpan) error
++src/telemetry/otlp	func (*Exporter).Shutdown(ctx context.Context) error
++src/telemetry/otlp	func New(endpoint string) (*Exporter, error)
++src/telemetry/otlp	type Exporter struct

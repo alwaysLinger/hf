@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Continuous checks use local tests and recorded observations. Live runs are separate.
 set -euo pipefail
+unset M14_COLLECTOR_URL OTEL_EXPORTER_OTLP_TRACES_ENDPOINT HF_POLICY_KIND HF_POLICY_SOURCE HF_POLICY_TOKEN
 unset M13_PHP M13_GRPC_SHOP M13_CHECKOUT_PHP M5_PROTOBUF_ROOT
 unset M12_DRIVER M12_REDIS M12_PHP HF_M12_CRASH_CHILD M12_SLOT_CHILD HF_JOB_DIR
 unset M11_PHP HF_API_READER HF_API_WRITER
@@ -46,7 +47,7 @@ if [[ $suite == all || $suite == core ]];then
   "$tmp/hf" new "$tmp/demo" example.org/demo
   (cd "$tmp/demo" && go test -race ./... && cd framework && go test ./...)
   bash ../scripts/check-consumer.sh
-  (cd .. && go run ./src/internal/apicheck -check plans/m13/api.txt && python3 scripts/m7-licenses.py --check --hf "$tmp/hf")
+  (cd .. && go run ./src/internal/apicheck -check plans/m14/api.txt && python3 scripts/m7-licenses.py --check --hf "$tmp/hf")
 fi
 if [[ $suite == all || $suite == adapters ]];then
   for mod in labs/*/go.mod;do
@@ -70,6 +71,7 @@ if [[ $suite == all || $suite == records ]];then
   python3 ../scripts/m11-records.py --check
   python3 ../scripts/m12-records.py --check
   python3 ../scripts/m13-records.py --check
+  python3 ../scripts/m14-records.py --check
   python3 labs/verify/recorded.py
   for script in ../scripts/*.sh labs/run.sh labs/*/*.sh;do bash -n "$script";done
 fi
@@ -80,5 +82,6 @@ if [[ $suite == all || $suite == release ]];then
    bash scripts/m11-check.sh demo
    bash scripts/m12-demo.sh
    bash scripts/m13-demo.sh
+   bash scripts/m14-demo.sh
    bash scripts/m7-release.sh)
 fi

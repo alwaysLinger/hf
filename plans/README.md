@@ -22,5 +22,6 @@
 | M11 | [组件进度](m11/Hyperf_Go_M11_108组件迁移进度.csv) · [Web 应用验收](m11/README.md) · [API 变化](m11/api-additions.txt) |
 | M12 | [组件进度](m12/Hyperf_Go_M12_108组件迁移进度.csv) · [异步队列与调度验收](m12/README.md) · [API 变化](m12/api-additions.txt) |
 | M13 | [组件进度](m13/Hyperf_Go_M13_108组件迁移进度.csv) · [微服务验收](m13/README.md) · [API 变化](m13/api-additions.txt) |
+| M14 | [组件进度](m14/Hyperf_Go_M14_108组件迁移进度.csv) · [配置与观测验收](m14/README.md) · [API 变化](m14/api-additions.txt) · [依赖](m14/dependencies.csv) |
 
 历史清单按复测目录的原始布局记录相对路径。执行 `make verify` 会在临时目录组合分散在源码、文档和产物中的文件，再执行对应清单校验。R2 仅保留汇总和原始数据摘要，省略 90 份逐请求压缩表。

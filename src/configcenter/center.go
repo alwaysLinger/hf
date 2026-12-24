@@ -33,7 +33,7 @@ func (f SourceFunc) Fetch(ctx context.Context) (Snapshot, error) {
 var (
 	ErrNotFound  = errors.New("configcenter: configuration not found")
 	ErrInvalid   = errors.New("configcenter: invalid configuration or response")
-	ErrConflict  = errors.New("configcenter: inconsistent data for same version")
+	ErrConflict  = errors.New("configcenter: version conflict")
 	ErrRunning   = errors.New("configcenter: poll loop already running")
 	errUnchanged = errors.New("configcenter: not modified")
 )
@@ -41,19 +41,41 @@ var (
 type Center struct {
 	source  Source
 	apply   func(context.Context, Snapshot) error
-	current atomic.Pointer[Snapshot]
+	current atomic.Pointer[releases]
+	limit   int
 	running atomic.Bool
 	gate    chan struct{}
 }
 
+// releases is immutable after Store. Readers never block a remote fetch.
+// history[0] is current, and older entries are unique by source version.
+type releases struct {
+	history []Snapshot
+	pinned  bool
+}
+
 // New requires an apply callback. Validate first and replace atomically. On
 // error, the callback must leave its own state intact. It may call Current,
-// but it must not call Refresh or Run on the same center.
+// Versions and Pinned but must not re-enter mutation methods on this center.
 func New(source Source, apply func(context.Context, Snapshot) error) (*Center, error) {
+	return newCenter(source, apply, 1)
+}
+
+// NewWithHistory retains the last limit distinct releases (2..64) including
+// the active one, in memory. The source must give identical data for a given
+// version. A body may contain at most 4 MiB and a version at most 4096 bytes.
+func NewWithHistory(source Source, apply func(context.Context, Snapshot) error, limit int) (*Center, error) {
+	if limit < 2 || limit > 64 {
+		return nil, ErrInvalid
+	}
+	return newCenter(source, apply, limit)
+}
+
+func newCenter(source Source, apply func(context.Context, Snapshot) error, limit int) (*Center, error) {
 	if source == nil || apply == nil {
 		return nil, ErrInvalid
 	}
-	return &Center{source: source, apply: apply, gate: make(chan struct{}, 1)}, nil
+	return &Center{source: source, apply: apply, gate: make(chan struct{}, 1), limit: limit}, nil
 }
 
 // Current returns a copy. It remains available while a refresh is in progress.
@@ -62,31 +84,107 @@ func (c *Center) Current() (Snapshot, bool) {
 	if s == nil {
 		return Snapshot{}, false
 	}
-	return s.clone(), true
+	return s.history[0].clone(), true
 }
 
-// Refresh serializes fetch and apply. A version becomes visible only after a
-// successful callback. Versions are opaque, so rollback to a past release is allowed.
-func (c *Center) Refresh(ctx context.Context) (bool, error) {
+// Versions returns distinct retained versions, active first, without their data.
+func (c *Center) Versions() []string {
+	v, _ := c.Status()
+	return v
+}
+
+// Status reads versions and pin state from the same immutable release.
+func (c *Center) Status() ([]string, bool) {
+	r := c.current.Load()
+	if r == nil {
+		return nil, false
+	}
+	v := make([]string, len(r.history))
+	for i, s := range r.history {
+		v[i] = s.Version
+	}
+	return v, r.pinned
+}
+
+// Pinned reports whether Refresh and Run are suspended after a local rollback.
+func (c *Center) Pinned() bool {
+	s := c.current.Load()
+	return s != nil && s.pinned
+}
+
+func (c *Center) acquire(ctx context.Context) error {
 	if c.gate == nil {
-		return false, ErrInvalid
+		return ErrInvalid
 	}
 	select {
 	case <-ctx.Done():
-		return false, ctx.Err()
+		return ctx.Err()
 	case c.gate <- struct{}{}:
 	}
-	defer func() { <-c.gate }()
 	if err := ctx.Err(); err != nil {
+		c.release()
+		return err
+	}
+	return nil
+}
+func (c *Center) release() { <-c.gate }
+
+// Refresh serializes fetch and apply. A version becomes visible only after a
+// successful callback. When pinned, no fetch occurs and Refresh returns false.
+func (c *Center) Refresh(ctx context.Context) (bool, error) {
+	if err := c.acquire(ctx); err != nil {
 		return false, err
 	}
+	defer c.release()
+	if c.Pinned() {
+		return false, nil
+	}
+	return c.fetch(ctx)
+}
+
+// Rollback selects a retained release only if expectedVersion is still
+// active. The change is local, stays pinned until Resume, and is lost on
+// restart. All candidates go through the original apply callback.
+func (c *Center) Rollback(ctx context.Context, expectedVersion, targetVersion string) error {
+	if err := c.acquire(ctx); err != nil {
+		return err
+	}
+	defer c.release()
+	old := c.current.Load()
+	if old == nil || old.history[0].Version != expectedVersion || targetVersion == expectedVersion {
+		return ErrConflict
+	}
+	for _, s := range old.history[1:] {
+		if s.Version == targetVersion {
+			return c.publish(ctx, old, s, true)
+		}
+	}
+	return ErrNotFound
+}
+
+// Resume refetches the source for the expected pinned version. Fetch or
+// validation failure leaves the pin and the last good state intact.
+func (c *Center) Resume(ctx context.Context, expectedVersion string) error {
+	if err := c.acquire(ctx); err != nil {
+		return err
+	}
+	defer c.release()
+	old := c.current.Load()
+	if old == nil || !old.pinned || old.history[0].Version != expectedVersion {
+		return ErrConflict
+	}
+	_, err := c.fetch(ctx)
+	return err
+}
+
+func (c *Center) fetch(ctx context.Context) (bool, error) {
 	old := c.current.Load()
 	var next Snapshot
 	var err error
 	if a, ok := c.source.(interface {
 		fetchAfter(context.Context, string) (Snapshot, error)
 	}); ok && old != nil {
-		next, err = a.fetchAfter(ctx, old.Version)
+		next, err = a.fetchAfter(ctx, old.history[0].Version)
 	} else {
 		next, err = c.source.Fetch(ctx)
 	}
@@ -94,26 +192,57 @@ func (c *Center) Refresh(ctx context.Context) (bool, error) {
 		return false, ctx.Err()
 	}
 	if errors.Is(err, errUnchanged) && old != nil {
-		return false, nil
+		next, err = old.history[0], nil
 	}
 	if err != nil {
 		return false, err
 	}
-	if next.Version == "" {
+	if next.Version == "" || c.limit > 1 && (len(next.Data) > maxResponse || len(next.Version) > 4096) {
 		return false, ErrInvalid
 	}
-	if old != nil && next.Version == old.Version {
-		if !bytes.Equal(next.Data, old.Data) {
-			return false, ErrConflict
+	if old != nil {
+		for i, s := range old.history {
+			if next.Version != s.Version {
+				continue
+			}
+			if !bytes.Equal(next.Data, s.Data) {
+				return false, ErrConflict
+			}
+			if i == 0 {
+				if old.pinned {
+					c.current.Store(&releases{history: old.history})
+				}
+				return false, nil
+			}
+			break
 		}
-		return false, nil
 	}
-	next = next.clone()
-	if err = c.apply(ctx, next.clone()); err != nil {
-		return false, err
+	err = c.publish(ctx, old, next.clone(), false)
+	return err == nil, err
+}
+
+func (c *Center) publish(ctx context.Context, old *releases, next Snapshot, pin bool) error {
+	history := []Snapshot{next}
+	if old != nil {
+		for _, s := range old.history {
+			if len(history) == c.limit {
+				break
+			}
+			if s.Version != next.Version {
+				history = append(history, s)
+			}
+		}
 	}
-	c.current.Store(&next)
-	return true, nil
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if err := c.apply(ctx, next.clone()); err != nil {
+		return err
+	}
+	// A successful callback committed the application state. Do not reverse
+	// that decision if cancellation arrived while it was committing.
+	c.current.Store(&releases{history: history, pinned: pin})
+	return nil
 }
 
 // Run refreshes immediately and waits interval after each attempt. A failed

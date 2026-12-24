@@ -31,27 +31,28 @@ func local(t *testing.T, key string) string {
 	return addr
 }
 
+func publishNacos(t *testing.T, ctx context.Context, n Nacos, data string) {
+	t.Helper()
+	form := url.Values{"dataId": {n.DataID}, "group": {n.Group}, "content": {data}, "type": {"json"}}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, n.URL+"/nacos/v1/cs/configs", strings.NewReader(form.Encode()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	b, err := io.ReadAll(resp.Body)
+	if err != nil || resp.StatusCode != 200 || string(b) != "true" {
+		t.Fatalf("POST status=%d err=%v", resp.StatusCode, err)
+	}
+}
 func TestLiveNacos(t *testing.T) {
 	n := Nacos{URL: local(t, "M5_CONFIG_NACOS"), DataID: fmt.Sprintf("m5-%d.json", time.Now().UnixNano()), Group: "M5"}
 	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
 	defer cancel()
-	put := func(data string) {
-		form := url.Values{"dataId": {n.DataID}, "group": {n.Group}, "content": {data}, "type": {"json"}}
-		req, err := http.NewRequestWithContext(ctx, http.MethodPost, n.URL+"/nacos/v1/cs/configs", strings.NewReader(form.Encode()))
-		if err != nil {
-			t.Fatal(err)
-		}
-		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-		resp, err := http.DefaultClient.Do(req)
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer resp.Body.Close()
-		b, err := io.ReadAll(resp.Body)
-		if err != nil || resp.StatusCode != 200 || string(b) != "true" {
-			t.Fatalf("POST status=%d err=%v", resp.StatusCode, err)
-		}
-	}
 	seen := []string{}
 	c, _ := New(n, func(ctx context.Context, s Snapshot) error {
 		if !json.Valid(s.Data) {
@@ -61,7 +62,7 @@ func TestLiveNacos(t *testing.T) {
 		return nil
 	})
 	for _, v := range []string{`{"weight":1}`, `{"weight":3}`} {
-		put(v)
+		publishNacos(t, ctx, n, v)
 		for {
 			_, err := c.Refresh(ctx)
 			if err != nil && !errors.Is(err, ErrNotFound) {

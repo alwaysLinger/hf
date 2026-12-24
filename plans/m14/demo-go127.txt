@@ -1,0 +1,10 @@
+go version go1.27.0 linux/amd64
+app: 23 declarations, 7 constructors
+.: 23 declarations, 7 constructors
+=== RUN   TestM14Offline
+    observe_test.go:124: offline application: config reload, rollback, resume, correlated logs and role metrics verified
+--- PASS: TestM14Offline (0.01s)
+PASS
+ok  	example.org/observe	0.031s
+{"id":"42","label":"order-cn-42","steps":["policy.before","log.before","body","audit","state","receipt","log.after","policy.after"]}
+relocated offline framework: no module proxy or OpenTelemetry SDK required

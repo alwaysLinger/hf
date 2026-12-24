@@ -57,11 +57,37 @@ type Stats struct {
 	Buckets [5]uint64 `json:"duration_us"`
 	Spans   []Span    `json:"spans"`
 }
+
+// CompletedSpan is sent to observers for every operation, including unsampled ones.
+type CompletedSpan struct {
+	Span
+	Start time.Time
+}
+
+// Tracer starts a span using Current(ctx) and returns a child carrying
+// its traceparent, the actual parent traceparent and a completion callback.
+type Tracer interface {
+	Start(ctx context.Context, role string) (context.Context, string, func(string))
+}
+
 type Recorder struct {
+	tracer      Tracer
+	observers   []func(context.Context, CompletedSpan)
 	totalMicros uint64
 	mu          sync.Mutex
 	stats       Stats
 	next        int
+}
+
+// NewRecorder creates an independent recorder. Observers run synchronously
+// outside the statistics lock and must support concurrent callers.
+func NewRecorder(observers ...func(context.Context, CompletedSpan)) *Recorder {
+	return NewTracingRecorder(nil, observers...)
+}
+
+// NewTracingRecorder borrows a tracer for span IDs, propagation and export.
+func NewTracingRecorder(t Tracer, observers ...func(context.Context, CompletedSpan)) *Recorder {
+	return &Recorder{tracer: t, observers: append([]func(context.Context, CompletedSpan){}, observers...)}
 }
 
 func (r *Recorder) Snapshot() Stats {
@@ -82,43 +108,69 @@ func (r *Recorder) Begin(ctx context.Context, role, method string) (context.Cont
 	if m.RequestID == "" {
 		m.RequestID = generate(16)
 	}
+	if deadline, ok := ctx.Deadline(); ok {
+		m.DeadlineMS = deadline.UnixMilli()
+	}
 	parent := m.Traceparent
-	if parent == "" {
+	start := time.Now()
+	var done func(string)
+	if r != nil && r.tracer != nil {
+		ctx, parent, done = r.tracer.Start(With(ctx, m), role)
+		m.Traceparent = Current(ctx).Traceparent
+	} else if parent == "" {
 		m.Traceparent = "00-" + generate(16) + "-" + generate(8) + "-01"
 	} else {
 		m.Traceparent = parent[:36] + generate(8) + parent[52:]
 	}
-	if deadline, ok := ctx.Deadline(); ok {
-		m.DeadlineMS = deadline.UnixMilli()
-	}
-	start := time.Now()
-	return With(ctx, m), func(outcome string) {
+	child := With(ctx, m)
+	var once sync.Once
+	return child, func(outcome string) {
 		if r == nil {
 			return
 		}
-		elapsed := time.Since(start)
-		r.mu.Lock()
-		defer r.mu.Unlock()
-		r.stats.Calls++
-		r.totalMicros += uint64(elapsed.Microseconds())
-		if outcome != "ok" {
-			r.stats.Errors++
-		}
-		for i, b := range []time.Duration{time.Millisecond, 10 * time.Millisecond, 100 * time.Millisecond, time.Second} {
-			if elapsed <= b {
-				r.stats.Buckets[i]++
+		once.Do(func() {
+			elapsed := time.Since(start)
+			s := Span{role, method, m.RequestID, m.Traceparent, parent, outcome, elapsed.Microseconds()}
+			r.record(s, elapsed)
+			if done != nil {
+				done(outcome)
 			}
+			for _, observe := range r.observers {
+				if observe != nil {
+					observeSafely(observe, child, CompletedSpan{Span: s, Start: start})
+				}
+			}
+		})
+	}
+}
+
+// A faulty optional observer must not change a business result.
+func observeSafely(observe func(context.Context, CompletedSpan), ctx context.Context, s CompletedSpan) {
+	defer func() { recover() }()
+	observe(ctx, s)
+}
+
+func (r *Recorder) record(s Span, elapsed time.Duration) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.stats.Calls++
+	r.totalMicros += uint64(s.Micros)
+	if s.Outcome != "ok" {
+		r.stats.Errors++
+	}
+	for i, b := range []time.Duration{time.Millisecond, 10 * time.Millisecond, 100 * time.Millisecond, time.Second} {
+		if elapsed <= b {
+			r.stats.Buckets[i]++
 		}
-		r.stats.Buckets[4]++
-		if !strings.HasSuffix(m.Traceparent, "-01") {
-			return
-		}
-		s := Span{role, method, m.RequestID, m.Traceparent, parent, outcome, elapsed.Microseconds()}
-		if len(r.stats.Spans) < 128 {
-			r.stats.Spans = append(r.stats.Spans, s)
-		} else {
-			r.stats.Spans[r.next] = s
-			r.next = (r.next + 1) % 128
-		}
+	}
+	r.stats.Buckets[4]++
+	if !strings.HasSuffix(s.Trace, "-01") {
+		return
+	}
+	if len(r.stats.Spans) < 128 {
+		r.stats.Spans = append(r.stats.Spans, s)
+	} else {
+		r.stats.Spans[r.next] = s
+		r.next = (r.next + 1) % 128
 	}
 }

@@ -1,0 +1,15 @@
+go version go1.27.0 linux/amd64
+otelcol version 0.143.0
+{"go":"go1.27.0","server":"8.4.13"}
+=== RUN   TestOTLPCollector
+    exporter_test.go:294: OTLP/HTTP JSON: Collector acknowledged hf.http and hf.sql, ForceFlush and Shutdown succeeded
+--- PASS: TestOTLPCollector (0.01s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/telemetry/otlp	0.019s
+policy: hot disable, stale operator rejected, pinned rollback, failed and successful resume, bad release retained
+Redis: both jobs done, no pending deliveries
+shop: HTTP -> typed RPC -> MySQL and producer -> Redis Streams -> consumer -> Redis, two exact receipts
+metrics: all 9 active roles, no request labels, sampling off still included
+last 404 before SIGTERM: 5 linked spans, successful SQL lookup, no producer
+Collector: 8 linked spans across 3 processes, 8 matching logs, 0 unsampled exports, no business data
+delayed job retained its trace after HTTP deadline; SIGTERM drained SDK batches

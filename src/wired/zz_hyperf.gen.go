@@ -205,6 +205,24 @@ func Build() (*kernel.App, error) {
 			}
 			app.Commands["replay"] = func(ctx context.Context, args []string) (string, error) { return mod9.Replay(ctx, args, dep0) }
 		}
+		// modules/checkout/observe.go:161
+		{
+			dep0, err := di.Get[*mod9.OrderRPC](app.Container)
+			if err != nil {
+				return err
+			}
+			dep1, err := di.Get[*mod10.DB](app.Container)
+			if err != nil {
+				return err
+			}
+			dep2, err := di.Get[*mod11.Client](app.Container)
+			if err != nil {
+				return err
+			}
+			app.Commands["observe"] = func(ctx context.Context, args []string) (string, error) {
+				return mod9.Observe(ctx, args, dep0, dep1, dep2)
+			}
+		}
 		// modules/checkout/orders.go:53
 		{
 			dep0, err := di.Get[*mod11.Client](app.Container)
@@ -329,7 +347,7 @@ func Build() (*kernel.App, error) {
 			}
 			app.Commands["rpc-serve"] = func(ctx context.Context, args []string) (string, error) { return mod9.RPCServe(ctx, args, dep0) }
 		}
-		// modules/checkout/services.go:151
+		// modules/checkout/services.go:156
 		{
 			dep0, err := di.Get[*mod9.OrderRPC](app.Container)
 			if err != nil {

@@ -156,7 +156,7 @@ func NewOrderRPC(db *sql.DB) (*OrderRPC, func() error, error) {
 		return reply.Result, nil
 	})
 	if err == nil {
-		err = registerSummary(server, db)
+		err = registerSummary(server, db, nil)
 	}
 	return g, release, err
 }

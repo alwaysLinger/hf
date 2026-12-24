@@ -99,6 +99,19 @@
       ]
     },
     {
+      "kind": "command",
+      "symbol": "github.com/huangdijia/hyperf-go/src/modules/checkout.Observe",
+      "source": "modules/checkout/observe.go:161",
+      "arguments": [
+        "observe"
+      ],
+      "inputs": [
+        "*github.com/huangdijia/hyperf-go/src/modules/checkout.OrderRPC \u003c- github.com/huangdijia/hyperf-go/src/modules/checkout.NewOrderRPC",
+        "*database/sql.DB \u003c- github.com/huangdijia/hyperf-go/src/modules/checkout.Database",
+        "*github.com/redis/go-redis/v9.Client \u003c- github.com/huangdijia/hyperf-go/src/modules/checkout.Cache"
+      ]
+    },
+    {
       "kind": "provide",
       "symbol": "github.com/huangdijia/hyperf-go/src/modules/checkout.Database",
       "source": "modules/checkout/orders.go:22"
@@ -323,7 +336,7 @@
     {
       "kind": "command",
       "symbol": "github.com/huangdijia/hyperf-go/src/modules/checkout.RPCGateway",
-      "source": "modules/checkout/services.go:151",
+      "source": "modules/checkout/services.go:156",
       "arguments": [
         "rpc-gateway"
       ],

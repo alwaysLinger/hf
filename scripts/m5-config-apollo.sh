@@ -39,6 +39,12 @@ INSERT INTO `Namespace` (`AppId`, `ClusterName`, `NamespaceName`) VALUES ('Sampl
 INSERT INTO `Release` (`ReleaseKey`,`AppId`,`ClusterName`,`NamespaceName`,`Configurations`)
  VALUES ('m5-1','SampleApp','default','application','{"timeout":"100"}');
 INSERT INTO `ReleaseMessage` (`Message`) VALUES ('SampleApp+default+application');
+-- A second initial release for the history test, isolated from the M5 namespace.
+INSERT INTO `AppNamespace` (`Name`, `AppId`) VALUES ('previous', 'SampleApp');
+INSERT INTO `Namespace` (`AppId`, `ClusterName`, `NamespaceName`) VALUES ('SampleApp', 'default', 'previous');
+INSERT INTO `Release` (`ReleaseKey`,`AppId`,`ClusterName`,`NamespaceName`,`Configurations`)
+ VALUES ('previous-1','SampleApp','default','previous','{"timeout":"50"}');
+INSERT INTO `ReleaseMessage` (`Message`) VALUES ('SampleApp+default+previous');
 SQL
 port=$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1])')
 export M5_CONFIG_APOLLO="http://127.0.0.1:$port"
@@ -57,7 +63,7 @@ for i in {1..300}; do
     if ! kill -0 "$pid" 2>/dev/null; then break; fi
     if grep -q 'Started ConfigServiceApplication' "$tmp/log"; then
         echo 'Apollo Config Service 2.4.0, H2 in MySQL compatibility mode'
-        go test -race -count=1 -v -timeout=45s ./src/configcenter -run '^TestLiveApollo$'
+        go test -race -count=1 -v -timeout=45s ./src/configcenter -run '^TestLive(Apollo|History)$'
         exit
     fi
     sleep .2

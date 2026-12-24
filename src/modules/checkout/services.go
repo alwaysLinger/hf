@@ -30,13 +30,13 @@ type summary struct {
 	Version int    `json:"version"`
 }
 
-func registerSummary(server *rpc.Server, db *sql.DB) error {
+func registerSummary(server *rpc.Server, db *sql.DB, rec *telemetry.Recorder) error {
 	return rpc.Register(server, summaryMethod, func(ctx context.Context, in summaryRequest) (summary, error) {
 		id, err := validateOrderID(in.ID)
 		if err != nil {
 			return summary{}, err
 		}
-		row, err := data.Read(ctx, db, id)
+		row, err := telemetry.Measure(ctx, rec, "sql", "order.read", func(ctx context.Context) (*data.Record, error) { return data.Read(ctx, db, id) })
 		if err != nil {
 			return summary{}, err
 		}
@@ -94,6 +94,25 @@ func RPCServe(ctx context.Context, args []string, g *OrderRPC) (string, error) {
 	return "stopped", errors.Join(err, <-served)
 }
 
+func summaryStatus(err error) int {
+	var remote *rpc.Error
+	code := http.StatusBadGateway
+	switch {
+	case errors.Is(err, discovery.ErrNoNodes), errors.Is(err, governance.ErrOpen), errors.Is(err, governance.ErrLimited):
+		code = http.StatusServiceUnavailable
+	case errors.Is(err, context.DeadlineExceeded):
+		code = http.StatusGatewayTimeout
+	case errors.As(err, &remote):
+		switch remote.Code {
+		case 404:
+			code = http.StatusNotFound
+		case rpc.Timeout:
+			code = http.StatusGatewayTimeout
+		}
+	}
+	return code
+}
+
 func (g *OrderRPC) gateway(w http.ResponseWriter, r *http.Request) {
 	id, err := validateOrderID(r.PathValue("id"))
 	md := telemetry.Meta{RequestID: r.Header.Get("X-Request-ID"), Traceparent: r.Header.Get("Traceparent")}
@@ -107,21 +126,7 @@ func (g *OrderRPC) gateway(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("X-Request-ID", telemetry.Current(ctx).RequestID)
 	value, err := rpc.Invoke[summaryRequest, summary](ctx, &g.client, summaryMethod, summaryRequest{id}, true)
 	if err != nil || value.ID != id {
-		var remote *rpc.Error
-		code := http.StatusBadGateway
-		switch {
-		case errors.Is(err, discovery.ErrNoNodes), errors.Is(err, governance.ErrOpen), errors.Is(err, governance.ErrLimited):
-			code = http.StatusServiceUnavailable
-		case errors.Is(err, context.DeadlineExceeded):
-			code = http.StatusGatewayTimeout
-		case errors.As(err, &remote):
-			switch remote.Code {
-			case 404:
-				code = http.StatusNotFound
-			case rpc.Timeout:
-				code = http.StatusGatewayTimeout
-			}
-		}
+		code := summaryStatus(err)
 		http.Error(w, http.StatusText(code), code)
 		return
 	}
