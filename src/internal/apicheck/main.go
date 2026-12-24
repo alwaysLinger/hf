@@ -105,7 +105,7 @@ func signatures(pkg *types.Package) []string {
 	return lines
 }
 
-func snapshot(root string) ([]byte, error) {
+func inspect(root string) (*surface, error) {
 	cmd := exec.Command("go", "list", "-mod=readonly", "-deps", "-export", "-json=ImportPath,Name,Export", "./src/...")
 	cmd.Dir = root
 	cmd.Env = append(os.Environ(), "GOWORK=off", "GOOS=linux", "GOARCH=amd64", "CGO_ENABLED=0")
@@ -129,43 +129,54 @@ func snapshot(root string) ([]byte, error) {
 	}
 	slices.Sort(paths)
 	imp := importer.ForCompiler(token.NewFileSet(), "gc", func(p string) (io.ReadCloser, error) { return os.Open(exports[p]) })
-	var lines []string
+	api := new(surface)
 	for _, path := range paths {
 		pkg, err := imp.Import(path)
 		if err != nil {
 			return nil, err
 		}
-		for _, s := range signatures(pkg) {
-			lines = append(lines, strings.TrimPrefix(path, "github.com/huangdijia/hyperf-go/")+"\t"+s)
-		}
+		api.add(pkg)
 	}
-	if len(lines) == 0 {
+	if len(api.lines) == 0 {
 		return nil, fmt.Errorf("no public packages under %s", root)
 	}
-	return []byte(strings.Join(lines, "\n") + "\n"), nil
+	return api, nil
 }
 
 func run() error {
 	root := flag.String("root", ".", "source checkout to inspect")
 	check := flag.String("check", "", "compare to a committed snapshot")
+	base := flag.String("base-root", "", "require compatibility with an earlier checkout")
 	flag.Parse()
-	data, err := snapshot(*root)
+	api, err := inspect(*root)
 	if err != nil {
 		return err
 	}
-	if *check == "" {
-		_, err = os.Stdout.Write(data)
-		return err
+	if *check != "" {
+		expected, err := os.ReadFile(*check)
+		if err != nil {
+			return err
+		}
+		if !bytes.Equal(api.snapshot(), expected) {
+			return fmt.Errorf("public API differs from %s; generate a separate snapshot and review the diff", filepath.Base(*check))
+		}
+		fmt.Printf("public API matches %s (%d declarations and fields)\n", filepath.Base(*check), len(api.lines))
 	}
-	expected, err := os.ReadFile(*check)
-	if err != nil {
-		return err
+	if *base != "" {
+		before, err := inspect(*base)
+		if err != nil {
+			return fmt.Errorf("inspect baseline: %w", err)
+		}
+		if err := compatible(before, api); err != nil {
+			return err
+		}
+		fmt.Printf("public API compatible: %d previous entries, %d additions, %d baseline contracts checked\n",
+			len(before.lines), len(api.lines)-len(before.lines), len(before.contracts))
 	}
-	if !bytes.Equal(data, expected) {
-		return fmt.Errorf("public API differs from %s; generate a separate snapshot and review the diff", filepath.Base(*check))
+	if *base == "" && *check == "" {
+		_, err = os.Stdout.Write(api.snapshot())
 	}
-	fmt.Printf("public API matches %s (%d declarations and fields)\n", filepath.Base(*check), bytes.Count(data, []byte("\n")))
-	return nil
+	return err
 }
 func main() {
 	if err := run(); err != nil {

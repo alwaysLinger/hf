@@ -135,17 +135,33 @@ func (p *Plan) resolve() error {
 	for _, a := range p.Entries {
 		var skip int
 		switch a.Kind {
-		case "command", "route":
+		case "options":
+			if err := p.requireService(a, "*"+core+"config.Repository"); err != nil {
+				return err
+			}
+			continue
+		case "command", "route", "rpc", "job":
 			k := a.Kind + " " + strings.Join(a.Arguments, " ")
 			if old, ok := seen[k]; ok {
 				return fmt.Errorf("%s: duplicate %s, first %s", a.Source, k, old)
 			}
 			seen[k] = a.Source
-			if a.Kind == "route" {
+			switch a.Kind {
+			case "rpc":
+				if err := p.requireService(a, rpcTransport); err != nil {
+					return err
+				}
+				skip = 2
+			case "job":
+				if err := p.requireService(a, jobTransport); err != nil {
+					return err
+				}
+				skip = 3
+			case "route":
 				skip = 1
 				routes = append(routes, web.Route{Method: a.Arguments[0], Pattern: a.Arguments[1], Handle: func(*http.Request) (web.Response, error) { return web.Response{}, nil }})
 				locations = append(locations, a.Source)
-			} else {
+			default:
 				skip = 2
 			}
 		case "listen":
@@ -176,13 +192,13 @@ func (p *Plan) resolve() error {
 			}
 			dep, err := p.selectService(typ, a.Source)
 			// An exact scoped service may only be unwrapped while handling a
-			// request or command. Singletons can explicitly inject *di.Scoped[T].
+			// request, command, RPC or job. Singletons can explicitly inject *di.Scoped[T].
 			if _, missing := err.(*MissingBindingError); missing {
 				for _, candidate := range p.providers {
 					if !candidate.Scoped || !types.Identical(typ, candidate.typ) {
 						continue
 					}
-					if a.Kind != "command" && a.Kind != "route" {
+					if a.Kind != "command" && a.Kind != "route" && a.Kind != "job" && a.Kind != "rpc" {
 						return fmt.Errorf("%s: cannot capture scoped %s at startup, inject *di.Scoped[T]", a.Source, key(typ))
 					}
 					dep, err = candidate, nil

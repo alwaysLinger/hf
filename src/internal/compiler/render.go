@@ -42,28 +42,33 @@ func (e *emitter) typ(a *item) string {
 	return t
 }
 func (e *emitter) fn(a *item) string { return e.pkg(a.packagePath) + "." + a.name }
-func (e *emitter) args(a *item, c string) []string {
+func (e *emitter) args(a *item, c, failure string) []string {
 	var out []string
 	for i, d := range a.deps {
 		name := "dep" + strconv.Itoa(i)
-		failure := "return err"
-		if c == "c" {
-			failure = "return nil,err"
-		}
 		e.line("%s,err:=di.Get[%s](%s); if err!=nil{%s}", name, e.typ(d), c, failure)
 		out = append(out, name)
 	}
 	return out
 }
-func (e *emitter) factory(a *item) {
+func (e *emitter) factory(a *item, resources bool) {
 	e.line("// %s", a.Source)
-	e.line("func(r *di.Registry) error { return di.Provide(r,func(c *di.Container)(%s,error){", e.typ(a))
-	args := e.args(a, "c")
+	managed := resources && a.Kind != "options" && !a.Scoped && !a.Lazy && a.sig.Results().Len() == 3
+	register, results, failure := "Provide", ",error", "return nil,err"
+	if managed {
+		register, results, failure = "ProvideResource", ",func()error,error", "return nil,nil,err"
+	}
+	e.line("func(r *di.Registry) error { return di.%s(r,func(c *di.Container)(%s%s){", register, e.typ(a), results)
+	args := e.args(a, "c", failure)
 	if a.Scoped {
 		args = append([]string{"ctx"}, args...)
 	}
 	call := e.fn(a) + "(" + strings.Join(args, ",") + ")"
-	if a.Lazy || a.Scoped {
+	if a.Kind == "options" {
+		e.line("return config.Decode[%s](%s,%q)", e.fn(a), args[0], a.Arguments[0])
+	} else if managed {
+		e.line("return %s", call)
+	} else if a.Lazy || a.Scoped {
 		if a.Scoped {
 			e.line("service:=di.NewScoped(func(ctx context.Context)(%s,func()error,error){", e.typeOf(a.typ))
 		} else {
@@ -99,25 +104,40 @@ func (e *emitter) factory(a *item) {
 }
 func (e *emitter) bind(a *item) {
 	e.line("// %s\n{", a.Source)
-	deps := e.args(a, "app.Container")
+	deps := e.args(a, "app.Container", "return err")
 	fn := e.fn(a)
 	var prologue strings.Builder
 	for i, name := range deps {
 		if !a.resolveInScope[i] {
 			continue
 		}
-		ctx, empty := "ctx", `""`
-		if a.Kind == "route" {
-			ctx, empty = "r.Context()", "web.Response{}"
+		ctx, failure := "ctx", `return "",err`
+		switch a.Kind {
+		case "route":
+			ctx, failure = "r.Context()", "return web.Response{},err"
+		case "rpc":
+			failure = "return " + e.typeOf(a.sig.Results().At(0).Type()) + "{},err"
+		case "job":
+			failure = "return err"
 		}
 		deps[i] = "local" + strconv.Itoa(i)
-		fmt.Fprintf(&prologue, "%s,err:=%s.Get(%s);if err!=nil{return %s,err};", deps[i], name, ctx, empty)
+		fmt.Fprintf(&prologue, "%s,err:=%s.Get(%s);if err!=nil{%s};", deps[i], name, ctx, failure)
+	}
+	var transport string
+	if a.Kind == "rpc" || a.Kind == "job" {
+		transport, deps = deps[0], deps[1:]
 	}
 	tail := ""
 	if len(deps) > 0 {
 		tail = "," + strings.Join(deps, ",")
 	}
 	switch a.Kind {
+	case "rpc":
+		input, output := e.typeOf(a.sig.Params().At(1).Type()), e.typeOf(a.sig.Results().At(0).Type())
+		e.line("if err:=%s.Register(%s,%q,func(ctx context.Context,in %s)(%s,error){%sreturn %s(ctx,in%s)});err!=nil{return %s.Errorf(%q,err)}", e.pkg(core+"rpc"), transport, a.Arguments[0], input, output, prologue.String(), fn, tail, e.pkg("fmt"), a.Source+": %w")
+	case "job":
+		input := e.typeOf(a.sig.Params().At(2).Type())
+		e.line("if err:=%s.Register(%s,%q,func(ctx context.Context,id string,in %s)error{%sreturn %s(ctx,id,in%s)});err!=nil{return %s.Errorf(%q,err)}", e.pkg(core+"queue"), transport, a.Arguments[0], input, prologue.String(), fn, tail, e.pkg("fmt"), a.Source+": %w")
 	case "command":
 		e.pkg("context")
 		e.line("app.Commands[%q]=func(ctx context.Context,args []string)(string,error){%sreturn %s(ctx,args%s)}", a.Arguments[0], prologue.String(), fn, tail)
@@ -160,7 +180,7 @@ func (p *Plan) render() ([]byte, error) {
 			}
 		case "listen":
 			add = []string{"context", "fmt"}
-		case "boot", "command":
+		case "boot", "command", "rpc", "job":
 			add = []string{"context"}
 		case "route":
 			add = []string{core + "web", "net/http"}
@@ -204,13 +224,16 @@ func (p *Plan) render() ([]byte, error) {
 	}
 	e.line("});if err!=nil{return nil,err}")
 	e.line("return kernel.Build(config.New(values),bus,[]di.Provider{")
+	// Offline projects from previous releases retain their original runtime
+	// and byte-identical assembly until they update the framework.
+	resources := p.loaded[core+"di"].Scope().Lookup("ProvideResource") != nil
 	for _, a := range p.sorted {
-		e.factory(a)
+		e.factory(a, resources)
 	}
 	e.line("},func(app *kernel.App)error{")
 	for _, a := range p.Entries {
 		switch a.Kind {
-		case "listen", "command", "route", "boot":
+		case "listen", "command", "route", "boot", "rpc", "job":
 			e.bind(a)
 		}
 	}

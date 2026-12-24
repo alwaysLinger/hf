@@ -27,14 +27,21 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
           go-version: ${{ matrix.go }}
           cache: false
+      - name: M17 / public contracts against the M16 source
+        if: matrix.go == '1.27.0'
+        run: |
+          mkdir "$RUNNER_TEMP/base-m16"
+          git archive 6cb55d08d7c3fe571eada8e004d6ac5e681d5f6c | tar -x -C "$RUNNER_TEMP/base-m16"
+          bash scripts/m17-api.sh "$RUNNER_TEMP/base-m16"
       - run: bash scripts/check.sh workspace
       - run: bash scripts/check.sh core
       - run: bash scripts/check.sh adapters
-      - name: M16 / standalone presets, extensions and pinned module install
+      - name: M17 / generated services, extensions and pinned module install
         run: bash scripts/check.sh release
       - name: M16 / run the generated service in a read-only container
         if: matrix.go == '1.27.0'
@@ -108,8 +115,11 @@ jobs:
           python3 scripts/m9-shop-upgrade.py
       - run: bash scripts/live.sh
       - name: M16 / standalone service, shared catalog, workers and scheduled tasks
-        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m16-live]'))
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[m16-live]') || contains(github.event.head_commit.message, '[m17-live]')))
         run: bash scripts/m16-live.sh
+      - name: M17 / generated handlers and Redis Streams redelivery
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m17-live]'))
+        run: bash scripts/m17-live.sh
       - name: M15 / scoped concurrent orders, guard and replay
         if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m15-live]'))
         run: bash scripts/m15-shop.sh
@@ -314,8 +324,8 @@ jobs:
           M3_DB_PORT: '13306'
 
   preview:
-    name: M16 / CLI archives and M6-M15 upgrade checks
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[m7-preview]') || contains(github.event.head_commit.message, '[m8-preview]') || contains(github.event.head_commit.message, '[m9-preview]') || contains(github.event.head_commit.message, '[m10-preview]') || contains(github.event.head_commit.message, '[m11-preview]') || contains(github.event.head_commit.message, '[m12-preview]') || contains(github.event.head_commit.message, '[m13-preview]') || contains(github.event.head_commit.message, '[m14-preview]') || contains(github.event.head_commit.message, '[m15-preview]') || contains(github.event.head_commit.message, '[m16-preview]')))
+    name: M17 / CLI archives and M6-M16 upgrade checks
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[m7-preview]') || contains(github.event.head_commit.message, '[m8-preview]') || contains(github.event.head_commit.message, '[m9-preview]') || contains(github.event.head_commit.message, '[m10-preview]') || contains(github.event.head_commit.message, '[m11-preview]') || contains(github.event.head_commit.message, '[m12-preview]') || contains(github.event.head_commit.message, '[m13-preview]') || contains(github.event.head_commit.message, '[m14-preview]') || contains(github.event.head_commit.message, '[m15-preview]') || contains(github.event.head_commit.message, '[m16-preview]') || contains(github.event.head_commit.message, '[m17-preview]')))
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -428,6 +438,16 @@ jobs:
           mkdir "$HF_UPGRADE_SOURCE"
           git archive 865de6c12963491ce8769936b8a9cebe0bd48031 | tar -x -C "$HF_UPGRADE_SOURCE"
           go run ./src/internal/apicheck -root "$HF_UPGRADE_SOURCE" -check plans/m15/api.txt
+          bash scripts/m7-release.sh
+      - name: Compare M16 public API and restore an M16 offline project
+        env:
+          GOWORK: 'off'
+          GOTOOLCHAIN: local
+        run: |
+          export HF_UPGRADE_SOURCE="$RUNNER_TEMP/m16" HF_UPGRADE_FROM=M16
+          mkdir "$HF_UPGRADE_SOURCE"
+          git archive 6cb55d08d7c3fe571eada8e004d6ac5e681d5f6c | tar -x -C "$HF_UPGRADE_SOURCE"
+          go run ./src/internal/apicheck -root "$HF_UPGRADE_SOURCE" -check plans/m16/api.txt
           bash scripts/m7-release.sh
       - name: Assemble and verify CLI previews
         run: bash scripts/m7-dist.sh

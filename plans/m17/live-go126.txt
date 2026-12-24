@@ -1,0 +1,18 @@
+go version go1.26.12 linux/amd64
+<work>/shop: 30 declarations, 13 constructors
+created <work>/shop/modules/service_greeting/entry.go (POST /services/greeting, RPC /greeting/run, service:greeting TEXT, job:greeting ID TEXT)
+hf devel go1.26.12 linux/amd64
+framework github.com/huangdijia/hyperf-go replacement
+profile files OK
+runtime environment OK
+assembly OK (39 declarations, 16 constructors)
+ok  	example.org/shop	0.032s
+?   	example.org/shop/modules/app	[no test files]
+?   	example.org/shop/modules/service_greeting	[no test files]
+?   	example.org/shop/wired	[no test files]
+<work>/shop/dist
+app: OK
+one deployed service: command, HTTP and RPC use verified config; MySQL create and cached read passed
+Redis Streams: XAUTOCLAIM, job:verified projection, XPENDING 1 -> 0 after ACK
+duplicate delivery projected the same bytes; registry and reliable ticket streams isolated
+unknown job left pending; errors redacted; SIGTERM exit 0 for serve, jobs:work and worker

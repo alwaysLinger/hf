@@ -1,6 +1,6 @@
 # M7-F · 发行依赖核对
 
-[当前主线清单](../../plans/m16/dependencies.csv) · [M7 历史清单](../../plans/m7/dependencies.csv) · [复测脚本](../../scripts/m7-licenses.py) · [主模块](../../go.mod) · [上游 Hyperf 许可](../../LICENSE.hyperf)
+[当前主线清单](../../plans/m17/dependencies.csv) · [M7 历史清单](../../plans/m7/dependencies.csv) · [复测脚本](../../scripts/m7-licenses.py) · [主模块](../../go.mod) · [上游 Hyperf 许可](../../LICENSE.hyperf)
 
 ## M7 核对结果
 

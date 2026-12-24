@@ -270,15 +270,9 @@ func scan(root string) (*Plan, error) {
 						return nil, fmt.Errorf("%s: %s not exported", source, id)
 					}
 					if isType {
-						n, ok := obj.Type().(*types.Named)
-						if a.Kind != "event" || !ok || n.TypeParams().Len() > 0 || len(a.Arguments) > 0 {
-							return nil, fmt.Errorf("%s: event requires a named concrete struct", source)
+						if err := plan.addType(a, obj); err != nil {
+							return nil, fmt.Errorf("%s: %w", source, err)
 						}
-						if _, ok := n.Underlying().(*types.Struct); !ok {
-							return nil, fmt.Errorf("%s: event must be a struct", source)
-						}
-						a.typ = types.NewPointer(n)
-						plan.events = append(plan.events, a)
 					} else {
 						fn, ok := obj.(*types.Func)
 						if !ok {
@@ -287,6 +281,9 @@ func scan(root string) (*Plan, error) {
 						a.sig = fn.Signature()
 						if e := checkSignature(a); e != nil {
 							return nil, fmt.Errorf("%s: %w", source, e)
+						}
+						if (a.Kind == "rpc" || a.Kind == "job") && exports[core+"invocation"] == "" {
+							return nil, fmt.Errorf("%s: %s needs a framework runtime with invocation scopes", source, a.Kind)
 						}
 						if a.Profile {
 							if external {
@@ -392,6 +389,8 @@ func checkSignature(a *item) error {
 		if !strings.HasPrefix(key(a.typ), "*") && !types.IsInterface(a.typ) {
 			return fmt.Errorf("provide a pointer or named interface")
 		}
+	case "rpc", "job":
+		return a.entrySignature()
 	case "listen":
 		if p.Len() < 2 || key(p.At(0).Type()) != "context.Context" || r.Len() != 1 || key(r.At(0).Type()) != "error" {
 			return fmt.Errorf("listener needs (context.Context, event, ...deps) error")

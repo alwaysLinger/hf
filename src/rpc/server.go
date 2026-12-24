@@ -15,6 +15,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/huangdijia/hyperf-go/src/invocation"
 	"github.com/huangdijia/hyperf-go/src/telemetry"
 )
 
@@ -184,6 +185,16 @@ func (s *Server) Dispatch(parent context.Context, body []byte) (res Reply) {
 			return fail(InvalidParams, "Invalid metadata")
 		}
 	}
+	// In-process calls can inherit correlation already verified by their
+	// caller. Explicit protocol fields retain priority and conflict checks.
+	if local := telemetry.Current(parent); local.Valid() {
+		if md.RequestID == "" {
+			md.RequestID = local.RequestID
+		}
+		if md.Traceparent == "" {
+			md.Traceparent = local.Traceparent
+		}
+	}
 	if md.RequestID == "" {
 		var name string
 		if json.Unmarshal(res.ID, &name) == nil && (telemetry.Meta{RequestID: name}).Valid() {
@@ -221,6 +232,15 @@ func (s *Server) Dispatch(parent context.Context, body []byte) (res Reply) {
 	if len(p) == 0 || p[0] != '[' && p[0] != '{' {
 		return fail(InvalidParams, "Invalid params")
 	}
+	ctx, scope := invocation.Begin(ctx, invocation.RPC, method)
+	// Keep the invocation alive through result encoding. Close before the
+	// telemetry defer determines the final outcome. Never expose cleanup errors.
+	defer func() {
+		if scope.Close() != nil && res.Failure == nil {
+			res.Result = nil
+			res.Failure = &Error{Code: InternalError, Message: "Internal error"}
+		}
+	}()
 	res.Result, res.Failure = invoke(ctx, h, p)
 	// Metadata, ID and fixed fields fit within 4 KiB. Check the whole
 	// reply near the limit, or when a user-provided error contains raw JSON.

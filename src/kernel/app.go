@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"log"
 	"net"
 	"net/http"
 	"os"
@@ -18,9 +17,9 @@ import (
 
 	"github.com/huangdijia/hyperf-go/src/application"
 	"github.com/huangdijia/hyperf-go/src/config"
-	"github.com/huangdijia/hyperf-go/src/contextx"
 	"github.com/huangdijia/hyperf-go/src/di"
 	"github.com/huangdijia/hyperf-go/src/event"
+	"github.com/huangdijia/hyperf-go/src/invocation"
 	"github.com/huangdijia/hyperf-go/src/web"
 )
 
@@ -150,26 +149,13 @@ func BuildContext(ctx context.Context, cfg *config.Repository, bus *event.NamedD
 	if err != nil {
 		return nil, err
 	}
-	// Wrap the whole HTTP lifecycle, including Received and Terminated.
-	a.HTTP = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		request, scope := di.WithScope(r.Context())
-		defer func() {
-			if closeErr := scope.Close(); closeErr != nil {
-				// The response is already committed.
-				log.Printf("kernel: HTTP scope cleanup: %v", closeErr)
-			}
-		}()
-		handler.ServeHTTP(w, r.WithContext(request))
-	})
+	// The web adapter owns the HTTP scope through the Terminated event.
+	a.HTTP = handler
 	for name, command := range a.Commands {
-		a.Commands[name] = func(ctx context.Context, args []string) (output string, err error) {
-			ctx, scope := di.WithScope(ctx)
-			defer func() {
-				if closeErr := scope.Close(); closeErr != nil {
-					err = errors.Join(err, closeErr)
-				}
-			}()
-			return command(ctx, args)
+		a.Commands[name] = func(ctx context.Context, args []string) (string, error) {
+			return invocation.Run(ctx, invocation.Command, name, func(child context.Context) (string, error) {
+				return command(child, args)
+			})
 		}
 	}
 	if err = lc.start(ctx); err != nil {
@@ -207,7 +193,7 @@ func (a *App) Call(ctx context.Context, name string, args ...string) (string, er
 	if !ok {
 		return "", fmt.Errorf("unknown command %q", name)
 	}
-	return f(contextx.New(ctx), args)
+	return f(ctx, args)
 }
 
 // Run takes ownership of a freshly created App. The process is responsible

@@ -10,7 +10,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/huangdijia/hyperf-go/src/contextx"
+	"github.com/huangdijia/hyperf-go/src/invocation"
 	"github.com/huangdijia/hyperf-go/src/validation"
 )
 
@@ -282,7 +282,14 @@ func (a *App) call(r *http.Request) (res Response, err error) {
 }
 
 func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	ctx := contextx.New(r.Context())
+	ctx, scope := invocation.Begin(r.Context(), invocation.HTTP, r.Method)
+	// Close after Terminated, including early parse errors and panics.
+	defer func() {
+		if scope.Close() != nil {
+			// The response has already been committed.
+			log.Print("web: HTTP scope cleanup failed")
+		}
+	}()
 	r = r.Clone(ctx)
 	if a.limit > 0 {
 		var err error

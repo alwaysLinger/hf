@@ -6,8 +6,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"sync"
 	"time"
+
+	"github.com/huangdijia/hyperf-go/src/invocation"
 )
 
 // Registry is safe for concurrent access. Registration never overwrites a job.
@@ -79,14 +82,27 @@ func NewWorker(r *Registry, p Policy) (*Worker, error) {
 	return &Worker{r, p}, nil
 }
 
-func invoke(ctx context.Context, h Handler, m Message) (err error) {
+func invoke(ctx context.Context, h Handler, m Message) (err error, permanent bool) {
+	ctx, scope := invocation.Begin(ctx, invocation.Job, m.Name)
+	defer func() {
+		// Cleanup must never replay an acknowledged side effect or change a
+		// transient failure into a permanent one.
+		if cleanup := scope.Close(); cleanup != nil {
+			if err != nil {
+				err = errors.Join(err, cleanup)
+			} else {
+				log.Print("queue: job scope cleanup failed after success")
+			}
+		}
+	}()
 	defer func() {
 		if v := recover(); v != nil {
 			err = fmt.Errorf("queue: handler panic: %v", v)
 		}
 	}()
 	m.Payload = bytes.Clone(m.Payload)
-	return h(ctx, m)
+	err = h(ctx, m)
+	return err, errors.Is(err, ErrPermanent)
 }
 func (w *Worker) Handle(ctx context.Context, m Message) error {
 	if err := ctx.Err(); err != nil {
@@ -112,7 +128,8 @@ func (w *Worker) Handle(ctx context.Context, m Message) error {
 		if w.policy.Timeout > 0 {
 			attempt, cancel = context.WithTimeout(ctx, w.policy.Timeout)
 		}
-		f.Cause = invoke(attempt, h, m)
+		var permanent bool
+		f.Cause, permanent = invoke(attempt, h, m)
 		if cancel != nil {
 			cancel()
 		}
@@ -123,7 +140,7 @@ func (w *Worker) Handle(ctx context.Context, m Message) error {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
-		if errors.Is(f.Cause, ErrPermanent) || f.Attempts == w.policy.Attempts {
+		if permanent || f.Attempts == w.policy.Attempts {
 			break
 		}
 		if w.policy.Backoff > 0 {

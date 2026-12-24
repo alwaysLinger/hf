@@ -215,6 +215,9 @@ func newProject(args []string) error {
 	return nil
 }
 
+//go:embed service.go.tmpl
+var serviceTemplate string
+
 //go:embed module.go.tmpl
 var moduleTemplate string
 
@@ -261,6 +264,11 @@ func makeModule(args []string) error {
 	var tmpl, note string
 	kind, pkg := args[0], name
 	switch kind {
+	case "service":
+		if strings.Contains(name, "__") || strings.HasSuffix(name, "_") {
+			return fmt.Errorf("service %q requires a snake_case configuration key", name)
+		}
+		pkg, tmpl, note = "service_"+name, serviceTemplate, "POST /services/"+name+", RPC /"+name+"/run, service:"+name+" TEXT, job:"+name+" ID TEXT"
 	case "component":
 		if strings.Contains(name, "__") || strings.HasSuffix(name, "_") {
 			plan, err := compiler.Generate(root, true)
@@ -292,32 +300,43 @@ func makeModule(args []string) error {
 		return err
 	}
 
-	_, err = compiler.Generate(root, false)
-	// Let an existing application provider win, even under a user-defined
-	// package name. Add a shared default only for the expected dependency.
-	var missing *compiler.MissingBindingError
-	if errors.As(err, &missing) {
+	// Resolve one missing transport at a time. A project may already
+	// provide either or both services. Own only files created by this call.
+	created := []moduleFile{entry}
+	for {
+		_, err = compiler.Generate(root, false)
+		if err == nil {
+			break
+		}
+		var missing *compiler.MissingBindingError
 		var shared, source string
-		switch {
-		case (kind == "job" || kind == "consumer") && missing.Type == "*"+bundle.Framework+"/src/queue.Registry":
-			shared, source = "hfjobs", registryTemplate
-		case kind == "rpc" && missing.Type == "*"+bundle.Framework+"/src/rpc.Server":
-			shared, source = "hfrpc", rpcServerTemplate
+		if errors.As(err, &missing) {
+			switch {
+			case (kind == "service" || kind == "job" || kind == "consumer") && missing.Type == "*"+bundle.Framework+"/src/queue.Registry":
+				shared, source = "hfjobs", registryTemplate
+			case (kind == "service" || kind == "rpc") && missing.Type == "*"+bundle.Framework+"/src/rpc.Server":
+				shared, source = "hfrpc", rpcServerTemplate
+			}
 		}
 		if shared != "" {
 			provider, createErr := createModule(modules, shared, source)
-			if createErr != nil {
-				return errors.Join(err, createErr, entry.rollback())
+			if createErr == nil {
+				created = append(created, provider)
+				continue
 			}
-			_, err = compiler.Generate(root, false)
-			if err != nil {
-				return errors.Join(err, provider.rollback(), entry.rollback())
-			}
-			fmt.Printf("created %s (shared %s)\n", provider.path, strings.TrimPrefix(missing.Type, "*"+bundle.Framework+"/src/"))
+			err = errors.Join(err, createErr)
 		}
+		for i := len(created) - 1; i >= 0; i-- {
+			err = errors.Join(err, created[i].rollback())
+		}
+		return err
 	}
-	if err != nil {
-		return errors.Join(err, entry.rollback())
+	for _, file := range created[1:] {
+		typ := "queue.Registry"
+		if filepath.Base(filepath.Dir(file.path)) == "hfrpc" {
+			typ = "rpc.Server"
+		}
+		fmt.Printf("created %s (shared %s)\n", file.path, typ)
 	}
 	fmt.Printf("created %s (%s)\n", entry.path, note)
 	return nil

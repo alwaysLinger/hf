@@ -10,7 +10,7 @@ import (
 func (p *Plan) Explain(query string) (string, error) {
 	var root *item
 	for _, a := range p.Entries {
-		if a.Symbol != query && a.Binding != query && (a.Kind != "command" || a.Arguments[0] != query) && (a.Kind != "route" || strings.Join(a.Arguments, " ") != query) {
+		if !a.matchesQuery(query) {
 			continue
 		}
 		if root != nil {
@@ -39,6 +39,9 @@ func (p *Plan) Explain(query string) (string, error) {
 			kind = "shared"
 		}
 		fmt.Fprintf(&buf, "%s %s", kind, a.Symbol)
+		if a.Kind == "rpc" || a.Kind == "job" || a.Kind == "options" {
+			fmt.Fprintf(&buf, " [%s]", a.Arguments[0])
+		}
 		if a.Source != "" {
 			fmt.Fprintf(&buf, " (%s)", a.Source)
 		}
@@ -55,4 +58,19 @@ func (p *Plan) Explain(query string) (string, error) {
 	}
 	visit(root)
 	return buf.String(), nil
+}
+
+func (a *item) matchesQuery(query string) bool {
+	if a.Symbol == query || (a.Binding != "" && a.Binding == query) {
+		return true
+	}
+	switch a.Kind {
+	case "rpc", "job", "options":
+		return a.Kind+" "+a.Arguments[0] == query
+	case "command":
+		return a.Arguments[0] == query
+	case "route":
+		return strings.Join(a.Arguments, " ") == query
+	}
+	return false
 }

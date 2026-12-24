@@ -49,7 +49,7 @@ if [[ $suite == all || $suite == core ]];then
   "$tmp/hf" new "$tmp/demo" example.org/demo
   (cd "$tmp/demo" && go test -race ./... && cd framework && go test ./...)
   bash ../scripts/check-consumer.sh
-  (cd .. && go run ./src/internal/apicheck -check plans/m16/api.txt && python3 scripts/m7-licenses.py --check --hf "$tmp/hf")
+  (cd .. && go run ./src/internal/apicheck -check plans/m17/api.txt && python3 scripts/m7-licenses.py --check --hf "$tmp/hf")
 fi
 if [[ $suite == all || $suite == adapters ]];then
   for mod in labs/*/go.mod;do
@@ -76,6 +76,7 @@ if [[ $suite == all || $suite == records ]];then
   python3 ../scripts/m14-records.py --check
   python3 ../scripts/m15-records.py --check
   python3 ../scripts/m16-records.py --check
+  python3 ../scripts/m17-records.py --check
   python3 labs/verify/recorded.py
   for script in ../scripts/*.sh labs/run.sh labs/*/*.sh;do bash -n "$script";done
 fi
@@ -89,5 +90,6 @@ if [[ $suite == all || $suite == release ]];then
    bash scripts/m14-demo.sh
    bash scripts/m15-demo.sh
    bash scripts/m16-demo.sh
+   bash scripts/m17-demo.sh
    bash scripts/m7-release.sh)
 fi

@@ -21,6 +21,9 @@ go run . catalog:migrate
 - Run `go run . schedule` for UTC cron or `go run . schedule --once` to queue the current second immediately.[[end]][[if .Metrics]]
 - `GET /metrics` exposes the HTTP process's counters. Each process logs spans to stderr.[[end]]
 
+Use `hf make service greeting` to add a typed service with HTTP, RPC, command and job handlers.[[if .Queue]]
+Use `jobs:publish` and `jobs:work` for registered jobs. They use a separate stream from `worker`.[[end]]
+
 Run `hf generate .` after editing declarations. `HF_ENV` selects local (default),
 test or prod. Mount both app.json and the selected profile. Supply credentials
 at runtime, never in source or in Docker build arguments.

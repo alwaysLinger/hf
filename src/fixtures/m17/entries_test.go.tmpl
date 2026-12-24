@@ -1,0 +1,135 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+
+	greeting "example.org/greeting"
+	"example.org/host/wired"
+
+	"github.com/huangdijia/hyperf-go/src/config"
+	"github.com/huangdijia/hyperf-go/src/di"
+	"github.com/huangdijia/hyperf-go/src/queue"
+	"github.com/huangdijia/hyperf-go/src/rpc"
+)
+
+func TestM17FourEntries(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("HF_JOB_DIR", dir)
+	t.Setenv("HF_CFG__SERVICES__GREETING__PREFIX", "green")
+	a, err := wired.Build()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := a.Close(); err != nil {
+			t.Error(err)
+		}
+	}()
+	p, err := di.Get[greeting.Processor](a.Container)
+	impl, err2 := di.Get[*greeting.Service](a.Container)
+	if err != nil || err2 != nil || p != impl {
+		t.Fatal("binding mismatch", err, err2)
+	}
+	registry, err := di.Get[*queue.Registry](a.Container)
+	if err != nil {
+		t.Fatal(err)
+	}
+	worker, err := queue.NewWorker(registry, queue.Policy{})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	post := func(path, body string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest("POST", path, strings.NewReader(body))
+		r.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+		a.HTTP.ServeHTTP(w, r)
+		return w
+	}
+	var group sync.WaitGroup
+	for i := range 32 {
+		group.Go(func() {
+			text := fmt.Sprintf("entry-%d", i)
+			ctx := t.Context()
+			want := func(kind string) string { return kind + ":green:" + text }
+			result, err := a.Call(ctx, "service:greeting", text)
+			if err != nil || result != want("command") {
+				t.Error(result, err)
+			}
+			w := post("/services/greeting", fmt.Sprintf(`{"text":%q}`, text))
+			var out greeting.Output
+			if w.Code != http.StatusOK || json.Unmarshal(w.Body.Bytes(), &out) != nil || out.Value != want("http") {
+				t.Error(w.Code, w.Body)
+			}
+			w = post("/rpc", fmt.Sprintf(`{"jsonrpc":"2.0","id":%d,"method":"/greeting/run","params":{"text":%q}}`, i, text))
+			var reply struct {
+				Result greeting.Output
+				ID     int
+			}
+			if w.Code != http.StatusOK || json.Unmarshal(w.Body.Bytes(), &reply) != nil || reply.ID != i || reply.Result.Value != want("rpc") {
+				t.Error(w.Code, w.Body)
+			}
+			payload, err := a.Call(ctx, "job:greeting", text, text)
+			if err != nil {
+				t.Error(err)
+				return
+			}
+			msg, err := queue.Decode([]byte(payload))
+			if err != nil {
+				t.Error(err)
+				return
+			}
+			if err = worker.Handle(ctx, msg); err != nil {
+				t.Error(err)
+				return
+			}
+			data, err := os.ReadFile(filepath.Join(dir, "results/greeting/job-"+text+".txt"))
+			if err != nil || string(data) != want("job") {
+				t.Error(string(data), err)
+			}
+		})
+	}
+	group.Wait()
+	t.Log("32 concurrent inputs x 4 entry points, one processor and isolated calls")
+	if w := post("/services/greeting", `{"text":""}`); w.Code != 422 {
+		t.Fatal(w.Code, w.Body)
+	}
+	var reply rpc.Reply
+	w := post("/rpc", `{"jsonrpc":"2.0","id":"bad","method":"/greeting/run","params":{"text":""}}`)
+	if json.Unmarshal(w.Body.Bytes(), &reply) != nil || reply.Failure == nil || reply.Failure.Code != rpc.InvalidParams {
+		t.Fatal(w.Body)
+	}
+	if _, err = a.Call(t.Context(), "service:greeting", ""); !errors.Is(err, greeting.ErrInvalid) {
+		t.Fatal(err)
+	}
+	bad, _ := queue.NewMessage("invalid", "greeting", greeting.Input{})
+	if err = worker.Handle(t.Context(), bad); !errors.Is(err, greeting.ErrInvalid) || !errors.Is(err, queue.ErrPermanent) {
+		t.Fatal(err)
+	}
+	cancelled, cancel := context.WithCancel(t.Context())
+	cancel()
+	if _, err = a.Call(cancelled, "service:greeting", "ok"); !errors.Is(err, context.Canceled) {
+		t.Fatal(err)
+	}
+	t.Log("invalid input mapped to HTTP 422, RPC -32602, CLI sentinel and permanent job error")
+}
+
+func TestM17InvalidSettings(t *testing.T) {
+	t.Setenv("HF_CFG__SERVICES__GREETING__LIMIT", "0")
+	a, err := wired.Build()
+	var optionErr *config.OptionsError
+	if a != nil || !errors.Is(err, config.ErrInvalidOptions) || !errors.As(err, &optionErr) || optionErr.Path != "services.greeting" {
+		t.Fatal(a, err)
+	}
+	t.Log("invalid options stopped application startup with typed cause")
+}

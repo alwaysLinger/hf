@@ -4,9 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log"
 	"strconv"
 	"time"
 
+	"github.com/huangdijia/hyperf-go/src/invocation"
 	"github.com/huangdijia/hyperf-go/src/queue"
 )
 
@@ -20,6 +22,13 @@ func one(ctx context.Context, fn queue.Handler, m queue.Message) (reason string)
 	defer func() {
 		if recover() != nil {
 			reason = "panic"
+		}
+	}()
+	ctx, scope := invocation.Begin(ctx, invocation.Job, m.Name)
+	defer func() {
+		// A successful side effect stays successful, even if release fails.
+		if scope.Close() != nil {
+			log.Print("reliable: job scope cleanup failed")
 		}
 	}()
 	err := fn(ctx, m)

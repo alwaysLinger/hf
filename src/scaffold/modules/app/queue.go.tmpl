@@ -5,11 +5,11 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
-[[if .ORM]]
 	"time"
-[[end]]
 
 	"github.com/huangdijia/hyperf-go/src/config"
+	"github.com/huangdijia/hyperf-go/src/queue"
+	"github.com/huangdijia/hyperf-go/src/queue/redisstream"
 [[if .ORM]]
 	"github.com/huangdijia/hyperf-go/src/starter/catalog"
 [[end]]
@@ -109,4 +109,58 @@ func Worker(ctx context.Context, args []string, jobs *tasks.Tasks) (string, erro
 		return "", errors.New("usage: worker")
 	}
 	return loopResult(ctx, jobs.Work(ctx), "worker failed")
+}
+
+// Generated jobs and services register typed handlers on this shared registry.
+//
+//hyperf:provide
+func JobRegistry() *queue.Registry { return new(queue.Registry) }
+
+// Keep application messages separate from the reliable worker's tickets.
+// The container closes this borrowed-client driver before closing Redis.
+//
+//hyperf:provide
+func RegistryStream(client *redis.Client, cfg *config.Repository) (*redisstream.Driver, func() error, error) {
+	prefix, _ := cfg.Get("redis.prefix", nil).(string)
+	if prefix == "" {
+		return nil, nil, errors.New("missing job stream prefix")
+	}
+	driver, err := redisstream.New(redisstream.Config{
+		Client: client, Stream: prefix + ":registry|stream", Group: "registry",
+	})
+	if err != nil {
+		return nil, nil, errors.New("invalid job stream configuration")
+	}
+	return driver, driver.Close, nil
+}
+
+//hyperf:command jobs:publish
+func PublishJob(ctx context.Context, args []string, driver *redisstream.Driver) (string, error) {
+	if len(args) != 1 || len(args[0]) > 64<<10 {
+		return "", errors.New("usage: jobs:publish MESSAGE (up to 64 KiB)")
+	}
+	msg, err := queue.Decode([]byte(args[0]))
+	if err != nil {
+		return "", queue.ErrInvalid
+	}
+	if err := driver.Publish(ctx, msg); err != nil {
+		return "", errors.New("job publication failed")
+	}
+	return "published", nil
+}
+
+//hyperf:command jobs:work
+func WorkJobs(ctx context.Context, args []string, registry *queue.Registry, driver *redisstream.Driver) (string, error) {
+	if len(args) != 0 {
+		return "", errors.New("usage: jobs:work")
+	}
+	// With no dead-letter sink, a terminal failure remains pending. Restore
+	// the handler before restarting so Redis can redeliver the message.
+	worker, err := queue.NewWorker(registry, queue.Policy{
+		Attempts: 3, Timeout: 3 * time.Second, Backoff: 100 * time.Millisecond,
+	})
+	if err != nil {
+		return "", errors.New("invalid job worker policy")
+	}
+	return loopResult(ctx, worker.Run(ctx, driver), "job worker failed")
 }

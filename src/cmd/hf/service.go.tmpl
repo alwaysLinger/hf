@@ -1,0 +1,117 @@
+package service_{{name}}
+
+import (
+ "context"
+ "errors"
+ "net/http"
+ "os"
+ "regexp"
+ "strings"
+ "unicode/utf8"
+
+ "github.com/huangdijia/hyperf-go/src/filesystem"
+ "github.com/huangdijia/hyperf-go/src/invocation"
+ "github.com/huangdijia/hyperf-go/src/queue"
+ "github.com/huangdijia/hyperf-go/src/rpc"
+ "github.com/huangdijia/hyperf-go/src/validation"
+ "github.com/huangdijia/hyperf-go/src/web"
+)
+
+const Name = "{{name}}"
+
+func ConfigProvider() map[string]any {
+ return map[string]any{"services":map[string]any{Name:map[string]any{"prefix":Name, "limit":128}}}
+}
+
+//hyperf:options services.{{name}}
+type Options struct{
+ Prefix string `config:"prefix"`
+ Limit int `config:"limit"`
+}
+
+func (o *Options) Validate()error{
+ if strings.TrimSpace(o.Prefix)==""||len(o.Prefix)>128||o.Limit<1||o.Limit>4096{
+  return errors.New("invalid service settings")
+ }
+ return nil
+}
+
+type Input struct{Text string `json:"text"`}
+type Output struct{Value string `json:"value"`}
+
+type Call struct{Info invocation.Info}
+
+//hyperf:provide scoped
+func NewCall(ctx context.Context)(*Call,error){
+ info,ok:=invocation.Current(ctx)
+ if !ok{return nil,errors.New("missing invocation")}
+ return &Call{Info:info},nil
+}
+
+type Processor interface{Execute(context.Context,*Call,Input)(Output,error)}
+type Service struct{settings Options}
+
+//hyperf:bind Processor
+func NewService(opts *Options)*Service{return &Service{settings:*opts}}
+
+var ErrInvalid=errors.New("invalid {{name}} input")
+
+// Execute is shared by all four transports.
+func(s *Service)Execute(ctx context.Context,call *Call,in Input)(Output,error){
+ if err:=ctx.Err();err!=nil{return Output{},err}
+ if strings.TrimSpace(in.Text)==""||!utf8.ValidString(in.Text)||utf8.RuneCountInString(in.Text)>s.settings.Limit{return Output{},ErrInvalid}
+ return Output{Value:string(call.Info.Kind)+":"+s.settings.Prefix+":"+in.Text},nil
+}
+
+//hyperf:command service:{{name}}
+func Command(ctx context.Context,args []string,p Processor,call *Call)(string,error){
+ if len(args)!=1{return "",errors.New("usage: service:{{name}} TEXT")}
+ out,err:=p.Execute(ctx,call,Input{Text:args[0]})
+ return out.Value,err
+}
+
+//hyperf:route POST /services/{{name}}
+func HTTP(r *http.Request,p Processor,call *Call)(web.Response,error){
+ in,err:=web.BindJSON(r,32768,validation.FormRequest[Input]{Authorize:validation.Allow})
+ if err!=nil{return web.Response{},err}
+ out,err:=p.Execute(r.Context(),call,in)
+ if errors.Is(err,ErrInvalid){return web.Response{},&web.HTTPError{Status:422,Message:"invalid input"}}
+ if err!=nil{return web.Response{},err}
+ return web.JSON(200,out)
+}
+
+//hyperf:rpc /{{name}}/run
+func RPC(ctx context.Context,in Input,p Processor,call *Call)(Output,error){
+ out,err:=p.Execute(ctx,call,in)
+ if errors.Is(err,ErrInvalid){return Output{},&rpc.Error{Code:rpc.InvalidParams,Message:"Invalid input"}}
+ return out,err
+}
+
+var validID=regexp.MustCompile("^[a-z0-9][a-z0-9_-]{0,95}$")
+
+//hyperf:command job:{{name}}
+func Encode(_ context.Context,args []string)(string,error){
+ if len(args)!=2||!validID.MatchString(args[0])||!utf8.ValidString(args[1])||len(args[1])>16384{
+  return "",errors.New("usage: job:{{name}} ID TEXT")
+ }
+ m,err:=queue.NewMessage(args[0],Name,Input{Text:args[1]})
+ if err!=nil{return "",err}
+ raw,err:=queue.Encode(m)
+ return string(raw),err
+}
+
+//hyperf:job {{name}}
+func Job(ctx context.Context,id string,in Input,p Processor,call *Call)error{
+ if !validID.MatchString(id){return queue.Permanent(queue.ErrInvalid)}
+ out,err:=p.Execute(ctx,call,in)
+ if errors.Is(err,ErrInvalid){return queue.Permanent(err)}
+ if err!=nil{return err}
+ // Demonstration projection only. Replace with your durable, idempotent sink.
+ dir:=os.Getenv("HF_JOB_DIR")
+ if dir==""{dir="var/jobs"}
+ if err=os.MkdirAll(dir,0700);err!=nil{return err}
+ store,err:=filesystem.NewLocal(dir)
+ if err!=nil{return err}
+ err=store.Put(ctx,"results/"+Name+"/job-"+id+".txt",strings.NewReader(out.Value))
+ return errors.Join(err,store.Close())
+}

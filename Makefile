@@ -1,6 +1,6 @@
 SHELL := /bin/bash
 
-.PHONY: check workspace test verify generate live release-check acceptance preview components components-php orm web web-php jobs jobs-php jobs-live jobs-brokers services services-php services-live services-nacos services-consul observe observe-live config-centers extensions extensions-live extensions-php starter starter-live starter-image
+.PHONY: check workspace test verify generate live release-check acceptance preview components components-php orm web web-php jobs jobs-php jobs-live jobs-brokers services services-php services-live services-nacos services-consul observe observe-live config-centers extensions extensions-live extensions-php starter starter-live starter-image contracts contracts-live
 check:
 	bash scripts/check.sh
 workspace:
@@ -76,3 +76,8 @@ starter-live:
 	bash scripts/m16-live.sh
 starter-image:
 	bash scripts/m16-image.sh
+contracts:
+	bash scripts/m17-core.sh
+	bash scripts/m17-demo.sh
+contracts-live:
+	bash scripts/m17-live.sh
