@@ -1,0 +1,18 @@
+{
+  "run": 51570981140,
+  "artifact": 17761938532,
+  "zip_sha256": "6e18f7591a17b2c328aa02e9048656275b2913251635dc3b9e89ba741e2f660c",
+  "candidate": {
+    "checksums": {
+      "hf-v0.1.0-beta.1-darwin-amd64.tar.gz": "d7223f6940804b50e1d61c9f4ffe3d6547c94b5f8a94adfff77b9947ff87f181",
+      "hf-v0.1.0-beta.1-darwin-arm64.tar.gz": "c9671549c4a74b48eaf36dc44db952165d19a2c0455a519dc0d2e0d7c6389b52",
+      "hf-v0.1.0-beta.1-linux-amd64.tar.gz": "04c36884f7c113f5bde46c54089c8c8a4062b4f90919a74aa6bd434437174e68",
+      "hf-v0.1.0-beta.1-linux-arm64.tar.gz": "ffd27e32924275379b1b1457029eb168fc466c54ff5db383157beb7df5d3f411"
+    },
+    "commit": "427945e166552b2499e9e1eb25f88aced9f6989b",
+    "module": "github.com/hyperf/hyperf-go",
+    "prerelease": true,
+    "toolchain": "go1.27.0",
+    "version": "v0.1.0-beta.1"
+  }
+}

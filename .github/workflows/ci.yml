@@ -617,3 +617,51 @@ jobs:
           if-no-files-found: error
           retention-days: 14
           compression-level: 0
+
+  m26-consumer:
+    name: M26 / Go ${{ matrix.go }} / private GitHub module and standalone app
+    if: github.repository == 'hyperf/hyperf-go' && github.event_name == 'push' && contains(github.event.head_commit.message, '[m26-check]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        go: ['1.26.12', '1.27.0']
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: ${{ matrix.go }}
+          cache: false
+      - name: Check candidate ancestry and staged changes
+        run: |
+          git status --short --branch
+          base=$(jq -r .candidate.commit plans/m26/candidate.json)
+          git merge-base --is-ancestor "$base" HEAD
+          export GIT_INDEX_FILE="$RUNNER_TEMP/m26-index"
+          git read-tree HEAD
+          git diff --cached --check "$base"
+          git diff --cached --exit-code "$base" -- VERSION src go.mod go.sum
+      - name: Install exact GitHub revision and exercise standalone app
+        run: bash scripts/m26-consumer.sh revision
+        env:
+          M26_READ_TOKEN: ${{ github.token }}
+      - name: Download and verify original release assets
+        if: matrix.go == '1.27.0'
+        run: python3 scripts/m26-evidence.py --fetch "$RUNNER_TEMP/m26-assets"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Run original Linux binary with the original verifier
+        if: matrix.go == '1.27.0'
+        run: |
+          base=$(jq -r .candidate.commit plans/m26/candidate.json)
+          git worktree add --detach "$RUNNER_TEMP/m26-source" "$base"
+          cd "$RUNNER_TEMP/m26-source"
+          test "$(git rev-parse HEAD)" = "$base"
+          env -u GITHUB_SHA python3 scripts/m25-release.py verify --out "$RUNNER_TEMP/m26-assets"

@@ -23,6 +23,32 @@ hf version
 
 普通源码构建会显示 `devel` 和当前工具链、平台。如需在新终端继续使用，可把上面的 `export PATH` 写进 shell 启动文件。运行 `command -v hf` 确认当前命令来自刚才的目录。
 
+## 从私有仓库安装
+
+先确认 Git 有仓库读取权限，使用已配置的凭据管理器。以下环境变量只在当前终端生效。若已有私有模块规则，请把本模块追加到原有规则。不要把令牌放进模块路径、命令行或项目文件。
+
+~~~sh
+export GOPRIVATE="${GOPRIVATE:+$GOPRIVATE,}github.com/hyperf/hyperf-go"
+export GOWORK=off
+git ls-remote https://github.com/hyperf/hyperf-go.git HEAD
+~~~
+
+若单独设置过 `GONOPROXY` 或 `GONOSUMDB`，请确认它们同样覆盖本模块。需要在打标签前试用特定提交时，在仓库外的空目录执行以下命令。用已核对的完整提交号替换 `REVISION` 的值。Go 会返回对应的版本，也可能是伪版本。
+
+~~~sh
+REVISION=427945e166552b2499e9e1eb25f88aced9f6989b
+module=github.com/hyperf/hyperf-go
+version=$(go list -m -f '{{.Version}}' "$module@$REVISION")
+export GOBIN="$PWD/bin"
+go install -trimpath "$module/src/cmd/hf@$version"
+"$GOBIN/hf" version
+"$GOBIN/hf" new --require "$version" shop example.org/shop
+"$GOBIN/hf" doctor shop
+(cd shop && go test -mod=readonly ./...)
+~~~
+
+检查 CLI 和框架均为上面解析出的版本。在应用目录运行 `go list -m -json github.com/hyperf/hyperf-go`，确认没有指向本地目录的 `Replace`。
+
 ## 固定模块版本
 
 `v0.1.0-beta.1` 正在准备中。现在可用上面的源码构建方式和默认离线工程。**只有在仓库标签可见且 Go 能解析该版本后**，才可在空目录运行以下命令。私有仓库需要匹配的访问权限和模块下载配置。
