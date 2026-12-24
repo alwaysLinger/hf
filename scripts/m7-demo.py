@@ -90,6 +90,10 @@ def drain(proc, host):
                     pass
             except ConnectionRefusedError:
                 break
+            except ConnectionResetError:
+                # A probe racing listener shutdown can be reset during connect.
+                # Require a subsequent refusal within the same deadline.
+                pass
             if time.monotonic() >= deadline:
                 raise TimeoutError("listener still accepts requests")
             time.sleep(.01)
