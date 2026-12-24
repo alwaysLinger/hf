@@ -672,14 +672,18 @@ jobs:
     if: >-
       github.event_name == 'push' && github.ref == 'refs/heads/main' &&
       github.repository == 'hyperf/hyperf-go' && github.event.repository.private &&
-      github.event.before == '39e77b0668e240db6ca829250f5c2617255d381e' &&
+      github.event.before == 'ef8d30bfff5ec7945b1b19084a4a51c9d70a74de' &&
       contains(github.event.head_commit.message, '[m26-beta.1]')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: write
     steps:
-      - name: Create only the approved tag without moving any existing ref
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+      - name: Push only the approved tag without moving any existing ref
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -689,9 +693,13 @@ jobs:
           sha=427945e166552b2499e9e1eb25f88aced9f6989b
           test "$(gh api "$repo" --jq .visibility)" = private
           test "$(gh api "$repo/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
-          refs=$(gh api "$repo/git/matching-refs/tags/$tag")
-          if ! jq -e --arg ref "refs/tags/$tag" 'any(.[]; .ref == $ref)' <<<"$refs" >/dev/null; then
-            gh api -X POST "$repo/git/refs" -f ref="refs/tags/$tag" -f sha="$sha"
+          git merge-base --is-ancestor "$sha" HEAD
+          test "$(git show "$sha:VERSION")" = "$tag"
+          existing=$(git ls-remote --refs origin "refs/tags/$tag")
+          if [[ -z "$existing" ]]; then
+            git -c push.followTags=false push origin "$sha:refs/tags/$tag"
+          else
+            test "$existing" = "$(printf '%s\t%s' "$sha" "refs/tags/$tag")"
           fi
           test "$(gh api "$repo/git/ref/tags/$tag" --jq .object.sha)" = "$sha"
           echo "$tag verified at $sha"
