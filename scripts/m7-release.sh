@@ -70,6 +70,8 @@ if [[ -n $previous ]]; then
     cd "$work"
     "$work/old-hf" new old example.org/old
     cd old
+    # Keep runtime ledger files outside the source snapshot being compared.
+    export HF_ORDER_DIR="$work/old-order-data"
     "$work/old-hf" check .
     cp -R . "$work/original-app"
     legacy=$(cd framework && go list -m -f '{{.Path}}')
