@@ -1,0 +1,36 @@
++src/web	field NamedRoute.Name string
++src/web	field NamedRoute.Route Route
++src/web	field Principal.Scopes []string
++src/web	field Principal.Subject string
++src/web	field UploadForm.Files map[string][]UploadedFile
++src/web	field UploadForm.Values net/url.Values
++src/web	field UploadLimits.AllowedTypes []string
++src/web	field UploadLimits.MaxBytes int64
++src/web	field UploadLimits.MaxFieldBytes int64
++src/web	field UploadLimits.MaxFields int
++src/web	field UploadLimits.MaxFileBytes int64
++src/web	field UploadLimits.MaxFiles int
++src/web	field UploadLimits.TempDir string
++src/web	field UploadedFile.ContentType string
++src/web	field UploadedFile.Size int64
++src/web	func (*Router).Mount(opts Options) (Options, error)
++src/web	func (*Router).URL(name string, params map[string]string, query net/url.Values) (string, error)
++src/web	func (UploadedFile).Open() (io.ReadCloser, error)
++src/web	func Bearer(resolve Authenticator) Middleware
++src/web	func Bind[T any](r *net/http.Request, limit int64, form validation.FormRequest[T]) (T, error)
++src/web	func NamedGroup(prefix string, middleware []Middleware, routes ...NamedRoute) []NamedRoute
++src/web	func NewRouter(global []Middleware, routes ...NamedRoute) (*Router, error)
++src/web	func PrincipalFrom(ctx context.Context) (Principal, bool)
++src/web	func RateLimit(limit int, period time.Duration, maxSubjects int) (Middleware, error)
++src/web	func RequireScopes(scopes ...string) Middleware
++src/web	func Upload(limits UploadLimits) (Middleware, error)
++src/web	func Uploads(r *net/http.Request) (*UploadForm, bool)
++src/web	func WithErrorHeaders(err error, headers net/http.Header) error
++src/web	type Authenticator func(context.Context, string) (Principal, error)
++src/web	type NamedRoute struct
++src/web	type Principal struct
++src/web	type Router struct
++src/web	type UploadForm struct
++src/web	type UploadLimits struct
++src/web	type UploadedFile struct
++src/web	var ErrInvalidToken error

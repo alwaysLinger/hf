@@ -166,10 +166,14 @@ func newProject(args []string) error {
 
 //go:embed module.go.tmpl
 var moduleTemplate string
+
+//go:embed api.go.tmpl
+var apiTemplate string
+
 var validName = regexp.MustCompile("^[a-z][a-z0-9_]{0,62}$")
 
 func makeModule(args []string) error {
-	if len(args) < 2 || len(args) > 3 || args[0] != "module" {
+	if len(args) < 2 || len(args) > 3 || (args[0] != "module" && args[0] != "api") {
 		return errors.New(usage)
 	}
 	name := args[1]
@@ -185,7 +189,11 @@ func makeModule(args []string) error {
 	if fi, err := os.Lstat(modules); err != nil || !fi.IsDir() {
 		return fmt.Errorf("expected a modules directory in %s", root)
 	}
-	data, err := format.Source([]byte(strings.ReplaceAll(moduleTemplate, "{{name}}", name)))
+	tmpl := moduleTemplate
+	if args[0] == "api" {
+		tmpl = apiTemplate
+	}
+	data, err := format.Source([]byte(strings.ReplaceAll(tmpl, "{{name}}", name)))
 	if err != nil {
 		return err
 	}
@@ -209,6 +217,10 @@ func makeModule(args []string) error {
 		}
 		return fmt.Errorf("check incomplete module %s: %w", src, err)
 	}
-	fmt.Printf("created %s (GET /%s, command %s)\n", src, name, name)
+	if args[0] == "api" {
+		fmt.Printf("created %s (/%s/v1, set HF_API_READER and HF_API_WRITER to enable access)\n", src, name)
+	} else {
+		fmt.Printf("created %s (GET /%s, command %s)\n", src, name, name)
+	}
 	return nil
 }

@@ -1,0 +1,16 @@
+go version go1.26.12 linux/amd64
+app: 23 declarations, 7 constructors
+created app/modules/desk/entry.go (/desk/v1, set HF_API_READER and HF_API_WRITER to enable access)
+duplicate API provider rolled back; original manifest retained
+app: 24 declarations, 8 constructors
+ok  	example.org/notebook	0.024s
+?   	example.org/notebook/modules/desk	[no test files]
+?   	example.org/notebook/modules/orders	[no test files]
+?   	example.org/notebook/modules/store	[no test files]
+?   	example.org/notebook/modules/transport	[no test files]
+?   	example.org/notebook/wired	[no test files]
+offline binary: default deny, invalid configuration rejected, original health route available
+401 challenge, 403 scope, JSON 404 and 405 Allow verified
+path, query, JSON and form binding; 400/413/415/422; Unicode write, Location and read back
+HEAD charged to reader; 429 Retry-After; writer quota independent
+multipart scope before body, size and media rejection, exact contents and zero temporary residue

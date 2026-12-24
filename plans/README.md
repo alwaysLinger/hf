@@ -19,5 +19,6 @@
 | M8 | [组件进度](m8/Hyperf_Go_M8_108组件迁移进度.csv) · [通用组件验收](m8/README.md) · [API 变化](m8/api-additions.txt) · [PHP 输出](m8/foundation-php.json) |
 | M9 | [组件进度](m9/Hyperf_Go_M9_108组件迁移进度.csv) · [ORM 与数据库验收](m9/README.md) · [API 变化](m9/api-additions.txt) |
 | M10 | [组件进度](m10/Hyperf_Go_M10_108组件迁移进度.csv) · [数据库迁移与一致性验收](m10/README.md) · [API 变化](m10/api-additions.txt) |
+| M11 | [组件进度](m11/Hyperf_Go_M11_108组件迁移进度.csv) · [Web 应用验收](m11/README.md) · [API 变化](m11/api-additions.txt) |
 
 历史清单按复测目录的原始布局记录相对路径。执行 `make verify` 会在临时目录组合分散在源码、文档和产物中的文件，再执行对应清单校验。R2 仅保留汇总和原始数据摘要，省略 90 份逐请求压缩表。

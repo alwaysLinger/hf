@@ -18,6 +18,7 @@ import (
 
 const usage = `hf new [--require VERSION] DIR [MODULE]
 hf make module NAME [DIR]
+hf make api NAME [DIR]
 hf make model NAME TABLE KEY:TYPE,COLUMN:TYPE,... [DIR]
 hf make model --from-db NAME TABLE [--bool=COLUMN,...] [DIR]
 hf make migration VERSION TABLE KEY:TYPE,COLUMN:TYPE,... [DIR]

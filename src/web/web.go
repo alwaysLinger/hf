@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/huangdijia/hyperf-go/src/contextx"
+	"github.com/huangdijia/hyperf-go/src/validation"
 )
 
 const (
@@ -240,13 +241,22 @@ func (a *App) handleError(r *http.Request, err error) (res Response) {
 			res = Text(400, "")
 		}
 	}()
+	defer applyErrorHeaders(&res, err)
 	for _, handler := range a.handlers {
 		if result, ok := handler(r, err); ok {
 			return result
 		}
 	}
-	if a.limit > 0 && (errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded)) {
-		return Text(408, "Request Timeout")
+	if a.limit > 0 {
+		var fields *validation.Errors
+		switch {
+		case errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded):
+			return Text(408, "Request Timeout")
+		case errors.Is(err, validation.ErrUnauthorized):
+			return Text(403, http.StatusText(403))
+		case errors.As(err, &fields) && fields != nil:
+			return Text(422, http.StatusText(422))
+		}
 	}
 	var he *HTTPError
 	if errors.As(err, &he) {

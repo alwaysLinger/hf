@@ -7,7 +7,6 @@ import (
 	"log/slog"
 	"mime"
 	"net/http"
-	"strings"
 
 	"github.com/huangdijia/hyperf-go/src/serializer"
 	"github.com/huangdijia/hyperf-go/src/validation"
@@ -94,9 +93,7 @@ func JSONExceptions(log *slog.Logger) ExceptionHandler {
 			log.ErrorContext(r.Context(), "request failed", "route", r.Pattern, "status", p.Status)
 		}
 		res, _ := JSON(p.Status, p)
-		if p.Status == 405 && failure != nil && strings.HasPrefix(failure.Message, "Allow: ") && !strings.ContainsAny(failure.Message, "\r\n") {
-			res.Headers.Set("Allow", strings.TrimPrefix(failure.Message, "Allow: "))
-		}
+		applyErrorHeaders(&res, err)
 		return res, true
 	}
 }

@@ -1,0 +1,167 @@
+// Package {{name}} is a bounded, in-memory shared notebook for an hf new project.
+// Use a real identity provider and a persistent repository before deployment.
+package {{name}}
+
+import (
+	"bytes"
+	"context"
+	"crypto/subtle"
+	"encoding/hex"
+	"errors"
+	"io"
+	"net/http"
+	"os"
+	"strconv"
+	"sync"
+	"time"
+
+	"github.com/huangdijia/hyperf-go/src/validation"
+	"github.com/huangdijia/hyperf-go/src/web"
+)
+
+type notebook struct {
+	mu     sync.RWMutex
+	titles [256]string
+	routes *web.Router
+}
+
+// Two independent 32-byte random credentials, supplied as hex at startup.
+// With neither configured every credential is rejected.
+func identity() (web.Authenticator, error) {
+	reader, writer := os.Getenv("HF_API_READER"), os.Getenv("HF_API_WRITER")
+	valid := func(s string) bool { _, err := hex.DecodeString(s); return len(s) == 64 && err == nil }
+	if (reader != "" || writer != "") && (!valid(reader) || !valid(writer) || reader == writer) {
+		return nil, errors.New("configure two distinct 64-character hex API credentials")
+	}
+	return func(ctx context.Context, token string) (web.Principal, error) {
+		if err := ctx.Err(); err != nil {
+			return web.Principal{}, err
+		}
+		if reader != "" && subtle.ConstantTimeCompare([]byte(reader), []byte(token)) == 1 {
+			return web.Principal{Subject: "reader", Scopes: []string{"notes:read"}}, nil
+		}
+		if writer != "" && subtle.ConstantTimeCompare([]byte(writer), []byte(token)) == 1 {
+			return web.Principal{Subject: "writer", Scopes: []string{"notes:read", "notes:write"}}, nil
+		}
+		return web.Principal{}, web.ErrInvalidToken
+	}, nil
+}
+
+//hyperf:provide
+func Routes() (*web.Router, error) {
+	resolve, err := identity()
+	if err != nil {
+		return nil, err
+	}
+	quota, err := web.RateLimit(2, time.Minute, 2)
+	if err != nil {
+		return nil, err
+	}
+	upload, err := web.Upload(web.UploadLimits{MaxBytes: 8192, MaxFileBytes: 4096, MaxFiles: 1, MaxFields: 1, AllowedTypes: []string{"text/plain"}})
+	if err != nil {
+		return nil, err
+	}
+	b := new(notebook)
+	read, write := web.RequireScopes("notes:read"), web.RequireScopes("notes:write")
+	routes := web.NamedGroup("/{{name}}/v1", []web.Middleware{web.Bearer(resolve)},
+		web.NamedRoute{Name: "notes.show", Route: web.Route{Method: "GET", Pattern: "/notes/{id}", Handle: b.show, Middleware: []web.Middleware{read, quota}}},
+		web.NamedRoute{Name: "notes.put", Route: web.Route{Method: "PUT", Pattern: "/notes/{id}", Handle: b.put, Middleware: []web.Middleware{write}}},
+		web.NamedRoute{Name: "notes.rename", Route: web.Route{Method: "PATCH", Pattern: "/notes/{id}", Handle: b.rename, Middleware: []web.Middleware{write}}},
+		web.NamedRoute{Name: "notes.inspect", Route: web.Route{Method: "POST", Pattern: "/inspect", Handle: inspect, Middleware: []web.Middleware{write, upload}}},
+	)
+	b.routes, err = web.NewRouter(nil, routes...)
+	return b.routes, err
+}
+
+func (b *notebook) show(r *http.Request) (web.Response, error) {
+	type query struct {
+		ID      uint8 `bind:"path,id" json:"id"`
+		Compact bool  `bind:"query,compact,optional" json:"compact"`
+	}
+	in, err := web.Bind(r, 1024, validation.FormRequest[query]{Authorize: validation.Allow})
+	if err != nil {
+		return web.Response{}, err
+	}
+	b.mu.RLock()
+	title := b.titles[in.ID]
+	b.mu.RUnlock()
+	if title == "" {
+		return web.Response{}, &web.HTTPError{Status: 404, Message: "missing note"}
+	}
+	if in.Compact {
+		return web.JSON(200, map[string]string{"title": title})
+	}
+	p, _ := web.PrincipalFrom(r.Context())
+	return web.JSON(200, map[string]any{"id": in.ID, "title": title, "viewer": p.Subject})
+}
+
+func editForm[T any]() validation.FormRequest[T] {
+	return validation.FormRequest[T]{Authorize: validation.Allow, Fields: []validation.Field{
+		{Path: "title", Rules: []validation.Rule{validation.Required(), validation.Length(1, 80)}},
+	}}
+}
+
+func (b *notebook) put(r *http.Request) (web.Response, error) {
+	type body struct {
+		ID    uint8  `bind:"path,id" json:"id"`
+		Title string `bind:"json,title" json:"title"`
+	}
+	in, err := web.Bind(r, 1024, editForm[body]())
+	if err != nil {
+		return web.Response{}, err
+	}
+	return b.save(in.ID, in.Title, true)
+}
+
+func (b *notebook) rename(r *http.Request) (web.Response, error) {
+	type form struct {
+		ID    uint8  `bind:"path,id" json:"id"`
+		Title string `bind:"form,title" json:"title"`
+	}
+	in, err := web.Bind(r, 1024, editForm[form]())
+	if err != nil {
+		return web.Response{}, err
+	}
+	return b.save(in.ID, in.Title, false)
+}
+
+func (b *notebook) save(id uint8, title string, create bool) (web.Response, error) {
+	location, err := b.routes.URL("notes.show", map[string]string{"id": strconv.Itoa(int(id))}, nil)
+	if err != nil {
+		return web.Response{}, err
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	status := 200
+	if b.titles[id] == "" {
+		if !create {
+			return web.Response{}, &web.HTTPError{Status: 404, Message: "missing note"}
+		}
+		status = 201
+	}
+	out, err := web.JSON(status, map[string]any{"id": id, "title": title})
+	if err != nil {
+		return web.Response{}, err
+	}
+	b.titles[id] = title
+	out.Headers.Set("Location", location)
+	return out, nil
+}
+
+func inspect(r *http.Request) (web.Response, error) {
+	form, ok := web.Uploads(r)
+	if !ok || len(form.Values) != 0 || len(form.Files["file"]) != 1 {
+		return web.Response{}, &web.HTTPError{Status: 422, Message: "expected a single file"}
+	}
+	file := form.Files["file"][0]
+	f, err := file.Open()
+	if err != nil {
+		return web.Response{}, err
+	}
+	defer f.Close()
+	data, err := io.ReadAll(f)
+	if err != nil {
+		return web.Response{}, err
+	}
+	return web.JSON(200, map[string]any{"bytes": file.Size, "type": file.ContentType, "newlines": bytes.Count(data, []byte("\n"))})
+}

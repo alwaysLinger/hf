@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Continuous checks use local tests and recorded observations. Live runs are separate.
 set -euo pipefail
+unset M11_PHP HF_API_READER HF_API_WRITER
 unset M10_LIVE M10_PHP M10_REPLICA M10_REPLICA_PASSWORD M10_EXIT_FIXTURE HF_MYSQL_DSN HF_M9_SOURCE
 unset M9_LIVE M9_PHP M9_PG M9_MSSQL M8_PHP M8_LIVE HF_UPGRADE_SOURCE HF_UPGRADE_FROM HF_M6_SOURCE
 unset HF_HTTP_ADDR HF_HTTP_MAX_JSON_BYTES HF_SHUTDOWN_GRACE HF_ORDER_DIR
@@ -43,7 +44,7 @@ if [[ $suite == all || $suite == core ]];then
   "$tmp/hf" new "$tmp/demo" example.org/demo
   (cd "$tmp/demo" && go test -race ./... && cd framework && go test ./...)
   bash ../scripts/check-consumer.sh
-  (cd .. && go run ./src/internal/apicheck -check plans/m10/api.txt && python3 scripts/m7-licenses.py --check --hf "$tmp/hf")
+  (cd .. && go run ./src/internal/apicheck -check plans/m11/api.txt && python3 scripts/m7-licenses.py --check --hf "$tmp/hf")
 fi
 if [[ $suite == all || $suite == adapters ]];then
   for mod in labs/*/go.mod;do
@@ -64,6 +65,7 @@ if [[ $suite == all || $suite == records ]];then
   python3 ../scripts/m8-records.py --check
   python3 ../scripts/m9-records.py --check
   python3 ../scripts/m10-records.py --check
+  python3 ../scripts/m11-records.py --check
   python3 labs/verify/recorded.py
   for script in ../scripts/*.sh labs/run.sh labs/*/*.sh;do bash -n "$script";done
 fi
@@ -71,5 +73,6 @@ if [[ $suite == all || $suite == release ]];then
   (cd ..
    go mod tidy -diff
    bash scripts/m7-demo.sh
+   bash scripts/m11-check.sh demo
    bash scripts/m7-release.sh)
 fi

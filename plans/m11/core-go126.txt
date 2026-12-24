@@ -1,0 +1,133 @@
+go version go1.26.12 linux/amd64
+=== RUN   TestAccessBearerAndScopes
+--- PASS: TestAccessBearerAndScopes (0.00s)
+=== RUN   TestAccessPrincipalAndCancellation
+--- PASS: TestAccessPrincipalAndCancellation (0.00s)
+=== RUN   TestAccessInvalidConfiguration
+--- PASS: TestAccessInvalidConfiguration (0.00s)
+=== RUN   TestBindServer
+--- PASS: TestBindServer (0.01s)
+=== RUN   TestBindStrictJSON
+--- PASS: TestBindStrictJSON (0.00s)
+=== RUN   TestBindForm
+--- PASS: TestBindForm (0.00s)
+=== RUN   TestBindAuthorizationAndCancellation
+--- PASS: TestBindAuthorizationAndCancellation (0.00s)
+=== RUN   TestBindConfiguration
+--- PASS: TestBindConfiguration (0.00s)
+=== RUN   TestBindGlobalJSONLimit
+=== RUN   TestBindGlobalJSONLimit/Bind
+=== RUN   TestBindGlobalJSONLimit/BindJSON
+--- PASS: TestBindGlobalJSONLimit (0.00s)
+    --- PASS: TestBindGlobalJSONLimit/Bind (0.00s)
+    --- PASS: TestBindGlobalJSONLimit/BindJSON (0.00s)
+=== RUN   TestBindChecksUnderlyingValues
+--- PASS: TestBindChecksUnderlyingValues (0.00s)
+=== RUN   TestJSONExceptions
+--- PASS: TestJSONExceptions (0.00s)
+=== RUN   TestRateLimitRefillCapacityAndSharing
+--- PASS: TestRateLimitRefillCapacityAndSharing (0.00s)
+=== RUN   TestRateLimitConcurrentAdmission
+--- PASS: TestRateLimitConcurrentAdmission (0.00s)
+=== RUN   TestRateLimitMissingIdentityCancellationAndConfig
+--- PASS: TestRateLimitMissingIdentityCancellationAndConfig (0.00s)
+=== RUN   TestNamedRouter
+--- PASS: TestNamedRouter (0.00s)
+=== RUN   TestNamedRouterRejections
+--- PASS: TestNamedRouterRejections (0.00s)
+=== RUN   TestErrorHeaders
+--- PASS: TestErrorHeaders (0.00s)
+=== RUN   TestErrorHeadersTextFallback
+--- PASS: TestErrorHeadersTextFallback (0.00s)
+=== RUN   TestGroupedRoutes
+--- PASS: TestGroupedRoutes (0.00s)
+=== RUN   TestParserPrecedesRouting
+--- PASS: TestParserPrecedesRouting (0.00s)
+=== RUN   TestClientDisconnect
+--- PASS: TestClientDisconnect (0.00s)
+=== RUN   TestUploadHTTP
+--- PASS: TestUploadHTTP (0.00s)
+=== RUN   TestUploadFailures
+=== RUN   TestUploadFailures/file-size
+=== RUN   TestUploadFailures/field-size
+=== RUN   TestUploadFailures/file-count
+=== RUN   TestUploadFailures/field-count
+=== RUN   TestUploadFailures/sniff-type
+=== RUN   TestUploadFailures/unnamed
+=== RUN   TestUploadFailures/not-multipart
+=== RUN   TestUploadFailures/boundary
+=== RUN   TestUploadFailures/empty
+=== RUN   TestUploadFailures/truncated
+=== RUN   TestUploadFailures/no-file-selected
+=== RUN   TestUploadFailures/transfer-encoding
+=== RUN   TestUploadFailures/declared-total
+=== RUN   TestUploadFailures/streamed-epilogue
+--- PASS: TestUploadFailures (0.01s)
+    --- PASS: TestUploadFailures/file-size (0.00s)
+    --- PASS: TestUploadFailures/field-size (0.00s)
+    --- PASS: TestUploadFailures/file-count (0.00s)
+    --- PASS: TestUploadFailures/field-count (0.00s)
+    --- PASS: TestUploadFailures/sniff-type (0.00s)
+    --- PASS: TestUploadFailures/unnamed (0.00s)
+    --- PASS: TestUploadFailures/not-multipart (0.00s)
+    --- PASS: TestUploadFailures/boundary (0.00s)
+    --- PASS: TestUploadFailures/empty (0.00s)
+    --- PASS: TestUploadFailures/truncated (0.00s)
+    --- PASS: TestUploadFailures/no-file-selected (0.00s)
+    --- PASS: TestUploadFailures/transfer-encoding (0.00s)
+    --- PASS: TestUploadFailures/declared-total (0.00s)
+    --- PASS: TestUploadFailures/streamed-epilogue (0.00s)
+=== RUN   TestUploadCleanup
+=== RUN   TestUploadCleanup/success
+=== RUN   TestUploadCleanup/error
+=== RUN   TestUploadCleanup/panic
+--- PASS: TestUploadCleanup (0.00s)
+    --- PASS: TestUploadCleanup/success (0.00s)
+    --- PASS: TestUploadCleanup/error (0.00s)
+    --- PASS: TestUploadCleanup/panic (0.00s)
+=== RUN   TestUploadCancellation
+--- PASS: TestUploadCancellation (0.00s)
+=== RUN   TestUploadIsolation
+=== RUN   TestUploadIsolation/0
+=== PAUSE TestUploadIsolation/0
+=== RUN   TestUploadIsolation/1
+=== PAUSE TestUploadIsolation/1
+=== RUN   TestUploadIsolation/2
+=== PAUSE TestUploadIsolation/2
+=== RUN   TestUploadIsolation/3
+=== PAUSE TestUploadIsolation/3
+=== RUN   TestUploadIsolation/4
+=== PAUSE TestUploadIsolation/4
+=== RUN   TestUploadIsolation/5
+=== PAUSE TestUploadIsolation/5
+=== RUN   TestUploadIsolation/6
+=== PAUSE TestUploadIsolation/6
+=== RUN   TestUploadIsolation/7
+=== PAUSE TestUploadIsolation/7
+=== CONT  TestUploadIsolation/1
+=== CONT  TestUploadIsolation/4
+=== CONT  TestUploadIsolation/2
+=== CONT  TestUploadIsolation/3
+=== CONT  TestUploadIsolation/0
+=== CONT  TestUploadIsolation/6
+=== CONT  TestUploadIsolation/7
+=== CONT  TestUploadIsolation/5
+--- PASS: TestUploadIsolation (0.00s)
+    --- PASS: TestUploadIsolation/2 (0.00s)
+    --- PASS: TestUploadIsolation/4 (0.00s)
+    --- PASS: TestUploadIsolation/1 (0.01s)
+    --- PASS: TestUploadIsolation/3 (0.00s)
+    --- PASS: TestUploadIsolation/0 (0.00s)
+    --- PASS: TestUploadIsolation/6 (0.00s)
+    --- PASS: TestUploadIsolation/7 (0.00s)
+    --- PASS: TestUploadIsolation/5 (0.00s)
+=== RUN   TestUploadConfiguration
+--- PASS: TestUploadConfiguration (0.00s)
+=== RUN   TestRecoveryAndOrderedExceptionHandlers
+--- PASS: TestRecoveryAndOrderedExceptionHandlers (0.00s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/web	0.086s
+=== RUN   TestRouterProvider
+--- PASS: TestRouterProvider (0.00s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/kernel	0.013s

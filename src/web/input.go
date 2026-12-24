@@ -83,6 +83,7 @@ func prepareInput(r *http.Request, limit int64) (*http.Request, error) {
 	}
 	in := Input{query: r.URL.Query()}
 	media, _, _ := strings.Cut(r.Header.Get("Content-Type"), ";")
+	media = strings.TrimSpace(media)
 	if r.Body != nil && (strings.EqualFold(media, "application/json") || strings.EqualFold(media, "text/json")) {
 		data, err := io.ReadAll(http.MaxBytesReader(nil, r.Body, limit))
 		if err != nil {

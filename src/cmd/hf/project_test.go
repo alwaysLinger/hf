@@ -22,8 +22,10 @@ func TestInvalidScaffold(t *testing.T) {
 		}
 	}
 	for _, name := range []string{"main", "func", "testdata", "../staff", "a-b", "serve", "vendor", "internal"} {
-		if err := run([]string{"make", "module", name, t.TempDir()}); err == nil || !strings.Contains(err.Error(), "invalid module name") {
-			t.Fatal(name, err)
+		for _, kind := range []string{"module", "api"} {
+			if err := run([]string{"make", kind, name, t.TempDir()}); err == nil || !strings.Contains(err.Error(), "invalid module name") {
+				t.Fatal(kind, name, err)
+			}
 		}
 	}
 }
