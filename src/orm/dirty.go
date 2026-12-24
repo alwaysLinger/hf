@@ -37,12 +37,17 @@ func (m Model[T, K]) changes(original, current T) (map[string]any, error) {
 // not with the latest database row. Concurrent edits to untouched fields
 // survive. For overlapping fields the last writer wins.
 func (m Model[T, K]) UpdateDirty(ctx context.Context, tx *data.Scope, original, current T) error {
+	return m.updateDirty(ctx, tx, original, current, nil)
+}
+
+func (m Model[T, K]) updateDirty(ctx context.Context, tx *data.Scope, original, current T, capture func(*data.Scope, T, T) error) error {
 	id := m.opt.Key(original)
 	if m.opt.Key(current) != id {
 		return errors.New("orm: changed primary key")
 	}
 	return m.savepoint(ctx, tx, func(s *data.Scope) error {
-		if _, err := m.rowForWrite(ctx, s, id, false); err != nil {
+		locked, err := m.rowForWrite(ctx, s, id, false)
+		if err != nil {
 			return err
 		}
 		if err := m.fire(ctx, &current, Saving); err != nil {
@@ -63,6 +68,11 @@ func (m Model[T, K]) UpdateDirty(ctx context.Context, tx *data.Scope, original, 
 			}
 		}
 		if len(changes) == 0 {
+			if capture != nil {
+				if err := capture(s, locked, locked); err != nil {
+					return err
+				}
+			}
 			return m.fire(ctx, &current, Saved)
 		}
 		if _, err = m.repo.UpdateColumns(ctx, s, id, changes); err != nil {
@@ -72,6 +82,11 @@ func (m Model[T, K]) UpdateDirty(ctx context.Context, tx *data.Scope, original, 
 		row, err := m.rowForWrite(ctx, s, id, false)
 		if err != nil {
 			return err
+		}
+		if capture != nil {
+			if err := capture(s, locked, row); err != nil {
+				return err
+			}
 		}
 		return m.complete(ctx, s, Updated, row, Updated, Saved)
 	})

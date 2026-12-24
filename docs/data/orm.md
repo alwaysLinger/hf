@@ -99,13 +99,16 @@ func renameProduct(ctx context.Context, db *sql.DB, before models.Product, title
         return data.Outcome{State: data.NotStarted, Err: err}
     }
     return data.Within(ctx, db, func(tx *data.Scope) error {
-        return products.UpdateDirty(ctx, tx, edit.Original(), edit.Current())
+        return edit.Save(ctx, tx)
     })
 }
 ~~~
 
 - 用 `edit.IsDirty("title")` 判断是否更改，用 `edit.Dirty()` 读取当前变化。这里传 SQL 列名。只比较一次可直接用 `products.Dirty(before, next)` 取得有序列名。
-- `edit.DiscardChanges()` 撤销本地编辑。如果保留编辑器供后续使用，确认提交后先 `edit.SyncChanges()` 记录本次修改，再 `edit.SyncOriginal()` 推进基线。`edit.WasChanged("title")` 检查上次记录。触发器、写入事件或并发更新可能改变实际行，有这种情况时重新读库建立基线。
+- `edit.Save` 在外层事务确认提交后才推进基线。它以本次操作锁定的行和写后回读的行计算 `Changes()`，包含保存事件及数据库生成的变化，排除其他连接先前提交的修改。无变更时仍刷新基线，清空上次变化。回滚或结果未知时保留原编辑状态。
+- 若同时编辑了标题和分类，只想先保存标题，可将回调内的返回语句改为 `return edit.SaveExcept(ctx, tx, func(dst *models.Product, src models.Product) { dst.CategoryID = src.CategoryID })`。函数只复制要暂缓的脏字段，保存前和回读后分别执行一次，须保持纯函数。写入事件仍能修改字段。提交后 `Original()` 使用库中分类，`Current()` 保留本地分类，两者仍不同时 `IsDirty("category_id")` 为真。
+- 每个编辑器在一次事务中只保存一次，等 `Within` 返回再继续编辑。基线取自该次操作，后续再次写同一行需重新加载。如果提交前改动编辑器，提交回调会报错并保留新编辑。先判断 `out.State`，已提交但回调失败时不要重放写入，结果未知时先核对数据库。
+- `DiscardChanges()` 撤销本地编辑。`SyncChanges()` 和 `SyncOriginal()` 仅操作本地快照，调用 `Save` 后无需再手动同步。
 - 示例行只包含值字段。若使用切片、映射、指针或带可变内容的 `orm.JSON[T]`，克隆函数应复制底层数据。追踪器不能跨 goroutine 共享。
 - `UpdateDirty` 不检测同列写入冲突，后写入者可能覆盖先前的修改。需要拒绝过期编辑时，在事务中增加版本检查。禁止直接编辑主键或软删除状态。
 

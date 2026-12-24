@@ -15,3 +15,5 @@ go test -race -count=1 -mod=readonly -v -p 1 \
 [[ $(grep -c '^--- PASS: Test' "$log") == 10 ]]
 if grep -q -- '--- SKIP:' "$log"; then exit 1; fi
 echo 'M19 live: 10 targeted MySQL / Redis tests passed'
+
+bash scripts/m22-data.sh live

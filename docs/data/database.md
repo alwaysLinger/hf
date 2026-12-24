@@ -124,3 +124,5 @@ func insertProduct(ctx context.Context, db *sql.DB, p models.Product) data.Outco
 - `database.NewRepository` 默认 MySQL。其他驱动由应用注册，用 `database.NewRepositoryFor(database.PostgreSQL, models.ProductModel())` 等创建匹配的仓储。支持 MySQL、PostgreSQL、SQLite 和 SQL Server 的查询方言，列类型与取值范围仍要匹配目标数据库。
 - `database.NewRouter(writer, replica)` 借用已有连接池。每个请求调用一次 `router.Session()`。普通查询传 `s.Reader()`，强制读取主库传 `s.Primary()`。通过 `s.Within` 写入后，已提交或结果未知的会话会继续读取主库。不要跨请求共享会话。
 - 启用 MySQL GTID 且复制拓扑固定时，可在确认提交后用 `router.MySQLPosition(ctx)` 采样。用同一实例的 `router.SessionAfterMySQL(ctx, pos)` 创建后续会话，副本尚未追上时改读主库，探测失败会返回错误。位置只在当前进程和原路由器内有效。
+- 每次按位置新建会话会先向主库发一次查询，核对可写状态、服务器 UUID、GTID 模式和已执行集合。主库降为只读、身份变化或缺少目标事务时返回错误，即便只有主库也要检查。按位置读取绕过共享缓存。
+- 连接池须各自绑定单一实例，复制不可过滤。切换主库时先隔离旧主库并停止复用旧会话，确认新主库已包含所需提交，再重建路由并采样。探测只在建立会话时执行，无法保护此后发生的切换或双主写入。

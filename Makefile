@@ -115,3 +115,13 @@ http-boundaries:
 	bash scripts/m21-http.sh
 http-boundaries-php:
 	bash scripts/m21-http.sh php
+
+.PHONY: data-boundaries data-boundaries-live data-boundaries-php data-boundaries-replica
+data-boundaries:
+	bash scripts/m22-data.sh core
+data-boundaries-live:
+	bash scripts/m22-data.sh live
+data-boundaries-php:
+	bash scripts/m22-data.sh php
+data-boundaries-replica:
+	bash scripts/m22-data.sh replica

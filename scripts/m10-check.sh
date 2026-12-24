@@ -26,7 +26,7 @@ case "${1:-core}" in
         M9_PG=1 go test -mod=readonly -race -count=1 -v -run '^Test(Migration|Partial)(SQLite|PostgreSQL)$' .
         ;;
     replica)
-        python3 scripts/m10-replica.py
+        bash scripts/m22-data.sh replica
         ;;
     *) echo 'usage: bash scripts/m10-check.sh [core|live|php|dialects|replica]' >&2;exit 2 ;;
 esac

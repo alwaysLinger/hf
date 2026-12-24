@@ -19,6 +19,7 @@ foreach ($input['Steps'] as $step) {
         'track' => $model->setRawAttributes($input['Rows'][$step['Row']], true),
         'replace' => $model->setRawAttributes($input['Rows'][$step['Row']]),
         'snapshot' => $model->syncChanges($step['Columns']),
+        'partial' => $model->syncOriginalAttributes($step['Columns']),
         'baseline' => $model->syncOriginal(),
         'discard' => $model->discardChanges(),
     };

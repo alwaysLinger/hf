@@ -32,7 +32,7 @@
 ## 数据访问
 
 - [数据库与事务](data/database.md)
-- [模型与 ORM](data/orm.md)
+- [模型与 ORM、部分保存和事务回滚](data/orm.md)
 - [数据库迁移](data/migrations.md)
 - [缓存](data/cache.md)
 

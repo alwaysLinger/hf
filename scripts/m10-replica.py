@@ -45,6 +45,7 @@ ALTER USER 'root'@'localhost' IDENTIFIED BY '{root}';
 CREATE DATABASE m10;
 CREATE USER 'hf_probe'@'127.0.0.1' IDENTIFIED BY '{password}';
 GRANT ALL ON m10.* TO 'hf_probe'@'127.0.0.1';
+GRANT SYSTEM_VARIABLES_ADMIN ON *.* TO 'hf_probe'@'127.0.0.1';
 """)
     with init.open("a") as setup:
         if server_id == 101:
@@ -96,7 +97,7 @@ def run(tmp):
             START REPLICA;""")
         subprocess.run(["go", "test", "-mod=readonly", "-race", "-count=1", "-v",
                         "./src/database", "-run", "^TestLiveReplica$"],
-                       check=True, timeout=240, env=dict(os.environ, M10_REPLICA="1",
+                       check=True, timeout=240, env=dict(os.environ, M10_REPLICA="1", M22_SWITCH="1",
                                                         M10_REPLICA_PASSWORD=password))
 
 

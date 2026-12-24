@@ -53,7 +53,8 @@ func TestLiveReplica(t *testing.T) {
 	check(err)
 	exec := func(db *sql.DB, q string) { t.Helper(); _, e := db.ExecContext(ctx, q); check(e) }
 	exec(writer, "CREATE TABLE replica_probe(id INT PRIMARY KEY, title VARCHAR(80)) ENGINE=InnoDB")
-	defer writer.ExecContext(context.Background(), "DROP TABLE IF EXISTS replica_probe")
+	cleanup := writer
+	defer func() { cleanup.ExecContext(context.Background(), "DROP TABLE IF EXISTS replica_probe") }
 	exec(writer, "INSERT INTO replica_probe VALUES (1,'old')")
 	await := func() {
 		t.Helper()
@@ -138,4 +139,44 @@ func TestLiveReplica(t *testing.T) {
 		t.Fatal("fallback changed during session")
 	}
 	t.Log("SQL thread resumed: positioned=new via replica, shared cache bypassed")
+
+	if os.Getenv("M22_SWITCH") != "1" {
+		return
+	}
+	exec(reader, "STOP REPLICA")
+	exec(writer, "SET GLOBAL super_read_only = ON")
+	exec(reader, "SET GLOBAL read_only = OFF")
+	cleanup = reader
+	if _, err := route.MySQLPosition(ctx); err == nil {
+		t.Fatal("sampled a demoted writer")
+	}
+	if s, err := route.SessionAfterMySQL(ctx, p); err == nil || s != nil {
+		t.Fatal("accepted position on demoted writer")
+	}
+	promoted, err := database.NewRouter(reader, writer)
+	check(err)
+	if s, err := promoted.SessionAfterMySQL(ctx, p); err == nil || s != nil {
+		t.Fatal("reused position after promotion")
+	}
+	exec(reader, "UPDATE replica_probe SET title='promoted' WHERE id=1")
+	read(promoted.Session(), "new")
+	next, err := promoted.MySQLPosition(ctx)
+	check(err)
+	positioned, err := promoted.SessionAfterMySQL(ctx, next)
+	check(err)
+	if positioned.Reader() != reader || !positioned.BypassCache() {
+		t.Fatal("stale former writer selected")
+	}
+	read(positioned, "promoted")
+	only, err := database.NewRouter(reader)
+	check(err)
+	point, err := only.MySQLPosition(ctx)
+	check(err)
+	direct, err := only.SessionAfterMySQL(ctx, point)
+	check(err)
+	if direct.Reader() != reader || !direct.BypassCache() {
+		t.Fatal("primary-only routing")
+	}
+	read(direct, "promoted")
+	t.Log("M22 promotion: old position rejected, stale=new, positioned=promoted, primary-only=promoted")
 }

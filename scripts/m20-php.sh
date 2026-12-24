@@ -29,3 +29,5 @@ for mark in 'M20 AOP PHP parity: 7 calls matched' \
 done
 echo 'M20 PHP differential checks passed'
 bash scripts/m21-http.sh php
+
+bash scripts/m22-data.sh php
