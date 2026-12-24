@@ -103,29 +103,34 @@ func (s *Signals) Prometheus() http.Handler {
 		if req.Method == http.MethodHead {
 			return
 		}
-		s.mu.Lock()
-		snapshot := s.stats
-		s.mu.Unlock()
-
-		var b bytes.Buffer
-		fmt.Fprintln(&b, "# TYPE hf_operations_total counter")
-		for i, role := range signalRoles {
-			fmt.Fprintf(&b, "hf_operations_total{role=%q} %d\n", role, snapshot[i].count)
-		}
-		fmt.Fprintln(&b, "# TYPE hf_operation_errors_total counter")
-		for i, role := range signalRoles {
-			fmt.Fprintf(&b, "hf_operation_errors_total{role=%q} %d\n", role, snapshot[i].failures)
-		}
-		fmt.Fprintln(&b, "# TYPE hf_operation_duration_seconds histogram")
-		for i, role := range signalRoles {
-			v := snapshot[i]
-			for j, bound := range signalBounds {
-				fmt.Fprintf(&b, "hf_operation_duration_seconds_bucket{role=%q,le=%q} %d\n", role, bound.label, v.buckets[j])
-			}
-			fmt.Fprintf(&b, "hf_operation_duration_seconds_bucket{role=%q,le=\"+Inf\"} %d\n", role, v.count)
-			fmt.Fprintf(&b, "hf_operation_duration_seconds_sum{role=%q} %d.%06d\n", role, v.micros/1e6, v.micros%1e6)
-			fmt.Fprintf(&b, "hf_operation_duration_seconds_count{role=%q} %d\n", role, v.count)
-		}
-		w.Write(b.Bytes())
+		_, _ = w.Write(s.PrometheusText())
 	})
+}
+
+// PrometheusText returns one consistent snapshot for buffered HTTP handlers.
+func (s *Signals) PrometheusText() []byte {
+	s.mu.Lock()
+	snapshot := s.stats
+	s.mu.Unlock()
+
+	var b bytes.Buffer
+	fmt.Fprintln(&b, "# TYPE hf_operations_total counter")
+	for i, role := range signalRoles {
+		fmt.Fprintf(&b, "hf_operations_total{role=%q} %d\n", role, snapshot[i].count)
+	}
+	fmt.Fprintln(&b, "# TYPE hf_operation_errors_total counter")
+	for i, role := range signalRoles {
+		fmt.Fprintf(&b, "hf_operation_errors_total{role=%q} %d\n", role, snapshot[i].failures)
+	}
+	fmt.Fprintln(&b, "# TYPE hf_operation_duration_seconds histogram")
+	for i, role := range signalRoles {
+		v := snapshot[i]
+		for j, bound := range signalBounds {
+			fmt.Fprintf(&b, "hf_operation_duration_seconds_bucket{role=%q,le=%q} %d\n", role, bound.label, v.buckets[j])
+		}
+		fmt.Fprintf(&b, "hf_operation_duration_seconds_bucket{role=%q,le=\"+Inf\"} %d\n", role, v.count)
+		fmt.Fprintf(&b, "hf_operation_duration_seconds_sum{role=%q} %d.%06d\n", role, v.micros/1e6, v.micros%1e6)
+		fmt.Fprintf(&b, "hf_operation_duration_seconds_count{role=%q} %d\n", role, v.count)
+	}
+	return b.Bytes()
 }

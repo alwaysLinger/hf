@@ -1,0 +1,30 @@
++src	field ProjectOptions.Preset string
++src	field ProjectOptions.Version string
++src	field ProjectOptions.With []string
++src	func CreateProject(root string, name string, opts ProjectOptions) error
++src	type ProjectOptions struct
++src/config	func LoadProfile(defaults map[string]any, dir string, env string, lookup func(string) (string, bool)) (map[string]any, error)
++src/starter/catalog	field Item.ID string json:"id"
++src/starter/catalog	field Item.Name string json:"name"
++src/starter/catalog	func (*Catalog).Find(ctx context.Context, id string) (Item, error)
++src/starter/catalog	func (*Catalog).Migrate(ctx context.Context) error
++src/starter/catalog	func (*Catalog).Put(ctx context.Context, item Item) (bool, error)
++src/starter/catalog	func New(db *database/sql.DB, store Store, rec *telemetry.Recorder) (*Catalog, error)
++src/starter/catalog	type Catalog struct
++src/starter/catalog	type Item struct
++src/starter/catalog	type Store interface{Remember(context.Context, string, time.Duration, func(context.Context) ([]byte, error)) ([]byte, error)}
++src/starter/catalog	var ErrConflict error
++src/starter/catalog	var ErrInvalid error
++src/starter/catalog	var ErrNotFound error
++src/starter/tasks	func (*Tasks).Publish(ctx context.Context, id string, value string) error
++src/starter/tasks	func (*Tasks).Result(ctx context.Context, id string) (string, error)
++src/starter/tasks	func (*Tasks).Schedule(ctx context.Context, rule string, once bool) error
++src/starter/tasks	func (*Tasks).ScheduleOnce(ctx context.Context, rule string) (string, error)
++src/starter/tasks	func (*Tasks).Work(ctx context.Context) error
++src/starter/tasks	func New(client *github.com/redis/go-redis/v9.Client, prefix string, rec *telemetry.Recorder) (*Tasks, error)
++src/starter/tasks	type Tasks struct
++src/starter/tasks	var ErrConflict error
++src/starter/tasks	var ErrInvalid error
++src/starter/tasks	var ErrNotFound error
++src/telemetry	func (*Signals).PrometheusText() []byte
++src/web	type GlobalMiddleware []Middleware

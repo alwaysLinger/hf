@@ -2,9 +2,9 @@
 
 [![CI](https://github.com/huangdijia/hyperf-go/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/huangdijia/hyperf-go/actions/workflows/ci.yml)
 
-一个 Go monorepo，面向 Hyperf 框架能力迁移。M15 支持显式接口绑定、请求级依赖和可注入的切面。可用 hf 生成组件、启用独立 Go 包并解释装配关系。当前提供 `v0.1.0-alpha` 预览构建，尚未发布版本标签。所有新增框架能力进入同一条主线，由同一个应用容器和命令行装配。现有示例使用隔离实验实例和合成订单。
+一个 Go monorepo，面向 Hyperf 框架能力迁移。M16 支持从最小骨架起步，也可以一次生成集成 HTTP、RPC、ORM、缓存、队列、调度和指标的服务。当前提供 `v0.1.0-alpha` 预览构建，尚未发布版本标签。所有新增框架能力进入同一条主线，由同一个应用容器和命令行装配。现有示例使用隔离实验实例和合成订单。
 
-[五分钟起步](docs/m8/README.md) · [M15 依赖注入与扩展](docs/m15/README.md) · [M14 配置与观测](docs/m14/README.md) · [M13 微服务](docs/m13/README.md) · [M12 异步任务](docs/m12/README.md) · [M11 Web 应用](docs/m11/README.md) · [M10 接入与升级](docs/m10/README.md) · [框架源码](src) · [阶段产物](plans/README.md) · [项目文档](docs/README.md) · [M6 接入指南](docs/m6/README.md) · [M5 接入指南](docs/m5/README.md) · [M4-B 接入指南](docs/m4-b/README.md) · [M4 验证全景](plans/m4/Hyperf_Go_M4验证全景.html)
+[M16 创建与部署](docs/m16/README.md) · [五分钟起步](docs/m8/README.md) · [M15 依赖注入与扩展](docs/m15/README.md) · [M14 配置与观测](docs/m14/README.md) · [M13 微服务](docs/m13/README.md) · [M12 异步任务](docs/m12/README.md) · [M11 Web 应用](docs/m11/README.md) · [M10 接入与升级](docs/m10/README.md) · [框架源码](src) · [阶段产物](plans/README.md) · [项目文档](docs/README.md) · [M6 接入指南](docs/m6/README.md) · [M5 接入指南](docs/m5/README.md) · [M4-B 接入指南](docs/m4-b/README.md) · [M4 验证全景](plans/m4/Hyperf_Go_M4验证全景.html)
 
 ## 从这里开始
 
@@ -20,6 +20,8 @@ go build -o "$work/hf" ./src/cmd/hf
 ~~~
 
 `hf new` 创建一个[可独立运行的订单应用](docs/m7/demo.md)，默认用本地文件保存订单，只支持单写入进程。[CLI 指南](docs/m7/cli.md)介绍离线项目和固定模块版本两种接入方式。完整订单演示在本仓库的 `src/modules/checkout`，依赖 MySQL 和 Redis。使用[隔离环境](docs/m4/infra/README.md)准备空实例后，执行 `make live`。测试会初始化表、重复提交订单、发布和消费事件，并验证重复投递只产生一次数据库效果。不要对已有数据库执行。
+
+使用 `hf new --preset minimal demo` 创建最小项目，`hf new --with rpc,metrics demo` 按需启用组件，或用 `hf new --preset service shop` 创建完整示例。`hf build shop` 会生成程序和校验文件，配置单独挂载。参见[应用骨架](docs/m16/README.md)。
 
 ## 一个框架，按能力组织
 
@@ -67,6 +69,7 @@ go build -o "$work/hf" ./src/cmd/hf
 | M13 微服务调用与治理 | [接入与示例](docs/m13/README.md) · [双版本验收](plans/m13/README.md) · [组件进度](plans/m13/Hyperf_Go_M13_108组件迁移进度.csv) |
 | M14 配置与可观测性 | [接入与示例](docs/m14/README.md) · [双版本验收](plans/m14/README.md) · [组件进度](plans/m14/Hyperf_Go_M14_108组件迁移进度.csv) |
 | M15 依赖注入、切面和组件 | [接入与示例](docs/m15/README.md) · [双版本验收](plans/m15/README.md) · [组件进度](plans/m15/Hyperf_Go_M15_108组件迁移进度.csv) |
+| M16 应用骨架与部署 | [创建与配置](docs/m16/README.md) · [双版本验收](plans/m16/README.md) · [组件进度](plans/m16/Hyperf_Go_M16_108组件迁移进度.csv) |
 
 ## 验证与提交
 

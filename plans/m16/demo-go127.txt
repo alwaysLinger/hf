@@ -1,0 +1,55 @@
+go version go1.27.0 linux/amd64
+tiny: 7 declarations, 3 constructors
+hf devel go1.27.0 linux/amd64
+framework github.com/huangdijia/hyperf-go replacement
+profile files OK
+runtime environment OK
+assembly OK (7 declarations, 3 constructors)
+<work>/tiny/dist
+app: OK
+empty cache minimal, relocated binary, profile precedence, missing file and redaction passed
+rpc,metrics: 13 declarations, 6 constructors
+created modules/notes/entry.go (/notes/v1, set HF_API_READER and HF_API_WRITER to enable access)
+created modules/rpc_inventory/entry.go (/inventory/echo, rpc:inventory ENDPOINT TEXT)
+created modules/component_welcome/entry.go (GET /components/welcome/{value}, component:welcome VALUE)
+API router, RPC registration and component co-exist with metrics
+.: 24 declarations, 10 constructors
+ok  	example.org/app	0.019s
+?   	example.org/app/modules/app	[no test files]
+?   	example.org/app/modules/component_welcome	[no test files]
+?   	example.org/app/modules/notes	[no test files]
+?   	example.org/app/modules/rpc_inventory	[no test files]
+?   	example.org/app/wired	[no test files]
+name=app-local env=local features=http,rpc,metrics
+orm: 12 declarations, 5 constructors
+.: 12 declarations, 5 constructors
+ok  	example.org/app	0.019s
+?   	example.org/app/modules/app	[no test files]
+?   	example.org/app/wired	[no test files]
+name=app-local env=local features=http,orm
+cache: 14 declarations, 7 constructors
+.: 14 declarations, 7 constructors
+ok  	example.org/app	0.019s
+?   	example.org/app/modules/app	[no test files]
+?   	example.org/app/wired	[no test files]
+name=app-local env=local features=http,orm,cache
+queue: 12 declarations, 5 constructors
+.: 12 declarations, 5 constructors
+ok  	example.org/app	0.015s
+?   	example.org/app/modules/app	[no test files]
+?   	example.org/app/wired	[no test files]
+name=app-local env=local features=http,queue
+schedule: 13 declarations, 5 constructors
+.: 13 declarations, 5 constructors
+ok  	example.org/app	0.021s
+?   	example.org/app/modules/app	[no test files]
+?   	example.org/app/wired	[no test files]
+name=app-local env=local features=http,queue,schedule
+five component selections built; invalid projects leave no destination
+pinned: 26 declarations, 11 constructors
+framework github.com/huangdijia/hyperf-go v0.1.0-alpha
+all modules verified
+ok  	example.org/pinned	0.026s
+?   	example.org/pinned/modules/app	[no test files]
+?   	example.org/pinned/wired	[no test files]
+pinned service without replace, absent framework packages cannot silently upgrade

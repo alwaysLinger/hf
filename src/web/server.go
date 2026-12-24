@@ -6,6 +6,10 @@ import (
 	"slices"
 )
 
+// GlobalMiddleware can be injected independently of a named Router.
+// The kernel mounts these handlers outside the router middleware.
+type GlobalMiddleware []Middleware
+
 // Group expands routes in caller order, copying middleware slices. Nest groups
 // by passing the inner result to the outer Group. Prefixes are concatenated
 // verbatim, without implicit slash insertion, path cleanup, or redirects.

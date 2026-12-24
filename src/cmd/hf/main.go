@@ -16,7 +16,8 @@ import (
 	"github.com/huangdijia/hyperf-go/src/weaving"
 )
 
-const usage = `hf new [--require VERSION] DIR [MODULE]
+const usage = `hf new [--preset orders|minimal|service] [--with rpc,orm,cache,queue,schedule,metrics] [--require VERSION] DIR [MODULE]
+hf build [DIR]
 hf make module NAME [DIR]
 hf make component NAME [DIR]
 hf component add|remove IMPORT_PATH [DIR]
@@ -56,6 +57,8 @@ func run(args []string) error {
 		}
 		fmt.Println(versionString())
 		return nil
+	case "build":
+		return buildProject(args[1:])
 	case "new":
 		return newProject(args[1:])
 	case "component":

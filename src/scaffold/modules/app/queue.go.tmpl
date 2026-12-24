@@ -1,0 +1,112 @@
+package app
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"net/url"
+[[if .ORM]]
+	"time"
+[[end]]
+
+	"github.com/huangdijia/hyperf-go/src/config"
+[[if .ORM]]
+	"github.com/huangdijia/hyperf-go/src/starter/catalog"
+[[end]]
+	"github.com/huangdijia/hyperf-go/src/starter/tasks"
+	"github.com/huangdijia/hyperf-go/src/telemetry"
+	"github.com/huangdijia/hyperf-go/src/web"
+	"github.com/redis/go-redis/v9"
+)
+
+//hyperf:provide
+func NewTasks(client *redis.Client, cfg *config.Repository, rec *telemetry.Recorder) (*tasks.Tasks, error) {
+	prefix, _ := cfg.Get("redis.prefix", nil).(string)
+	jobs, err := tasks.New(client, prefix, rec)
+	if err != nil {
+		return nil, errors.New("invalid task configuration")
+	}
+	return jobs, nil
+}
+
+type jobInput struct {
+	Value string `json:"value"`
+}
+
+func jobError(err error) error {
+	switch {
+	case errors.Is(err, tasks.ErrNotFound):
+		return &web.HTTPError{Status: 404, Message: "missing result"}
+	case errors.Is(err, tasks.ErrConflict):
+		return &web.HTTPError{Status: 409, Message: "job conflict"}
+	case errors.Is(err, tasks.ErrInvalid):
+		return &web.HTTPError{Status: 422, Message: "invalid job"}
+	default:
+		return err
+	}
+}
+
+func dispatchJob(ctx context.Context, jobs *tasks.Tasks, id, value string) (web.Response, error) {
+	if err := jobs.Publish(ctx, id, value); err != nil {
+		return web.Response{}, jobError(err)
+	}
+	return web.JSON(202, map[string]string{"id": id})
+}
+
+//hyperf:route POST /jobs/{id}
+func SubmitJob(r *http.Request, jobs *tasks.Tasks) (web.Response, error) {
+	id, err := url.PathUnescape(r.PathValue("id"))
+	if err != nil {
+		return web.Response{}, jobError(tasks.ErrInvalid)
+	}
+	input, err := bind[jobInput](r)
+	if err != nil {
+		return web.Response{}, err
+	}
+	return dispatchJob(r.Context(), jobs, id, input.Value)
+}
+
+//hyperf:route GET /jobs/{id}
+func GetJob(r *http.Request, jobs *tasks.Tasks) (web.Response, error) {
+	id, err := url.PathUnescape(r.PathValue("id"))
+	if err != nil {
+		return web.Response{}, jobError(tasks.ErrInvalid)
+	}
+	value, err := jobs.Result(r.Context(), id)
+	if err != nil {
+		return web.Response{}, jobError(err)
+	}
+	return web.JSON(200, map[string]string{"id": id, "value": value})
+}
+
+[[if .ORM]]
+//hyperf:route POST /items/{id}/jobs
+func SubmitItemJob(r *http.Request, items *catalog.Catalog, jobs *tasks.Tasks) (web.Response, error) {
+	id, err := url.PathUnescape(r.PathValue("id"))
+	if err != nil {
+		return web.Response{}, catalogError(catalog.ErrInvalid)
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+	defer cancel()
+	item, err := items.Find(ctx, id)
+	if err != nil {
+		return web.Response{}, catalogError(err)
+	}
+	return dispatchJob(ctx, jobs, "item-"+item.ID, item.Name)
+}
+[[end]]
+
+func loopResult(ctx context.Context, err error, failure string) (string, error) {
+	if err == nil || (ctx.Err() == context.Canceled && errors.Is(err, context.Canceled)) {
+		return "", nil
+	}
+	return "", errors.New(failure)
+}
+
+//hyperf:command worker
+func Worker(ctx context.Context, args []string, jobs *tasks.Tasks) (string, error) {
+	if len(args) != 0 {
+		return "", errors.New("usage: worker")
+	}
+	return loopResult(ctx, jobs.Work(ctx), "worker failed")
+}

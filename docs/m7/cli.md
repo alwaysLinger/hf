@@ -6,6 +6,8 @@
 | --- | --- |
 | `hf version` | 输出构建版本、Go 工具链和目标平台。本地普通构建为 devel，预览压缩包带 +preview，Go 安装使用模块构建信息 |
 | `hf new DIR [MODULE]` | 创建可搬迁的离线项目，默认模块名 example.org/orders |
+| `hf new --preset minimal`、`hf new --preset service`、`hf new --with rpc,metrics` | 后接 DIR 和可选 MODULE，[详见组件选择及依赖](../m16/README.md) |
+| `hf build [DIR]` | [检查装配并生成 dist/app 和校验文件](../m16/build.md)，运行配置另行提供 |
 | `hf new --require VERSION DIR [MODULE]` | 固定框架 Go 版本并下载模块，生成项目没有本地 framework 或 replace。版本应已在指定代理可用，不接受 latest 或分支名 |
 | `hf make component NAME [DIR]` | [生成带配置、接口绑定、切面、命令和路由的组件](../m15/README.md) |
 | `hf component add IMPORT_PATH [DIR]`、`hf component remove IMPORT_PATH [DIR]`、`hf component list [DIR]` | 引入、移除或查看已声明的独立 Go 包 |

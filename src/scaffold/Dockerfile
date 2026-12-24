@@ -1,0 +1,6 @@
+FROM scratch
+COPY dist/app /app
+USER 65532:65532
+ENV HF_CONFIG_DIR=/config HF_ENV=prod HF_HTTP_ADDR=0.0.0.0:8080
+EXPOSE 8080
+ENTRYPOINT ["/app"]

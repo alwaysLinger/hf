@@ -20,6 +20,7 @@ import (
 //go:embed queue/*.go dag/*.go task/*.go process/*.go
 //go:embed watcher/*.go carbon/*.go constants/*.go rpn/*.go translation/*.go view/*.go viewengine/*.go swagger/*.go filesystem/*.go elasticsearch/*.go scout/*.go data/tx.go
 //go:embed database/*.go orm/*.go logger/*.go macroable/*.go serializer/*.go stringable/*.go validation/*.go resource/*.go
+//go:embed all:scaffold starter/catalog/*.go starter/tasks/*.go cache/*.go queue/redisstream/*.go queue/reliable/*.go queue/reliable/transition.lua schedule/*.go
 var sources embed.FS
 
 const Framework = "github.com/huangdijia/hyperf-go"
@@ -32,6 +33,16 @@ func Create(root, module string) error {
 // CreateVersion writes a module-backed project when version is a canonical
 // version, or an offline project when it is empty. It never runs the Go tool.
 func CreateVersion(root, name, version string) error {
+	return CreateProject(root, name, ProjectOptions{Version: version})
+}
+
+// CreateProject writes a project without executing its code or fetching dependencies.
+func CreateProject(root, name string, opts ProjectOptions) error {
+	st, err := selectStarter(name, opts)
+	if err != nil {
+		return err
+	}
+	version := opts.Version
 	if module.CheckImportPath(name) != nil || name == Framework || strings.HasPrefix(name, Framework+"/src/") || name == Framework+"/src" {
 		return fmt.Errorf("invalid or reserved module path %q", name)
 	}
@@ -45,7 +56,7 @@ func CreateVersion(root, name, version string) error {
 		if err != nil || d.IsDir() || strings.HasSuffix(path, "_test.go") {
 			return err
 		}
-		if version != "" && !strings.HasPrefix(path, "templates/") {
+		if !st.includes(path) || (version != "" && !strings.HasPrefix(path, "templates/") && !strings.HasPrefix(path, "scaffold/")) {
 			return nil
 		}
 		data, err := sources.ReadFile(path)
@@ -55,21 +66,28 @@ func CreateVersion(root, name, version string) error {
 		target := "framework/src/" + path
 		if path == "runtime.mod" {
 			target = "framework/go.mod"
+			data = append(data, st.requirements()...)
 		}
 		if path == "LICENSE.hyperf" {
 			target = "framework/LICENSE.hyperf"
 		}
-		if s, ok := strings.CutPrefix(path, "templates/"); ok {
+		if s, ok := strings.CutPrefix(path, "scaffold/"); ok {
+			target = strings.TrimSuffix(s, ".tmpl")
+			data, err = st.render(path, data)
+			if err != nil {
+				return err
+			}
+		} else if s, ok := strings.CutPrefix(path, "templates/"); ok {
 			target = strings.TrimSuffix(s, ".tmpl")
 			data = bytes.ReplaceAll(data, []byte("{{module}}"), []byte(name))
 			if target == "go.mod" && version != "" {
 				data = []byte(fmt.Sprintf("module %s\n\ngo 1.26.0\n\nrequire %s %s\n", name, Framework, version))
 			}
-			if strings.HasSuffix(target, ".go") {
-				data, err = format.Source(data)
-				if err != nil {
-					return fmt.Errorf("%s: %w", target, err)
-				}
+		}
+		if !strings.HasPrefix(target, "framework/") && strings.HasSuffix(target, ".go") {
+			data, err = format.Source(data)
+			if err != nil {
+				return fmt.Errorf("%s: %w", target, err)
 			}
 		}
 		target = filepath.Join(root, target)

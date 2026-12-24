@@ -30,6 +30,7 @@ type item struct {
 	Symbol            string `json:"symbol"`
 	Source            string `json:"source"`
 	Priority          int    `json:"priority,omitempty"`
+	Profile           bool   `json:"profile,omitempty"`
 	Lazy              bool   `json:"lazy,omitempty"`
 	Scoped            bool   `json:"scoped,omitempty"`
 	Binding           string `json:"binding,omitempty"`
@@ -59,6 +60,12 @@ type Plan struct {
 type unit struct {
 	ImportPath, Dir, Name, Export string
 	GoFiles                       []string
+}
+
+// UsesProfile reports whether the application opts into layered startup
+// configuration. Inspecting the plan never reads files or calls providers.
+func (p *Plan) UsesProfile() bool {
+	return slices.ContainsFunc(p.Entries, func(a *item) bool { return a.Profile })
 }
 
 func run(root string, args ...string) ([]byte, error) {
@@ -138,6 +145,7 @@ func scan(root string) (*Plan, error) {
 	if err != nil {
 		return nil, err
 	}
+	var profileSource string
 	for _, u := range units {
 		local := belowModules(root, u.Dir)
 		origin, external := origins[u.ImportPath]
@@ -280,6 +288,15 @@ func scan(root string) (*Plan, error) {
 						if e := checkSignature(a); e != nil {
 							return nil, fmt.Errorf("%s: %w", source, e)
 						}
+						if a.Profile {
+							if external {
+								return nil, fmt.Errorf("%s: external component cannot enable config profile (imported at %s)", source, origin)
+							}
+							if profileSource != "" {
+								return nil, fmt.Errorf("%s: duplicate config profile, first %s", source, profileSource)
+							}
+							profileSource = source
+						}
 						if a.Kind == "bind" {
 							if e := a.contract(pkg); e != nil {
 								return nil, fmt.Errorf("%s: %w", source, e)
@@ -338,6 +355,13 @@ func checkSignature(a *item) error {
 	priority := false
 	if a.Kind == "config" || a.Kind == "provide" || a.Kind == "listen" || a.Kind == "boot" {
 		for _, v := range a.Arguments {
+			if v == "profile" && a.Kind == "config" {
+				if a.Profile {
+					return fmt.Errorf("duplicate config profile option")
+				}
+				a.Profile = true
+				continue
+			}
 			if (v == "lazy" || v == "scoped") && a.Kind == "provide" && !a.Lazy && !a.Scoped {
 				a.Lazy = v == "lazy"
 				a.Scoped = v == "scoped"
@@ -353,7 +377,8 @@ func checkSignature(a *item) error {
 	}
 	switch a.Kind {
 	case "config":
-		if p.Len() != 0 || r.Len() != 1 {
+		result := types.NewMap(types.Typ[types.String], types.Universe.Lookup("any").Type())
+		if p.Len() != 0 || r.Len() != 1 || !types.Identical(r.At(0).Type(), result) {
 			return fmt.Errorf("ConfigProvider must be func() map[string]any")
 		}
 	case "provide", "bind":

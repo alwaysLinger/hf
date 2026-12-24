@@ -138,7 +138,7 @@ func (e *emitter) bind(a *item) {
 func (p *Plan) render() ([]byte, error) {
 	e := &emitter{names: map[string]string{}}
 	// Only the imports actually used by this app are emitted.
-	known := map[string]string{"fmt": "fmt", "context": "context", "net/http": "http"}
+	known := map[string]string{"fmt": "fmt", "context": "context", "net/http": "http", "os": "os"}
 	for _, n := range []string{"kernel", "config", "provider", "di", "event", "web"} {
 		known[core+n] = n
 	}
@@ -154,6 +154,10 @@ func (p *Plan) render() ([]byte, error) {
 			add = []string{"context"}
 		}
 		switch a.Kind {
+		case "config":
+			if a.Profile {
+				add = []string{"os"}
+			}
 		case "listen":
 			add = []string{"context", "fmt"}
 		case "boot", "command":
@@ -187,6 +191,9 @@ func (p *Plan) render() ([]byte, error) {
 		e.line("provider.Source{Name:%q, Load:%s},", a.Source, e.fn(a))
 	}
 	e.line(");if err!=nil{return nil,err}")
+	if p.UsesProfile() {
+		e.line(`values,err=config.LoadProfile(values,os.Getenv("HF_CONFIG_DIR"),os.Getenv("HF_ENV"),os.LookupEnv);if err!=nil{return nil,err}`)
+	}
 	e.line("bus,err:=event.NewNamed(map[string][]string{")
 	for _, ev := range p.events {
 		e.line("%q:{", ev.Symbol)

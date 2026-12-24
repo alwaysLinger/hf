@@ -1,0 +1,44 @@
+package app
+
+import(
+ "log/slog"
+ "net/http"
+ "os"
+
+ "github.com/huangdijia/hyperf-go/src/telemetry"
+ "github.com/huangdijia/hyperf-go/src/web"
+)
+
+//hyperf:provide
+func Signals()*telemetry.Signals{
+ return telemetry.NewSignals(slog.New(slog.NewJSONHandler(os.Stderr,nil)))
+}
+
+//hyperf:provide
+func Recorder(s *telemetry.Signals)*telemetry.Recorder{return telemetry.NewRecorder(s.Observe)}
+
+//hyperf:provide
+func Observe(rec *telemetry.Recorder)*web.GlobalMiddleware{
+ observe:=func(next web.Handler)web.Handler{
+ return func(r *http.Request)(web.Response,error){
+ [[if .RPC]]
+ // The RPC server validates body/header metadata together and owns this span.
+ if r.Method=="POST" && r.URL.Path=="/rpc"{return next(r)}
+ [[end]]
+ ctx,err:=telemetry.RequestContext(r)
+ if err!=nil{return web.Response{},&web.HTTPError{Status:400}}
+ child,finish:=rec.Begin(ctx,"http",r.Method)
+ outcome:="error"
+ defer func(){finish(outcome)}()
+ res,err:=next(r.WithContext(child))
+ if err==nil&&res.Status<400{outcome="ok"}
+ return res,err
+ }
+ }
+ return &web.GlobalMiddleware{observe}
+}
+
+//hyperf:route GET /metrics
+func Metrics(_ *http.Request,s *telemetry.Signals)(web.Response,error){
+ return web.Response{Status:200,Headers:http.Header{"Content-Type":{"text/plain; version=0.0.4; charset=utf-8"}},Body:s.PrometheusText()},nil
+}

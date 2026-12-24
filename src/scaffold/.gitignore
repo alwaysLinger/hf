@@ -1,0 +1,4 @@
+/dist/
+/.hf-build-*
+.env
+.env.*

@@ -34,8 +34,11 @@ jobs:
       - run: bash scripts/check.sh workspace
       - run: bash scripts/check.sh core
       - run: bash scripts/check.sh adapters
-      - name: Standalone applications, component add/remove and pinned module install
+      - name: M16 / standalone presets, extensions and pinned module install
         run: bash scripts/check.sh release
+      - name: M16 / run the generated service in a read-only container
+        if: matrix.go == '1.27.0'
+        run: bash scripts/m16-image.sh
       - name: Lifecycle failures, drain and benchmarks
         run: bash scripts/m7-acceptance.sh
 
@@ -104,6 +107,9 @@ jobs:
           git archive 35bbb048a2ebe6808c10764b95ea20f714e77603 | tar -x -C "$HF_M9_SOURCE"
           python3 scripts/m9-shop-upgrade.py
       - run: bash scripts/live.sh
+      - name: M16 / standalone service, shared catalog, workers and scheduled tasks
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m16-live]'))
+        run: bash scripts/m16-live.sh
       - name: M15 / scoped concurrent orders, guard and replay
         if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m15-live]'))
         run: bash scripts/m15-shop.sh
@@ -308,8 +314,8 @@ jobs:
           M3_DB_PORT: '13306'
 
   preview:
-    name: M15 / CLI archives and M6-M14 upgrade checks
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[m7-preview]') || contains(github.event.head_commit.message, '[m8-preview]') || contains(github.event.head_commit.message, '[m9-preview]') || contains(github.event.head_commit.message, '[m10-preview]') || contains(github.event.head_commit.message, '[m11-preview]') || contains(github.event.head_commit.message, '[m12-preview]') || contains(github.event.head_commit.message, '[m13-preview]') || contains(github.event.head_commit.message, '[m14-preview]') || contains(github.event.head_commit.message, '[m15-preview]')))
+    name: M16 / CLI archives and M6-M15 upgrade checks
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[m7-preview]') || contains(github.event.head_commit.message, '[m8-preview]') || contains(github.event.head_commit.message, '[m9-preview]') || contains(github.event.head_commit.message, '[m10-preview]') || contains(github.event.head_commit.message, '[m11-preview]') || contains(github.event.head_commit.message, '[m12-preview]') || contains(github.event.head_commit.message, '[m13-preview]') || contains(github.event.head_commit.message, '[m14-preview]') || contains(github.event.head_commit.message, '[m15-preview]') || contains(github.event.head_commit.message, '[m16-preview]')))
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -412,6 +418,16 @@ jobs:
           mkdir "$HF_UPGRADE_SOURCE"
           git archive f1d0f5fbf5b24dba384830034a8b27143df9b1b8 | tar -x -C "$HF_UPGRADE_SOURCE"
           go run ./src/internal/apicheck -root "$HF_UPGRADE_SOURCE" -check plans/m14/api.txt
+          bash scripts/m7-release.sh
+      - name: Compare M15 public API and restore an M15 offline project
+        env:
+          GOWORK: 'off'
+          GOTOOLCHAIN: local
+        run: |
+          export HF_UPGRADE_SOURCE="$RUNNER_TEMP/m15" HF_UPGRADE_FROM=M15
+          mkdir "$HF_UPGRADE_SOURCE"
+          git archive 865de6c12963491ce8769936b8a9cebe0bd48031 | tar -x -C "$HF_UPGRADE_SOURCE"
+          go run ./src/internal/apicheck -root "$HF_UPGRADE_SOURCE" -check plans/m15/api.txt
           bash scripts/m7-release.sh
       - name: Assemble and verify CLI previews
         run: bash scripts/m7-dist.sh

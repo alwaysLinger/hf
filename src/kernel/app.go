@@ -136,6 +136,9 @@ func BuildContext(ctx context.Context, cfg *config.Repository, bus *event.NamedD
 	if chain, lookupErr := di.Get[*web.ExceptionChain](c); lookupErr == nil {
 		opts.Exceptions = *chain
 	}
+	if middleware, lookupErr := di.Get[*web.GlobalMiddleware](c); lookupErr == nil {
+		opts.Global = *middleware
+	}
 	if router, lookupErr := di.Get[*web.Router](c); lookupErr == nil {
 		opts, err = router.Mount(opts)
 		if err != nil {

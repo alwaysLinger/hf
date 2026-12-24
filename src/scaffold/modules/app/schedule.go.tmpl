@@ -1,0 +1,25 @@
+package app
+
+import (
+	"context"
+	"errors"
+
+	"github.com/huangdijia/hyperf-go/src/config"
+	"github.com/huangdijia/hyperf-go/src/starter/tasks"
+)
+
+//hyperf:command schedule
+func Schedule(ctx context.Context, args []string, jobs *tasks.Tasks, cfg *config.Repository) (string, error) {
+	if len(args) > 1 || (len(args) == 1 && args[0] != "--once") {
+		return "", errors.New("usage: schedule [--once]")
+	}
+	rule, _ := cfg.Get("schedule.rule", nil).(string)
+	if len(args) == 0 {
+		return loopResult(ctx, jobs.Schedule(ctx, rule, false), "schedule failed")
+	}
+	id, err := jobs.ScheduleOnce(ctx, rule)
+	if err != nil {
+		return loopResult(ctx, err, "schedule dispatch failed")
+	}
+	return id, nil
+}

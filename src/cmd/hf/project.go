@@ -5,9 +5,11 @@ import (
 	_ "embed"
 	"encoding/json"
 	"errors"
+	"flag"
 	"fmt"
 	"go/format"
 	"go/token"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -84,30 +86,56 @@ func doctor(dir string) error {
 		}
 	}
 	fmt.Println("framework", bundle.Framework, mode)
-	if _, err = config.LoadRuntime(config.New(nil), os.LookupEnv); err != nil {
-		return err
-	}
-	fmt.Println("runtime environment OK")
+
 	plan, err := compiler.Generate(dir, true)
 	if err != nil {
 		return fmt.Errorf("assembly: %w", err)
 	}
+	var values map[string]any
+	if plan.UsesProfile() {
+		path := os.Getenv("HF_CONFIG_DIR")
+		if path == "" {
+			path = filepath.Join(dir, "config")
+		}
+		values, err = config.LoadProfile(nil, path, os.Getenv("HF_ENV"), os.LookupEnv)
+		if err != nil {
+			return err
+		}
+		fmt.Println("profile files OK")
+	}
+	if _, err = config.LoadRuntime(config.New(values), os.LookupEnv); err != nil {
+		return err
+	}
+	fmt.Println("runtime environment OK")
 	fmt.Printf("assembly OK (%d declarations, %d constructors)\n", len(plan.Entries), len(plan.Construction))
 	return nil
 }
 
 func newProject(args []string) error {
-	pinned := ""
-	if len(args) > 0 && args[0] == "--require" {
-		if len(args) < 3 || args[1] == "" {
-			return errors.New(usage)
-		}
-		pinned, args = args[1], args[2:]
+	var opts bundle.ProjectOptions
+	flags := flag.NewFlagSet("new", flag.ContinueOnError)
+	flags.SetOutput(io.Discard)
+	for key, dest := range map[string]*string{"require": &opts.Version, "preset": &opts.Preset} {
+		flags.Func(key, "", func(v string) error {
+			if v == "" || *dest != "" {
+				return errors.New("expected one non-empty value")
+			}
+			*dest = v
+			return nil
+		})
 	}
+	flags.Func("with", "", func(v string) error { opts.With = append(opts.With, strings.Split(v, ",")...); return nil })
+	if err := flags.Parse(args); err != nil {
+		return fmt.Errorf("%w\n%s", err, usage)
+	}
+	args = flags.Args()
 	if len(args) < 1 || len(args) > 2 || strings.HasPrefix(args[0], "-") || args[0] == "" {
 		return errors.New(usage)
 	}
 	name := "example.org/orders"
+	if len(opts.With) > 0 || opts.Preset == "minimal" || opts.Preset == "service" {
+		name = "example.org/app"
+	}
 	if len(args) == 2 {
 		name = args[1]
 	}
@@ -139,12 +167,35 @@ func newProject(args []string) error {
 	}
 	defer os.RemoveAll(stage)
 	root := filepath.Join(stage, "app")
-	if err = bundle.CreateVersion(root, name, pinned); err != nil {
+	if err = bundle.CreateProject(root, name, opts); err != nil {
 		return err
 	}
-	if pinned != "" {
+	if opts.Version != "" {
 		if _, err = goOutput(root, "mod", "download", bundle.Framework); err != nil {
 			return err
+		}
+	}
+	if opts.Preset == "service" || len(opts.With) > 0 {
+		// Resolve only the selected dependencies. The generated wired package
+		// does not exist yet, so do not load the application main package here.
+		if opts.Version == "" {
+			if _, err = goOutput(filepath.Join(root, "framework"), "list", "-mod=mod", "-deps", "./..."); err != nil {
+				return err
+			}
+		}
+		if _, err = goOutput(root, "list", "-mod=mod", "-deps", "./modules/..."); err != nil {
+			return err
+		}
+	}
+	if opts.Version != "" {
+		// Resolving an optional package missing in an old framework can make
+		// go list -mod=mod select a different version. Never publish that tree.
+		selected, err := goOutput(root, "list", "-mod=readonly", "-m", "-f", "{{.Version}}", bundle.Framework)
+		if err != nil {
+			return err
+		}
+		if strings.TrimSpace(string(selected)) != opts.Version {
+			return fmt.Errorf("preset unavailable in pinned framework %s", opts.Version)
 		}
 	}
 	plan, err := compiler.Generate(root, false)
@@ -211,6 +262,15 @@ func makeModule(args []string) error {
 	kind, pkg := args[0], name
 	switch kind {
 	case "component":
+		if strings.Contains(name, "__") || strings.HasSuffix(name, "_") {
+			plan, err := compiler.Generate(root, true)
+			if err != nil {
+				return err
+			}
+			if plan.UsesProfile() {
+				return fmt.Errorf("component %q requires a snake_case configuration key", name)
+			}
+		}
 		pkg, tmpl, note = "component_"+name, componentTemplate, "GET /components/"+name+"/{value}, component:"+name+" VALUE"
 	case "module":
 		tmpl, note = moduleTemplate, fmt.Sprintf("GET /%s, command %s", name, name)

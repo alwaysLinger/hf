@@ -1,0 +1,125 @@
+package bundle
+
+import (
+	"encoding/json"
+	"go/format"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"golang.org/x/mod/modfile"
+)
+
+func TestM16StarterSelection(t *testing.T) {
+	for _, opts := range []ProjectOptions{
+		{Preset: "unknown"}, {Preset: "orders", With: []string{"rpc"}}, {Preset: "service", With: []string{"orm"}},
+		{With: []string{"fake"}}, {With: []string{"rpc", "rpc"}}, {With: []string{""}},
+	} {
+		root := filepath.Join(t.TempDir(), "app")
+		if err := CreateProject(root, "example.org/test", opts); err == nil {
+			t.Fatal(opts)
+		}
+		if _, err := os.Stat(root); !os.IsNotExist(err) {
+			t.Fatal("invalid project left files")
+		}
+	}
+	for _, tc := range []struct {
+		opts ProjectOptions
+		want string
+	}{
+		{ProjectOptions{Preset: "minimal"}, "http"},
+		{ProjectOptions{With: []string{"cache"}}, "http,orm,cache"},
+		{ProjectOptions{With: []string{"schedule"}}, "http,queue,schedule"},
+		{ProjectOptions{Preset: "minimal", With: []string{"queue", "orm", "rpc"}}, "http,rpc,orm,queue"},
+		{ProjectOptions{Preset: "service"}, "http,rpc,orm,cache,queue,schedule,metrics"},
+	} {
+		st, err := selectStarter("example.org/test", tc.opts)
+		if err != nil || st.Features() != tc.want {
+			t.Fatal(st, err)
+		}
+		root := filepath.Join(t.TempDir(), "app")
+		if err = CreateProject(root, st.Module, tc.opts); err != nil {
+			t.Fatal(err)
+		}
+		for path, want := range map[string]bool{
+			"framework/src/starter/catalog": st.ORM, "framework/src/queue/reliable/transition.lua": st.Queue,
+			"framework/src/cache": st.Cache, "framework/src/schedule": st.Schedule,
+			"modules/app/rpc.go": st.RPC, "modules/app/redis.go": st.Redis(), "modules/orders": false,
+			"modules/app/metrics.go": st.Metrics, ".dockerignore": true,
+		} {
+			_, err := os.Stat(filepath.Join(root, path))
+			if (err == nil) != want {
+				t.Fatalf("%s %s: %v", tc.want, path, err)
+			}
+		}
+	}
+}
+
+func TestM16StarterCombinations(t *testing.T) {
+	names := []string{"rpc", "orm", "cache", "queue", "schedule", "metrics"}
+	for mask := 0; mask < 1<<len(names); mask++ {
+		opts := ProjectOptions{Preset: "minimal"}
+		for i, name := range names {
+			if mask&(1<<i) != 0 {
+				opts.With = append(opts.With, name)
+			}
+		}
+		st, err := selectStarter("example.org/app", opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		err = fs.WalkDir(sources, "scaffold", func(path string, d fs.DirEntry, err error) error {
+			if err != nil || d.IsDir() || !st.includes(path) {
+				return err
+			}
+			raw, err := sources.ReadFile(path)
+			if err != nil {
+				return err
+			}
+			data, err := st.render(path, raw)
+			if err != nil {
+				return err
+			}
+			if strings.HasSuffix(path, ".json.tmpl") && !json.Valid(data) {
+				t.Fatal(st.Features(), path)
+			}
+			if strings.HasSuffix(path, ".go.tmpl") {
+				if _, err := format.Source(data); err != nil {
+					t.Fatal(st.Features(), path, err)
+				}
+			}
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Log("64 feature selections rendered, Go syntax and JSON profiles checked")
+}
+
+func TestM16StarterDependencies(t *testing.T) {
+	read := func(path string, raw []byte) map[string]string {
+		f, err := modfile.Parse(path, raw, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		m := map[string]string{}
+		for _, r := range f.Require {
+			m[r.Mod.Path] = r.Mod.Version
+		}
+		return m
+	}
+	b, err := os.ReadFile("../go.mod")
+	if err != nil {
+		t.Fatal(err)
+	}
+	main := read("go.mod", b)
+	full, _ := selectStarter("example.org/test", ProjectOptions{Preset: "service"})
+	for name, v := range read("runtime.mod", []byte("module "+Framework+"\n"+full.requirements())) {
+		if main[name] != v {
+			t.Fatalf("embedded version drift for %s", name)
+		}
+	}
+}
