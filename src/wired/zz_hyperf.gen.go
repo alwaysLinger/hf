@@ -128,7 +128,7 @@ func Build() (*kernel.App, error) {
 				return v, err
 			})
 		},
-		// modules/products/products.go:45
+		// modules/products/products.go:49
 		func(r *di.Registry) error {
 			return di.Provide(r, func(c *di.Container) (*mod13.Catalog, error) {
 				dep0, err := di.Get[*mod10.DB](c)
@@ -142,7 +142,7 @@ func Build() (*kernel.App, error) {
 				return mod13.NewCatalog(dep0, dep1)
 			})
 		},
-		// modules/products/products.go:70
+		// modules/products/products.go:97
 		func(r *di.Registry) error {
 			return di.Provide(r, func(c *di.Container) (*web.ExceptionChain, error) {
 				return mod13.ProductErrors()
@@ -301,7 +301,7 @@ func Build() (*kernel.App, error) {
 			}
 			app.Commands["rpc-tcp"] = func(ctx context.Context, args []string) (string, error) { return mod9.RPCTCP(ctx, args, dep0) }
 		}
-		// modules/products/products.go:97
+		// modules/products/products.go:124
 		{
 			dep0, err := di.Get[*mod13.Catalog](app.Container)
 			if err != nil {
@@ -309,7 +309,7 @@ func Build() (*kernel.App, error) {
 			}
 			app.Commands["products-migrate"] = func(ctx context.Context, args []string) (string, error) { return mod13.Migrate(ctx, args, dep0) }
 		}
-		// modules/products/products.go:112
+		// modules/products/products.go:142
 		{
 			dep0, err := di.Get[*mod13.Catalog](app.Container)
 			if err != nil {
@@ -317,7 +317,23 @@ func Build() (*kernel.App, error) {
 			}
 			app.Commands["product-put"] = func(ctx context.Context, args []string) (string, error) { return mod13.Put(ctx, args, dep0) }
 		}
-		// modules/products/products.go:155
+		// modules/products/products.go:170
+		{
+			dep0, err := di.Get[*mod13.Catalog](app.Container)
+			if err != nil {
+				return err
+			}
+			app.Commands["product-delete"] = func(ctx context.Context, args []string) (string, error) { return mod13.Delete(ctx, args, dep0) }
+		}
+		// modules/products/products.go:178
+		{
+			dep0, err := di.Get[*mod13.Catalog](app.Container)
+			if err != nil {
+				return err
+			}
+			app.Commands["product-restore"] = func(ctx context.Context, args []string) (string, error) { return mod13.Restore(ctx, args, dep0) }
+		}
+		// modules/products/products.go:205
 		{
 			dep0, err := di.Get[*mod13.Catalog](app.Container)
 			if err != nil {

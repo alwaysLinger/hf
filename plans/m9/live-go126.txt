@@ -1,0 +1,46 @@
+go version go1.26.12 linux/amd64
+=== RUN   TestLiveDialectQuery
+    dialect_test.go:190: MySQL: inner/left joins, nested IN, aggregate NULL and SUM, transactional count=2 page=1, FOR UPDATE
+--- PASS: TestLiveDialectQuery (0.07s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/database	0.084s
+=== RUN   TestLiveORM
+    live_test.go:228: pre/post SQL veto, savepoints, rollback, post-commit events, JSON column, soft delete scope and restore passed
+    live_test.go:275: association queries: hasOne=1 hasMany=1 manyToMany=2 for multiple owners
+    live_test.go:283: after-commit error preserved committed row
+--- PASS: TestLiveORM (0.05s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/orm	0.066s
+=== RUN   TestLiveModelCache
+    model_test.go:152: two MySQL pools, bounded wait, single fill, transactional bypass, rollback retained value, committed invalidation survived observer error and panic, sticky reads and key check passed
+--- PASS: TestLiveModelCache (0.05s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/modelcache	0.068s
+=== RUN   TestLiveProducts
+    products_test.go:152: product-delete evicted cache, hidden row refused put, product-restore returned original title
+    products_test.go:153: schema applied twice, busy writer refused, SQL commit evicted cache, TLS sessions 1/2/3 and 1, legacy 404 preserved
+--- PASS: TestLiveProducts (0.06s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/modules/products	0.082s
+=== RUN   TestMySQL
+    dialects_test.go:47: engine=mysql version=8.4.13
+    dialects_test.go:47: savepoint rollback after veto, soft delete, restore and after-commit events passed
+    dialects_test.go:47: CRUD, rollback, Unicode, INNER/LEFT JOIN, IN subquery, COUNT=3 SUM=41, page IDs=2,3 passed
+--- PASS: TestMySQL (0.12s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/labs/dialects	0.202s
+<work>/client: 23 declarations, 7 constructors
+created <work>/client/models/product_model.go
+created <work>/client/migrations/v1.go
+.: 23 declarations, 7 constructors
+=== RUN   TestGeneratedORM
+    generated_test.go:39: generated MySQL migration up, ORM commit, exact int64 and Unicode readback, down confirmed
+--- PASS: TestGeneratedORM (0.06s)
+PASS
+ok  	example.org/store	0.076s
+go version go1.26.12 linux/amd64
+=== RUN   TestHyperfModel
+    live_test.go:137: Hyperf and Go: 16 write events, tombstone hidden then restored; PHP {"log":["saving","creating","created","saved","saving","updating","updated","saved","deleting","deleted","restoring","saving","updating","updated","saved","restored"],"hidden":true,"visible":true}
+--- PASS: TestHyperfModel (0.38s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/orm	0.392s

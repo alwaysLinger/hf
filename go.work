@@ -2,6 +2,7 @@ go 1.26.12
 
 use (
 	.
+	./src/labs/dialects
 	./src/labs/jobs
 	./src/labs/kafka
 	./src/labs/nats

@@ -15,10 +15,11 @@
 | 可选扩展 | [M6 订单查询与开发工具](m6/README.md) · [长连接](m6/connections.md) · [搜索和存储](m6/storage.md) · [语言及模板](m6/presentation.md) · [发行与回退](m6/release.md) |
 | 应用与发行 | [M7 快速开始](m7/README.md) · [CLI](m7/cli.md) · [运行时](m7/runtime.md) · [独立示例](m7/demo.md) · [稳定性](m7/performance.md) · [依赖](m7/dependencies.md) · [发行演练](m7/release.md) |
 | 通用组件 | [M8 接入](m8/README.md) · [通用工具](m8/foundation.md) · [验证与资源](m8/validation-resource.md) · [模型和迁移](m8/database.md) · [缓存和会话](m8/cache-session.md) |
+| ORM 与数据库 | [M9 升级](m9/README.md) · [模型和关系](m9/orm.md) · [查询与方言](m9/query-dialects.md) · [连接池和模型缓存](m9/pool-cache.md) · [代码生成](m9/cli.md) |
 
 ## 评估与报告
 
-[最初计划](plan/Hyperf_Go重写评估计划与交付物.md) · [前三轮及 G0 系列](assessment.md) · [M1](m1/Hyperf_Go_M1框架迁移评估.md) · [M2](m2/Hyperf_Go_M2框架迁移评估.md) · [M3](m3/Hyperf_Go_M3框架迁移评估.md) · [M4](m4/Hyperf_Go_M4框架迁移评估.md) · [M4-B](m4-b/README.md) · [M5](m5/README.md) · [M6](m6/README.md) · [M7](m7/README.md) · [M8](m8/README.md)
+[最初计划](plan/Hyperf_Go重写评估计划与交付物.md) · [前三轮及 G0 系列](assessment.md) · [M1](m1/Hyperf_Go_M1框架迁移评估.md) · [M2](m2/Hyperf_Go_M2框架迁移评估.md) · [M3](m3/Hyperf_Go_M3框架迁移评估.md) · [M4](m4/Hyperf_Go_M4框架迁移评估.md) · [M4-B](m4-b/README.md) · [M5](m5/README.md) · [M6](m6/README.md) · [M7](m7/README.md) · [M8](m8/README.md) · [M9](m9/README.md)
 
 ## 复查旧版本
 
@@ -30,4 +31,4 @@ python3 scripts/stage.py m3 "$work"
 (cd "$work/m3" && python3 verify/recorded.py)
 ~~~
 
-当前 M4、M4-B、M5、M6、M7、M8 和后续新能力直接从主线运行。生成或查看 M4 页面时，在根目录执行 `python3 scripts/build-view.py`，再打开 [HTML 产物](../plans/m4/Hyperf_Go_M4验证全景.html)。
+当前 M4、M4-B、M5、M6、M7、M8、M9 和后续新能力直接从主线运行。生成或查看 M4 页面时，在根目录执行 `python3 scripts/build-view.py`，再打开 [HTML 产物](../plans/m4/Hyperf_Go_M4验证全景.html)。

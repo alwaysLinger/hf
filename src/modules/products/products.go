@@ -20,8 +20,9 @@ import (
 	"github.com/huangdijia/hyperf-go/src/data"
 	"github.com/huangdijia/hyperf-go/src/database"
 	"github.com/huangdijia/hyperf-go/src/logger"
+	"github.com/huangdijia/hyperf-go/src/modelcache"
+	"github.com/huangdijia/hyperf-go/src/orm"
 	"github.com/huangdijia/hyperf-go/src/resource"
-	"github.com/huangdijia/hyperf-go/src/serializer"
 	"github.com/huangdijia/hyperf-go/src/session"
 	"github.com/huangdijia/hyperf-go/src/stringable"
 	"github.com/huangdijia/hyperf-go/src/validation"
@@ -29,15 +30,18 @@ import (
 )
 
 type product struct {
-	ID    string `json:"id"`
-	Title string `json:"title"`
+	ID        string       `json:"id"`
+	Title     string       `json:"title"`
+	DeletedAt sql.NullTime `json:"-"`
 }
 
 var productID = regexp.MustCompile("^[1-9][0-9]{0,8}$")
 
 type Catalog struct {
 	db       *database.Database
-	repo     database.Repository[product]
+	router   *database.Router
+	model    orm.Model[product, string]
+	memo     *modelcache.Model[product, string]
 	cache    *cache.Store
 	sessions *session.Manager
 }
@@ -48,14 +52,14 @@ func NewCatalog(pool *sql.DB, rc *redis.Client) (*Catalog, error) {
 		return nil, err
 	}
 	repo, err := database.NewRepository(database.Model[product]{
-		Table: "shop_products", Key: "id", Columns: []string{"title"},
-		Values: func(v product) []any { return []any{v.Title} },
-		Dest:   func(v *product) []any { return []any{&v.ID, &v.Title} },
+		Table: "shop_products", Key: "id", Columns: []string{"title", "deleted_at"},
+		Values: func(v product) []any { return []any{v.Title, v.DeletedAt} },
+		Dest:   func(v *product) []any { return []any{&v.ID, &v.Title, &v.DeletedAt} },
 	})
 	if err != nil {
 		return nil, err
 	}
-	store, err := cache.New(rc, "shop_products")
+	store, err := cache.New(rc, "shop_products_v2")
 	if err != nil {
 		return nil, err
 	}
@@ -63,7 +67,30 @@ func NewCatalog(pool *sql.DB, rc *redis.Client) (*Catalog, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Catalog{db, repo, store, sessions}, nil
+	router, err := database.NewRouter(pool)
+	if err != nil {
+		return nil, err
+	}
+	identify := func(p product) string { return p.ID }
+	memo, err := modelcache.New(store, time.Minute, identify, func(id string) string { return id })
+	if err != nil {
+		return nil, err
+	}
+	model, err := orm.New(repo, orm.Options[product, string]{
+		Key: identify, DeletedAt: "deleted_at",
+		Deleted: func(p product) bool { return p.DeletedAt.Valid },
+		Mark: func(p *product, at *time.Time) {
+			p.DeletedAt = sql.NullTime{}
+			if at != nil {
+				p.DeletedAt = sql.NullTime{Time: *at, Valid: true}
+			}
+		},
+		AfterCommit: memo.AfterCommit,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &Catalog{db: db, router: router, model: model, memo: memo, cache: store, sessions: sessions}, nil
 }
 
 //hyperf:provide
@@ -101,6 +128,9 @@ func Migrate(ctx context.Context, args []string, c *Catalog) (string, error) {
 	err := c.db.Migrate(ctx, "shop_product_migrations", []database.Migration{{
 		Version: 1, Up: "CREATE TABLE shop_products (id INT UNSIGNED PRIMARY KEY, title VARCHAR(80) NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
 		Down: "DROP TABLE shop_products",
+	}, {
+		Version: 2, Up: "ALTER TABLE shop_products ADD COLUMN deleted_at DATETIME(6) NULL",
+		// Removing this column would make deleted rows visible again. No automatic Down.
 	}})
 	if err != nil {
 		return "", err
@@ -113,16 +143,49 @@ func Put(ctx context.Context, args []string, c *Catalog) (string, error) {
 	if len(args) != 2 {
 		return "", errors.New("usage: product-put ID TITLE")
 	}
-	p := product{args[0], stringable.Value(args[1]).Trim().String()}
+	p := product{ID: args[0], Title: stringable.Value(args[1]).Trim().String()}
 	if err := validation.Validate(p,
 		validation.Field{Path: "id", Rules: []validation.Rule{validation.Match(productID)}},
 		validation.Field{Path: "title", Rules: []validation.Rule{validation.Required(), validation.Length(1, 80)}},
 	); err != nil {
 		return "", err
 	}
+	return c.change(ctx, p.ID, func(tx *data.Scope) error {
+		// A tombstone is not a new product. Require an explicit restore.
+		existing, err := c.model.WithDeleted().Find(ctx, tx, p.ID)
+		switch {
+		case errors.Is(err, sql.ErrNoRows):
+			return c.model.Create(ctx, tx, p)
+		case err != nil:
+			return err
+		case existing.DeletedAt.Valid:
+			return errors.New("product deleted: restore it first")
+		default:
+			return c.model.Update(ctx, tx, p)
+		}
+	})
+}
+
+//hyperf:command product-delete
+func Delete(ctx context.Context, args []string, c *Catalog) (string, error) {
+	if len(args) != 1 || !productID.MatchString(args[0]) {
+		return "", errors.New("usage: product-delete ID")
+	}
+	return c.change(ctx, args[0], func(tx *data.Scope) error { return c.model.Delete(ctx, tx, args[0]) })
+}
+
+//hyperf:command product-restore
+func Restore(ctx context.Context, args []string, c *Catalog) (string, error) {
+	if len(args) != 1 || !productID.MatchString(args[0]) {
+		return "", errors.New("usage: product-restore ID")
+	}
+	return c.change(ctx, args[0], func(tx *data.Scope) error { return c.model.Restore(ctx, tx, args[0]) })
+}
+
+func (c *Catalog) change(ctx context.Context, id string, apply func(*data.Scope) error) (string, error) {
 	// This lease only reduces contention. Correctness still relies on the SQL
 	// primary key and transaction. Never retry an ambiguous commit automatically.
-	lease, err := c.cache.Acquire(ctx, p.ID, 10*time.Second)
+	lease, err := c.cache.Acquire(ctx, id, 10*time.Second)
 	if err != nil {
 		return "", err
 	}
@@ -131,24 +194,11 @@ func Put(ctx context.Context, args []string, c *Catalog) (string, error) {
 		defer cancel()
 		_ = lease.Release(release)
 	}()
-	out := c.db.Within(ctx, func(tx *data.Scope) error {
-		_, err := c.repo.Find(ctx, tx, p.ID)
-		switch {
-		case errors.Is(err, sql.ErrNoRows):
-			err = c.repo.Insert(ctx, tx, p.ID, p)
-		case err == nil:
-			_, err = c.repo.Update(ctx, tx, p.ID, p)
-		}
-		if err != nil {
-			return err
-		}
-		tx.AfterCommit(func(hook context.Context) error { return c.cache.Delete(hook, p.ID) })
-		return nil
-	})
+	out := c.router.Session().Within(ctx, apply)
 	if out.Err != nil {
 		return "", fmt.Errorf("product write (%s): %w", out.State, out.Err)
 	}
-	return p.ID, nil
+	return id, nil
 }
 
 //hyperf:route GET /products/{id}
@@ -157,19 +207,9 @@ func Show(r *http.Request, c *Catalog) (web.Response, error) {
 	if !productID.MatchString(id) {
 		return web.Response{}, &web.HTTPError{Status: 422}
 	}
-	raw, err := c.cache.Remember(ctx, id, time.Minute, func(ctx context.Context) ([]byte, error) {
-		row, err := c.repo.Find(ctx, c.db, id)
-		if err != nil {
-			return nil, err
-		}
-		return serializer.Encode(row)
-	})
+	p, err := c.memo.Find(ctx, c.router.Session(), id, c.model.Find)
 	if err != nil {
 		return web.Response{}, err
-	}
-	p, err := serializer.Decode[product](raw)
-	if err != nil || p.ID != id {
-		return web.Response{}, errors.New("invalid product cache entry")
 	}
 	s, err := c.sessions.Load(r)
 	if err != nil {

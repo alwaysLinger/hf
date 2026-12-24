@@ -72,6 +72,6 @@ go build -o /tmp/hf-shop ./src/cmd/shop
 
 ## 升级检查
 
-- M8 的 [API 基线](../../plans/m8/api.txt) 记录 58 个包、912 条导出声明及字段，相对 M7 增加 158 条。使用 `go run ./src/internal/apicheck -check plans/m8/api.txt` 核对。范围为 Linux amd64、默认构建标签、关闭 CGO。该检查不覆盖行为、ABI 或所有平台。
+- M8 的 [API 基线](../../plans/m8/api.txt) 记录 58 个包、912 条导出声明及字段，相对 M7 增加 158 条。在 M8 历史提交中可使用 `go run ./src/internal/apicheck -check plans/m8/api.txt` 核对。当前主线见 [M9 验收](../../plans/m9/README.md)和[商品升级顺序](../m9/README.md)。范围为 Linux amd64、默认构建标签、关闭 CGO。该检查不覆盖行为、ABI 或所有平台。
 - [发行演练](../m7/release.md) 沿用 `v0.1.0-alpha` 作为本地代理版本。使用对应提交的构建文件区分预览，不创建公共标签。M7 项目升级和回退见[复测命令](../../plans/m8/README.md)。
 - 使用新脚手架时，订单持久化仍仅适用于单写入进程。商品示例及自动化测试只操作隔离数据。生产环境需要独立配置连接、权限、错误策略与数据恢复流程。

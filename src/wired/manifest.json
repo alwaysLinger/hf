@@ -289,7 +289,7 @@
     {
       "kind": "provide",
       "symbol": "github.com/huangdijia/hyperf-go/src/modules/products.NewCatalog",
-      "source": "modules/products/products.go:45",
+      "source": "modules/products/products.go:49",
       "inputs": [
         "*database/sql.DB \u003c- github.com/huangdijia/hyperf-go/src/modules/checkout.Database",
         "*github.com/redis/go-redis/v9.Client \u003c- github.com/huangdijia/hyperf-go/src/modules/checkout.Cache"
@@ -298,12 +298,12 @@
     {
       "kind": "provide",
       "symbol": "github.com/huangdijia/hyperf-go/src/modules/products.ProductErrors",
-      "source": "modules/products/products.go:70"
+      "source": "modules/products/products.go:97"
     },
     {
       "kind": "command",
       "symbol": "github.com/huangdijia/hyperf-go/src/modules/products.Migrate",
-      "source": "modules/products/products.go:97",
+      "source": "modules/products/products.go:124",
       "arguments": [
         "products-migrate"
       ],
@@ -314,7 +314,7 @@
     {
       "kind": "command",
       "symbol": "github.com/huangdijia/hyperf-go/src/modules/products.Put",
-      "source": "modules/products/products.go:112",
+      "source": "modules/products/products.go:142",
       "arguments": [
         "product-put"
       ],
@@ -323,9 +323,31 @@
       ]
     },
     {
+      "kind": "command",
+      "symbol": "github.com/huangdijia/hyperf-go/src/modules/products.Delete",
+      "source": "modules/products/products.go:170",
+      "arguments": [
+        "product-delete"
+      ],
+      "inputs": [
+        "*github.com/huangdijia/hyperf-go/src/modules/products.Catalog \u003c- github.com/huangdijia/hyperf-go/src/modules/products.NewCatalog"
+      ]
+    },
+    {
+      "kind": "command",
+      "symbol": "github.com/huangdijia/hyperf-go/src/modules/products.Restore",
+      "source": "modules/products/products.go:178",
+      "arguments": [
+        "product-restore"
+      ],
+      "inputs": [
+        "*github.com/huangdijia/hyperf-go/src/modules/products.Catalog \u003c- github.com/huangdijia/hyperf-go/src/modules/products.NewCatalog"
+      ]
+    },
+    {
       "kind": "route",
       "symbol": "github.com/huangdijia/hyperf-go/src/modules/products.Show",
-      "source": "modules/products/products.go:155",
+      "source": "modules/products/products.go:205",
       "arguments": [
         "GET",
         "/products/{id}"

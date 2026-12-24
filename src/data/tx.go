@@ -47,12 +47,26 @@ func (s *Scope) AfterCommit(f Hook) { s.hooks = append(s.hooks, f) }
 // Nested retains hooks only if the savepoint succeeds. Failed savepoint
 // management forces the root to abort even when the caller swallows an error.
 func (s *Scope) Nested(c context.Context, fn func(*Scope) error) (err error) {
+	return s.nested(c, fn, false)
+}
+
+// NestedSQLServer uses named local SQL Server savepoints. Their lifetime ends
+// with the outer transaction, with no corresponding RELEASE statement.
+func (s *Scope) NestedSQLServer(c context.Context, fn func(*Scope) error) error {
+	return s.nested(c, fn, true)
+}
+
+func (s *Scope) nested(c context.Context, fn func(*Scope) error, sqlServer bool) (err error) {
 	if s.poisoned != nil {
 		return s.poisoned
 	}
 	s.next++
 	name := fmt.Sprintf("hf_%d", s.next)
-	if _, err = s.tx.ExecContext(c, "SAVEPOINT "+name); err != nil {
+	save, rollback := "SAVEPOINT ", "ROLLBACK TO SAVEPOINT "
+	if sqlServer {
+		save, rollback = "SAVE TRANSACTION ", "ROLLBACK TRANSACTION "
+	}
+	if _, err = s.tx.ExecContext(c, save+name); err != nil {
 		s.poisoned = err
 		return
 	}
@@ -61,14 +75,16 @@ func (s *Scope) Nested(c context.Context, fn func(*Scope) error) (err error) {
 		pan := recover()
 		if pan != nil || err != nil {
 			s.hooks = s.hooks[:n]
-			if _, e := s.tx.ExecContext(c, "ROLLBACK TO SAVEPOINT "+name); e != nil {
+			if _, e := s.tx.ExecContext(c, rollback+name); e != nil {
 				s.poisoned = e
 				err = errors.Join(err, e)
 			}
 		}
-		if _, e := s.tx.ExecContext(c, "RELEASE SAVEPOINT "+name); e != nil {
-			s.poisoned = e
-			err = errors.Join(err, e)
+		if !sqlServer {
+			if _, e := s.tx.ExecContext(c, "RELEASE SAVEPOINT "+name); e != nil {
+				s.poisoned = e
+				err = errors.Join(err, e)
+			}
 		}
 		if pan != nil {
 			panic(pan)
@@ -105,10 +121,16 @@ func Within(c context.Context, db *sql.DB, fn func(*Scope) error) Outcome {
 	}
 	hookCtx, cancel := context.WithTimeout(context.WithoutCancel(c), 3*time.Second)
 	defer cancel()
+	// A failed observer must not skip later invalidations. The outcome stays
+	// committed, and each hook runs once with the shared post-commit budget.
+	var failures []error
 	for _, f := range s.hooks {
 		if e := fire(hookCtx, f); e != nil {
-			return Outcome{Committed, e}
+			failures = append(failures, e)
 		}
 	}
-	return Outcome{Committed, nil}
+	if len(failures) == 1 {
+		return Outcome{Committed, failures[0]}
+	}
+	return Outcome{Committed, errors.Join(failures...)}
 }

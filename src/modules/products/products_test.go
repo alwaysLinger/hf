@@ -20,7 +20,7 @@ import (
 )
 
 func TestLiveProducts(t *testing.T) {
-	if os.Getenv("M8_LIVE") != "1" {
+	if os.Getenv("M8_LIVE") != "1" && os.Getenv("M9_LIVE") != "1" {
 		t.Skip("requires disposable MySQL and Redis")
 	}
 	ctx := t.Context()
@@ -41,7 +41,7 @@ func TestLiveProducts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	store, err := cache.New(rc, "shop_products")
+	store, err := cache.New(rc, "shop_products_v2")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -132,5 +132,23 @@ func TestLiveProducts(t *testing.T) {
 	visit(path, 200, "高州", 3)
 	client.Jar, _ = cookiejar.New(nil)
 	visit(path, 200, "高州", 1)
+	if _, err = app.Call(ctx, "product-delete", id); err != nil {
+		t.Fatal(err)
+	}
+	if _, hit, e := store.Get(ctx, id); hit || e != nil {
+		t.Fatal("soft deletion did not evict", e)
+	}
+	visit(path, 404, "", 0)
+	if _, err = app.Call(ctx, "product-put", id, "new"); err == nil {
+		t.Fatal("tombstone recreated")
+	}
+	if _, err = app.Call(ctx, "product-restore", id); err != nil {
+		t.Fatal(err)
+	}
+	visit(path, 200, "高州", 2)
+	if _, err = app.Call(ctx, "product-restore", id); !errors.Is(err, sql.ErrNoRows) {
+		t.Fatal("unexpected restore", err)
+	}
+	t.Log("product-delete evicted cache, hidden row refused put, product-restore returned original title")
 	t.Log("schema applied twice, busy writer refused, SQL commit evicted cache, TLS sessions 1/2/3 and 1, legacy 404 preserved")
 }

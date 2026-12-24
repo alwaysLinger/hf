@@ -1,5 +1,5 @@
-// Package database provides explicit model mappings and versioned migrations
-// for MySQL. The caller chooses a connection pool or a transaction per operation.
+// Package database provides explicit model mappings and parameterized queries.
+// Versioned migrations target MySQL. Applications select the executor per operation.
 package database
 
 import (
@@ -50,16 +50,27 @@ type Model[T any] struct {
 // Repository holds a read-only mapping. Callbacks must be concurrency safe.
 type Repository[T any] struct {
 	model                                    Model[T]
+	dialect                                  Dialect
 	insert, update, remove, selectSQL, byKey string
 }
 
 var identifier = regexp.MustCompile("^[A-Za-z_][A-Za-z0-9_]{0,63}$")
 
-func quote(name string) string { return "`" + name + "`" }
+func quote(name string) string { return MySQL.quote(name) }
 
 func NewRepository[T any](m Model[T]) (Repository[T], error) {
+	return NewRepositoryFor(MySQL, m)
+}
+
+// NewRepositoryFor validates an explicit mapping and compiles its CRUD statements.
+func NewRepositoryFor[T any](dialect Dialect, m Model[T]) (Repository[T], error) {
 	var r Repository[T]
-	if !identifier.MatchString(m.Table) || m.Values == nil || m.Dest == nil || len(m.Columns) == 0 {
+	switch dialect {
+	case MySQL, PostgreSQL, SQLite, SQLServer:
+	default:
+		return r, fmt.Errorf("database: unsupported dialect %q", dialect)
+	}
+	if !dialect.valid(m.Table) || m.Values == nil || m.Dest == nil || len(m.Columns) == 0 {
 		return r, errors.New("database: incomplete or invalid model mapping")
 	}
 	columns := append([]string{m.Key}, m.Columns...)
@@ -69,21 +80,22 @@ func NewRepository[T any](m Model[T]) (Repository[T], error) {
 	seen := make(map[string]bool)
 	for i, col := range columns {
 		key := strings.ToLower(col)
-		if !identifier.MatchString(col) || seen[key] {
+		if !dialect.valid(col) || seen[key] {
 			return r, fmt.Errorf("database: invalid or duplicate column %q", col)
 		}
 		seen[key] = true
-		names[i] = quote(col)
+		names[i] = dialect.quote(col)
 		if i > 0 {
-			setters[i-1] = names[i] + " = ?"
+			setters[i-1] = names[i] + " = " + dialect.param(i)
 		}
 	}
-	list, table := strings.Join(names, ", "), quote(m.Table)
-	r.model = m
-	r.byKey = " WHERE " + names[0] + " = ?"
+	list, table := strings.Join(names, ", "), dialect.quote(m.Table)
+	r.model, r.dialect = m, dialect
+	keyMatch := " WHERE " + names[0] + " = "
+	r.byKey = keyMatch + dialect.param(1)
 	r.selectSQL = "SELECT " + list + " FROM " + table
-	r.insert = "INSERT INTO " + table + " (" + list + ") VALUES (" + placeholders(len(names)) + ")"
-	r.update = "UPDATE " + table + " SET " + strings.Join(setters, ", ") + r.byKey
+	r.insert = "INSERT INTO " + table + " (" + list + ") VALUES (" + dialect.params(1, len(names)) + ")"
+	r.update = "UPDATE " + table + " SET " + strings.Join(setters, ", ") + keyMatch + dialect.param(len(names))
 	r.remove = "DELETE FROM " + table + r.byKey
 	return r, nil
 }

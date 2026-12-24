@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Run on new, disposable loopback MySQL and Redis services only.
 set -euo pipefail
+unset M9_LIVE M9_PHP M9_PG M9_MSSQL
 unset HF_HTTP_ADDR HF_HTTP_MAX_JSON_BYTES HF_SHUTDOWN_GRACE HF_ORDER_DIR
 cd "$(dirname "$0")/../src"
 export GOTOOLCHAIN=local GOWORK=off M3_DB_PORT=13306
@@ -18,3 +19,4 @@ python3 ../scripts/m5-flow.py "$bin/shop"
 M3_LIVE=1 go test -race -count=1 -v ./scout -run '^TestLiveMySQLAfterCommit$'
 M6_SHOP="$bin/shop" go test -race -count=1 -timeout=75s -v ./modules/checkout -run '^TestLivePortal$'
 bash ../scripts/m8-check.sh live
+bash ../scripts/m9-check.sh live

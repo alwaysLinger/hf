@@ -50,10 +50,21 @@ jobs:
       - run: bash scripts/check.sh records
 
   live:
-    name: MySQL and Redis / jobs, orders, products and sessions
+    name: Data / MySQL, Redis, PostgreSQL and SQLite
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: labadmin
+          POSTGRES_PASSWORD: m9test
+          POSTGRES_DB: postgres
+        ports:
+          - 15432:5432
+        options: >-
+          --health-cmd="pg_isready -U labadmin -d postgres"
+          --health-interval=5s --health-timeout=3s --health-retries=18
       mysql:
         image: mysql:8.4
         env:
@@ -82,12 +93,17 @@ jobs:
           go-version: '1.26.12'
           cache: false
       - run: bash scripts/live.sh
-      - name: M8 / Hyperf foundation, validation and resources
-        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m8-live]'))
+      - name: M9 / SQLite and PostgreSQL
+        env:
+          PGPASSWORD: m9test
+        run: bash scripts/m9-check.sh postgres
+      - name: M8-M9 / Hyperf foundation, validation, resources and model events
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[m8-live]') || contains(github.event.head_commit.message, '[m9-live]')))
         run: |
           export HYPERF_PHP_HOME="$RUNNER_TEMP/hf-m8"
           bash src/archive/m2/verify/php-runtime/setup.sh
           bash scripts/m8-check.sh php
+          bash scripts/m9-check.sh php
       - name: Hyperf interop / HTTP, TCP, multiplex and gRPC
         if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m5-live]'))
         run: |
@@ -208,8 +224,8 @@ jobs:
           M3_DB_PORT: '13306'
 
   preview:
-    name: M8 / CLI archives and M6-M7 upgrade checks
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[m7-preview]') || contains(github.event.head_commit.message, '[m8-preview]')))
+    name: M9 / CLI archives and M6-M8 upgrade checks
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[m7-preview]') || contains(github.event.head_commit.message, '[m8-preview]') || contains(github.event.head_commit.message, '[m9-preview]')))
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -243,6 +259,16 @@ jobs:
           git archive d418e480569d86de0c3536a828dfc0ecfcec4540 | tar -x -C "$HF_UPGRADE_SOURCE"
           go run ./src/internal/apicheck -root "$HF_UPGRADE_SOURCE" -check plans/m7/api.txt
           bash scripts/m7-release.sh
+      - name: Compare M8 public API and restore an M8 offline project
+        env:
+          GOWORK: 'off'
+          GOTOOLCHAIN: local
+        run: |
+          export HF_UPGRADE_SOURCE="$RUNNER_TEMP/m8" HF_UPGRADE_FROM=M8
+          mkdir "$HF_UPGRADE_SOURCE"
+          git archive b829938bfbd07faccff05fe7e5ca1711fc906191 | tar -x -C "$HF_UPGRADE_SOURCE"
+          go run ./src/internal/apicheck -root "$HF_UPGRADE_SOURCE" -check plans/m8/api.txt
+          bash scripts/m7-release.sh
       - name: Assemble and verify CLI previews
         run: bash scripts/m7-dist.sh
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
@@ -252,3 +278,35 @@ jobs:
           if-no-files-found: error
           retention-days: 14
           compression-level: 0
+
+  m9-sqlserver:
+    name: M9 / SQL Server 2022 isolated validation
+    if: >-
+      github.repository == 'huangdijia/hyperf-go' && github.event_name == 'push' &&
+      github.event.before == 'b829938bfbd07faccff05fe7e5ca1711fc906191' &&
+      github.run_attempt == 1 && contains(github.event.head_commit.message, '[m9-sqlserver]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.26.12'
+          cache: false
+      - run: echo "GO126=$(go env GOROOT)" >> "$GITHUB_ENV"
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.27.0'
+          cache: false
+      - name: Run both probes in one disposable instance
+        run: |
+          set -euo pipefail
+          export MSSQL_SA_PASSWORD="Hf!9$(openssl rand -hex 24)"
+          echo "::add-mask::$MSSQL_SA_PASSWORD"
+          trap 'docker rm -f -v hf-m9-sql >/dev/null 2>&1 || true' EXIT
+          docker run -d --name hf-m9-sql -e ACCEPT_EULA=Y -e MSSQL_PID=Developer \
+            -e MSSQL_SA_PASSWORD -p 127.0.0.1:11433:1433 mcr.microsoft.com/mssql/server:2022-latest
+          GOROOT="$GO126" PATH="$GO126/bin:$PATH" bash scripts/m9-check.sh sqlserver
+          bash scripts/m9-check.sh sqlserver

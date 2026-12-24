@@ -18,6 +18,8 @@ import (
 
 const usage = `hf new [--require VERSION] DIR [MODULE]
 hf make module NAME [DIR]
+hf make model NAME TABLE KEY:TYPE,COLUMN:TYPE,... [DIR]
+hf make migration VERSION TABLE KEY:TYPE,COLUMN:TYPE,... [DIR]
 hf generate [DIR] | hf check [DIR] | hf inspect [DIR] | hf doctor [DIR]
 hf weave [PACKAGE] | hf weave-check [PACKAGE]
 hf watch DIR -- COMMAND [ARG...]
@@ -38,6 +40,9 @@ func run(args []string) error {
 	case "new":
 		return newProject(args[1:])
 	case "make":
+		if len(args) > 1 && (args[1] == "model" || args[1] == "migration") {
+			return makeSchema(args[1:])
+		}
 		return makeModule(args[1:])
 	}
 	if args[0] == "watch" {

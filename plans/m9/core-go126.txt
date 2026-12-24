@@ -1,0 +1,40 @@
+go version go1.26.12 linux/amd64
+=== RUN   TestDialectSQL
+=== RUN   TestDialectSQL/mysql
+=== RUN   TestDialectSQL/sqlite
+=== RUN   TestDialectSQL/postgres
+=== RUN   TestDialectSQL/sqlserver
+--- PASS: TestDialectSQL (0.00s)
+    --- PASS: TestDialectSQL/mysql (0.00s)
+    --- PASS: TestDialectSQL/sqlite (0.00s)
+    --- PASS: TestDialectSQL/postgres (0.00s)
+    --- PASS: TestDialectSQL/sqlserver (0.00s)
+=== RUN   TestInvalidDialectQuery
+--- PASS: TestInvalidDialectQuery (0.00s)
+=== RUN   TestPoolRouting
+--- PASS: TestPoolRouting (0.00s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/database	0.017s
+=== RUN   TestMappingAndJSON
+--- PASS: TestMappingAndJSON (0.00s)
+=== RUN   TestRelations
+--- PASS: TestRelations (0.00s)
+=== RUN   TestBatchWindows
+--- PASS: TestBatchWindows (0.00s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/orm	0.013s
+=== RUN   TestInvalidMapping
+--- PASS: TestInvalidMapping (0.00s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/modelcache	0.014s
+=== RUN   TestSchemaRejections
+--- PASS: TestSchemaRejections (0.01s)
+=== RUN   TestSchemaWorkflow
+<work>/shop: 23 declarations, 7 constructors
+created <work>/shop/models/product_model.go
+created <work>/shop/migrations/v42.go
+<work>/shop: 23 declarations, 7 constructors
+    schema_test.go:121: offline model and migration compiled, mapping order and DDL checked, duplicate names and older versions refused
+--- PASS: TestSchemaWorkflow (4.98s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/cmd/hf	5.017s
