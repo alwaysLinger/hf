@@ -54,7 +54,7 @@ func TestLiveReplica(t *testing.T) {
 	exec := func(db *sql.DB, q string) { t.Helper(); _, e := db.ExecContext(ctx, q); check(e) }
 	exec(writer, "CREATE TABLE replica_probe(id INT PRIMARY KEY, title VARCHAR(80)) ENGINE=InnoDB")
 	cleanup := writer
-	defer func() { cleanup.ExecContext(context.Background(), "DROP TABLE IF EXISTS replica_probe") }
+	defer func() { cleanup.ExecContext(context.Background(), "DROP TABLE IF EXISTS replica_probe") }()
 	exec(writer, "INSERT INTO replica_probe VALUES (1,'old')")
 	await := func() {
 		t.Helper()
