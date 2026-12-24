@@ -91,3 +91,14 @@ stability-live:
 	bash scripts/m18-deploy.sh
 soak:
 	M18_SECONDS=10 M18_ROUNDS=10 bash scripts/m18-soak.sh
+
+.PHONY: parity parity-audit parity-php
+parity:
+	bash scripts/m19-core.sh
+	bash scripts/m19-demo.sh
+parity-audit:
+	python3 scripts/m19-records.py --check
+	bash scripts/m19-audit.sh
+parity-php:
+	python3 scripts/m19-records.py --check --upstream "$${HYPERF_PHP_HOME:?}/hyperf"
+	bash scripts/m19-php.sh

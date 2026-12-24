@@ -1,0 +1,54 @@
+src/aspect	field Rule.Advice Around[In, Out]
+src/aspect	field Rule.Methods []string
+src/aspect	field Rule.Priority int
+src/aspect	func BindRules[In, Out any](name string, body Method[In, Out], rules ...Rule[In, Out]) (Method[In, Out], error)
+src/aspect	type Rule[In any, Out any] struct
+src/collection	field Group.Items []T
+src/collection	field Group.Key K
+src/collection	func Chunk[T any](items []T, size int) [][]T
+src/collection	func Filter[T any](items []T, keep func(T) bool) []T
+src/collection	func GroupBy[T any, K comparable](items []T, key func(T) K) []Group[K, T]
+src/collection	func KeyBy[T any, K comparable](items []T, key func(T) K) map[K]T
+src/collection	func Map[T, U any](items []T, fn func(T) U) []U
+src/collection	type Group[K comparable, T any] struct
+src/di	func BindSeparate[I, T any](r *Registry) error
+src/orm	func (*Tracked[T]).Changes() map[string]any
+src/orm	func (*Tracked[T]).Current() T
+src/orm	func (*Tracked[T]).Dirty() map[string]any
+src/orm	func (*Tracked[T]).DiscardChanges()
+src/orm	func (*Tracked[T]).IsClean(columns ...string) bool
+src/orm	func (*Tracked[T]).IsDirty(columns ...string) bool
+src/orm	func (*Tracked[T]).Original() T
+src/orm	func (*Tracked[T]).Replace(next T) error
+src/orm	func (*Tracked[T]).SyncChanges(columns ...string)
+src/orm	func (*Tracked[T]).SyncOriginal()
+src/orm	func (*Tracked[T]).WasChanged(columns ...string) bool
+src/orm	func (Model[T, K]).Track(original T, clone func(T) T) (*Tracked[T], error)
+src/orm	type Tracked[T any] struct
+src/snowflake	const EpochMS int64 = 1560960000000
+src/snowflake	field Meta.DC int64 json:"dc"
+src/snowflake	field Meta.Epoch int64 json:"epoch"
+src/snowflake	field Meta.MS int64 json:"ms"
+src/snowflake	field Meta.Seq int64 json:"seq"
+src/snowflake	field Meta.Worker int64 json:"worker"
+src/snowflake	func (*Generator).Next(ctx context.Context) (string, error)
+src/snowflake	func Decode(wire string, epoch int64) (Meta, error)
+src/snowflake	func Encode(m Meta) (string, error)
+src/snowflake	func New(dc int64, worker int64) (*Generator, error)
+src/snowflake	func NewWithClock(epoch int64, dc int64, worker int64, clock func() int64) (*Generator, error)
+src/snowflake	type Generator struct
+src/snowflake	type Meta struct
+src/snowflake	var ErrBackward error
+src/snowflake	var ErrRange error
+src/validation	func Confirmed() Rule
+src/validation	func Different(others ...string) Rule
+src/validation	func Filled() Rule
+src/validation	func Missing() Rule
+src/validation	func Present() Rule
+src/validation	func RequiredIf(other string, values ...any) Rule
+src/validation	func RequiredUnless(other string, values ...any) Rule
+src/validation	func RequiredWith(others ...string) Rule
+src/validation	func RequiredWithAll(others ...string) Rule
+src/validation	func RequiredWithout(others ...string) Rule
+src/validation	func RequiredWithoutAll(others ...string) Rule
+src/validation	func Same(other string) Rule

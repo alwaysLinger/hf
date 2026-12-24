@@ -32,7 +32,7 @@ jobs:
         with:
           go-version: ${{ matrix.go }}
           cache: false
-      - name: M18 / public contracts against the M16 and M17 sources
+      - name: M19 / public contracts against M16, M17 and M18
         if: matrix.go == '1.27.0'
         run: |
           mkdir "$RUNNER_TEMP/base-m16"
@@ -41,10 +41,15 @@ jobs:
           mkdir "$RUNNER_TEMP/base-m17"
           git archive 5a8268a2569234243a701451341819fa4625105d | tar -x -C "$RUNNER_TEMP/base-m17"
           bash scripts/m18-api.sh "$RUNNER_TEMP/base-m17"
+          mkdir "$RUNNER_TEMP/base-m18"
+          git archive 47420b00529c9d9485013eba0f49f79f288b4ec4 | tar -x -C "$RUNNER_TEMP/base-m18"
+          bash scripts/m19-api.sh "$RUNNER_TEMP/base-m18"
       - run: bash scripts/check.sh workspace
       - run: bash scripts/check.sh core
       - run: bash scripts/check.sh adapters
-      - name: M17 / generated services, extensions and pinned module install
+      - name: M19 / require recorded offline tests to stay enabled
+        run: bash scripts/m19-audit.sh
+      - name: M19 / offline app, generated services and pinned module install
         run: bash scripts/check.sh release
       - name: M18 / read-only service, production secrets and graceful drain
         if: matrix.go == '1.27.0'
@@ -134,6 +139,9 @@ jobs:
           git archive 35bbb048a2ebe6808c10764b95ea20f714e77603 | tar -x -C "$HF_M9_SOURCE"
           python3 scripts/m9-shop-upgrade.py
       - run: bash scripts/live.sh
+      - name: M19 / rollback, retry, committed changes and Redis
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m19-live]'))
+        run: bash scripts/m19-live.sh
       - name: M16 / standalone service, shared catalog, workers and scheduled tasks
         if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[m16-live]') || (contains(github.event.head_commit.message, '[m17-live]') || contains(github.event.head_commit.message, '[m18-live]'))))
         run: bash scripts/m16-live.sh
@@ -192,7 +200,7 @@ jobs:
 
   replica:
     name: M10 / MySQL GTID replication and lag
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m10-live]'))
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[m10-live]') || contains(github.event.head_commit.message, '[m19-live]')))
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -251,6 +259,41 @@ jobs:
           go-version: '1.26.12'
           cache: false
       - run: bash scripts/m12-brokers.sh
+
+  m19-upstream:
+    name: M19 / 108 upstream packages and PHP differential tests
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m19-live]'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_RANDOM_ROOT_PASSWORD: 'yes'
+          MYSQL_DATABASE: m3test
+          MYSQL_USER: m3
+          MYSQL_PASSWORD: m3test
+        ports:
+          - 13306:3306
+        options: >-
+          --health-cmd="mysql -h127.0.0.1 -um3 -pm3test m3test -e 'SELECT 1'"
+          --health-interval=5s --health-timeout=5s --health-retries=24
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.27.0'
+          cache: false
+      - name: Compare pinned sources, DI, AOP, ORM, validation, collection and IDs
+        run: |
+          export HYPERF_PHP_HOME="$RUNNER_TEMP/hf-m19"
+          bash src/archive/m2/verify/php-runtime/setup.sh
+          python3 scripts/m19-records.py --check --upstream "$HYPERF_PHP_HOME/hyperf"
+          bash scripts/m15-php.sh
+          bash scripts/m19-php.sh
+          bash scripts/m10-check.sh php
 
   m15-upstream:
     name: M15 / Hyperf DI, ConfigProvider and proxy comparison
@@ -347,8 +390,8 @@ jobs:
           M3_DB_PORT: '13306'
 
   preview:
-    name: M18 / CLI archives and M6-M17 upgrade checks
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[m7-preview]') || contains(github.event.head_commit.message, '[m8-preview]') || contains(github.event.head_commit.message, '[m9-preview]') || contains(github.event.head_commit.message, '[m10-preview]') || contains(github.event.head_commit.message, '[m11-preview]') || contains(github.event.head_commit.message, '[m12-preview]') || contains(github.event.head_commit.message, '[m13-preview]') || contains(github.event.head_commit.message, '[m14-preview]') || contains(github.event.head_commit.message, '[m15-preview]') || contains(github.event.head_commit.message, '[m16-preview]') || contains(github.event.head_commit.message, '[m17-preview]') || contains(github.event.head_commit.message, '[m18-preview]')))
+    name: M19 / CLI archives and M6-M18 upgrade checks
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[m7-preview]') || contains(github.event.head_commit.message, '[m8-preview]') || contains(github.event.head_commit.message, '[m9-preview]') || contains(github.event.head_commit.message, '[m10-preview]') || contains(github.event.head_commit.message, '[m11-preview]') || contains(github.event.head_commit.message, '[m12-preview]') || contains(github.event.head_commit.message, '[m13-preview]') || contains(github.event.head_commit.message, '[m14-preview]') || contains(github.event.head_commit.message, '[m15-preview]') || contains(github.event.head_commit.message, '[m16-preview]') || contains(github.event.head_commit.message, '[m17-preview]') || contains(github.event.head_commit.message, '[m18-preview]') || contains(github.event.head_commit.message, '[m19-preview]')))
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -481,6 +524,16 @@ jobs:
           mkdir "$HF_UPGRADE_SOURCE"
           git archive 5a8268a2569234243a701451341819fa4625105d | tar -x -C "$HF_UPGRADE_SOURCE"
           go run ./src/internal/apicheck -root "$HF_UPGRADE_SOURCE" -check plans/m17/api.txt
+          bash scripts/m7-release.sh
+      - name: Compare M18 public API and restore an M18 offline project
+        env:
+          GOWORK: 'off'
+          GOTOOLCHAIN: local
+        run: |
+          export HF_UPGRADE_SOURCE="$RUNNER_TEMP/m18" HF_UPGRADE_FROM=M18
+          mkdir "$HF_UPGRADE_SOURCE"
+          git archive 47420b00529c9d9485013eba0f49f79f288b4ec4 | tar -x -C "$HF_UPGRADE_SOURCE"
+          go run ./src/internal/apicheck -root "$HF_UPGRADE_SOURCE" -check plans/m18/api.txt
           bash scripts/m7-release.sh
       - name: Assemble and verify CLI previews
         run: bash scripts/m7-dist.sh

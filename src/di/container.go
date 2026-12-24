@@ -122,6 +122,13 @@ func Make[T any](c *Container) (T, error) {
 	if c.building != nil {
 		return zero, errors.New("Make is only valid after startup")
 	}
+	return construct[T](c)
+}
+
+// construct bypasses only the root cache. BindSeparate also uses it at startup,
+// while the interface key is still protected by resolve's cycle check.
+func construct[T any](c *Container) (T, error) {
+	var zero T
 	k := reflect.TypeFor[T]()
 	f, ok := c.defs[k]
 	if !ok {

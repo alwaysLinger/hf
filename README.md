@@ -2,9 +2,9 @@
 
 [![CI](https://github.com/huangdijia/hyperf-go/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/huangdijia/hyperf-go/actions/workflows/ci.yml)
 
-一个 Go monorepo，面向 Hyperf 框架能力迁移。M18 支持部署前检查、HTTP 摘流、可靠队列和故障恢复测试。用 `hf make service` 为同一个服务生成 HTTP、JSON-RPC、命令和任务入口，共用类型化配置和依赖注入。支持从最小骨架起步，也可以一次生成集成 HTTP、RPC、ORM、缓存、队列、调度和指标的服务。当前提供 `v0.1.0-alpha` 预览构建，尚未发布版本标签。所有新增框架能力进入同一条主线，由同一个应用容器和命令行装配。现有示例使用隔离实验实例和合成订单。
+一个 Go monorepo，面向 Hyperf 框架能力迁移。M19 增加独立接口绑定、按方法选择切面、ORM 变更追踪、跨字段校验、集合和雪花 ID。用 `hf make service` 为同一个服务生成 HTTP、JSON-RPC、命令和任务入口，共用类型化配置和依赖注入。支持从最小骨架起步，也可以一次生成集成 HTTP、RPC、ORM、缓存、队列、调度和指标的服务。当前提供 `v0.1.0-alpha` 预览构建，尚未发布版本标签。所有新增框架能力进入同一条主线，由同一个应用容器和命令行装配。现有示例使用隔离实验实例和合成订单。
 
-[M18 部署与恢复](docs/m18/README.md) · [M17 生成服务](docs/m17/README.md) · [M16 创建与部署](docs/m16/README.md) · [五分钟起步](docs/m8/README.md) · [M15 依赖注入与扩展](docs/m15/README.md) · [M14 配置与观测](docs/m14/README.md) · [M13 微服务](docs/m13/README.md) · [M12 异步任务](docs/m12/README.md) · [M11 Web 应用](docs/m11/README.md) · [M10 接入与升级](docs/m10/README.md) · [框架源码](src) · [阶段产物](plans/README.md) · [项目文档](docs/README.md) · [M6 接入指南](docs/m6/README.md) · [M5 接入指南](docs/m5/README.md) · [M4-B 接入指南](docs/m4-b/README.md) · [M4 验证全景](plans/m4/Hyperf_Go_M4验证全景.html)
+[M19 迁移审计](docs/m19/README.md) · [M18 部署与恢复](docs/m18/README.md) · [M17 生成服务](docs/m17/README.md) · [M16 创建与部署](docs/m16/README.md) · [五分钟起步](docs/m8/README.md) · [M15 依赖注入与扩展](docs/m15/README.md) · [M14 配置与观测](docs/m14/README.md) · [M13 微服务](docs/m13/README.md) · [M12 异步任务](docs/m12/README.md) · [M11 Web 应用](docs/m11/README.md) · [M10 接入与升级](docs/m10/README.md) · [框架源码](src) · [阶段产物](plans/README.md) · [项目文档](docs/README.md) · [M6 接入指南](docs/m6/README.md) · [M5 接入指南](docs/m5/README.md) · [M4-B 接入指南](docs/m4-b/README.md) · [M4 验证全景](plans/m4/Hyperf_Go_M4验证全景.html)
 
 ## 从这里开始
 
@@ -72,6 +72,7 @@ go build -o "$work/hf" ./src/cmd/hf
 | M16 应用骨架与部署 | [创建与配置](docs/m16/README.md) · [双版本验收](plans/m16/README.md) · [组件进度](plans/m16/Hyperf_Go_M16_108组件迁移进度.csv) |
 | M17 服务接口与调用生命周期 | [生成与扩展](docs/m17/README.md) · [API 兼容规则](docs/m17/compatibility.md) · [验收与记录](plans/m17/README.md) |
 | M18 部署与稳定性 | [部署指南](docs/m18/README.md) · [可靠任务](docs/m18/queue.md) · [负载与故障验收](plans/m18/README.md) |
+| M19 组件行为与迁移边界 | [差分与接入](docs/m19/README.md) · [108 组件审计](plans/m19/Hyperf_Go_M19_108组件迁移进度.csv) · [双版本复测](plans/m19/README.md) · [Beta 准入](docs/m19/beta.md) |
 
 ## 验证与提交
 

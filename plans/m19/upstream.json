@@ -1,0 +1,758 @@
+{
+  "config": {
+    "php": 8,
+    "entry": "src/config/src/Config.php",
+    "doc": "docs/zh-cn/config.md",
+    "doc_sha256": "faa429cac7a01f250dde8360934165cf38c7598f2bec33f283b4ec73ff3bbe1b",
+    "source_sha256": "41a95e10cba8234fb35f3b41db83da58f1ead26661e5faa5ca3d23f5d5c55f07"
+  },
+  "context": {
+    "php": 5,
+    "entry": "src/context/src/Context.php",
+    "doc": "docs/zh-cn/coroutine.md",
+    "doc_sha256": "81862c390c6ac97ebb2d7a7050d4ae2033170a174901aad3e013b47256c76059",
+    "source_sha256": "aa8919ea98fa0c5fb36ab7b49ad6520bd13a624033cc113556dea6d0480fd079"
+  },
+  "di": {
+    "php": 86,
+    "entry": "src/di/src/Container.php",
+    "doc": "docs/zh-cn/di.md",
+    "doc_sha256": "67c7722dda3eaa6f438b9d91cd5729b7f0d657e6f431674250211b3fc0bd2575",
+    "source_sha256": "e74a027e743c0f8bcc9eab9976668bbff668883d632f33ae7ff46e990e25f0a4"
+  },
+  "event": {
+    "php": 9,
+    "entry": "src/event/src/EventDispatcher.php",
+    "doc": "docs/zh-cn/event.md",
+    "doc_sha256": "8d5d4d095fbf97d8a0b1f83679ba4db26111b850b6f4e4e47450ee9dd809fafe",
+    "source_sha256": "435727532ad9d54fea473474382df1984b3481be0ae1c082848b5d914748c641"
+  },
+  "http-server": {
+    "php": 36,
+    "entry": "src/http-server/src/Router/Router.php",
+    "doc": "docs/zh-cn/router.md",
+    "doc_sha256": "ef8609ad038f2aa31016ff6dd0b28dbcab914ecebe4d167b83ced17c51944aeb",
+    "source_sha256": "2d5c688b2f32bada38133310e2bc97809d07221db35c2a66a7c2044daecd7297"
+  },
+  "http-message": {
+    "php": 37,
+    "entry": "src/http-message/src/Upload/UploadedFile.php",
+    "doc": "docs/zh-cn/request.md",
+    "doc_sha256": "c96cb49431265258d549fc56abdf5c0c9bb9b3aa7452055f2631fb1122293186",
+    "source_sha256": "6a9f86cd46c281d90e4a5dc8df466af8e2b7504229eed83c1e098dc49074214b"
+  },
+  "dispatcher": {
+    "php": 6,
+    "entry": "src/dispatcher/src/HttpDispatcher.php",
+    "doc": "docs/zh-cn/middleware/middleware.md",
+    "doc_sha256": "0c95ac1fcf0f3cd15a364f8b3c8ebb4ee47598e3e541e444fd61d0752a2b2803",
+    "source_sha256": "b74b28888dc1910eded454580b7d939dafdf0b9406ddcd7bc9269416eece2317"
+  },
+  "server": {
+    "php": 26,
+    "entry": "src/server/src/Server.php",
+    "doc": "docs/zh-cn/lifecycle.md",
+    "doc_sha256": "c4a74c5d24ba917ef5c0116eb01a488af68afd599e311109854031d446b58c60",
+    "source_sha256": "7c6743c7e2ea60e0db8462ebab4d1de36bd644b2facc33361ec0e2a55c201aa8"
+  },
+  "exception-handler": {
+    "php": 10,
+    "entry": "src/exception-handler/src/ExceptionHandler.php",
+    "doc": "docs/zh-cn/exception-handler.md",
+    "doc_sha256": "60edce39b9d6fb1f069d6250beb9f8c272231fe176ce9442069b967e1ffc887f",
+    "source_sha256": "8c78a6b93bdbf0b13e02a657b25fadd17f3d3c701484f64f99ecbe44da462caf"
+  },
+  "framework": {
+    "php": 43,
+    "entry": "src/framework/src/ApplicationFactory.php",
+    "doc": "docs/zh-cn/lifecycle.md",
+    "doc_sha256": "c4a74c5d24ba917ef5c0116eb01a488af68afd599e311109854031d446b58c60",
+    "source_sha256": "cf0b607355c32f5871e56ad0d01053bda6bc967984f31205f89344e56dc5af48"
+  },
+  "contract": {
+    "php": 43,
+    "entry": "src/contract/src/DispatcherInterface.php",
+    "doc": "docs/zh-cn/component-guide/intro.md",
+    "doc_sha256": "3ebb60676cc37b03bf96eb7ae75959dc16d793e8b389af825347cb295387bdf5",
+    "source_sha256": "dd4bb1e803bdabe294c6d070c36784cf9b8bc6d954d054409e785d79f0989945"
+  },
+  "code-parser": {
+    "php": 6,
+    "entry": "src/code-parser/src/PhpParser.php",
+    "doc": "docs/zh-cn/annotation.md",
+    "doc_sha256": "c06eb7358b9b3d0b3a3a5fde757dfaa914ae857035343e329e72e51bd9e39d1c",
+    "source_sha256": "7965f5cf66a826bd7f958212aef1cd552782a670e132e846dd0f10bf09f83798"
+  },
+  "coordinator": {
+    "php": 5,
+    "entry": "src/coordinator/src/Coordinator.php",
+    "doc": "docs/zh-cn/coroutine.md",
+    "doc_sha256": "81862c390c6ac97ebb2d7a7050d4ae2033170a174901aad3e013b47256c76059",
+    "source_sha256": "81600ae905782b255d6c6953beb77663b34e6fc6355370fc82790631eacd8924"
+  },
+  "coroutine": {
+    "php": 19,
+    "entry": "src/coroutine/src/Parallel.php",
+    "doc": "docs/zh-cn/coroutine.md",
+    "doc_sha256": "81862c390c6ac97ebb2d7a7050d4ae2033170a174901aad3e013b47256c76059",
+    "source_sha256": "0a9685e91f936ff316571fee0a79f0fbe883f3f8e3711616d381012ba969b8a3"
+  },
+  "pipeline": {
+    "php": 1,
+    "entry": "src/pipeline/src/Pipeline.php",
+    "doc": "docs/zh-cn/middleware/middleware.md",
+    "doc_sha256": "0c95ac1fcf0f3cd15a364f8b3c8ebb4ee47598e3e541e444fd61d0752a2b2803",
+    "source_sha256": "96e79f586407d66e4afe416871ea78456ad53702ba78ef94411b7655c92e6190"
+  },
+  "signal": {
+    "php": 8,
+    "entry": "src/signal/src/SignalManager.php",
+    "doc": "docs/zh-cn/signal.md",
+    "doc_sha256": "8a2cd78fcdbeba092c4dce282e376c949d26f3534cbbcfe6fc2c5b1c6a05376c",
+    "source_sha256": "6332f99aa96ddd7b05ffb3d24e8b789c73aff62335c3606968a2d4548f80f3f3"
+  },
+  "pool": {
+    "php": 18,
+    "entry": "src/pool/src/Pool.php",
+    "doc": "docs/zh-cn/pool.md",
+    "doc_sha256": "4fc791f0e71d1083c015207526d6c3f53377d81cd1398fd419ac0c3c00263eb6",
+    "source_sha256": "285162ae67ec237f7a136dfa89669d5dcb030144be5c0fc6d32c65715e00a5ca"
+  },
+  "command": {
+    "php": 23,
+    "entry": "src/command/src/Command.php",
+    "doc": "docs/zh-cn/command.md",
+    "doc_sha256": "b9cf3e662ef80ee59ff4fa47dc550bb6a916904ed5cff689f93c7d791eac5a57",
+    "source_sha256": "082ceeac2da65c9ed904a649a5e155dbd9116212d4711bf39d69c32fc4694796"
+  },
+  "devtool": {
+    "php": 26,
+    "entry": "src/devtool/src/VendorPublishCommand.php",
+    "doc": "docs/zh-cn/devtool.md",
+    "doc_sha256": "1cf04708eb2c5e23ed984b9e4701415fbdb39283b4f605350dfe8a69e0c76e44",
+    "source_sha256": "997a68c2d550b0437fa59d545740fc33ba4ec47789d1784a394c6f51f2ea9050"
+  },
+  "testing": {
+    "php": 26,
+    "entry": "src/testing/src/Client.php",
+    "doc": "docs/zh-cn/testing.md",
+    "doc_sha256": "6da16edd65853175d084b778a67b0b9910a141f2dbaae374f4ffcc81e03302f0",
+    "source_sha256": "f1bc9b5a6149af9a5686b0c125314fdd81b38c83e99b153df8c82c5be224f71e"
+  },
+  "logger": {
+    "php": 6,
+    "entry": "src/logger/src/Logger.php",
+    "doc": "docs/zh-cn/logger.md",
+    "doc_sha256": "beed3e4c7967e052164eb324b35479beebf8c6ec340491868d3a65e849a6dd2a",
+    "source_sha256": "e9f876a283d753061303a3aab47e4eae8fa1f21bb2293620be13f814414e889a"
+  },
+  "support": {
+    "php": 27,
+    "entry": "src/support/src/Composer.php",
+    "doc": "docs/zh-cn/component-guide/configprovider.md",
+    "doc_sha256": "3010c780b35f9b1e588b97c379ad9da44e92830123cb57d4263dc1bef347d364",
+    "source_sha256": "5f1d40065add1bda127429726af19cd91a257261d095b16985c8855f8da29c0d"
+  },
+  "stdlib": {
+    "php": 1,
+    "entry": "src/stdlib/src/SplPriorityQueue.php",
+    "doc": "docs/zh-cn/aop.md",
+    "doc_sha256": "00ab4c9262b931f6d4d30b5465ad5fad9ceaf673d14a0de866882809737f8077",
+    "source_sha256": "dcfa582d201732bd28bc8cb50d6fa5150529dc2adbcbe5ed1bd2ec5a4f3a8ea1"
+  },
+  "collection": {
+    "php": 9,
+    "entry": "src/collection/src/Collection.php",
+    "doc": "docs/zh-cn/support.md",
+    "doc_sha256": "3f9c582233bbccca11c888c6ebf84e2d9ccaa23055c0e5c947592105b086d8ec",
+    "source_sha256": "3764a7d8c61d928cff4b2e39b5dbd9c1f50730337d3e185081cab33248d51b99"
+  },
+  "stringable": {
+    "php": 5,
+    "entry": "src/stringable/src/Stringable.php",
+    "doc": "docs/zh-cn/support.md",
+    "doc_sha256": "3f9c582233bbccca11c888c6ebf84e2d9ccaa23055c0e5c947592105b086d8ec",
+    "source_sha256": "64c325feacb044512702f08fb24cf744b48e4caca78e43cfcc16fea1696b7acc"
+  },
+  "macroable": {
+    "php": 1,
+    "entry": "src/macroable/src/Macroable.php",
+    "doc": "docs/zh-cn/support.md",
+    "doc_sha256": "3f9c582233bbccca11c888c6ebf84e2d9ccaa23055c0e5c947592105b086d8ec",
+    "source_sha256": "d27057f4f0c7f1fc44319212ed88ea3c8d228d6d1cdf2f526ec07117c9583013"
+  },
+  "codec": {
+    "php": 8,
+    "entry": "src/codec/src/Json.php",
+    "doc": "docs/zh-cn/support.md",
+    "doc_sha256": "3f9c582233bbccca11c888c6ebf84e2d9ccaa23055c0e5c947592105b086d8ec",
+    "source_sha256": "50a860e92caaf68666d2272b0ea8d2d840ad6b6db42ee146cbc99475040c7077"
+  },
+  "serializer": {
+    "php": 8,
+    "entry": "src/serializer/src/Serializer.php",
+    "doc": "docs/zh-cn/response.md",
+    "doc_sha256": "0542b15e1cc28bfdae39f43179b9d801d90ca1839c5e01850ce42a45c7bbfd18",
+    "source_sha256": "11b5d01f52ffe043883f38820dce1063a466d3ee4a18c6632e0e553cf6b19d88"
+  },
+  "validation": {
+    "php": 45,
+    "entry": "src/validation/src/Concerns/ValidatesAttributes.php",
+    "doc": "docs/zh-cn/validation.md",
+    "doc_sha256": "842aded0f388d76985ce905355710024abd233de572bf835d561d0b1b6abdbb8",
+    "source_sha256": "fa971aa2e54691e9aefdf532ccb841ef8e3ce15bd9da6cf14f87cfbac52aee23"
+  },
+  "resource": {
+    "php": 15,
+    "entry": "src/resource/src/Json/JsonResource.php",
+    "doc": "docs/zh-cn/db/resource.md",
+    "doc_sha256": "0d03534aee27276aae4c0a618e6fe52cfaceed27a46f72d8947e126c36c96c9d",
+    "source_sha256": "d08390abf0ddf1381b5373ce04975246a5cbaed381e1b6e2397c259b6d8ab9c1"
+  },
+  "database": {
+    "php": 164,
+    "entry": "src/database/src/Model/Model.php",
+    "doc": "docs/zh-cn/db/model.md",
+    "doc_sha256": "6e0b9811c3c34c0b2123376ce067b2840d077e86625b68d016e4f5725fb4fa30",
+    "source_sha256": "3fd8faaacc201047ca21ad28b9f716e9680a2664fca2159b489f93dede4cfa6a"
+  },
+  "db-connection": {
+    "php": 21,
+    "entry": "src/db-connection/src/ConnectionResolver.php",
+    "doc": "docs/zh-cn/db/quick-start.md",
+    "doc_sha256": "1947dfce77e9ce8e5c339000acef85b673b348b6a3e1d3518bb7d9783d87f22d",
+    "source_sha256": "eb40fef8b92d6f8a2036d6df3077859fe619a84b2975335cae9e7b696beedcf3"
+  },
+  "db": {
+    "php": 17,
+    "entry": "src/db/src/DB.php",
+    "doc": "docs/zh-cn/db/db.md",
+    "doc_sha256": "2612b632c4e53148de296735671a01c94a84c985acec8e6393d99b2e313c7e7b",
+    "source_sha256": "e8cdf1dc090e858df89428ed999e3d9ce73320b4ee76f4d3546d739818c15ed9"
+  },
+  "database-sqlite": {
+    "php": 8,
+    "entry": "src/database-sqlite/src/SQLiteConnection.php",
+    "doc": "docs/zh-cn/db/migration.md",
+    "doc_sha256": "4ae7417167d4e05a3d401184e2ffe2ab857ef3f44d6e299cfda4201e37faeba1",
+    "source_sha256": "3c79c889a63d46897aee352a22d5cbc7d6e22347b6356f909888d367106f4523"
+  },
+  "database-pgsql": {
+    "php": 20,
+    "entry": "src/database-pgsql/src/PostgreSqlConnection.php",
+    "doc": "docs/zh-cn/db/migration.md",
+    "doc_sha256": "4ae7417167d4e05a3d401184e2ffe2ab857ef3f44d6e299cfda4201e37faeba1",
+    "source_sha256": "8384ca161abbd57477d0971ac8ad30d5492f644612ff3c861e0f56a661f9456e"
+  },
+  "database-sqlserver": {
+    "php": 11,
+    "entry": "src/database-sqlserver/src/SqlServerConnection.php",
+    "doc": "docs/zh-cn/db/quick-start.md",
+    "doc_sha256": "1947dfce77e9ce8e5c339000acef85b673b348b6a3e1d3518bb7d9783d87f22d",
+    "source_sha256": "bb0911aef2cd517ca3f081b99cc0058d0d018611838ad4ee7d06e582f3ab5170"
+  },
+  "migration-generator": {
+    "php": 5,
+    "entry": "src/migration-generator/src/MigrationGenerator.php",
+    "doc": "docs/zh-cn/db/migration.md",
+    "doc_sha256": "4ae7417167d4e05a3d401184e2ffe2ab857ef3f44d6e299cfda4201e37faeba1",
+    "source_sha256": "30b59081dfc0a8069ddca5e417a9bd4b7a756cd77ac00c51c2c6114c8aea6419"
+  },
+  "model-cache": {
+    "php": 22,
+    "entry": "src/model-cache/src/Manager.php",
+    "doc": "docs/zh-cn/db/model-cache.md",
+    "doc_sha256": "ddb9adc5b771dd76f21feaa6c10c7ab92dd4831b0254b382c52e81a74852edca",
+    "source_sha256": "1dccfb6d83be00f8ed7ee84003a5c8d7ce7c95ff61b04571868a18ee3ff22803"
+  },
+  "model-listener": {
+    "php": 6,
+    "entry": "src/model-listener/src/Listener/ModelEventListener.php",
+    "doc": "docs/zh-cn/db/event.md",
+    "doc_sha256": "63886c16cfe747ccdabcc3b8e139f24b1e0594a9f1f3c1a6e62ab16290758067",
+    "source_sha256": "d6de1b5126a978f0c8bb576c773a279806810d36626599936351f1f97b397024"
+  },
+  "paginator": {
+    "php": 10,
+    "entry": "src/paginator/src/LengthAwarePaginator.php",
+    "doc": "docs/zh-cn/paginator.md",
+    "doc_sha256": "7c29ea46c823474176f30f3e73f0f9706d042401a10478170c928dd5c65db91b",
+    "source_sha256": "1fbedfc3e7629fe0c8457422ec6e2c3db61b63a8aae4df7b5c55326378d8b133"
+  },
+  "cache": {
+    "php": 34,
+    "entry": "src/cache/src/CacheManager.php",
+    "doc": "docs/zh-cn/cache.md",
+    "doc_sha256": "c39b824570737fcf5c11420a4757912c30f03d19bc4d7a86277e5160d35d8e44",
+    "source_sha256": "2ff4b55dbd78b5fcedb6dff3d4001967d5a08ee5e47913d8510cb4d5575bdff8"
+  },
+  "redis": {
+    "php": 20,
+    "entry": "src/redis/src/RedisConnection.php",
+    "doc": "docs/zh-cn/redis.md",
+    "doc_sha256": "11f9e0cca61e1504f5a6b7274dff886f596af18216c1f14ce9250b95f5d264e5",
+    "source_sha256": "5510fa0869a4c4d00ce8ef32e86190443b58b6d6b404d4c6b7757fd39e93aede"
+  },
+  "session": {
+    "php": 13,
+    "entry": "src/session/src/Session.php",
+    "doc": "docs/zh-cn/session.md",
+    "doc_sha256": "753e646b7a2b53f128915c8b7678676b09e3f0b0a6c660d2fd33c939c5a9f196",
+    "source_sha256": "dc34b170c39167a5b0e3f25a01a4d0d66d46a032a967f63364e5114d2bf406f4"
+  },
+  "snowflake": {
+    "php": 16,
+    "entry": "src/snowflake/src/IdGenerator.php",
+    "doc": "docs/zh-cn/snowflake.md",
+    "doc_sha256": "6befdc90382160ef05dfe3e76a5241092b963eec7ccc86e94af532b63cbcc7a4",
+    "source_sha256": "28f18b75a25101f323c71977e3114797dc20785072d61a4e0b732401d07ad930"
+  },
+  "process": {
+    "php": 16,
+    "entry": "src/process/src/ProcessManager.php",
+    "doc": "docs/zh-cn/process.md",
+    "doc_sha256": "6b29fb99be10b1ea219ad8b5c0dba7dea48cb13a0d698edfb0490b550df263a7",
+    "source_sha256": "7ab5d6e9a4fe9966b9376798d7952eead37c135dfb42694958d4db931ad92140"
+  },
+  "memory": {
+    "php": 4,
+    "entry": "src/memory/src/AtomicManager.php",
+    "doc": "docs/zh-cn/changelog/3.2.md",
+    "doc_sha256": "be82903c98da97bc29183af18177d013b748485175e6e15ccc0500e5d81fa557",
+    "source_sha256": "049e9cfa886b4227e4262cdeb67b4a8f440897a29c877a71dc3f2deadbfe2256"
+  },
+  "async-queue": {
+    "php": 35,
+    "entry": "src/async-queue/src/Driver/RedisDriver.php",
+    "doc": "docs/zh-cn/async-queue.md",
+    "doc_sha256": "e9896625fe75a731f5d3ba2fa5176f8f5ce397189463696a1d17c78ed172d798",
+    "source_sha256": "3ec8075ebfb8171d6027bdd006f6d0b8bfeb92c3580f3f40edd9758866469422"
+  },
+  "amqp": {
+    "php": 50,
+    "entry": "src/amqp/src/Consumer.php",
+    "doc": "docs/zh-cn/amqp.md",
+    "doc_sha256": "2dbe8c09d20c918f179f738ce4b1ab0644fa17830d9bb1b49dfe8964a4ab6ade",
+    "source_sha256": "9cdd2f7be83d2e3bdf6104562bb7650d107928ae49a91d56bae9ba287263c824"
+  },
+  "kafka": {
+    "php": 25,
+    "entry": "src/kafka/src/AbstractConsumer.php",
+    "doc": "docs/zh-cn/kafka.md",
+    "doc_sha256": "248f51d97cf4ecde04e0e3c123297ab631e90012440061ff8250aa02202e76bb",
+    "source_sha256": "b5cb3a681310e9a236a52909bb2d608d764ce59cdc4c9456a359bd9e5c4f4057"
+  },
+  "nats": {
+    "php": 35,
+    "entry": "src/nats/src/EncodedConnection.php",
+    "doc": "docs/zh-cn/nats.md",
+    "doc_sha256": "e242f44c6378891e604451720dc3a19524b26c32158a49625d32eeed668859a8",
+    "source_sha256": "a5cb32b70ae24bfae0e32461056e555a7884d1d34ebc63d690797fb429512a8c"
+  },
+  "nsq": {
+    "php": 29,
+    "entry": "src/nsq/src/Nsq.php",
+    "doc": "docs/zh-cn/nsq.md",
+    "doc_sha256": "8c872750faa23c5a37dfc7b58c95394f59a605321a045167ba37cf823f14c017",
+    "source_sha256": "e71989b1b7dae5cf165f88e56943a41a4d9a5edff9472431097fbbaaa2c15880"
+  },
+  "crontab": {
+    "php": 33,
+    "entry": "src/crontab/src/Scheduler.php",
+    "doc": "docs/zh-cn/crontab.md",
+    "doc_sha256": "f93bdc9646aee82e5116728eaf6f87bb8f5927e71ec8bca70f1e3191f35cc760",
+    "source_sha256": "41995c5b4ae1e00a28872dc02abb71da5f1f9364521a397f4240a5475a62d08c"
+  },
+  "task": {
+    "php": 16,
+    "entry": "src/task/src/TaskExecutor.php",
+    "doc": "docs/zh-cn/task.md",
+    "doc_sha256": "e6e99debad3e6d1b58e2b2f8478ee96f64658cefb2e544b411f3b83018082a1d",
+    "source_sha256": "a9e44526b7bef58a4f4ac81bab42541ad08a14273c560dbd28d94df574f602e7"
+  },
+  "dag": {
+    "php": 4,
+    "entry": "src/dag/src/Dag.php",
+    "doc": "docs/zh-cn/dag.md",
+    "doc_sha256": "1c6fe5da799e130a87c19bb1a553e987c1a90721b6ca5655507b81113d3907dd",
+    "source_sha256": "daed87b95c152047b21ec3de21d518814937943daabb60d71245f8b97f035d44"
+  },
+  "socket": {
+    "php": 4,
+    "entry": "src/socket/src/Socket.php",
+    "doc": "docs/zh-cn/tcp-server.md",
+    "doc_sha256": "09c2e28f2f363dbf8989e8b46e3f248a958b285f0219442db61b109dae191b11",
+    "source_sha256": "745bdb304eb96593e46ff66040706bccbba2bbca11c3ab7a8251b159ad2e8b69"
+  },
+  "protocol": {
+    "php": 3,
+    "entry": "src/protocol/src/ProtocolPackerInterface.php",
+    "doc": "docs/zh-cn/tcp-server.md",
+    "doc_sha256": "09c2e28f2f363dbf8989e8b46e3f248a958b285f0219442db61b109dae191b11",
+    "source_sha256": "c7fc90b47d58ec708cf160f3c2adb99e616e57126120e9db82635386fac3aa97"
+  },
+  "guzzle": {
+    "php": 10,
+    "entry": "src/guzzle/src/ClientFactory.php",
+    "doc": "docs/zh-cn/guzzle.md",
+    "doc_sha256": "00a6005ee4757046b2fc4807dba0a49a171e637b9e32c0e1d26c778a60519cea",
+    "source_sha256": "07ff81f159aca90b0e283088e41106ae5c92112f9293685edfbef407bad7ce15"
+  },
+  "http2-client": {
+    "php": 6,
+    "entry": "src/http2-client/src/Client.php",
+    "doc": "docs/zh-cn/config-center.md",
+    "doc_sha256": "f67c91d7df9906e088ffc789e2c43bb9cba84f621fe5839a1062ca2e34cb38ad",
+    "source_sha256": "97a4c7325ae93bcbfe25d169dd5ac0103061dac5ce526889cd8cea3629ed45bb"
+  },
+  "rpc": {
+    "php": 21,
+    "entry": "src/rpc/src/Request.php",
+    "doc": "docs/zh-cn/microservice.md",
+    "doc_sha256": "e9a2e35abba02dcfc812df55f764ef0f11e3e45c7e52eb4daedc2cd474df2ef8",
+    "source_sha256": "d30054f547a0444315bee24026e9d05f2ba63f85ee7aba8f09b42aa3f6013dea"
+  },
+  "rpc-client": {
+    "php": 11,
+    "entry": "src/rpc-client/src/ServiceClient.php",
+    "doc": "docs/zh-cn/microservice.md",
+    "doc_sha256": "e9a2e35abba02dcfc812df55f764ef0f11e3e45c7e52eb4daedc2cd474df2ef8",
+    "source_sha256": "c82e3b242543eb1fbee5c90984f174ede1163f4a0b3945919b540e6bdaf2d52c"
+  },
+  "rpc-server": {
+    "php": 13,
+    "entry": "src/rpc-server/src/RequestDispatcher.php",
+    "doc": "docs/zh-cn/microservice.md",
+    "doc_sha256": "e9a2e35abba02dcfc812df55f764ef0f11e3e45c7e52eb4daedc2cd474df2ef8",
+    "source_sha256": "fed42717c96f2f2e81c2cd9968732bc892ef087c0554f7dd6da1955eb2a40de3"
+  },
+  "json-rpc": {
+    "php": 27,
+    "entry": "src/json-rpc/src/DataFormatter.php",
+    "doc": "docs/zh-cn/json-rpc.md",
+    "doc_sha256": "cb557f29e39c5a40dde88882cd931501fe1d648b94aac8367edd68024cf47346",
+    "source_sha256": "f8874a4b0332a0125a10ff8b2f6734394c9861fbb451e85b8dcaf5a536d5f816"
+  },
+  "rpc-multiplex": {
+    "php": 24,
+    "entry": "src/rpc-multiplex/src/Client.php",
+    "doc": "docs/zh-cn/rpc-multiplex.md",
+    "doc_sha256": "966d28e5d125a236ea340febe2d5b806af7c9323f7089d2a4ce2b582b243a5a8",
+    "source_sha256": "28903e62a8d1dd9b19e2591b6e64cb9a2f2a13229e2f04f31cfd18c2ea2c030c"
+  },
+  "grpc": {
+    "php": 3,
+    "entry": "src/grpc/src/Parser.php",
+    "doc": "docs/zh-cn/grpc.md",
+    "doc_sha256": "b5f07373cf712cb0cefc27c12463431fe0f7ce8a679e927c266bee7eb5723b29",
+    "source_sha256": "06fb8a7178dc072a5054305f7502d8f260a00de8c6fbfb46ecb52fe6886672e1"
+  },
+  "grpc-client": {
+    "php": 16,
+    "entry": "src/grpc-client/src/BaseClient.php",
+    "doc": "docs/zh-cn/grpc.md",
+    "doc_sha256": "b5f07373cf712cb0cefc27c12463431fe0f7ce8a679e927c266bee7eb5723b29",
+    "source_sha256": "1e6300421eec99c3203efb5b8a48aa704325d4f7bbfca25edce31997510b2435"
+  },
+  "grpc-server": {
+    "php": 9,
+    "entry": "src/grpc-server/src/CoreMiddleware.php",
+    "doc": "docs/zh-cn/grpc.md",
+    "doc_sha256": "b5f07373cf712cb0cefc27c12463431fe0f7ce8a679e927c266bee7eb5723b29",
+    "source_sha256": "68bf6a1dc9be4f2a711499ad0a0f56698e820c67ba816f7c2a9c6c44e425f425"
+  },
+  "resource-grpc": {
+    "php": 6,
+    "entry": "src/resource-grpc/src/GrpcResource.php",
+    "doc": "docs/zh-cn/grpc.md",
+    "doc_sha256": "b5f07373cf712cb0cefc27c12463431fe0f7ce8a679e927c266bee7eb5723b29",
+    "source_sha256": "c57a88bc52a970b44e66f76dcbfe705e22a7547b58c8a829c6d2c286133b035f"
+  },
+  "load-balancer": {
+    "php": 11,
+    "entry": "src/load-balancer/src/WeightedRoundRobin.php",
+    "doc": "docs/zh-cn/service-register.md",
+    "doc_sha256": "5976b6df8707da67a5781643206c67364b63b97b45cfa1b0acd75c811a5ac68b",
+    "source_sha256": "a0b2c3e40ae72b9122b51b93a0203de92812d0ce7f62156157c71b82d6355d75"
+  },
+  "service-governance": {
+    "php": 7,
+    "entry": "src/service-governance/src/ServiceManager.php",
+    "doc": "docs/zh-cn/service-register.md",
+    "doc_sha256": "5976b6df8707da67a5781643206c67364b63b97b45cfa1b0acd75c811a5ac68b",
+    "source_sha256": "3bef5639ae60de36882b39db333398ea2e7bb588882e661e981f869c2242b44f"
+  },
+  "service-governance-consul": {
+    "php": 5,
+    "entry": "src/service-governance-consul/src/ConsulDriver.php",
+    "doc": "docs/zh-cn/service-register.md",
+    "doc_sha256": "5976b6df8707da67a5781643206c67364b63b97b45cfa1b0acd75c811a5ac68b",
+    "source_sha256": "722dd01b59495d3e95a43096c6ae88393bafc4d44e9ed529c0a7def1e93af05a"
+  },
+  "service-governance-nacos": {
+    "php": 9,
+    "entry": "src/service-governance-nacos/src/NacosDriver.php",
+    "doc": "docs/zh-cn/service-register.md",
+    "doc_sha256": "5976b6df8707da67a5781643206c67364b63b97b45cfa1b0acd75c811a5ac68b",
+    "source_sha256": "17d6bbe8593b0b161b0a4eda310dfc83f1199fa24f69784d114562717ede4eca"
+  },
+  "consul": {
+    "php": 18,
+    "entry": "src/consul/src/Agent.php",
+    "doc": "docs/zh-cn/consul.md",
+    "doc_sha256": "957c6ee4fab5e18b0f39d49b6501d858bb9d283fff9152849b772bcea9e98a6a",
+    "source_sha256": "cc25c943245fb733f99cbcca11e40d7e3671043c361e5ee228dd34ddc58bd2da"
+  },
+  "etcd": {
+    "php": 7,
+    "entry": "src/etcd/src/V3/KV.php",
+    "doc": "docs/zh-cn/etcd.md",
+    "doc_sha256": "30f0eb0cb697ea091f3261a4dba93766d1cd63552b5dd0f89303744395f8048d",
+    "source_sha256": "724be3ec11642bb25d7774e8b523250fc4381badb23e074e5ae99804738f371b"
+  },
+  "nacos": {
+    "php": 64,
+    "entry": "src/nacos/src/Provider/InstanceProvider.php",
+    "doc": "docs/zh-cn/nacos.md",
+    "doc_sha256": "d208cc38d8ab66946e5df959898a308dae08b04f491ebdae0f7e781b79dccc28",
+    "source_sha256": "b7137042eed56d0dac2a3b7e5673d31e6c8d23d18ecb938a62a74a5dfaf82055"
+  },
+  "retry": {
+    "php": 30,
+    "entry": "src/retry/src/RetryBudget.php",
+    "doc": "docs/zh-cn/retry.md",
+    "doc_sha256": "c86caf265eb7d1830fb4fb479981dca1651fd1686628408d0d371c08194f010c",
+    "source_sha256": "fb0f27d59027e7813b1b6cb833fbb878d9518de1f4f9d662271903b1d79cfb16"
+  },
+  "circuit-breaker": {
+    "php": 17,
+    "entry": "src/circuit-breaker/src/CircuitBreaker.php",
+    "doc": "docs/zh-cn/circuit-breaker.md",
+    "doc_sha256": "9f49ab8f97f56687c65cd112240a4f0e81c023276146466cc8dcc375abed7b6a",
+    "source_sha256": "edf90e2eea27ebcb7a4103a7a07d1b151ca2fa9224f76db5a726f91bcbbbcb31"
+  },
+  "rate-limit": {
+    "php": 7,
+    "entry": "src/rate-limit/src/Handler/RateLimitHandler.php",
+    "doc": "docs/zh-cn/rate-limit.md",
+    "doc_sha256": "0e166bc7d32ca37d6daf5d467a59009d77376a125ddce2d65ab50843fa8df06a",
+    "source_sha256": "9fe0167e35b0535098abd293adee646a73ed927571ddf3503fd5d67d82e0f69e"
+  },
+  "config-center": {
+    "php": 13,
+    "entry": "src/config-center/src/AbstractDriver.php",
+    "doc": "docs/zh-cn/config-center.md",
+    "doc_sha256": "f67c91d7df9906e088ffc789e2c43bb9cba84f621fe5839a1062ca2e34cb38ad",
+    "source_sha256": "893e69a3c13a5d407041d963f337698eb5bcfccad7435fb2825ccb4f08f8394b"
+  },
+  "config-apollo": {
+    "php": 7,
+    "entry": "src/config-apollo/src/ApolloDriver.php",
+    "doc": "docs/zh-cn/config-center.md",
+    "doc_sha256": "f67c91d7df9906e088ffc789e2c43bb9cba84f621fe5839a1062ca2e34cb38ad",
+    "source_sha256": "882ba7a8cf82476eaafa363d6a5259884a5679c398aefda98197baaabff912d5"
+  },
+  "config-etcd": {
+    "php": 8,
+    "entry": "src/config-etcd/src/EtcdDriver.php",
+    "doc": "docs/zh-cn/config-center.md",
+    "doc_sha256": "f67c91d7df9906e088ffc789e2c43bb9cba84f621fe5839a1062ca2e34cb38ad",
+    "source_sha256": "ce186cecdca21b67a362d214a49d6f26ec11684cab4ca999dd6116db5a9c475e"
+  },
+  "config-nacos": {
+    "php": 7,
+    "entry": "src/config-nacos/src/NacosDriver.php",
+    "doc": "docs/zh-cn/config-center.md",
+    "doc_sha256": "f67c91d7df9906e088ffc789e2c43bb9cba84f621fe5839a1062ca2e34cb38ad",
+    "source_sha256": "daa802db0c7cad590fd4ffea6d9e41a65d4a5ec1744554c2c0a0d152cc320535"
+  },
+  "config-zookeeper": {
+    "php": 4,
+    "entry": "src/config-zookeeper/src/ZookeeperDriver.php",
+    "doc": "docs/zh-cn/config-center.md",
+    "doc_sha256": "f67c91d7df9906e088ffc789e2c43bb9cba84f621fe5839a1062ca2e34cb38ad",
+    "source_sha256": "9da2896d94b0c13cde1c0767f80a892616f6fdc64c4ff0e77d3064ff3e860ce3"
+  },
+  "metric": {
+    "php": 52,
+    "entry": "src/metric/src/Metric.php",
+    "doc": "docs/zh-cn/metric.md",
+    "doc_sha256": "129e0dcb6823d7d4b654f28ec35ce38c970447be794d7eb971d9b7f96f965955",
+    "source_sha256": "3bd66c7fd3c9f1f5fbc2fa923a5ba3d17d8d5d9205f874d9a187625ea206f10d"
+  },
+  "tracer": {
+    "php": 33,
+    "entry": "src/tracer/src/SpanStarter.php",
+    "doc": "docs/zh-cn/tracer.md",
+    "doc_sha256": "eacc32090d6a35181cc8440bba675ada6ea863ad936a52f922267d8acaa342ee",
+    "source_sha256": "4d42146a6f63af32f99d3c2591858ac86639394681e7741919ec2165cecdb41c"
+  },
+  "websocket-server": {
+    "php": 17,
+    "entry": "src/websocket-server/src/Server.php",
+    "doc": "docs/zh-cn/websocket-server.md",
+    "doc_sha256": "90bb3d0cda384cd2f82a451699ee5d1b23903ab29dc4c2bda8f1050657715d77",
+    "source_sha256": "5ba4902eda71964ea386e89ba480bdcd6d60896d7c318db6b725d2b1839c3006"
+  },
+  "websocket-client": {
+    "php": 6,
+    "entry": "src/websocket-client/src/Client.php",
+    "doc": "docs/zh-cn/websocket-client.md",
+    "doc_sha256": "7ed35a699d8ac105f2dab2fb364dead983abc8c3b2d36ba4ca5e6bee462f420f",
+    "source_sha256": "b5fec70e47265b2572e4e76926a84dd536c153a008250c606206148a74d67e73"
+  },
+  "socketio-server": {
+    "php": 36,
+    "entry": "src/socketio-server/src/Socket.php",
+    "doc": "docs/zh-cn/socketio-server.md",
+    "doc_sha256": "3ac285edf37e57a298fa17e645fec156d5e24300e25d985571d3c58858e76c23",
+    "source_sha256": "2ade55234e13bef99d25bd736ae6f483bb4be37c9d9465ec500311ae84785ea7"
+  },
+  "graphql": {
+    "php": 3,
+    "entry": "src/graphql/src/GraphQLMiddleware.php",
+    "doc": "docs/zh-cn/graphql.md",
+    "doc_sha256": "a0c7fec23e73c9f35ddc06b5fd9c16244dda52dc7dc1b9562bf6fabb8c82d3f4",
+    "source_sha256": "5f90750d63898b7b70b35bd635385337ad3c76b18108116bd6efc61bbc2dca7c"
+  },
+  "swagger": {
+    "php": 55,
+    "entry": "src/swagger/src/Generator.php",
+    "doc": "docs/zh-cn/swagger.md",
+    "doc_sha256": "3dc2cd6a1c77b5b39699e9aff2146f341b22b1bd7af616cd8c1328b4e6bb0108",
+    "source_sha256": "4e24bbaf3fe7f98a30416765ecaf2e76b98da0b80b69ac78168739da195195e6"
+  },
+  "elasticsearch": {
+    "php": 1,
+    "entry": "src/elasticsearch/src/ClientBuilderFactory.php",
+    "doc": "docs/zh-cn/elasticsearch.md",
+    "doc_sha256": "a98b616cdfdf135033b2a0c44c8aa8729c8f3d2170744c6c9d6da582f07db912",
+    "source_sha256": "9fbfd1558454be0dda11d3387d0ae3acdb7388ae85bb6212bf418a3f0e1b6b38"
+  },
+  "scout": {
+    "php": 17,
+    "entry": "src/scout/src/ModelObserver.php",
+    "doc": "docs/zh-cn/scout.md",
+    "doc_sha256": "ec7620967a8678d89fb11107d3852801127aaa6d95ca61d811b1e36e251d09c8",
+    "source_sha256": "0bd06c4ea000365f6979c1e956d168189ddb72be884e094de2ad9b2f4af58646"
+  },
+  "filesystem": {
+    "php": 15,
+    "entry": "src/filesystem/src/FilesystemFactory.php",
+    "doc": "docs/zh-cn/filesystem.md",
+    "doc_sha256": "d6bad282be34691d4fa59d752587d036428d84926d8ac150c236dc68adbefcd7",
+    "source_sha256": "3fc8c3c286558b947f03d2f905050de50de7f7f4df8d013af257314dcc131251"
+  },
+  "watcher": {
+    "php": 16,
+    "entry": "src/watcher/src/Watcher.php",
+    "doc": "docs/zh-cn/watcher.md",
+    "doc_sha256": "c86deb78f9bf65676cdaffff488a0f8993101c0935b0d8150f5a37dc3658f72c",
+    "source_sha256": "8017fda05816d0576cf2ac59cbb7a9fdd1108da241fc196e201ac3aff0e5c727"
+  },
+  "carbon": {
+    "php": 3,
+    "entry": "src/carbon/src/Carbon.php",
+    "doc": "docs/zh-cn/support.md",
+    "doc_sha256": "3f9c582233bbccca11c888c6ebf84e2d9ccaa23055c0e5c947592105b086d8ec",
+    "source_sha256": "a531b5c589a9d9f0e6fbb362b3fd8818601256ad1ea87e1ccec55b974e8bd310"
+  },
+  "constants": {
+    "php": 10,
+    "entry": "src/constants/src/AbstractConstants.php",
+    "doc": "docs/zh-cn/constants.md",
+    "doc_sha256": "a08bffa388f36fb9127270b685b16e15b58948f57cb3025f6be864b3520344c6",
+    "source_sha256": "cdf65c0f7570c6c1366994a0ef73d5fdb815c940c5b5a956dac3ab286b9c668d"
+  },
+  "rpn": {
+    "php": 13,
+    "entry": "src/rpn/src/Calculator.php",
+    "doc": "docs/zh-cn/rpn.md",
+    "doc_sha256": "cc95a0bc6b9eb6a5608cf50b7ece67139639bbbdd7d2a7553d5cb2353647342b",
+    "source_sha256": "64e324a17e50f9fe64b57e9d2e9798d0b03dcf38db869b1619913ed71399a9ea"
+  },
+  "translation": {
+    "php": 8,
+    "entry": "src/translation/src/Translator.php",
+    "doc": "docs/zh-cn/translation.md",
+    "doc_sha256": "0e56b0f8f33ee33721d1bd97856df0f81a8ec9d0b43e58c0b4a037a58f176fec",
+    "source_sha256": "5721fd223580fab375a7bc6eddf5234b770e0c25775355bac1078dbb929ff045"
+  },
+  "view": {
+    "php": 13,
+    "entry": "src/view/src/Render.php",
+    "doc": "docs/zh-cn/view.md",
+    "doc_sha256": "b585f35e8f62b830677a5439591841435c0cfd08d07a82766a78e3cefa97ac02",
+    "source_sha256": "baede6cae8b29a8dcc6f1a142398c8ef29d33bea8b092d7312a1d0c28f903852"
+  },
+  "view-engine": {
+    "php": 59,
+    "entry": "src/view-engine/src/Compiler/Compiler.php",
+    "doc": "docs/zh-cn/view-engine.md",
+    "doc_sha256": "9a8690c8ba026e4b484ebaa5fe5cc1f9c4c0fb764d95b8c3745f7967cc8aed4c",
+    "source_sha256": "b8012a7ca69d23b710260e11c8aedaa82102fe5b4f72f92ca9a1aa055ab04729"
+  },
+  "super-globals": {
+    "php": 14,
+    "entry": "src/super-globals/src/Proxy/Get.php",
+    "doc": "docs/zh-cn/request.md",
+    "doc_sha256": "c96cb49431265258d549fc56abdf5c0c9bb9b3aa7452055f2631fb1122293186",
+    "source_sha256": "5a847df7838c33d8340bc8d13477e30d16c8d1991f75452001cad1f920886390"
+  },
+  "reactive-x": {
+    "php": 22,
+    "entry": "src/reactive-x/src/Observable.php",
+    "doc": "docs/zh-cn/reactive-x.md",
+    "doc_sha256": "27c7bde001c19cc385732571b84e484257a3cd7cb066106000d906a3c34ea1a2",
+    "source_sha256": "ba4b4d5462113269895642d68f1624f71a979b0443aa896fc245b47c6c64d951"
+  },
+  "config-aliyun-acm": {
+    "php": 4,
+    "entry": "src/config-aliyun-acm/src/AliyunAcmDriver.php",
+    "doc": "docs/zh-cn/config-center.md",
+    "doc_sha256": "f67c91d7df9906e088ffc789e2c43bb9cba84f621fe5839a1062ca2e34cb38ad",
+    "source_sha256": "9dc5e1a41c0c78ddb56f5b6d0e121ab2819cd6b0f4a74f1c3e4437b5e1ddf382"
+  },
+  "ide-helper": {
+    "php": 48,
+    "entry": "src/ide-helper/output/Hyperf/Di/Annotation/Inject.php",
+    "doc": "docs/zh-cn/quick-start/plugins.md",
+    "doc_sha256": "b0219f2e01d78278f26620682772542dc06764ecd535496cd2e4ea05a2af1677",
+    "source_sha256": "5e800568e1c49ee9d2adb3045aca3fcf12ff45550f42831d4b1ca14033000ce6"
+  },
+  "phar": {
+    "php": 12,
+    "entry": "src/phar/src/PharBuilder.php",
+    "doc": "docs/zh-cn/phar.md",
+    "doc_sha256": "94fb904e851e7361a72060abed8c8aa9a3958befece7f135b12207cc59eda5e8",
+    "source_sha256": "498baa59446d8d9d93f628baf3fbfda18b4c9da25afe8daca7e1ca7c83cd8cca"
+  },
+  "conditionable": {
+    "php": 2,
+    "entry": "src/conditionable/src/Conditionable.php",
+    "doc": "docs/zh-cn/support.md",
+    "doc_sha256": "3f9c582233bbccca11c888c6ebf84e2d9ccaa23055c0e5c947592105b086d8ec",
+    "source_sha256": "ceaa18b452f253757039f53c426aedf495d23fc209ef011f38d2410b0a601f64"
+  },
+  "helper": {
+    "php": 1,
+    "entry": "src/helper/src/Functions.php",
+    "doc": "docs/zh-cn/support.md",
+    "doc_sha256": "3f9c582233bbccca11c888c6ebf84e2d9ccaa23055c0e5c947592105b086d8ec",
+    "source_sha256": "0eab7893390a657f364395e53bcc3640297dbfd13b0ca5bfbf349645596821cb"
+  },
+  "polyfill-coroutine": {
+    "php": 1,
+    "entry": "src/polyfill-coroutine/src/Functions.php",
+    "doc": "docs/zh-cn/coroutine.md",
+    "doc_sha256": "81862c390c6ac97ebb2d7a7050d4ae2033170a174901aad3e013b47256c76059",
+    "source_sha256": "4e3c1701f8d7368b7066bb1eabc33def5f98bc58aebd8e68301d2829200d30e8"
+  },
+  "tappable": {
+    "php": 3,
+    "entry": "src/tappable/src/Tappable.php",
+    "doc": "docs/zh-cn/support.md",
+    "doc_sha256": "3f9c582233bbccca11c888c6ebf84e2d9ccaa23055c0e5c947592105b086d8ec",
+    "source_sha256": "fab1c6cb00fef3686429f3b27a9b9e12ac3d2d02b3d8332d16e673c8d0d5030d"
+  }
+}

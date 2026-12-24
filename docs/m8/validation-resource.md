@@ -37,7 +37,7 @@ func check(ctx context.Context, in OrderInput) error {
 - `Authorize(ctx)` 在规则之前执行。缺少授权函数或返回 `false, nil` 得到 `validation.ErrUnauthorized`，HTTP 可映射到 403。授权过程自身的错误和上下文取消原样返回。只校验数据时可调用 `validation.Validate(input, fields...)`。
 - 字段失败返回 `*validation.Errors`，HTTP 可映射到 422。用 `errors.As` 提取后按 `Order` 遍历首次失败的字段，再读取 `Fields[path]`。同一字段按规则顺序保留不同错误码。错误中没有原始输入。自定义规则应使用固定公开错误码，文案由调用方翻译。`ErrRules` 代表错误的规则定义，`ErrInput` 代表输入无法编码成 JSON 对象。
 - 路径支持 `lines.0.sku` 和 `lines.*.sku`。星号按数组索引展开。缺少或空的数组没有元素，因此需要在父字段另设 `Required`。不支持键名内的点号、星号或对象通配符。
-- 缺失值只运行 `Required`。显式 null 可通过 `Nullable` 跳过其他规则。`Required` 拒绝 null、空白字符串、空数组和空对象，允许零和 false。该规则失败时停止同字段检查。`Bail` 在任一规则失败时停止当前字段，保留其他字段的错误。
+- M8 的缺失值只运行 `Required`。从 [M19](../m19/validation.md) 起，缺失与 `Nullable` 的 null 也会执行存在性及条件必填等隐式规则。`Required` 拒绝 null、空白字符串、空数组和空对象，允许零和 false。该规则失败时停止同字段检查。`Bail` 在任一规则失败时停止当前字段，保留其他字段的错误。
 - 规则看到的是按 JSON 标签重新编码后的值。数字以 `json.Number` 传入，`Integer` 要求可按十进制解析成 int64。`Length` 度量字符串 Unicode 码点数或数组项数。结构体零值和 `omitempty` 可能改变字段是否存在。需要区分缺失、零、null 或数字原始格式时，优先用 `json.Decoder.UseNumber()` 解码到 `map[string]any`。校验不会删除额外字段，不应直接透传整个输入执行写入。
 
 ## 选择可公开字段

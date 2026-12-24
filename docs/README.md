@@ -25,10 +25,11 @@
 | 应用骨架与部署 | [M16 创建项目](m16/README.md) · [多环境配置](m16/config.md) · [商品目录](m16/catalog.md) · [异步任务](m16/tasks.md) · [部署](m16/build.md) |
 | 服务与调用生命周期 | [M17 生成服务](m17/README.md) · [配置](m17/options.md) · [调用与释放](m17/lifecycle.md) · [Redis Streams](m17/streams.md) · [API 兼容](m17/compatibility.md) |
 | 部署与稳定性 | [M18 部署预检](m18/README.md) · [摘流与停机](m18/shutdown.md) · [重试与恢复](m18/queue.md) · [持续负载](m18/soak.md) |
+| 组件行为与迁移边界 | [M19 审计](m19/README.md) · [DI 与 AOP](m19/di-aop.md) · [ORM](m19/orm.md) · [校验](m19/validation.md) · [集合与雪花 ID](m19/utilities.md) · [Beta 准入](m19/beta.md) |
 
 ## 评估与报告
 
-[最初计划](plan/Hyperf_Go重写评估计划与交付物.md) · [前三轮及 G0 系列](assessment.md) · [M1](m1/Hyperf_Go_M1框架迁移评估.md) · [M2](m2/Hyperf_Go_M2框架迁移评估.md) · [M3](m3/Hyperf_Go_M3框架迁移评估.md) · [M4](m4/Hyperf_Go_M4框架迁移评估.md) · [M4-B](m4-b/README.md) · [M5](m5/README.md) · [M6](m6/README.md) · [M7](m7/README.md) · [M8](m8/README.md) · [M9](m9/README.md) · [M10](m10/README.md) · [M11](m11/README.md) · [M12](m12/README.md) · [M13](m13/README.md) · [M14](m14/README.md) · [M15](m15/README.md) · [M16](m16/README.md) · [M17](m17/README.md) · [M18](m18/README.md)
+[最初计划](plan/Hyperf_Go重写评估计划与交付物.md) · [前三轮及 G0 系列](assessment.md) · [M1](m1/Hyperf_Go_M1框架迁移评估.md) · [M2](m2/Hyperf_Go_M2框架迁移评估.md) · [M3](m3/Hyperf_Go_M3框架迁移评估.md) · [M4](m4/Hyperf_Go_M4框架迁移评估.md) · [M4-B](m4-b/README.md) · [M5](m5/README.md) · [M6](m6/README.md) · [M7](m7/README.md) · [M8](m8/README.md) · [M9](m9/README.md) · [M10](m10/README.md) · [M11](m11/README.md) · [M12](m12/README.md) · [M13](m13/README.md) · [M14](m14/README.md) · [M15](m15/README.md) · [M16](m16/README.md) · [M17](m17/README.md) · [M18](m18/README.md) · [M19](m19/README.md)
 
 ## 复查旧版本
 
@@ -40,4 +41,4 @@ python3 scripts/stage.py m3 "$work"
 (cd "$work/m3" && python3 verify/recorded.py)
 ~~~
 
-当前 M4、M4-B、M5、M6、M7、M8、M9、M10、M11、M12、M13、M14、M15、M16、M17、M18 和后续新能力直接从主线运行。生成或查看 M4 页面时，在根目录执行 `python3 scripts/build-view.py`，再打开 [HTML 产物](../plans/m4/Hyperf_Go_M4验证全景.html)。
+当前 M4、M4-B、M5、M6、M7、M8、M9、M10、M11、M12、M13、M14、M15、M16、M17、M18、M19 和后续新能力直接从主线运行。生成或查看 M4 页面时，在根目录执行 `python3 scripts/build-view.py`，再打开 [HTML 产物](../plans/m4/Hyperf_Go_M4验证全景.html)。

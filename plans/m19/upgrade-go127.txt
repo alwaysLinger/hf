@@ -1,0 +1,34 @@
+go version go1.27.0 linux/amd64
+module zip passed x/mod validation
+go: downloading github.com/huangdijia/hyperf-go v0.1.0-alpha
+go: downloading golang.org/x/mod v0.30.0
+hf v0.1.0-alpha go1.27.0 linux/amd64
+pinned: 23 declarations, 7 constructors
+framework github.com/huangdijia/hyperf-go v0.1.0-alpha
+created modules/catalog/entry.go (GET /catalog, command catalog)
+.: 26 declarations, 8 constructors
+module catalog dispatched; duplicate command rolled back
+go: downloading github.com/graphql-go/graphql v0.8.1
+all modules verified
+ok  	example.org/pinned	0.044s
+?   	example.org/pinned/modules/catalog	[no test files]
+?   	example.org/pinned/modules/orders	[no test files]
+?   	example.org/pinned/modules/store	[no test files]
+?   	example.org/pinned/modules/transport	[no test files]
+?   	example.org/pinned/wired	[no test files]
+installed from local proxy; version pin, optional GraphQL and clean consumer passed
+old: 23 declarations, 7 constructors
+.: 23 declarations, 7 constructors
+.: 23 declarations, 7 constructors
+ok  	example.org/old	0.066s
+?   	example.org/old/modules/orders	[no test files]
+?   	example.org/old/modules/store	[no test files]
+?   	example.org/old/modules/transport	[no test files]
+?   	example.org/old/wired	[no test files]
+.: 23 declarations, 7 constructors
+ok  	example.org/old	0.034s
+?   	example.org/old/modules/orders	[no test files]
+?   	example.org/old/modules/store	[no test files]
+?   	example.org/old/modules/transport	[no test files]
+?   	example.org/old/wired	[no test files]
+M18 offline -> current module -> M18 offline: original manifest and tests restored

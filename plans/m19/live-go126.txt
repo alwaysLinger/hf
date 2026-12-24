@@ -1,0 +1,70 @@
+go version go1.26.12 linux/amd64
+=== RUN   TestLiveM19TrackedCommit
+    tracked_live_test.go:64: tracked MySQL: rollback retained edits, retry preserved peer column, explicit sync passed
+--- PASS: TestLiveM19TrackedCommit (0.13s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/orm	0.160s
+=== RUN   TestLiveMySQL
+    database_test.go:189: MySQL concurrent migrations serialized, incomplete and altered history rejected, single rollback and reapply passed
+    database_test.go:257: MySQL CRUD, duplicate key, zero value, filtered paging, transaction List, root and savepoint rollback passed
+    database_test.go:269: failed DDL retained dirty marker, migration and rollback both refused
+    database_test.go:290: irreversible migration guarded, failed rollback blocked next migration
+--- PASS: TestLiveMySQL (0.59s)
+=== RUN   TestLiveDialectQuery
+    dialect_test.go:190: MySQL: inner/left joins, nested IN, aggregate NULL and SUM, transactional count=2 page=1, FOR UPDATE
+--- PASS: TestLiveDialectQuery (0.55s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/database	1.195s
+=== RUN   TestLiveInvalidations
+    invalidations_test.go:155: writer exited after COMMIT: SQL=new Redis=old, replay deleted stale entry once; rollback and savepoint left no work
+    invalidations_test.go:238: callback panic isolated, retained event retried before later arrivals
+    invalidations_test.go:239: closed Redis client retained two same-key events; bounded replay, two racing workers, one acknowledgement
+--- PASS: TestLiveInvalidations (0.38s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/modelcache	0.401s
+=== RUN   TestLiveCacheLeaseAndFill
+    cache_test.go:128: namespace and empty hit verified; TTL expired; lease renewed, taken over, stale renewal and release refused
+    cache_test.go:171: 24 concurrent readers, two clients, one load; stale fills rejected on delete and set; failed load retried
+--- PASS: TestLiveCacheLeaseAndFill (0.16s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/cache	0.196s
+=== RUN   TestLiveSessionLifecycle
+    session_test.go:215: flash aged over three requests; save refreshed expiry; concurrent snapshot rejected; rotation and invalidation blocked replay
+    session_test.go:228: expired cookie assigned fresh ID; stale save could not recreate expired session
+--- PASS: TestLiveSessionLifecycle (0.16s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/session	0.200s
+=== RUN   TestLiveExclusiveAck
+    exclusive_test.go:67: stale ACK fenced, exclusive ticket removed, second group retained its entry
+--- PASS: TestLiveExclusiveAck (0.00s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/queue/redisstream	0.018s
+=== RUN   TestLiveJobCrash
+=== RUN   TestLiveJobCrash/recover
+    crash_test.go:141: child exited after SETNX; pending=1
+    crash_test.go:205: peer recovered: attempts=2 effects=1 pending=0
+=== RUN   TestLiveJobCrash/exhausted
+    crash_test.go:141: child exited after SETNX; pending=1
+    crash_test.go:210: final attempt expired: dead=1 effects=1 pending=0
+--- PASS: TestLiveJobCrash (1.95s)
+    --- PASS: TestLiveJobCrash/recover (1.00s)
+    --- PASS: TestLiveJobCrash/exhausted (0.95s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/queue/reliable	1.988s
+=== RUN   TestLiveSlotCompetition
+    slot_live_test.go:134: 16 contenders, one callback; late duplicate suppressed; both 01:30 UTC offsets admitted; renewal excluded peer
+--- PASS: TestLiveSlotCompetition (1.40s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/schedule	1.415s
+=== RUN   TestShared
+    counter_test.go:69: 4 child processes x 500 increments -> 2000
+--- PASS: TestShared (0.17s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/memory	0.194s
+M19 live: 10 targeted MySQL / Redis tests passed
+go version go1.26.12 linux/amd64
+=== RUN   TestHyperfDirty
+    dirty_test.go:247: Hyperf and Go: dirty title only, 6 clean and changed save events, untouched parent=20; PHP {"dirty":["title"],"log":["saving","saved","saving","updating","updated","saved"],"title":"中文","parent":20}
+--- PASS: TestHyperfDirty (0.94s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/orm	0.968s

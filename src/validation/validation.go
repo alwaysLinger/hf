@@ -42,31 +42,37 @@ func (e *Errors) add(key, code string) {
 // Rule evaluates one normalized JSON value. A zero Rule is a configuration error.
 type Rule struct {
 	code     string
-	check    func(any) bool
-	required bool
+	check    func(subject) bool
+	implicit bool
+	stars    int
 }
 
 // Custom uses a public, constant error code. The check must not mutate input.
 // Numbers reach the check as json.Number, including when the input was typed.
 func Custom(code string, check func(any) bool) Rule {
-	return Rule{code: code, check: check}
+	if check == nil {
+		return Rule{}
+	}
+	return Rule{code: code, check: func(s subject) bool { return check(s.value) }}
 }
 
 func Required() Rule {
-	return Rule{code: "required", required: true, check: func(v any) bool {
-		switch x := v.(type) {
-		case nil:
-			return false
-		case string:
-			return strings.TrimSpace(x) != ""
-		case []any:
-			return len(x) > 0
-		case map[string]any:
-			return len(x) > 0
-		default:
-			return true
-		}
-	}}
+	return Rule{code: "required", implicit: true, check: func(s subject) bool { return filled(s.value) }}
+}
+
+func filled(v any) bool {
+	switch x := v.(type) {
+	case nil:
+		return false
+	case string:
+		return strings.TrimSpace(x) != ""
+	case []any:
+		return len(x) > 0
+	case map[string]any:
+		return len(x) > 0
+	default:
+		return true
+	}
 }
 
 func String() Rule  { return Custom("string", func(v any) bool { _, ok := v.(string); return ok }) }
@@ -116,8 +122,8 @@ func Match(pattern *regexp.Regexp) Rule {
 }
 
 // Field uses dotted object keys, zero-based indices and * for array elements.
-// Missing fields skip all but Required. Nullable also skips non-required checks
-// for explicit null. Bail stops at this field's first failure.
+// Missing fields and nullable nulls run only presence and conditional presence
+// rules. Failed presence checks and Bail stop further rules for this field.
 type Field struct {
 	Path     string
 	Rules    []Rule
@@ -127,17 +133,25 @@ type Field struct {
 
 var validCode = regexp.MustCompile("^[a-zA-Z][a-zA-Z0-9_-]*$")
 
-func (f Field) valid() bool {
-	if len(f.Rules) == 0 {
+func validPath(path string) bool {
+	if path == "*" || strings.HasPrefix(path, "*.") {
 		return false
 	}
-	for _, part := range strings.Split(f.Path, ".") {
+	for _, part := range strings.Split(path, ".") {
 		if part == "" || (part != "*" && strings.Contains(part, "*")) {
 			return false
 		}
 	}
+	return true
+}
+
+func (f Field) valid() bool {
+	if len(f.Rules) == 0 || !validPath(f.Path) {
+		return false
+	}
+	stars := strings.Count(f.Path, "*")
 	for _, rule := range f.Rules {
-		if !validCode.MatchString(rule.code) || rule.check == nil {
+		if !validCode.MatchString(rule.code) || rule.check == nil || rule.stars > stars {
 			return false
 		}
 	}
@@ -146,15 +160,15 @@ func (f Field) valid() bool {
 
 // visit expands wildcards only for actual array elements. The parent field
 // must carry its own Required rule if an empty or absent array is invalid.
-func (f Field) visit(out *Errors, path, rest string, value any, present bool) {
+func (f Field) visit(out *Errors, rest string, s subject) {
 	if rest == "" {
 		for _, rule := range f.Rules {
-			if !rule.required && (!present || (value == nil && f.Nullable)) {
+			if !rule.implicit && (!s.present || (s.value == nil && f.Nullable)) {
 				continue
 			}
-			if !rule.check(value) {
-				out.add(path, rule.code)
-				if f.Bail || rule.required {
+			if !rule.check(s) {
+				out.add(s.path, rule.code)
+				if f.Bail || rule.implicit {
 					break
 				}
 			}
@@ -162,23 +176,31 @@ func (f Field) visit(out *Errors, path, rest string, value any, present bool) {
 		return
 	}
 	k, tail, _ := strings.Cut(rest, ".")
-	prefix := path
+	prefix := s.path
 	if prefix != "" {
 		prefix += "."
 	}
 	if k == "*" {
-		items, ok := value.([]any)
-		if !ok && present {
-			out.add(path, "array")
+		items, ok := s.value.([]any)
+		if !ok && s.present {
+			out.add(s.path, "array")
 			return
 		}
 		for i, item := range items {
-			f.visit(out, prefix+strconv.Itoa(i), tail, item, true)
+			index := strconv.Itoa(i)
+			f.visit(out, tail, subject{
+				root: s.root, path: prefix + index, value: item,
+				present: true, indices: append(s.indices, index),
+			})
 		}
 		return
 	}
-	var next any
-	var ok bool
+	s.path = prefix + k
+	s.value, s.present = child(s.value, k)
+	f.visit(out, tail, s)
+}
+
+func child(value any, k string) (next any, ok bool) {
 	switch v := value.(type) {
 	case map[string]any:
 		next, ok = v[k]
@@ -187,14 +209,14 @@ func (f Field) visit(out *Errors, path, rest string, value any, present bool) {
 			next, ok = v[i], true
 		}
 	}
-	f.visit(out, prefix+k, tail, next, ok)
+	return next, ok
 }
 
 // Validate applies fields in declaration order. Encoding honors JSON tags,
 // including omitempty. Use a map for exact presence information after decoding.
 func Validate(input any, fields ...Field) error {
 	for i, f := range fields {
-		if !f.valid() || f.Path == "*" || strings.HasPrefix(f.Path, "*.") {
+		if !f.valid() {
 			return fmt.Errorf("%w at field %d", ErrRules, i)
 		}
 	}
@@ -210,7 +232,7 @@ func Validate(input any, fields ...Field) error {
 	}
 	out := &Errors{Fields: make(map[string][]string)}
 	for _, f := range fields {
-		f.visit(out, "", f.Path, obj, true)
+		f.visit(out, f.Path, subject{root: obj, value: obj, present: true})
 	}
 	if len(out.Order) != 0 {
 		return out
