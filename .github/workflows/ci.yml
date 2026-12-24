@@ -87,11 +87,19 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
           go-version: '1.26.12'
           cache: false
+      - name: M9 / upgrade populated M8 product tables before live checks
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m9-live]'))
+        run: |
+          export HF_UPGRADE_SOURCE="$RUNNER_TEMP/m8-products"
+          mkdir "$HF_UPGRADE_SOURCE"
+          git archive b829938bfbd07faccff05fe7e5ca1711fc906191 | tar -x -C "$HF_UPGRADE_SOURCE"
+          python3 scripts/m9-shop-upgrade.py
       - run: bash scripts/live.sh
       - name: M9 / SQLite and PostgreSQL
         env:
@@ -278,35 +286,3 @@ jobs:
           if-no-files-found: error
           retention-days: 14
           compression-level: 0
-
-  m9-sqlserver:
-    name: M9 / SQL Server 2022 isolated validation
-    if: >-
-      github.repository == 'huangdijia/hyperf-go' && github.event_name == 'push' &&
-      github.event.before == 'b829938bfbd07faccff05fe7e5ca1711fc906191' &&
-      github.run_attempt == 1 && contains(github.event.head_commit.message, '[m9-sqlserver]')
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          persist-credentials: false
-      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
-        with:
-          go-version: '1.26.12'
-          cache: false
-      - run: echo "GO126=$(go env GOROOT)" >> "$GITHUB_ENV"
-      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
-        with:
-          go-version: '1.27.0'
-          cache: false
-      - name: Run both probes in one disposable instance
-        run: |
-          set -euo pipefail
-          export MSSQL_SA_PASSWORD="Hf!9$(openssl rand -hex 24)"
-          echo "::add-mask::$MSSQL_SA_PASSWORD"
-          trap 'docker rm -f -v hf-m9-sql >/dev/null 2>&1 || true' EXIT
-          docker run -d --name hf-m9-sql -e ACCEPT_EULA=Y -e MSSQL_PID=Developer \
-            -e MSSQL_SA_PASSWORD -p 127.0.0.1:11433:1433 mcr.microsoft.com/mssql/server:2022-latest
-          GOROOT="$GO126" PATH="$GO126/bin:$PATH" bash scripts/m9-check.sh sqlserver
-          bash scripts/m9-check.sh sqlserver

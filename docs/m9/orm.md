@@ -79,7 +79,7 @@ func create(ctx context.Context, db *sql.DB, model orm.Model[Item, int64]) data.
 | SQLite | `Find` 读取事务快照。升级为写事务失败时向调用方返回驱动错误，例如 `SQLITE_BUSY` | `Scope.Nested`，无行级读锁 |
 | SQL Server | `FindForUpdate` 使用 `WITH (UPDLOCK)` | `Scope.NestedSQLServer`，用 `SAVE TRANSACTION` 和 `ROLLBACK TRANSACTION` 操作命名保存点，随外层事务结束，不发送 RELEASE |
 
-[方言集成用例](../../src/labs/dialects/dialects_test.go) 已在 MySQL、SQLite、PostgreSQL 验证写后否决回滚、软删除、恢复和提交后事件。SQL Server 由独立 CI 任务验证，结果以对应提交的运行记录为准。手工嵌套 SQL Server 本地事务时也需显式调用 `NestedSQLServer`。其他查询与驱动约束见[查询指南](query-dialects.md)。
+[方言集成用例](../../src/labs/dialects/dialects_test.go) 已在 MySQL、SQLite、PostgreSQL 和 [SQL Server 2022](https://github.com/huangdijia/hyperf-go/actions/runs/51477626709/job/159082106853) 验证写后否决回滚、软删除、恢复和提交后事件。手工嵌套 SQL Server 本地事务时也需显式调用 `NestedSQLServer`。其他查询与驱动约束见[查询指南](query-dialects.md)。
 
 ## 批量加载关系
 

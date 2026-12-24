@@ -18,7 +18,7 @@ migration-generator|cmd/hf/schema.go|live|字段声明生成 MySQL 迁移，实�
 model-cache|modelcache|live|Redis 按主键回填、事务绕过、提交后失效、回滚保留|未提供跨存储原子提交、负缓存和持久补偿
 database-pgsql|database/dialect.go|dialects|PostgreSQL 参数编号、CRUD、锁、联查、分页、保存点和软删除恢复|未提供 PostgreSQL 迁移器与驱动生命周期
 database-sqlite|database/dialect.go|dialects|SQLite 内存库 CRUD、联查、分页、回滚、保存点和软删除恢复|不支持行级 FOR UPDATE，未验证文件锁竞争
-database-sqlserver|database/dialect.go|core|SQL Server 编号参数、分页、锁与聚合 SQL 断言，实机单列|未提供 SQL Server 迁移器与驱动生命周期
+database-sqlserver|database/dialect.go|sqlserver|SQL Server 2022 编号参数、CRUD、锁、联查、分页、保存点和软删除恢复|未提供 SQL Server 迁移器与驱动生命周期
 devtool|cmd/hf/schema.go|live|hf make model 与 hf make migration 生成独立可运行项目代码|显式主键与字段，未做反向工程"""
 probe = ["savepoint rollback after veto, soft delete, restore and after-commit events passed",
          "CRUD, rollback, Unicode, INNER/LEFT JOIN, IN subquery, COUNT=3 SUM=41, page IDs=2,3 passed"]
@@ -32,6 +32,9 @@ cases = {
              "committed invalidation survived observer error and panic", "product-delete evicted cache",
              "generated MySQL migration up, ORM commit, exact int64 and Unicode readback, down confirmed", *probe],
     "dialects": ["TestPostgreSQL", "TestSQLite", "engine=postgres version=", "engine=sqlite version=", *probe],
+    "sqlserver": ["TestSQLServer", "engine=sqlserver version=16.0.4335.5", "all modules verified", *probe],
+    "shop": ["M8 v1: inserted Unicode title and warmed product cache (200)",
+             "M9 v2: repeated migration preserved title, delete 404, M8 still 200, M9 still 404, restore 200"],
     "upgrade": ["module zip passed", "all modules verified", "duplicate command rolled back",
                 "version pin, optional GraphQL and clean consumer passed",
                 "M8 offline -> current module -> M8 offline: original manifest and tests restored"],
@@ -95,4 +98,4 @@ if __name__ == "__main__":
                 raise SystemExit("Review stale M9 record: " + name)
         else:
             path.write_text(text, encoding=encoding)
-    print("M9: 108 components, 10 targeted rows, 8 logs and API delta verified")
+    print("M9: 108 components, 10 targeted rows, 12 logs and API delta verified")
