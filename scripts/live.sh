@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Run on new, disposable loopback MySQL and Redis services only.
 set -euo pipefail
+unset HF_HTTP_ADDR HF_HTTP_MAX_JSON_BYTES HF_SHUTDOWN_GRACE HF_ORDER_DIR
 cd "$(dirname "$0")/../src"
 export GOTOOLCHAIN=local GOWORK=off M3_DB_PORT=13306
 export GORACE=atexit_sleep_ms=0

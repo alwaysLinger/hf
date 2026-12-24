@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Continuous checks use local tests and recorded observations. Live runs are separate.
 set -euo pipefail
+unset HF_HTTP_ADDR HF_HTTP_MAX_JSON_BYTES HF_SHUTDOWN_GRACE HF_ORDER_DIR
 cd "$(dirname "$0")/../src"
 export GOWORK=off GOTOOLCHAIN=local GORACE=atexit_sleep_ms=0 PYTHONDONTWRITEBYTECODE=1
 unset HF_PORTAL_TENANT M6_SHOP M6_ES_URL M6_OBJECT_URLS M6_CONNECTION_REDIS M6_CONNECTION_NODE M6_CONNECTION_PHP HYPERF_PHP_HOME
@@ -8,8 +9,8 @@ unset HF_RPC_NODES HF_RPC_ETCD HF_RPC_NACOS HF_RPC_CONSUL HF_RPC_DEBUG M5_MULTIP
 unset M5_DISCOVERY_CONSUL M5_DISCOVERY_NACOS M5_DISCOVERY_PHP M5_CONFIG_ETCD M5_CONFIG_ZK M5_CONFIG_NACOS M5_CONFIG_APOLLO
 unset M4B_TEST_NATS M4B_TEST_NSQ M4B_TEST_NSQ_HTTP M4B_BROKER M4B_LIVE HF_AUDIT_JOBS HF_AUDIT_FAIL HF_JOB_DRIVER HF_JOB_RULE HF_JOB_ENDPOINT M4_LIVE M3_LIVE M3_DSN M3_POOL_TEST_DSN M3_REDIS_POOL_TEST M3_INJECT
 case "${1:-all}" in
-  all|workspace|core|adapters|records) suite=${1:-all} ;;
-  *) echo "usage: bash scripts/check.sh [all|workspace|core|adapters|records]" >&2; exit 2;;
+  all|workspace|core|adapters|records|release) suite=${1:-all} ;;
+  *) echo "usage: bash scripts/check.sh [all|workspace|core|adapters|records|release]" >&2; exit 2;;
 esac
 if [[ $suite == all || $suite == workspace ]];then
   (
@@ -40,6 +41,7 @@ if [[ $suite == all || $suite == core ]];then
   "$tmp/hf" new "$tmp/demo" example.org/demo
   (cd "$tmp/demo" && go test -race ./... && cd framework && go test ./...)
   bash ../scripts/check-consumer.sh
+  (cd .. && go run ./src/internal/apicheck -check plans/m7/api.txt && python3 scripts/m7-licenses.py --check --hf "$tmp/hf")
 fi
 if [[ $suite == all || $suite == adapters ]];then
   for mod in labs/*/go.mod;do
@@ -56,6 +58,13 @@ if [[ $suite == all || $suite == records ]];then
   python3 ../scripts/m4b-records.py --check
   python3 ../scripts/m5-records.py --check
   python3 ../scripts/m6-records.py --check
+  python3 ../scripts/m7-records.py --check
   python3 labs/verify/recorded.py
   for script in ../scripts/*.sh labs/run.sh labs/*/*.sh;do bash -n "$script";done
+fi
+if [[ $suite == all || $suite == release ]];then
+  (cd ..
+   go mod tidy -diff
+   bash scripts/m7-demo.sh
+   bash scripts/m7-release.sh)
 fi

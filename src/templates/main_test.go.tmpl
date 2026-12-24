@@ -10,6 +10,7 @@ import(
  "{{module}}/modules/store"
 )
 func TestSameAssembly(t *testing.T){
+ t.Setenv("HF_ORDER_DIR",t.TempDir())
  app,err:=wired.Build()
  if err!=nil{t.Fatal(err)}
  state,err:=di.Get[*store.State](app.Container)

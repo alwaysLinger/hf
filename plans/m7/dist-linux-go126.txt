@@ -1,0 +1,17 @@
+hf build info matches the CLI dependency list
+M7: external modules=26, hf modules=1, license and notice files=36
+hf v0.1.0-alpha+preview go1.26.12 linux/amd64
+hf v0.1.0-alpha+preview go1.26.12 linux/amd64
+framework github.com/huangdijia/hyperf-go source
+runtime environment OK
+assembly OK (29 declarations, 7 constructors)
+hf build info matches the CLI dependency list
+M7: external modules=26, hf modules=1, license and notice files=36
+hf build info matches the CLI dependency list
+M7: external modules=26, hf modules=1, license and notice files=36
+hf build info matches the CLI dependency list
+M7: external modules=26, hf modules=1, license and notice files=36
+./hf-v0.1.0-alpha-preview-darwin-amd64.tar.gz: OK
+./hf-v0.1.0-alpha-preview-darwin-arm64.tar.gz: OK
+./hf-v0.1.0-alpha-preview-linux-amd64.tar.gz: OK
+./hf-v0.1.0-alpha-preview-linux-arm64.tar.gz: OK

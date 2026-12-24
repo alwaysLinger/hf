@@ -6,6 +6,7 @@ import (
 	"maps"
 	"slices"
 	"strconv"
+	"time"
 )
 
 // LoadProviders invokes each non-nil provider in the supplied order.
@@ -126,7 +127,7 @@ func mergeValue(old any, found bool, incoming any, depth int) (any, error) {
 			list[i] = child
 		}
 		incoming = list
-	case nil, bool, string, int, int8, int16, int32, int64, float32, float64:
+	case nil, bool, string, int, int8, int16, int32, int64, float32, float64, time.Duration:
 	default:
 		return nil, fmt.Errorf("unsupported value %T", incoming)
 	}

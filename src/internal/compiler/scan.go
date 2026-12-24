@@ -67,7 +67,7 @@ func run(root string, args ...string) ([]byte, error) {
 func list(root string, compiled bool) ([]unit, error) {
 	args := []string{"list", "-deps", "-json=ImportPath,Dir,Name,GoFiles,Export"}
 	if compiled {
-		args = append(args, "-export", core+"config", core+"event", core+"di", core+"web")
+		args = append(args, "-export", core+"config", core+"event", core+"di", core+"web", core+"kernel")
 	}
 	args = append(args, "./modules/...")
 	out, err := run(root, args...)
@@ -111,15 +111,19 @@ func scan(root string) (*Plan, error) {
 		return os.Open(path)
 	})
 	plan := &Plan{Format: "hf/v1", loaded: map[string]*types.Package{}, aliases: map[string][]string{}}
-	for _, mod := range []string{"config", "event", "di", "web"} {
+	for _, mod := range []string{"config", "event", "di", "web", "kernel"} {
 		pkg, err := imp.Import(core + mod)
 		if err != nil {
 			return nil, err
 		}
 		plan.loaded[core+mod] = pkg
 	}
-	for _, b := range [][2]string{{"config", "Repository"}, {"event", "NamedDispatcher"}} {
+	for _, b := range [][2]string{{"config", "Repository"}, {"event", "NamedDispatcher"}, {"kernel", "Lifecycle"}} {
 		obj := plan.loaded[core+b[0]].Scope().Lookup(b[1])
+		// Existing offline projects can still carry a pre-lifecycle runtime.
+		if obj == nil && b[0] == "kernel" {
+			continue
+		}
 		plan.builtins = append(plan.builtins, &item{Kind: "builtin", Symbol: b[0] + "." + b[1], typ: types.NewPointer(obj.Type())})
 	}
 	for _, u := range units {

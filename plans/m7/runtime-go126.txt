@@ -1,0 +1,26 @@
+go version go1.26.12 linux/amd64
+=== RUN   TestRuntimeSources
+--- PASS: TestRuntimeSources (0.00s)
+=== RUN   TestRuntimeInvalidInputs
+--- PASS: TestRuntimeInvalidInputs (0.00s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/config	0.010s
+=== RUN   TestRuntimePreflight
+--- PASS: TestRuntimePreflight (0.00s)
+=== RUN   TestRuntimeRollback
+    runtime_test.go:97: startup failure and stop errors retained [acquire boot start1 start2 stop2 stop1 release]
+--- PASS: TestRuntimeRollback (0.00s)
+=== RUN   TestRuntimeStartupPanic
+--- PASS: TestRuntimeStartupPanic (0.00s)
+=== RUN   TestRuntimeCancellation
+--- PASS: TestRuntimeCancellation (0.00s)
+=== RUN   TestRuntimeStopOnce
+    runtime_test.go:170: 32 concurrent closes, 1 stop invocation, shared deadline error
+--- PASS: TestRuntimeStopOnce (0.01s)
+=== RUN   TestRuntimeHTTP
+    runtime_test.go:240: loopback HTTP 2-byte limit: 200/413, startup snapshot retained, canceled and drained
+--- PASS: TestRuntimeHTTP (0.01s)
+=== RUN   TestRuntimeExplicitAddress
+--- PASS: TestRuntimeExplicitAddress (0.00s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/kernel	0.051s

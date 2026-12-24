@@ -3,6 +3,7 @@ package orders
 import (
  "context"
  "errors"
+ "os"
 
  "github.com/huangdijia/hyperf-go/src/aspect"
  "github.com/huangdijia/hyperf-go/src/di"
@@ -12,7 +13,9 @@ import (
 )
 
 func ConfigProvider() map[string]any {
- return map[string]any{"shop":map[string]any{"region":"cn"}}
+ dir:=os.Getenv("HF_ORDER_DIR")
+ if dir==""{dir="var/orders"}
+ return map[string]any{"shop":map[string]any{"region":"cn","order_dir":dir}}
 }
 
 type Formatter interface{Label(string,string,string)string}

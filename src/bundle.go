@@ -9,20 +9,33 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
+
+	"golang.org/x/mod/module"
+	"golang.org/x/mod/semver"
 )
 
-//go:embed runtime.mod LICENSE.hyperf application/*.go aspect/*.go config/*.go contextx/*.go di/*.go event/*.go kernel/*.go provider/*.go web/*.go pipeline/*.go templates
+//go:embed runtime.mod LICENSE.hyperf application/*.go aspect/*.go config/*.go contextx/*.go di/*.go event/*.go kernel/*.go provider/*.go web/*.go pipeline/*.go all:templates
 //go:embed governance/*.go telemetry/*.go protocol/*.go rpc/*.go discovery/*.go configcenter/*.go httpclient/*.go
 //go:embed queue/*.go dag/*.go task/*.go process/*.go
 //go:embed watcher/*.go carbon/*.go constants/*.go rpn/*.go translation/*.go view/*.go viewengine/*.go swagger/*.go filesystem/*.go elasticsearch/*.go scout/*.go data/tx.go
 var sources embed.FS
-var moduleName = regexp.MustCompile("^[A-Za-z0-9_-]+([./][A-Za-z0-9_-]+)*$")
 
+const Framework = "github.com/huangdijia/hyperf-go"
+
+// Create initializes an offline project with a relocatable runtime.
 func Create(root, module string) error {
-	if !moduleName.MatchString(module) || module == "github.com/huangdijia/hyperf-go" {
-		return fmt.Errorf("invalid or reserved module path %q", module)
+	return CreateVersion(root, module, "")
+}
+
+// CreateVersion writes a module-backed project when version is a canonical
+// version, or an offline project when it is empty. It never runs the Go tool.
+func CreateVersion(root, name, version string) error {
+	if module.CheckImportPath(name) != nil || name == Framework || strings.HasPrefix(name, Framework+"/src/") || name == Framework+"/src" {
+		return fmt.Errorf("invalid or reserved module path %q", name)
+	}
+	if version != "" && (!semver.IsValid(version) || module.CanonicalVersion(version) != version || module.Check(Framework, version) != nil) {
+		return fmt.Errorf("expected a pinned Go module version, got %q", version)
 	}
 	if err := os.Mkdir(root, 0755); err != nil {
 		return fmt.Errorf("choose a new directory: %w", err)
@@ -30,6 +43,9 @@ func Create(root, module string) error {
 	return fs.WalkDir(sources, ".", func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || strings.HasSuffix(path, "_test.go") {
 			return err
+		}
+		if version != "" && !strings.HasPrefix(path, "templates/") {
+			return nil
 		}
 		data, err := sources.ReadFile(path)
 		if err != nil {
@@ -44,7 +60,10 @@ func Create(root, module string) error {
 		}
 		if s, ok := strings.CutPrefix(path, "templates/"); ok {
 			target = strings.TrimSuffix(s, ".tmpl")
-			data = bytes.ReplaceAll(data, []byte("{{module}}"), []byte(module))
+			data = bytes.ReplaceAll(data, []byte("{{module}}"), []byte(name))
+			if target == "go.mod" && version != "" {
+				data = []byte(fmt.Sprintf("module %s\n\ngo 1.26.0\n\nrequire %s %s\n", name, Framework, version))
+			}
 			if strings.HasSuffix(target, ".go") {
 				data, err = format.Source(data)
 				if err != nil {

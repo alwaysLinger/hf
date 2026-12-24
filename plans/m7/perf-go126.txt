@@ -1,0 +1,34 @@
+go version go1.26.12 linux/amd64
+GOMAXPROCS=4; concurrency=24; race=on; fresh listener per round
+=== RUN   TestAcceptanceRollback
+    load_test.go:64: boot failures=4 start failures=4 workers joined=8 closed pipe descriptors=16 rebuilt CLI ok
+--- PASS: TestAcceptanceRollback (0.00s)
+=== RUN   TestAcceptanceDrain
+    load_test.go:205: rounds=6 concurrency=24 HTTP 200=3600 injected 500=6 rejected 422=6 CLI ok=3456 service calls=7062
+    load_test.go:206: drained=144 workers joined=6 closed pipe descriptors=12
+    load_test.go:209: process sample goroutines 2 -> 2, fds 6 -> 6
+--- PASS: TestAcceptanceDrain (0.49s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/internal/acceptance	0.517s
+GOMAXPROCS=4; race=off; benchmem; benchtime=200ms; count=3
+goos: linux
+goarch: amd64
+pkg: github.com/huangdijia/hyperf-go/src/internal/acceptance
+cpu: AMD EPYC 9V74 80-Core Processor
+BenchmarkBuild-4      	   14608	     17705 ns/op	    5217 B/op	      83 allocs/op
+BenchmarkBuild-4      	   10000	     46119 ns/op	    5217 B/op	      83 allocs/op
+BenchmarkBuild-4      	   10000	     28474 ns/op	    5217 B/op	      83 allocs/op
+BenchmarkResolve-4    	 5349081	        37.45 ns/op	       0 B/op	       0 allocs/op
+BenchmarkResolve-4    	 6811756	        37.67 ns/op	       0 B/op	       0 allocs/op
+BenchmarkResolve-4    	 6695895	        35.11 ns/op	       0 B/op	       0 allocs/op
+BenchmarkCommand-4    	  167821	      1303 ns/op	     448 B/op	       6 allocs/op
+BenchmarkCommand-4    	  230848	      1127 ns/op	     448 B/op	       6 allocs/op
+BenchmarkCommand-4    	  362409	      1224 ns/op	     448 B/op	       6 allocs/op
+BenchmarkHTTP-4       	   10000	     42719 ns/op	    6656 B/op	      63 allocs/op
+BenchmarkHTTP-4       	   10000	     23612 ns/op	    6656 B/op	      63 allocs/op
+BenchmarkHTTP-4       	   12397	     19365 ns/op	    6656 B/op	      63 allocs/op
+BenchmarkLoopback-4   	    1606	    175233 ns/op	     49125 p50-ns	    216657 p95-ns	   4157152 p99-ns	   14607 B/op	     147 allocs/op
+BenchmarkLoopback-4   	    1743	    181252 ns/op	     52620 p50-ns	    266057 p95-ns	   4135465 p99-ns	   14586 B/op	     147 allocs/op
+BenchmarkLoopback-4   	    1875	    172160 ns/op	     56556 p50-ns	    278702 p95-ns	   4113063 p99-ns	   14577 B/op	     147 allocs/op
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/internal/acceptance	4.609s

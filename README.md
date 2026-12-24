@@ -2,9 +2,9 @@
 
 [![CI](https://github.com/huangdijia/hyperf-go/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/huangdijia/hyperf-go/actions/workflows/ci.yml)
 
-一个 Go monorepo，面向 Hyperf 框架能力迁移。当前已完成 M6 分项评估，订单应用已接入 RPC、GraphQL、WebSocket、Socket.IO 和收据导出。完整框架发行验收另行进行。所有新增框架能力进入同一条主线，由同一个应用容器和命令行装配。现有示例使用隔离实验实例和合成订单。
+一个 Go monorepo，面向 Hyperf 框架能力迁移。M7 已打通独立应用生成、模块扩展、生命周期和升级回退。当前提供 `v0.1.0-alpha` 预览构建，尚未发布版本标签。所有新增框架能力进入同一条主线，由同一个应用容器和命令行装配。现有示例使用隔离实验实例和合成订单。
 
-[框架源码](src) · [阶段产物](plans/README.md) · [项目文档](docs/README.md) · [M6 接入指南](docs/m6/README.md) · [M5 接入指南](docs/m5/README.md) · [M4-B 接入指南](docs/m4-b/README.md) · [M4 验证全景](plans/m4/Hyperf_Go_M4验证全景.html)
+[五分钟起步](docs/m7/README.md) · [框架源码](src) · [阶段产物](plans/README.md) · [项目文档](docs/README.md) · [M6 接入指南](docs/m6/README.md) · [M5 接入指南](docs/m5/README.md) · [M4-B 接入指南](docs/m4-b/README.md) · [M4 验证全景](plans/m4/Hyperf_Go_M4验证全景.html)
 
 ## 从这里开始
 
@@ -13,18 +13,19 @@
 ~~~bash
 make check
 go run ./src/cmd/hf inspect .
-go build -o /tmp/hf ./src/cmd/hf
-/tmp/hf new /tmp/hf-demo example.org/demo
-(cd /tmp/hf-demo && go test ./... && go run . notify 42)
+work=$(mktemp -d)
+go build -o "$work/hf" ./src/cmd/hf
+"$work/hf" new "$work/demo" example.org/demo
+(cd "$work/demo" && "$work/hf" make module catalog && "$work/hf" doctor && go test ./... && go run . catalog)
 ~~~
 
-`hf new` 创建一个可独立编译的基础项目。完整订单演示在本仓库的 `src/modules/checkout`，依赖 MySQL 和 Redis。使用[隔离环境](docs/m4/infra/README.md)准备空实例后，执行 `make live`。测试会初始化表、重复提交订单、发布和消费事件，并验证重复投递只产生一次数据库效果。不要对已有数据库执行。
+`hf new` 创建一个[可独立运行的订单应用](docs/m7/demo.md)，默认用本地文件保存订单，只支持单写入进程。[CLI 指南](docs/m7/cli.md)介绍离线项目和固定模块版本两种接入方式。完整订单演示在本仓库的 `src/modules/checkout`，依赖 MySQL 和 Redis。使用[隔离环境](docs/m4/infra/README.md)准备空实例后，执行 `make live`。测试会初始化表、重复提交订单、发布和消费事件，并验证重复投递只产生一次数据库效果。不要对已有数据库执行。
 
 ## 一个框架，按能力组织
 
 | 模块 | 实现与边界 |
 | --- | --- |
-| [运行时](src/kernel) | 配置、容器、事件、HTTP 生命周期和命令调度 |
+| [运行时](src/kernel) | [配置预检、启动回滚和关闭顺序](docs/m7/runtime.md)、容器、事件、HTTP 和命令调度 |
 | [开发工具](src/cmd/hf) | 生成项目、分析声明、装配检查、切面生成和开发期重启 |
 | [HTTP](src/web) · [数据](src/data) · [异步](src/async) | 主模块内的可组合能力。订单数据和消息部分目前为限定场景的原型 |
 | [通用队列](src/queue) · [任务池](src/task) · [进程](src/process) · [计数器](src/memory) | Redis Streams、RabbitMQ、Kafka、JetStream 和 NSQ，共用任务注册、确认和失败处理 |
@@ -52,11 +53,12 @@ go build -o /tmp/hf ./src/cmd/hf
 | M4-B 公共组件与应用接入 | [指南](docs/m4-b/README.md) · [验收记录](plans/m4-b/README.md) · [组件进度](plans/m4-b/Hyperf_Go_M4-B_108组件迁移进度.csv) |
 | M5 协议、治理与观测 | [指南](docs/m5/README.md) · [验收与差异](plans/m5/README.md) · [组件进度](plans/m5/Hyperf_Go_M5_108组件迁移进度.csv) |
 | M6 可选扩展 | [指南](docs/m6/README.md) · [验收与差异](plans/m6/README.md) · [组件进度](plans/m6/Hyperf_Go_M6_108组件迁移进度.csv) |
+| M7 框架工程化 | [使用指南](docs/m7/README.md) · [验收记录](plans/m7/README.md) · [组件进度](plans/m7/Hyperf_Go_M7_108组件迁移进度.csv) · [发行演练](docs/m7/release.md) |
 
 ## 验证与提交
 
-`make workspace` 运行联合构建和竞态测试。`make test` 逐个脱离工作区验证主模块和独立模块。`make verify` 复核存档、文档链接及生成页面。`make generate` 刷新应用装配。`make check` 汇总上述检查，生成项只读比对。
+`make workspace` 运行联合构建和竞态测试。`make test` 逐个脱离工作区验证主模块和独立模块。`make verify` 复核存档、文档链接及生成页面。`make generate` 刷新应用装配。`make check` 汇总上述检查并验证独立项目与本地代理安装，生成项只读比对。`make acceptance` 运行稳定性测试和基准，`make preview` 打包四个 CLI 预览文件。
 
-每阶段结束按 [AGENTS.md](AGENTS.md) 将相关代码、文档、验证结果和 CI 改动提交至 `main`。已选定暂存范围时，可运行 `bash scripts/publish-stage.sh M6 "阶段摘要"`。脚本检查快照后普通快进推送，再回读远端。GitHub Actions 只读验证，不持有回写权限。
+每阶段结束按 [AGENTS.md](AGENTS.md) 将相关代码、文档、验证结果和 CI 改动提交至 `main`。已选定暂存范围时，可运行 `bash scripts/publish-stage.sh M7 "阶段摘要 [m7-preview]"`。脚本检查快照后普通快进推送，再回读远端。GitHub Actions 只读验证，不持有回写权限。
 
 [Hyperf 固定源码](https://github.com/hyperf/hyperf/tree/111f4122bbd2551726df980a01c040e88bdb4d09) · [官方文档](https://hyperf.wiki/3.1/) · [上游许可](LICENSE.hyperf)。历史资料保留各自依赖清单和许可。

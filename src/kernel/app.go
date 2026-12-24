@@ -5,13 +5,15 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"os"
 	"os/signal"
 	"reflect"
+	"sync"
+	"sync/atomic"
 	"syscall"
-	"time"
 
 	"github.com/huangdijia/hyperf-go/src/application"
 	"github.com/huangdijia/hyperf-go/src/config"
@@ -29,6 +31,12 @@ type App struct {
 	HTTP      http.Handler
 	Commands  map[string]Command
 	Routes    []web.Route
+	Lifecycle *Lifecycle
+
+	runtime   config.Runtime
+	closeOnce sync.Once
+	closed    atomic.Bool
+	closeErr  error
 }
 
 const Boot = "framework.BootApplication"
@@ -47,10 +55,42 @@ func Publish(ctx context.Context, bus *event.NamedDispatcher, payload any) error
 	return bus.Dispatch(ctx, t.PkgPath()+"."+t.Name(), payload)
 }
 
+// Build assembles an app with an independent lifecycle.
 func Build(cfg *config.Repository, bus *event.NamedDispatcher, services []di.Provider, bind func(*App) error) (out *App, err error) {
-	if cfg == nil || bus == nil || bind == nil {
+	return BuildContext(context.Background(), cfg, bus, services, bind)
+}
+
+// BuildContext validates configuration before acquiring dependencies, binds
+// routes and listeners, dispatches Boot, then starts registered components.
+// The startup context does not control the lifetime of a successful App.
+func BuildContext(ctx context.Context, cfg *config.Repository, bus *event.NamedDispatcher, services []di.Provider, bind func(*App) error) (out *App, err error) {
+	if ctx == nil || cfg == nil || bus == nil || bind == nil {
 		return nil, errors.New("kernel: missing assembly inputs")
 	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	// Snapshot overrides once. Boot listeners can still supply application
+	// defaults but cannot override a deployment's explicit environment.
+	env := map[string]string{}
+	lookup := func(k string) (string, bool) { v, ok := env[k]; return v, ok }
+	runtime, err := config.LoadRuntime(cfg, func(k string) (string, bool) {
+		v, ok := os.LookupEnv(k)
+		if ok {
+			env[k] = v
+		}
+		return v, ok
+	})
+	if err != nil {
+		return nil, err
+	}
+	apply := func(r config.Runtime) {
+		cfg.Set("http.addr", r.HTTPAddr)
+		cfg.Set("http.max_json_bytes", r.MaxJSONBytes)
+		cfg.Set("shutdown.grace", r.ShutdownGrace)
+	}
+	apply(runtime)
+	lc := &Lifecycle{}
 	defaults := []di.Provider{
 		func(r *di.Registry) error {
 			return di.Provide(r, func(*di.Container) (*config.Repository, error) { return cfg, nil })
@@ -58,39 +98,72 @@ func Build(cfg *config.Repository, bus *event.NamedDispatcher, services []di.Pro
 		func(r *di.Registry) error {
 			return di.Provide(r, func(*di.Container) (*event.NamedDispatcher, error) { return bus, nil })
 		},
+		func(r *di.Registry) error {
+			return di.Provide(r, func(*di.Container) (*Lifecycle, error) { return lc, nil })
+		},
 	}
 	c, err := di.Build(append(defaults, services...)...)
 	if err != nil {
+		lc.seal()
 		return nil, err
 	}
+	a := &App{Container: c, Config: cfg, Bus: bus, Commands: map[string]Command{}, Lifecycle: lc, runtime: runtime}
 	defer func() {
 		if x := recover(); x != nil {
-			_ = c.Close()
+			_ = a.Close()
 			panic(x)
 		}
 		if err != nil {
-			err = errors.Join(err, c.Close())
+			err = errors.Join(err, a.Close())
 		}
 	}()
-	a := &App{Container: c, Config: cfg, Bus: bus, Commands: map[string]Command{}}
 	if err = bind(a); err != nil {
 		return nil, err
 	}
-	if err = bus.Dispatch(context.Background(), Boot, a); err != nil {
+	if err = bus.Dispatch(ctx, Boot, a); err != nil {
 		return nil, fmt.Errorf("boot: %w", err)
 	}
-	limit, ok := cfg.Get("http.max_json_bytes", 1<<20).(int)
-	if !ok || limit <= 0 {
-		return nil, errors.New("kernel: http.max_json_bytes must be a positive int")
-	}
-	a.HTTP, err = web.NewServer(web.Options{Events: bus, Routes: a.Routes, MaxJSONBytes: int64(limit)})
+	runtime, err = config.LoadRuntime(cfg, lookup)
 	if err != nil {
+		return nil, err
+	}
+	a.runtime = runtime
+	apply(runtime)
+	a.HTTP, err = web.NewServer(web.Options{Events: bus, Routes: a.Routes, MaxJSONBytes: int64(runtime.MaxJSONBytes)})
+	if err != nil {
+		return nil, err
+	}
+	if err = lc.start(ctx); err != nil {
 		return nil, err
 	}
 	return a, nil
 }
-func (a *App) Close() error { return a.Container.Close() }
+
+// Runtime returns an immutable snapshot of the settings used at startup.
+func (a *App) Runtime() config.Runtime { return a.runtime }
+
+// Close runs stop hooks in reverse start order before releasing dependencies.
+// Call it after all users have drained. Concurrent and repeated calls share
+// one result. Hooks must not recursively close the application.
+func (a *App) Close() error {
+	a.closeOnce.Do(func() {
+		a.closed.Store(true)
+		if a.Lifecycle != nil {
+			ctx, cancel := context.WithTimeout(context.Background(), a.runtime.ShutdownGrace)
+			defer cancel()
+			a.closeErr = a.Lifecycle.stop(ctx)
+		}
+		if a.Container != nil {
+			a.closeErr = errors.Join(a.closeErr, a.Container.Close())
+		}
+	})
+	return a.closeErr
+}
+
 func (a *App) Call(ctx context.Context, name string, args ...string) (string, error) {
+	if a.closed.Load() {
+		return "", errors.New("kernel: application closed")
+	}
 	f, ok := a.Commands[name]
 	if !ok {
 		return "", fmt.Errorf("unknown command %q", name)
@@ -103,25 +176,55 @@ func (a *App) Call(ctx context.Context, name string, args ...string) (string, er
 func Run(a *App, args []string) (err error) {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	return RunContext(ctx, a, args, os.Stdout)
+}
+
+// RunContext owns and closes a freshly built app. It does not install signal
+// handlers. Cancel ctx to stop serving or notify a running command.
+func RunContext(ctx context.Context, a *App, args []string, output io.Writer) (err error) {
+	if a == nil {
+		return errors.New("kernel: missing application")
+	}
+	defer func() { err = errors.Join(err, a.Close()) }()
+	if ctx == nil || output == nil {
+		return errors.New("kernel: missing context or output")
+	}
+	if a.closed.Load() {
+		return errors.New("kernel: application closed")
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	if len(args) > 0 && args[0] != "serve" {
-		defer func() { err = errors.Join(err, a.Close()) }()
 		result, err := a.Call(ctx, args[0], args[1:]...)
 		if err == nil {
-			fmt.Println(result)
+			_, err = fmt.Fprintln(output, result)
 		}
 		return err
 	}
-	addr := "127.0.0.1:19503"
+	addr := a.runtime.HTTPAddr
+	if len(args) > 2 {
+		return errors.New("usage: serve [address]")
+	}
 	if len(args) > 1 {
 		addr = args[1]
+		if err := config.ValidateHTTPAddr(addr); err != nil {
+			return err
+		}
 	}
-	if len(args) > 2 {
-		return errors.Join(errors.New("usage: serve [address]"), a.Close())
-	}
-	ln, err := net.Listen("tcp", addr)
+	ln, err := new(net.ListenConfig).Listen(ctx, "tcp", addr)
 	if err != nil {
-		return errors.Join(err, a.Close())
+		return err
 	}
-	fmt.Println("LISTEN", ln.Addr())
-	return application.Serve(ctx, ln, a.HTTP, a.Close, 3*time.Second)
+	handedOff := false
+	defer func() {
+		if !handedOff {
+			err = errors.Join(err, ln.Close())
+		}
+	}()
+	if _, err = fmt.Fprintln(output, "LISTEN", ln.Addr()); err != nil {
+		return err
+	}
+	handedOff = true
+	return application.Serve(ctx, ln, a.HTTP, nil, a.runtime.ShutdownGrace)
 }

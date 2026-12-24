@@ -1,6 +1,8 @@
 # HTTP 应用生命周期
 
-应用入口负责接收信号、创建监听器。调用 `application.Serve` 后，监听器和应用的关闭职责一并移交。以下代码假定 `example.New` 已构建出 `app` 与 `closeApp`。
+使用 `kernel.App` 时，请先阅读[配置与生命周期](../../m7/runtime.md)，了解启动回滚、Hook 和容器释放顺序。
+
+直接使用 HTTP 服务时，应用入口负责接收信号、创建监听器。调用 `application.Serve` 后，监听器和应用的关闭职责一并移交。以下代码假定 `example.New` 已构建出 `app` 与 `closeApp`。
 
 ~~~go
 ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

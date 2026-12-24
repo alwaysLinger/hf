@@ -12,6 +12,7 @@ import (
 )
 
 func TestNotificationWorker(t *testing.T){
+ t.Setenv("HF_ORDER_DIR",t.TempDir())
  app,err:=wired.Build()
  if err!=nil{t.Fatal(err)}
  t.Cleanup(func(){if err:=app.Close();err!=nil{t.Error(err)}})
