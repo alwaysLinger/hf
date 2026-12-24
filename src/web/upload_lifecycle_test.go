@@ -73,6 +73,13 @@ func TestM21InterruptedUpload(t *testing.T) {
 				t.Fatal(err)
 			}
 			ctx, stop := context.WithCancel(t.Context())
+			// Only the stalled upload should exhaust the grace period. After
+			// a disconnect net/http can still be closing the unread request
+			// body even though our request scope has already been released.
+			grace := 5 * time.Second
+			if mode == "shutdown" {
+				grace = 200 * time.Millisecond
+			}
 			done := make(chan error, 1)
 			go func() {
 				done <- application.Serve(ctx, ln, app, func() error {
@@ -81,7 +88,7 @@ func TestM21InterruptedUpload(t *testing.T) {
 						return errors.New("server closed before scope release")
 					}
 					return nil
-				}, 200*time.Millisecond)
+				}, grace)
 			}()
 			defer stop()
 			conn, err := net.DialTimeout("tcp", ln.Addr().String(), 5*time.Second)
@@ -133,7 +140,7 @@ func TestM21InterruptedUpload(t *testing.T) {
 				if mode == "shutdown" && !errors.Is(err, context.DeadlineExceeded) || mode == "disconnect" && err != nil {
 					t.Fatalf("Serve returned %v", err)
 				}
-			case <-time.After(5 * time.Second):
+			case <-time.After(grace + 2*time.Second):
 				t.Fatal("shutdown did not finish")
 			}
 			if calls.Load() != 0 || ended.Load() != 1 || released.Load() != 1 || closed.Load() != 1 {
