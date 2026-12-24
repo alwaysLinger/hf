@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Run on new, disposable loopback MySQL and Redis services only.
 set -euo pipefail
+unset M10_LIVE M10_PHP M10_REPLICA M10_REPLICA_PASSWORD M10_EXIT_FIXTURE HF_MYSQL_DSN
 unset M9_LIVE M9_PHP M9_PG M9_MSSQL
 unset HF_HTTP_ADDR HF_HTTP_MAX_JSON_BYTES HF_SHUTDOWN_GRACE HF_ORDER_DIR
 cd "$(dirname "$0")/../src"
@@ -20,3 +21,4 @@ M3_LIVE=1 go test -race -count=1 -v ./scout -run '^TestLiveMySQLAfterCommit$'
 M6_SHOP="$bin/shop" go test -race -count=1 -timeout=75s -v ./modules/checkout -run '^TestLivePortal$'
 bash ../scripts/m8-check.sh live
 bash ../scripts/m9-check.sh live
+bash ../scripts/m10-check.sh live

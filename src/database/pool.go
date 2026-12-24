@@ -47,10 +47,11 @@ func NewRouter(writer *sql.DB, readers ...*sql.DB) (*Router, error) {
 // Session is a single-goroutine unit of work. Never retain an executor
 // returned by Reader or Primary beyond the current operation.
 type Session struct {
-	router *Router
-	reader *sql.DB
-	tx     *data.Scope
-	sticky bool
+	router     *Router
+	reader     *sql.DB
+	tx         *data.Scope
+	sticky     bool
+	positioned bool
 }
 
 // Session chooses one reader for the entire request, round-robin across requests.
@@ -73,14 +74,14 @@ func (s *Session) Primary() Executor {
 // Reader chooses the active transaction, the writer after a commit (including
 // an unknown outcome), or the request's reader. Use Within for mutations.
 func (s *Session) Reader() Executor {
-	if s.BypassCache() {
+	if s.sticky || s.tx != nil {
 		return s.Primary()
 	}
 	return s.reader
 }
 
 // BypassCache also stays true while after-commit observers execute.
-func (s *Session) BypassCache() bool { return s.sticky || s.tx != nil }
+func (s *Session) BypassCache() bool { return s.positioned || s.sticky || s.tx != nil }
 
 // Within establishes a transaction on the writer. Use tx.Nested explicitly
 // for savepoints. The caller must not use a single session concurrently.

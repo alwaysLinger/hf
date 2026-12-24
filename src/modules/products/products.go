@@ -41,6 +41,7 @@ type Catalog struct {
 	db       *database.Database
 	router   *database.Router
 	model    orm.Model[product, string]
+	pending  *modelcache.Invalidations
 	memo     *modelcache.Model[product, string]
 	cache    *cache.Store
 	sessions *session.Manager
@@ -76,6 +77,10 @@ func NewCatalog(pool *sql.DB, rc *redis.Client) (*Catalog, error) {
 	if err != nil {
 		return nil, err
 	}
+	pending, err := modelcache.NewInvalidations(pool, "shop_product_invalidations", memo.Forget)
+	if err != nil {
+		return nil, err
+	}
 	model, err := orm.New(repo, orm.Options[product, string]{
 		Key: identify, DeletedAt: "deleted_at",
 		Deleted: func(p product) bool { return p.DeletedAt.Valid },
@@ -85,12 +90,11 @@ func NewCatalog(pool *sql.DB, rc *redis.Client) (*Catalog, error) {
 				p.DeletedAt = sql.NullTime{Time: *at, Valid: true}
 			}
 		},
-		AfterCommit: memo.AfterCommit,
 	})
 	if err != nil {
 		return nil, err
 	}
-	return &Catalog{db: db, router: router, model: model, memo: memo, cache: store, sessions: sessions}, nil
+	return &Catalog{db: db, router: router, model: model, memo: memo, pending: pending, cache: store, sessions: sessions}, nil
 }
 
 //hyperf:provide
@@ -131,7 +135,7 @@ func Migrate(ctx context.Context, args []string, c *Catalog) (string, error) {
 	}, {
 		Version: 2, Up: "ALTER TABLE shop_products ADD COLUMN deleted_at DATETIME(6) NULL",
 		// Removing this column would make deleted rows visible again. No automatic Down.
-	}})
+	}, c.pending.Migration(3)})
 	if err != nil {
 		return "", err
 	}
@@ -161,7 +165,7 @@ func Put(ctx context.Context, args []string, c *Catalog) (string, error) {
 		case existing.DeletedAt.Valid:
 			return errors.New("product deleted: restore it first")
 		default:
-			return c.model.Update(ctx, tx, p)
+			return c.model.UpdateDirty(ctx, tx, existing, p)
 		}
 	})
 }
@@ -194,11 +198,25 @@ func (c *Catalog) change(ctx context.Context, id string, apply func(*data.Scope)
 		defer cancel()
 		_ = lease.Release(release)
 	}()
-	out := c.router.Session().Within(ctx, apply)
+	out := c.router.Session().Within(ctx, func(tx *data.Scope) error {
+		if err := apply(tx); err != nil {
+			return err
+		}
+		return c.pending.Enqueue(ctx, tx, id)
+	})
 	if out.Err != nil {
 		return "", fmt.Errorf("product write (%s): %w", out.State, out.Err)
 	}
 	return id, nil
+}
+
+//hyperf:command product-cache-repair
+func Repair(ctx context.Context, args []string, c *Catalog) (string, error) {
+	if len(args) > 0 {
+		return "", errors.New("usage: product-cache-repair")
+	}
+	n, err := c.pending.Replay(ctx, 100)
+	return strconv.Itoa(n), err
 }
 
 //hyperf:route GET /products/{id}

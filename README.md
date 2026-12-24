@@ -2,9 +2,9 @@
 
 [![CI](https://github.com/huangdijia/hyperf-go/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/huangdijia/hyperf-go/actions/workflows/ci.yml)
 
-一个 Go monorepo，面向 Hyperf 框架能力迁移。M9 已将 ORM、关联预加载、多方言查询、读写路由和模型缓存接入主线，支持用 hf 生成模型与 MySQL 迁移。当前提供 `v0.1.0-alpha` 预览构建，尚未发布版本标签。所有新增框架能力进入同一条主线，由同一个应用容器和命令行装配。现有示例使用隔离实验实例和合成订单。
+一个 Go monorepo，面向 Hyperf 框架能力迁移。M10 支持从既有 MySQL 表生成模型、部分列更新、PostgreSQL 和 SQLite 事务迁移、MySQL 主从进度检查与 Redis 缓存失效补偿。当前提供 `v0.1.0-alpha` 预览构建，尚未发布版本标签。所有新增框架能力进入同一条主线，由同一个应用容器和命令行装配。现有示例使用隔离实验实例和合成订单。
 
-[五分钟起步](docs/m8/README.md) · [M9 接入与升级](docs/m9/README.md) · [框架源码](src) · [阶段产物](plans/README.md) · [项目文档](docs/README.md) · [M6 接入指南](docs/m6/README.md) · [M5 接入指南](docs/m5/README.md) · [M4-B 接入指南](docs/m4-b/README.md) · [M4 验证全景](plans/m4/Hyperf_Go_M4验证全景.html)
+[五分钟起步](docs/m8/README.md) · [M10 接入与升级](docs/m10/README.md) · [框架源码](src) · [阶段产物](plans/README.md) · [项目文档](docs/README.md) · [M6 接入指南](docs/m6/README.md) · [M5 接入指南](docs/m5/README.md) · [M4-B 接入指南](docs/m4-b/README.md) · [M4 验证全景](plans/m4/Hyperf_Go_M4验证全景.html)
 
 ## 从这里开始
 
@@ -26,12 +26,12 @@ go build -o "$work/hf" ./src/cmd/hf
 | 模块 | 实现与边界 |
 | --- | --- |
 | [运行时](src/kernel) | [配置预检、启动回滚和关闭顺序](docs/m7/runtime.md)、容器、事件、HTTP 和命令调度 |
-| [开发工具](src/cmd/hf) | 生成项目、分析声明、装配检查、切面生成和开发期重启 |
+| [开发工具](src/cmd/hf) | 生成项目、[反查 MySQL 表生成模型](docs/m10/schema.md)、分析声明、装配检查、切面生成和开发期重启 |
 | [HTTP](src/web) · [数据](src/data) · [异步](src/async) | 主模块内的可组合能力。订单数据和消息部分目前为限定场景的原型 |
 | [表单校验](src/validation) · [资源投影](src/resource) · [响应与异常](src/web/json.go) | 表单授权、嵌套规则、条件字段、分页和按应用选择的异常处理链 |
 | [日志](src/logger) · [字符串](src/stringable) · [宏](src/macroable) · [序列化](src/serializer) | 命名日志与分组、Unicode、类型化扩展和 JSON |
-| [数据库](src/database) · [缓存](src/cache) · [会话](src/session) | 多方言查询、MySQL 迁移与回滚、缓存回填和限时锁，见 [商品模块](src/modules/products) |
-| [ORM](src/orm) · [模型缓存](src/modelcache) | 事件、JSON、软删除、批量关联、读写路由与提交后失效，见 [M9 指南](docs/m9/README.md) |
+| [数据库](src/database) · [缓存](src/cache) · [会话](src/session) | 多方言查询、[三种数据库的迁移和回退](docs/m10/migrations.md)、缓存回填和限时锁，见 [商品模块](src/modules/products) |
+| [ORM](src/orm) · [模型缓存](src/modelcache) | [事件、软删除与批量关联](docs/m9/README.md)、[脏字段](docs/m10/dirty.md)、[复制延迟与缓存失效补偿](docs/m10/consistency.md) |
 | [通用队列](src/queue) · [任务池](src/task) · [进程](src/process) · [计数器](src/memory) | Redis Streams、RabbitMQ、Kafka、JetStream 和 NSQ，共用任务注册、确认和失败处理 |
 | [调度](src/schedule) · [任务图](src/dag) | 定时执行、租约续期、依赖校验和有界并发 |
 | [RPC](src/rpc) · [gRPC](src/grpc) · [HTTP/2](src/httpclient) · [协议](src/protocol) | HTTP 和 TCP 调用、独立 gRPC 双向互操作、通道关联 |
@@ -60,11 +60,12 @@ go build -o "$work/hf" ./src/cmd/hf
 | M7 框架工程化 | [使用指南](docs/m7/README.md) · [验收记录](plans/m7/README.md) · [组件进度](plans/m7/Hyperf_Go_M7_108组件迁移进度.csv) · [发行演练](docs/m7/release.md) |
 | M8 通用组件 | [应用接入](docs/m8/README.md) · [双版本验收](plans/m8/README.md) · [组件进度](plans/m8/Hyperf_Go_M8_108组件迁移进度.csv) |
 | M9 ORM 与数据库 | [接入与升级](docs/m9/README.md) · [双版本验收](plans/m9/README.md) · [组件进度](plans/m9/Hyperf_Go_M9_108组件迁移进度.csv) |
+| M10 数据迁移与一致性 | [接入与升级](docs/m10/README.md) · [双版本验收](plans/m10/README.md) · [组件进度](plans/m10/Hyperf_Go_M10_108组件迁移进度.csv) |
 
 ## 验证与提交
 
 `make workspace` 运行联合构建和竞态测试。`make test` 逐个脱离工作区验证主模块和独立模块。`make verify` 复核存档、文档链接及生成页面。`make generate` 刷新应用装配。`make check` 汇总上述检查并验证独立项目与本地代理安装，生成项只读比对。`make components` 检查通用组件与订单模板，`make acceptance` 运行稳定性测试和基准，`make preview` 打包四个 CLI 预览文件。
 
-每阶段结束按 [AGENTS.md](AGENTS.md) 将相关代码、文档、验证结果和 CI 改动提交至 `main`。已选定暂存范围时，可运行 `bash scripts/publish-stage.sh M9 "阶段摘要 [m9-live] [m9-preview]"`。脚本检查快照后普通快进推送，再回读远端。GitHub Actions 只读验证，不持有回写权限。
+每阶段结束按 [AGENTS.md](AGENTS.md) 将相关代码、文档、验证结果和 CI 改动提交至 `main`。已选定暂存范围时，可运行 `bash scripts/publish-stage.sh M10 "阶段摘要 [m10-live] [m10-preview]"`。脚本检查快照后普通快进推送，再回读远端。GitHub Actions 只读验证，不持有回写权限。
 
 [Hyperf 固定源码](https://github.com/hyperf/hyperf/tree/111f4122bbd2551726df980a01c040e88bdb4d09) · [官方文档](https://hyperf.wiki/3.1/) · [上游许可](LICENSE.hyperf)。历史资料保留各自依赖清单和许可。

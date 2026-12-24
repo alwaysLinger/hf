@@ -1,6 +1,6 @@
 # Monorepo 架构与迁移边界
 
-框架只有一套现行实现。M1 到 M9 用于排定迁移顺序。已有的 M1–M3 独立包只为重放当时的实验保留。继续开发时，优先查找现有能力包、应用入口和对应回归。
+框架只有一套现行实现。M1 到 M10 用于排定迁移顺序。已有的 M1–M3 独立包只为重放当时的实验保留。继续开发时，优先查找现有能力包、应用入口和对应回归。
 
 ## 仓库分区
 
@@ -36,6 +36,7 @@ flowchart TD
 - [M7 独立应用](m7/README.md) 使用同一工具生成装配代码。离线模式从主线内嵌运行时子集，版本模式依赖主模块。两种模式都由应用管理启动、排空和关闭。
 - [M8 通用组件](m8/README.md) 将表单、资源和 JSON 异常接入独立订单模板。商品模块复用 shop 的数据库与 Redis 客户端，通过命令迁移和写入，HTTP 查询复用同一模型。
 - [M9 数据库](m9/README.md) 在现有仓储之上提供 ORM。商品命令通过同一事务执行写入和注册失效，查询在事务内绕过缓存。主模块加八个验证模块共同构成工作区，方言探针的额外驱动不进入主模块。
+- [M10 数据迁移](m10/README.md) 在原仓储复用字段映射，支持已有 MySQL 表建模和按变更列更新。读写路由按需检查 GTID，商品应用将写入与缓存失效记录放入同一事务。PostgreSQL 和 SQLite 的额外驱动仍限于独立验证模块。
 - [独立验证模块](../src/labs) 通过 `go.work` 协同开发，各自维护依赖。它们不参与主模块的正常依赖图。协议实测通过后，还需要公共接口、应用接入和失败回归，才能列为框架组件。
 - [历史区](../src/archive) 保存不同阶段的输入、对照实现及锁文件。M2 的安装器仍供 PHP 参考环境复用。修改快照目录的验证路径时同步核对校验清单。新阶段只更新主线与证据，避免再复制整套项目。
 
@@ -45,7 +46,7 @@ flowchart TD
 | --- | --- |
 | `make workspace` | 自动核对工作区成员，联合编译与竞态测试，核对当前生成结果 |
 | `make test` | 使用 `GOWORK=off` 分别核对主模块和独立探针，避免依赖被其他模块补齐。包含创建并编译全新应用 |
-| `make verify` | M1–M3 文件校验、M3 至 M9 记录复核、Bash 语法检查 |
+| `make verify` | M1–M3 文件校验、M3 至 M10 记录复核、Bash 语法检查 |
 | `make live` | 需要 127.0.0.1 上空的 MySQL 13306 和 Redis 16379。验证提交结果未知、重投、回滚和同一应用的 HTTP 与队列命令 |
 | [独立消费与消息代理](../plans/m4-b/README.md) | 外部项目独立引入公共包，队列与调度回归分开记录。四个外部代理按需触发 |
 | [M5 复核](../plans/m5/README.md) | PHP 与 Go 的 HTTP、TCP、gRPC 互操作和独立注册、配置服务验证 |
@@ -53,6 +54,7 @@ flowchart TD
 | [M7 复核](../plans/m7/README.md) | `make release-check` 校验生成与安装，`make acceptance` 测量稳定性，`make preview` 生成 CLI 压缩包与校验和 |
 | [M8 复核](../plans/m8/README.md) | `make components` 复核通用组件，`make components-php` 运行 PHP 对照，`make live` 包含商品与会话 |
 | [M9 复核](../plans/m9/README.md) | `make orm` 检查模型、查询和生成器，`make live` 覆盖 MySQL、Redis、商品与独立项目，另有跨库和 PHP 探针 |
+| [M10 复核](../plans/m10/README.md) | `make orm` 包含增量更新和迁移计划，`make live` 包含实际反查与缓存恢复。另有主从复制、事务 DDL 和旧商品升级用例 |
 | [跨语言专项](m4/README.md) | 真实 Hyperf、TiDB、各消息中间件及进程故障，独立运行 |
 
 `make live` 调用同一份编译产物的多个进程。HTTP 创建和重复请求依次得到 201、200。两次中继返回 `published`、`already_published`。连续消费得到 `applied`、`empty`。`consume` 每次最多处理一个可用任务，收取顺序由队列决定。

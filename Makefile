@@ -26,3 +26,4 @@ components-php:
 	bash scripts/m8-check.sh php
 orm:
 	bash scripts/m9-check.sh core
+	bash scripts/m10-check.sh core

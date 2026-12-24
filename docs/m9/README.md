@@ -2,6 +2,8 @@
 
 [模型和关系](orm.md) · [查询与方言](query-dialects.md) · [连接池和模型缓存](pool-cache.md) · [生成器](cli.md) · [双版本验收](../../plans/m9/README.md)
 
+本页描述 M9 基线。当前主线的商品迁移还有第 3 版，请先阅读 [M10 升级与缓存补偿](../m10/README.md)。
+
 M9 继续使用主模块、`hf` 和 `shop`。已有 M8 仓储可以直接接入模型层。只需要 SQL 查询的应用仍可单独使用 `database.Repository`。
 
 | 希望迁移的行为 | 入口 | 本阶段边界 |

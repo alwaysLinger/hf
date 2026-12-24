@@ -1,5 +1,5 @@
 // Package database provides explicit model mappings and parameterized queries.
-// Versioned migrations target MySQL. Applications select the executor per operation.
+// Migrate and Rollback target MySQL. Use MigrateFor and RollbackFor for other supported dialects.
 package database
 
 import (

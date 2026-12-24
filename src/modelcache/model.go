@@ -31,15 +31,15 @@ func New[T any, K comparable](store *cache.Store, ttl time.Duration, identify fu
 }
 
 // Find fills only from the writer. A lagging replica must never republish a
-// value after an invalidation. Transaction and sticky reads bypass Redis entirely.
+// value after an invalidation. Transactions, sticky and GTID-positioned reads bypass Redis entirely.
 // The loader executes only on a miss or a bypass, not on cache hits.
 func (m *Model[T, K]) Find(ctx context.Context, s *database.Session, id K, load func(context.Context, database.Executor, K) (T, error)) (T, error) {
 	var zero T
 	if s == nil || load == nil {
 		return zero, errors.New("modelcache: missing session or loader")
 	}
-	read := func(c context.Context) (T, error) {
-		v, err := load(c, s.Primary(), id)
+	read := func(c context.Context, executor database.Executor) (T, error) {
+		v, err := load(c, executor, id)
 		if err != nil {
 			return zero, err
 		}
@@ -49,10 +49,10 @@ func (m *Model[T, K]) Find(ctx context.Context, s *database.Session, id K, load 
 		return v, nil
 	}
 	if s.BypassCache() {
-		return read(ctx)
+		return read(ctx, s.Reader())
 	}
 	raw, err := m.store.Remember(ctx, m.key(id), m.ttl, func(c context.Context) ([]byte, error) {
-		v, err := read(c)
+		v, err := read(c, s.Primary())
 		if err != nil {
 			return nil, err
 		}

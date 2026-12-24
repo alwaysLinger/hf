@@ -19,6 +19,7 @@ import (
 const usage = `hf new [--require VERSION] DIR [MODULE]
 hf make module NAME [DIR]
 hf make model NAME TABLE KEY:TYPE,COLUMN:TYPE,... [DIR]
+hf make model --from-db NAME TABLE [--bool=COLUMN,...] [DIR]
 hf make migration VERSION TABLE KEY:TYPE,COLUMN:TYPE,... [DIR]
 hf generate [DIR] | hf check [DIR] | hf inspect [DIR] | hf doctor [DIR]
 hf weave [PACKAGE] | hf weave-check [PACKAGE]
@@ -26,6 +27,15 @@ hf watch DIR -- COMMAND [ARG...]
 hf version`
 
 func run(args []string) error {
+	// A DSN supplied for introspection must never propagate to Go, project
+	// commands, or the application launched by watch. The probe uses stdin.
+	dsn, provided := os.LookupEnv(schemaDSN)
+	if provided {
+		if err := os.Unsetenv(schemaDSN); err != nil {
+			return err
+		}
+		defer os.Setenv(schemaDSN, dsn)
+	}
 	if len(args) == 0 || args[0] == "help" || args[0] == "--help" {
 		fmt.Println(usage)
 		return nil
@@ -40,6 +50,9 @@ func run(args []string) error {
 	case "new":
 		return newProject(args[1:])
 	case "make":
+		if len(args) > 2 && args[1] == "model" && args[2] == "--from-db" {
+			return fromMySQL(args[3:], dsn)
+		}
 		if len(args) > 1 && (args[1] == "model" || args[1] == "migration") {
 			return makeSchema(args[1:])
 		}

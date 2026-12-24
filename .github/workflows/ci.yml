@@ -93,25 +93,31 @@ jobs:
         with:
           go-version: '1.26.12'
           cache: false
-      - name: M9 / upgrade populated M8 product tables before live checks
-        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m9-live]'))
+      - name: M10 / upgrade M8 product rows through M9 before live checks
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[m9-live]') || contains(github.event.head_commit.message, '[m10-live]')))
         run: |
           export HF_UPGRADE_SOURCE="$RUNNER_TEMP/m8-products"
           mkdir "$HF_UPGRADE_SOURCE"
           git archive b829938bfbd07faccff05fe7e5ca1711fc906191 | tar -x -C "$HF_UPGRADE_SOURCE"
+          export HF_M9_SOURCE="$RUNNER_TEMP/m9-products"
+          mkdir "$HF_M9_SOURCE"
+          git archive 35bbb048a2ebe6808c10764b95ea20f714e77603 | tar -x -C "$HF_M9_SOURCE"
           python3 scripts/m9-shop-upgrade.py
       - run: bash scripts/live.sh
-      - name: M9 / SQLite and PostgreSQL
+      - name: M9-M10 / SQLite and PostgreSQL
         env:
           PGPASSWORD: m9test
-        run: bash scripts/m9-check.sh postgres
-      - name: M8-M9 / Hyperf foundation, validation, resources and model events
-        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[m8-live]') || contains(github.event.head_commit.message, '[m9-live]')))
+        run: |
+          bash scripts/m9-check.sh postgres
+          bash scripts/m10-check.sh dialects
+      - name: M8-M10 / Hyperf foundation, validation, resources and model events
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[m8-live]') || (contains(github.event.head_commit.message, '[m9-live]') || contains(github.event.head_commit.message, '[m10-live]'))))
         run: |
           export HYPERF_PHP_HOME="$RUNNER_TEMP/hf-m8"
           bash src/archive/m2/verify/php-runtime/setup.sh
           bash scripts/m8-check.sh php
           bash scripts/m9-check.sh php
+          bash scripts/m10-check.sh php
       - name: Hyperf interop / HTTP, TCP, multiplex and gRPC
         if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m5-live]'))
         run: |
@@ -129,6 +135,28 @@ jobs:
           bash src/archive/m2/verify/php-runtime/setup.sh
           bash scripts/m6-connections.sh
           GOWORK=off go test -race -count=1 -v ./src/view -run '^TestHyperfPresentation$'
+
+  replica:
+    name: M10 / MySQL GTID replication and lag
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m10-live]'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.27.0'
+          cache: false
+      - name: Check local server binaries
+        run: |
+          if [[ ! -x /usr/sbin/mysqld || ! -x /usr/bin/mysql ]]; then
+            sudo apt-get update
+            sudo apt-get install -y mysql-server-core-8.0 mysql-client-core-8.0
+          fi
+          /usr/sbin/mysqld --version
+      - run: bash scripts/m10-check.sh replica
 
   m4b-nats-nsq:
     name: M4-B / NATS JetStream and NSQ
@@ -232,8 +260,8 @@ jobs:
           M3_DB_PORT: '13306'
 
   preview:
-    name: M9 / CLI archives and M6-M8 upgrade checks
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[m7-preview]') || contains(github.event.head_commit.message, '[m8-preview]') || contains(github.event.head_commit.message, '[m9-preview]')))
+    name: M10 / CLI archives and M6-M9 upgrade checks
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[m7-preview]') || contains(github.event.head_commit.message, '[m8-preview]') || contains(github.event.head_commit.message, '[m9-preview]') || contains(github.event.head_commit.message, '[m10-preview]')))
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -276,6 +304,16 @@ jobs:
           mkdir "$HF_UPGRADE_SOURCE"
           git archive b829938bfbd07faccff05fe7e5ca1711fc906191 | tar -x -C "$HF_UPGRADE_SOURCE"
           go run ./src/internal/apicheck -root "$HF_UPGRADE_SOURCE" -check plans/m8/api.txt
+          bash scripts/m7-release.sh
+      - name: Compare M9 public API and restore an M9 offline project
+        env:
+          GOWORK: 'off'
+          GOTOOLCHAIN: local
+        run: |
+          export HF_UPGRADE_SOURCE="$RUNNER_TEMP/m9" HF_UPGRADE_FROM=M9
+          mkdir "$HF_UPGRADE_SOURCE"
+          git archive 35bbb048a2ebe6808c10764b95ea20f714e77603 | tar -x -C "$HF_UPGRADE_SOURCE"
+          go run ./src/internal/apicheck -root "$HF_UPGRADE_SOURCE" -check plans/m9/api.txt
           bash scripts/m7-release.sh
       - name: Assemble and verify CLI previews
         run: bash scripts/m7-dist.sh

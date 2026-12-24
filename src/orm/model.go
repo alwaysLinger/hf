@@ -138,7 +138,7 @@ func (m Model[T, K]) Restore(ctx context.Context, tx *data.Scope, id K) error {
 
 // Each write owns a savepoint, so an observer failure after SQL cannot leave
 // a partial operation even if the caller handles the error and continues.
-func (m Model[T, K]) write(ctx context.Context, tx *data.Scope, op Event, id K, v T) error {
+func (m Model[T, K]) savepoint(ctx context.Context, tx *data.Scope, fn func(*data.Scope) error) error {
 	if tx == nil {
 		return errors.New("orm: transaction required")
 	}
@@ -149,20 +149,30 @@ func (m Model[T, K]) write(ctx context.Context, tx *data.Scope, op Event, id K, 
 	if m.repo.Dialect() == database.SQLServer {
 		nested = tx.NestedSQLServer
 	}
-	return nested(ctx, func(s *data.Scope) error {
+	return nested(ctx, fn)
+}
+
+func (m Model[T, K]) rowForWrite(ctx context.Context, tx *data.Scope, id K, restoring bool) (T, error) {
+	read := m.repo.FindForUpdate
+	if m.repo.Dialect() == database.SQLite {
+		// SQLite provides transaction snapshots instead of row-level locks.
+		// Surface SQLITE_BUSY if the snapshot cannot be upgraded to a writer.
+		read = m.repo.Find
+	}
+	row, err := read(ctx, tx, id)
+	if err == nil && m.deleted(row) != restoring {
+		var zero T
+		return zero, sql.ErrNoRows
+	}
+	return row, err
+}
+
+func (m Model[T, K]) write(ctx context.Context, tx *data.Scope, op Event, id K, v T) error {
+	return m.savepoint(ctx, tx, func(s *data.Scope) error {
 		if op != Created {
-			read := m.repo.FindForUpdate
-			if m.repo.Dialect() == database.SQLite {
-				// SQLite provides transaction snapshots instead of row-level locks.
-				// Surface SQLITE_BUSY if the snapshot cannot be upgraded to a writer.
-				read = m.repo.Find
-			}
-			row, err := read(ctx, s, id)
+			row, err := m.rowForWrite(ctx, s, id, op == Restored)
 			if err != nil {
 				return err
-			}
-			if m.deleted(row) != (op == Restored) {
-				return sql.ErrNoRows
 			}
 			if op != Updated {
 				v = row
@@ -212,13 +222,17 @@ func (m Model[T, K]) write(ctx context.Context, tx *data.Scope, op Event, id K, 
 		if (op == Deleted || op == Restored) && n != 1 {
 			return errors.New("orm: expected one deletion state change")
 		}
-		persisted := v
-		if err = m.fire(ctx, &v, after...); err != nil {
-			return err
-		}
-		if f := m.opt.AfterCommit; f != nil {
-			s.AfterCommit(func(c context.Context) error { return f(c, op, persisted) })
-		}
-		return nil
+		return m.complete(ctx, s, op, v, after...)
 	})
+}
+
+func (m Model[T, K]) complete(ctx context.Context, s *data.Scope, op Event, v T, after ...Event) error {
+	persisted := v
+	if err := m.fire(ctx, &v, after...); err != nil {
+		return err
+	}
+	if f := m.opt.AfterCommit; f != nil {
+		s.AfterCommit(func(c context.Context) error { return f(c, op, persisted) })
+	}
+	return nil
 }

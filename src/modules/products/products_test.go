@@ -149,6 +149,18 @@ func TestLiveProducts(t *testing.T) {
 	if _, err = app.Call(ctx, "product-restore", id); !errors.Is(err, sql.ErrNoRows) {
 		t.Fatal("unexpected restore", err)
 	}
+	if _, err = db.ExecContext(ctx, "INSERT INTO shop_product_invalidations (event_id,cache_key) VALUES (UUID(),?)", id); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"1", "0"} {
+		if got, err := app.Call(ctx, "product-cache-repair"); err != nil || got != want {
+			t.Fatal("repair", got, err)
+		}
+	}
+	if _, hit, e := store.Get(ctx, id); hit || e != nil {
+		t.Fatal("repair did not remove stale product", e)
+	}
+	t.Log("shop repair acknowledged one pending event, repeated repair empty")
 	t.Log("product-delete evicted cache, hidden row refused put, product-restore returned original title")
 	t.Log("schema applied twice, busy writer refused, SQL commit evicted cache, TLS sessions 1/2/3 and 1, legacy 404 preserved")
 }
