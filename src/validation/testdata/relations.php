@@ -19,6 +19,9 @@ $tr = new Translator(new ArrayLoader(), 'en');
 $rows = json_decode(stream_get_contents(STDIN), true, 512, JSON_THROW_ON_ERROR);
 $results = [];
 foreach ($rows as $row) {
+    if (isset($row['form'])) {
+        parse_str($row['form'], $row['input']);
+    }
     $validator = new Validator($tr, $row['input'], [$row['path'] => $row['rule']]);
     $validator->fails();
     $failed = [];

@@ -83,3 +83,9 @@ func Exceptions() *web.ExceptionChain {
 | 未匹配的错误或处理器 panic | 500 |
 
 如果没有安装 JSON 异常处理器，默认文本处理可能直接发送 `HTTPError.Message`。请只写适合公开的消息。认证挑战、可用方法和重试时间可用 `web.WithErrorHeaders` 附加到错误上，框架会按最终状态筛选 `WWW-Authenticate`、`Allow` 和 `Retry-After`。
+
+## 响应已开始写出
+
+`Handled` 在写出前触发。`Terminated` 在写出后、请求作用域释放前触发。如果 `ResponseWriter.Write` 返回错误或只写入部分正文，`RequestEvent.Err` 会保留写入失败和已有的业务错误。可用 `errors.Is` 检查 `io.ErrShortWrite`，也可以用 `errors.As` 找到原始业务错误。
+
+此时状态码已提交，框架不会再次调用异常处理器或追加错误正文。写入器发生 panic 时，终止事件仅记录固定描述，随后原 panic 继续交给 HTTP 服务器处理。写入成功只能说明写入器接收了数据，不能证明客户端已收到全部正文。

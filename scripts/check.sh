@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Continuous checks use local tests and recorded observations. Live runs are separate.
 set -euo pipefail
-unset M20_PHP M20_FAIL M20_GATE M19_LIVE M19_PHP HF_SECRETS_DIR M18_SOAK M18_IMAGE M16_TASKS_LIVE M16_CATALOG_LIVE HF_ENV HF_CONFIG_DIR
+unset M21_PHP M20_PHP M20_FAIL M20_GATE M19_LIVE M19_PHP HF_SECRETS_DIR M18_SOAK M18_IMAGE M16_TASKS_LIVE M16_CATALOG_LIVE HF_ENV HF_CONFIG_DIR
 for name in ${!HF_CFG__@};do unset "$name";done
 unset M14_COLLECTOR_URL OTEL_EXPORTER_OTLP_TRACES_ENDPOINT HF_POLICY_KIND HF_POLICY_SOURCE HF_POLICY_TOKEN
 unset M13_PHP M13_GRPC_SHOP M13_CHECKOUT_PHP M5_PROTOBUF_ROOT
@@ -40,6 +40,7 @@ PYTHON
 fi
 if [[ $suite == all || $suite == core ]];then
   go version
+  bash ../scripts/m21-http.sh
   go vet ./...
   go test -race -count=1 ./...
   go run ./cmd/hf check .

@@ -2,7 +2,7 @@
 
 阶段计划、评估、差异、复测说明和原始记录按阶段归档。开发者请从[开发手册](../docs/README.md)开始。
 
-[项目演进与验证流程](project-history.md) · [前期评估](history/assessment.md) · [旧文档目录](history/README.md) · [M20 核心运行时](m20/README.md)
+[项目演进与验证流程](project-history.md) · [前期评估](history/assessment.md) · [旧文档目录](history/README.md) · [M21 HTTP 边界](m21/README.md)
 
 | 阶段 | 产物 |
 | --- | --- |
@@ -31,5 +31,6 @@
 | M18 | [组件进度](m18/Hyperf_Go_M18_108组件迁移进度.csv) · [稳定性验收](m18/README.md) · [性能基线](m18/baseline.csv) · [API 变化](m18/api-additions.txt) |
 | M19 | [108 组件审计](m19/Hyperf_Go_M19_108组件迁移进度.csv) · [差分与双版本验收](m19/README.md) · [上游清单](m19/upstream.json) · [API 变化](m19/api-additions.txt) |
 | M20 | [108 组件矩阵](m20/Hyperf_Go_M20_108组件迁移进度.csv) · [运行时验收](m20/README.md) · [API 变化](m20/api-additions.txt) · [依赖](m20/dependencies.csv) |
+| M21 | [108 组件矩阵](m21/Hyperf_Go_M21_108组件迁移进度.csv) · [HTTP 验收](m21/README.md) |
 
 历史清单按复测目录的原始布局记录相对路径。执行 `make verify` 会在临时目录组合分散在源码、文档和产物中的文件，再执行对应清单校验。R2 仅保留汇总和原始数据摘要，省略 90 份逐请求压缩表。

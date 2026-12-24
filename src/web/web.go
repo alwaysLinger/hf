@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"log"
 	"net/http"
 	"slices"
@@ -23,7 +24,8 @@ const (
 type RequestEvent struct {
 	Request  *http.Request
 	Response *Response
-	Err      error
+	// At Terminated, Err also reports synchronous response write failures.
+	Err error
 }
 
 type Response struct {
@@ -333,10 +335,20 @@ func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	defer notify(Terminated)
 	notify(Handled)
-	emit(w, r, res)
+	// A second response would corrupt the bytes already sent. Report a
+	// writer panic to observers, then let net/http abort the connection.
+	defer func() {
+		if p := recover(); p != nil {
+			err = errors.Join(err, errors.New("web: response writer panicked"))
+			panic(p)
+		}
+	}()
+	if writeErr := emit(w, r, res); writeErr != nil {
+		err = errors.Join(err, writeErr)
+	}
 }
 
-func emit(w http.ResponseWriter, r *http.Request, res Response) {
+func emit(w http.ResponseWriter, r *http.Request, res Response) error {
 	for k, values := range res.Headers {
 		for _, v := range values {
 			w.Header().Add(k, v)
@@ -344,6 +356,13 @@ func emit(w http.ResponseWriter, r *http.Request, res Response) {
 	}
 	w.WriteHeader(res.Status)
 	if r.Method != "HEAD" && res.Status != 204 && res.Status != 304 {
-		_, _ = w.Write(res.Body)
+		n, err := w.Write(res.Body)
+		if err != nil {
+			return err
+		}
+		if n != len(res.Body) {
+			return io.ErrShortWrite
+		}
 	}
+	return nil
 }

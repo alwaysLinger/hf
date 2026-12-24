@@ -82,6 +82,20 @@ curl -i 'http://127.0.0.1:19503/products/42/preview?notify=false' \
 
 `web.NewServer` 在路由和中间件前解析 `application/json`、`text/json`，成功后恢复正文供绑定读取。生成应用的全局上限默认 1 MiB，可通过 `HF_HTTP_MAX_JSON_BYTES` 设置正整数字节数。端点的上限只能进一步收紧。普通表单和文件上传各自设置限制。
 
+## 表单和 JSON 的类型差异
+
+同一个字段的实际类型取决于绑定方式。用 `BindJSON[map[string]any]` 时，JSON 数字保留为 `json.Number`。用 `Bind` 将表单字段绑定到字符串时，校验器收到文本。改用整数类型会先尝试转换，无法转换时返回 400。
+
+| 规则 | JSON | 表单绑定到字符串 | 校验结果 |
+| --- | --- | --- | --- |
+| `Integer()` | `{"x":"7"}` | `x=7` | 422，`x.integer` |
+| `Boolean()` | `{"x":1}` | `x=1` | 422，`x.boolean` |
+| `RequiredIf("id", 1)` | `{"id":"1"}` | `id=1` | 字符串与数字不相等，允许缺少 x |
+| `Same("y")` | `{"x":null}` | `x=` | 两种输入均与缺失的 y 不匹配，返回 422 |
+| `Same("y")` | `{"x":"  ","y":"a"}` | `x=++&y=a` | 422，`x.same` |
+
+表单没有 JSON 的 `null`，`x=` 表示存在且为空字符串。上表假设字段允许缺省、未设置 `Nullable`，并启用了 `JSONExceptions`。校验失败后应立即返回错误，避免执行业务写入。
+
 ## 接收上传文件
 
 以下代码可保存为 `modules/app/upload.go`。这个独立示例和路由章节的 `ShopRoutes` 都提供 `*web.Router`。同一应用只能注册一个这样的提供者。已有 `ShopRoutes` 时，可将这里的上传中间件和命名路由合并到它的路由表。此接口只演示读取上传文件的长度与类型。
@@ -121,3 +135,5 @@ func UploadRoutes() (*web.Router, error) {
 用 `curl -F 'photo=@cup.png' http://127.0.0.1:19503/photos` 发送本地图片。`MaxBytes` 包括整份 multipart 的分隔符和各部分头部。`AllowedTypes` 必填，内容检测最多读取前 512 字节，保存前仍应校验完整内容。
 
 将上传中间件放在认证和配额检查之后。普通字段保存在 `form.Values`。读取文件时调用 `file.Open()` 并关闭返回的流。处理器返回后临时文件会被清理，需要异步处理时先复制到业务存储。
+
+当客户端中断上传或停机超出宽限期时，未完成的上传不会进入业务处理器。上传中间件退出时会关闭文件并清理临时目录。连接已断开时，服务端的 408 只代表内部处理结果，客户端可能收不到它。

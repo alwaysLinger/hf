@@ -28,3 +28,4 @@ for mark in 'M20 AOP PHP parity: 7 calls matched' \
   grep -Fq "$mark" "$log" || { echo "missing $mark" >&2; exit 1; }
 done
 echo 'M20 PHP differential checks passed'
+bash scripts/m21-http.sh php
