@@ -1,0 +1,39 @@
+package main
+
+import (
+	"encoding/json"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/huangdijia/hyperf-go/src/web"
+	"{{module}}/wired"
+)
+
+func TestOrderProblems(t *testing.T) {
+	t.Setenv("HF_ORDER_DIR", t.TempDir())
+	app, err := wired.Build()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer app.Close()
+	for _, c := range []struct {
+		path, body string
+		code       int
+	}{
+		{"/orders", `{"id":"001","amount":"private"}`, 422},
+		{"/orders", "{", 400}, {"/unknown", "{}", 404},
+	} {
+		req := httptest.NewRequest("POST", c.path+"?id=42", strings.NewReader(c.body))
+		req.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+		app.HTTP.ServeHTTP(w, req)
+		var p web.Problem
+		if w.Code != c.code || w.Header().Get("Content-Type") != "application/json" || json.Unmarshal(w.Body.Bytes(), &p) != nil || p.Status != w.Code || strings.Contains(w.Body.String(), "private") {
+			t.Fatal(c, w.Code, w.Body.String())
+		}
+		if c.code == 422 && (len(p.Errors["id"]) == 0 || len(p.Errors["amount"]) == 0) {
+			t.Fatal(p)
+		}
+	}
+}

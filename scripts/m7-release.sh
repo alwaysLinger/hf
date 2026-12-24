@@ -63,9 +63,10 @@ go test -mod=readonly -race -count=1 ./...
 go build -mod=readonly -trimpath -o "$work/consumer" .
 [[ "$("$work/consumer" notify 42)" == "handled notify:42" ]]
 echo "installed from local proxy; version pin, optional GraphQL and clean consumer passed"
-if [[ -n ${HF_M6_SOURCE:-} ]]; then
-    [[ "$HF_M6_SOURCE" = /* && -f "$HF_M6_SOURCE/src/templates/go.mod.tmpl" ]]
-    (cd "$HF_M6_SOURCE"; go build -mod=readonly -o "$work/old-hf" ./src/cmd/hf)
+previous=${HF_UPGRADE_SOURCE:-${HF_M6_SOURCE:-}}
+if [[ -n $previous ]]; then
+    [[ "$previous" = /* && -f "$previous/src/templates/go.mod.tmpl" ]]
+    (cd "$previous"; go build -mod=readonly -o "$work/old-hf" ./src/cmd/hf)
     cd "$work"
     "$work/old-hf" new old example.org/old
     cd old
@@ -81,5 +82,5 @@ if [[ -n ${HF_M6_SOURCE:-} ]]; then
     "$work/old-hf" generate .
     cmp wired/manifest.json "$work/offline.json"
     go test -mod=readonly -race -count=1 ./...
-    echo "M6 offline -> M7 module -> M6 offline: original manifest and tests restored"
+    echo "${HF_UPGRADE_FROM:-M6} offline -> current module -> ${HF_UPGRADE_FROM:-M6} offline: original manifest and tests restored"
 fi

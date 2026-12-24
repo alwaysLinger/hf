@@ -1,6 +1,6 @@
 # Monorepo 架构与迁移边界
 
-框架只有一套现行实现。M1 到 M7 用于排定迁移顺序。已有的 M1–M3 独立包只为重放当时的实验保留。继续开发时，优先查找现有能力包、应用入口和对应回归。
+框架只有一套现行实现。M1 到 M8 用于排定迁移顺序。已有的 M1–M3 独立包只为重放当时的实验保留。继续开发时，优先查找现有能力包、应用入口和对应回归。
 
 ## 仓库分区
 
@@ -34,6 +34,7 @@ flowchart TD
 - [M5 订单与 RPC](m5/README.md) 把 HTTP 与 TCP 绑定到同一个服务对象。客户端按调用预算从节点池选取目标，通过配置或服务发现更新该池。gRPC 保留原生生成服务的入口，单独做双向验证。
 - [M6 可选扩展](m6/README.md) 复用订单容器，GraphQL 走缓冲 HTTP，长连接使用独立监听并在关停时排空。搜索提交回调复用事务边界，开发期重启复用进程管理器。
 - [M7 独立应用](m7/README.md) 使用同一工具生成装配代码。离线模式从主线内嵌运行时子集，版本模式依赖主模块。两种模式都由应用管理启动、排空和关闭。
+- [M8 通用组件](m8/README.md) 将表单、资源和 JSON 异常接入独立订单模板。商品模块复用 shop 的数据库与 Redis 客户端，通过命令迁移和写入，HTTP 查询复用同一模型。
 - [独立验证模块](../src/labs) 通过 `go.work` 协同开发，各自维护依赖。它们不参与主模块的正常依赖图。协议实测通过后，还需要公共接口、应用接入和失败回归，才能列为框架组件。
 - [历史区](../src/archive) 保存不同阶段的输入、对照实现及锁文件。M2 的安装器仍供 PHP 参考环境复用。修改快照目录的验证路径时同步核对校验清单。新阶段只更新主线与证据，避免再复制整套项目。
 
@@ -43,12 +44,13 @@ flowchart TD
 | --- | --- |
 | `make workspace` | 自动核对工作区成员，联合编译与竞态测试，核对当前生成结果 |
 | `make test` | 使用 `GOWORK=off` 分别核对主模块和独立探针，避免依赖被其他模块补齐。包含创建并编译全新应用 |
-| `make verify` | M1–M3 文件校验、M3 至 M7 记录复核、Bash 语法检查 |
+| `make verify` | M1–M3 文件校验、M3 至 M8 记录复核、Bash 语法检查 |
 | `make live` | 需要 127.0.0.1 上空的 MySQL 13306 和 Redis 16379。验证提交结果未知、重投、回滚和同一应用的 HTTP 与队列命令 |
 | [独立消费与消息代理](../plans/m4-b/README.md) | 外部项目独立引入公共包，队列与调度回归分开记录。四个外部代理按需触发 |
 | [M5 复核](../plans/m5/README.md) | PHP 与 Go 的 HTTP、TCP、gRPC 互操作和独立注册、配置服务验证 |
 | [M6 复核](../plans/m6/README.md) | 订单查询、长连接与收据，PHP 表现层、Elasticsearch、RustFS 和 OpenAPI |
 | [M7 复核](../plans/m7/README.md) | `make release-check` 校验生成与安装，`make acceptance` 测量稳定性，`make preview` 生成 CLI 压缩包与校验和 |
+| [M8 复核](../plans/m8/README.md) | `make components` 复核通用组件，`make components-php` 运行 PHP 对照，`make live` 包含商品与会话 |
 | [跨语言专项](m4/README.md) | 真实 Hyperf、TiDB、各消息中间件及进程故障，独立运行 |
 
 `make live` 调用同一份编译产物的多个进程。HTTP 创建和重复请求依次得到 201、200。两次中继返回 `published`、`already_published`。连续消费得到 `applied`、`empty`。`consume` 每次最多处理一个可用任务，收取顺序由队列决定。

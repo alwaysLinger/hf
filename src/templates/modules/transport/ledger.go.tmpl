@@ -2,38 +2,59 @@ package transport
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
-	"io"
-	"mime"
 	"net/http"
+	"os"
 
+	"github.com/huangdijia/hyperf-go/src/logger"
+	"github.com/huangdijia/hyperf-go/src/resource"
+	"github.com/huangdijia/hyperf-go/src/serializer"
 	"github.com/huangdijia/hyperf-go/src/web"
 	"{{module}}/modules/orders"
 )
 
+//hyperf:provide
+func Exceptions() (*web.ExceptionChain, error) {
+	factory, err := logger.New(map[string]logger.Channel{"stderr": {Writer: os.Stderr}})
+	if err != nil {
+		return nil, err
+	}
+	log, err := factory.Get("orders", "stderr")
+	if err != nil {
+		return nil, err
+	}
+	return &web.ExceptionChain{web.JSONExceptions(log)}, nil
+}
+
 //hyperf:route GET /healthz
 func Health(_ *http.Request, ledger *orders.Ledger) (web.Response, error) {
 	if !ledger.Ready() {
-		return web.Text(503, "not ready"), nil
+		return web.Response{}, &web.HTTPError{Status: 503, Message: "not ready"}
 	}
 	return web.Text(200, "ok"), nil
 }
 
+type receipt struct {
+	ID     string `json:"id"`
+	Amount string `json:"amount"`
+	Label  string `json:"label"`
+}
+
+func project(r orders.Record) receipt { return receipt{r.ID, r.Amount, r.Label} }
+
 func receiptResponse(r orders.Record, created bool, err error) (web.Response, error) {
 	switch {
 	case errors.Is(err, orders.ErrInvalid):
-		return web.Text(422, err.Error()), nil
+		return web.Response{}, &web.HTTPError{Status: 422, Message: "invalid order"}
 	case errors.Is(err, orders.ErrMissing):
-		return web.Text(404, err.Error()), nil
+		return web.Response{}, &web.HTTPError{Status: 404, Message: "missing order"}
 	case errors.Is(err, orders.ErrConflict):
-		return web.Text(409, err.Error()), nil
+		return web.Response{}, &web.HTTPError{Status: 409, Message: "conflict"}
 	case err != nil:
 		return web.Response{}, err
 	}
-	data, err := json.Marshal(r)
-	res := web.Response{Status: 200, Headers: http.Header{"Content-Type": {"application/json"}}, Body: data}
-	if created {
+	res, err := web.JSON(200, resource.Project(r, project))
+	if err == nil && created {
 		res.Status = 201
 		res.Headers.Set("Location", "/orders/"+r.ID+"/receipt")
 	}
@@ -42,29 +63,9 @@ func receiptResponse(r orders.Record, created bool, err error) (web.Response, er
 
 //hyperf:route POST /orders
 func Place(r *http.Request, ledger *orders.Ledger) (web.Response, error) {
-	typ, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
-	if err != nil || typ != "application/json" {
-		return web.Text(415, "expected application/json"), nil
-	}
-	var input orders.Request
-	// Keep a hard bound even for non-canonical media types upstream.
-	dec := json.NewDecoder(http.MaxBytesReader(nil, r.Body, 4096))
-	dec.DisallowUnknownFields()
-	err = dec.Decode(&input)
-	if err == nil {
-		if end := dec.Decode(new(any)); end != io.EOF {
-			if end == nil {
-				return web.Text(400, "expected one order"), nil
-			}
-			err = end
-		}
-	}
+	input, err := web.BindJSON(r, 4096, orders.OrderForm())
 	if err != nil {
-		var tooBig *http.MaxBytesError
-		if errors.As(err, &tooBig) {
-			return web.Text(413, "order too large"), nil
-		}
-		return web.Text(400, "invalid order body"), nil
+		return web.Response{}, err
 	}
 	return receiptResponse(ledger.Place(r.Context(), input))
 }
@@ -84,6 +85,6 @@ func Receipt(ctx context.Context, args []string, ledger *orders.Ledger) (string,
 	if err != nil {
 		return "", err
 	}
-	data, err := json.Marshal(record)
+	data, err := serializer.Encode(resource.Project(record, project))
 	return string(data), err
 }

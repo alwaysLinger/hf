@@ -17,3 +17,4 @@ python3 ../scripts/m4b-flow.py "$bin/shop"
 python3 ../scripts/m5-flow.py "$bin/shop"
 M3_LIVE=1 go test -race -count=1 -v ./scout -run '^TestLiveMySQLAfterCommit$'
 M6_SHOP="$bin/shop" go test -race -count=1 -timeout=75s -v ./modules/checkout -run '^TestLivePortal$'
+bash ../scripts/m8-check.sh live

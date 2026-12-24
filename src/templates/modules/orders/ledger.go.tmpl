@@ -15,6 +15,7 @@ import (
 	"github.com/huangdijia/hyperf-go/src/config"
 	"github.com/huangdijia/hyperf-go/src/filesystem"
 	"github.com/huangdijia/hyperf-go/src/kernel"
+	"github.com/huangdijia/hyperf-go/src/validation"
 )
 
 var (
@@ -40,7 +41,17 @@ func validID(id string) bool {
 }
 
 func (r Request) valid() bool {
-	return validID(r.ID) && amountPattern.MatchString(r.Amount) && r.Amount != "0.00"
+	return validID(r.ID) && validAmount(r.Amount)
+}
+
+func validAmount(s string) bool { return amountPattern.MatchString(s) && s != "0.00" }
+
+// Public sandbox. Reuse domain constraints for early field-level feedback.
+func OrderForm() validation.FormRequest[Request] {
+	return validation.FormRequest[Request]{Authorize: validation.Allow, Fields: []validation.Field{
+		{Path: "id", Rules: []validation.Rule{validation.Required(), validation.Custom("order_id", func(v any) bool { s, _ := v.(string); return validID(s) })}},
+		{Path: "amount", Rules: []validation.Rule{validation.Required(), validation.Custom("amount", func(v any) bool { s, _ := v.(string); return validAmount(s) })}},
+	}}
 }
 
 // Ledger is a single-writer example. The CLI can read committed files while

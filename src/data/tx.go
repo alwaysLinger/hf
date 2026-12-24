@@ -36,6 +36,9 @@ type Scope struct {
 func (s *Scope) ExecContext(c context.Context, q string, a ...any) (sql.Result, error) {
 	return s.tx.ExecContext(c, q, a...)
 }
+func (s *Scope) QueryContext(c context.Context, q string, a ...any) (*sql.Rows, error) {
+	return s.tx.QueryContext(c, q, a...)
+}
 func (s *Scope) QueryRowContext(c context.Context, q string, a ...any) *sql.Row {
 	return s.tx.QueryRowContext(c, q, a...)
 }

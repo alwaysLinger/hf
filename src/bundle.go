@@ -19,6 +19,7 @@ import (
 //go:embed governance/*.go telemetry/*.go protocol/*.go rpc/*.go discovery/*.go configcenter/*.go httpclient/*.go
 //go:embed queue/*.go dag/*.go task/*.go process/*.go
 //go:embed watcher/*.go carbon/*.go constants/*.go rpn/*.go translation/*.go view/*.go viewengine/*.go swagger/*.go filesystem/*.go elasticsearch/*.go scout/*.go data/tx.go
+//go:embed database/*.go logger/*.go macroable/*.go serializer/*.go stringable/*.go validation/*.go resource/*.go
 var sources embed.FS
 
 const Framework = "github.com/huangdijia/hyperf-go"

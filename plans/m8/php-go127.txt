@@ -1,0 +1,14 @@
+go version go1.27.0 linux/amd64
+PHP 8.4.27 / Swoole 6.3.2
+{"same":true,"separate":true,"original":" 订单-A42 ","length":6,"title":"订单","macro":"receipt:A42","camel":"orderLineItem","receipt":{"id":"9007199254740993","amount":"10.00","extra":null},"integer_from_string":42}
+=== RUN   TestHyperfValidationResource
+    reference_test.go:67: Hyperf {"failed":["lines.1.id","lines.2.id"],"quoted_integer":true,"rows":[{"id":"31"},{"id":"32","amount":0}],"empty":[]}
+        Go matches required order, zero/false, conditional fields and empty collection. Quoted integer: PHP accepted, Go rejected.
+--- PASS: TestHyperfValidationResource (0.08s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/validation	0.102s
+=== RUN   TestFoundationReference
+    foundation_test.go:68: logger identity, Unicode, bound macro and JSON agree. PHP scalar cast accepted, typed Go JSON rejected
+--- PASS: TestFoundationReference (0.00s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/internal/acceptance	0.017s

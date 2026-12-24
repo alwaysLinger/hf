@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Continuous checks use local tests and recorded observations. Live runs are separate.
 set -euo pipefail
+unset M8_PHP M8_LIVE HF_UPGRADE_SOURCE HF_UPGRADE_FROM HF_M6_SOURCE
 unset HF_HTTP_ADDR HF_HTTP_MAX_JSON_BYTES HF_SHUTDOWN_GRACE HF_ORDER_DIR
 cd "$(dirname "$0")/../src"
 export GOWORK=off GOTOOLCHAIN=local GORACE=atexit_sleep_ms=0 PYTHONDONTWRITEBYTECODE=1
@@ -41,7 +42,7 @@ if [[ $suite == all || $suite == core ]];then
   "$tmp/hf" new "$tmp/demo" example.org/demo
   (cd "$tmp/demo" && go test -race ./... && cd framework && go test ./...)
   bash ../scripts/check-consumer.sh
-  (cd .. && go run ./src/internal/apicheck -check plans/m7/api.txt && python3 scripts/m7-licenses.py --check --hf "$tmp/hf")
+  (cd .. && go run ./src/internal/apicheck -check plans/m8/api.txt && python3 scripts/m7-licenses.py --check --hf "$tmp/hf")
 fi
 if [[ $suite == all || $suite == adapters ]];then
   for mod in labs/*/go.mod;do
@@ -59,6 +60,7 @@ if [[ $suite == all || $suite == records ]];then
   python3 ../scripts/m5-records.py --check
   python3 ../scripts/m6-records.py --check
   python3 ../scripts/m7-records.py --check
+  python3 ../scripts/m8-records.py --check
   python3 labs/verify/recorded.py
   for script in ../scripts/*.sh labs/run.sh labs/*/*.sh;do bash -n "$script";done
 fi

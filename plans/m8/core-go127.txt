@@ -1,0 +1,68 @@
+go version go1.27.0 linux/amd64
+=== RUN   TestChannels
+--- PASS: TestChannels (0.01s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/logger	0.029s
+=== RUN   TestTypedJSON
+--- PASS: TestTypedJSON (0.00s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/serializer	0.014s
+=== RUN   TestLocalMacros
+--- PASS: TestLocalMacros (0.00s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/macroable	0.012s
+=== RUN   TestUnicode
+--- PASS: TestUnicode (0.00s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/stringable	0.024s
+=== RUN   TestProjectionAndConditionalFields
+--- PASS: TestProjectionAndConditionalFields (0.00s)
+=== RUN   TestPagination
+--- PASS: TestPagination (0.00s)
+=== RUN   TestInvalidPageNeverProjects
+--- PASS: TestInvalidPageNeverProjects (0.00s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/resource	0.013s
+=== RUN   TestJSONExceptions
+--- PASS: TestJSONExceptions (0.00s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/web	0.014s
+=== RUN   TestRulesAndErrorOrder
+--- PASS: TestRulesAndErrorOrder (0.00s)
+=== RUN   TestPresenceAndJSONTypes
+--- PASS: TestPresenceAndJSONTypes (0.00s)
+=== RUN   TestInvalidSchemaAndInput
+--- PASS: TestInvalidSchemaAndInput (0.00s)
+=== RUN   TestFormRequestAuthorization
+--- PASS: TestFormRequestAuthorization (0.00s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/validation	0.013s
+=== RUN   TestFoundationReference
+    foundation_test.go:68: logger identity, Unicode, bound macro and JSON agree. PHP scalar cast accepted, typed Go JSON rejected
+--- PASS: TestFoundationReference (0.00s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/internal/acceptance	0.012s
+go version go1.27.0 linux/amd64
+source: 23 declarations, 7 constructors
+.: 23 declarations, 7 constructors
+=== RUN   TestOrderProblems
+--- PASS: TestOrderProblems (0.00s)
+=== RUN   TestReceiptConcurrency
+--- PASS: TestReceiptConcurrency (0.01s)
+=== RUN   TestOrderValidation
+{"time":"2026-12-24T00:31:34.499651663Z","level":"ERROR","msg":"request failed","channel":"stderr","name":"orders","route":"/orders","status":500}
+--- PASS: TestOrderValidation (0.00s)
+=== RUN   TestSameAssembly
+--- PASS: TestSameAssembly (0.00s)
+=== RUN   TestNotificationWorker
+--- PASS: TestNotificationWorker (0.00s)
+PASS
+ok  	example.org/storefront	0.030s
+?   	example.org/storefront/modules/orders	[no test files]
+?   	example.org/storefront/modules/store	[no test files]
+?   	example.org/storefront/modules/transport	[no test files]
+?   	example.org/storefront/wired	[no test files]
+offline project moved and built with empty module cache
+HTTP 404/415/413/422/201/200/409; CLI and HTTP agree on exact ID and amount
+SIGTERM stopped admission; in-flight POST completed with 201; exit=0
+restart restored two receipts; replay=200; invalid directory refused before LISTEN

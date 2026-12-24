@@ -11,6 +11,7 @@ import (
 	event "github.com/huangdijia/hyperf-go/src/event"
 	kernel "github.com/huangdijia/hyperf-go/src/kernel"
 	mod9 "github.com/huangdijia/hyperf-go/src/modules/checkout"
+	mod13 "github.com/huangdijia/hyperf-go/src/modules/products"
 	provider "github.com/huangdijia/hyperf-go/src/provider"
 	web "github.com/huangdijia/hyperf-go/src/web"
 	mod11 "github.com/redis/go-redis/v9"
@@ -125,6 +126,26 @@ func Build() (*kernel.App, error) {
 					}
 				}
 				return v, err
+			})
+		},
+		// modules/products/products.go:45
+		func(r *di.Registry) error {
+			return di.Provide(r, func(c *di.Container) (*mod13.Catalog, error) {
+				dep0, err := di.Get[*mod10.DB](c)
+				if err != nil {
+					return nil, err
+				}
+				dep1, err := di.Get[*mod11.Client](c)
+				if err != nil {
+					return nil, err
+				}
+				return mod13.NewCatalog(dep0, dep1)
+			})
+		},
+		// modules/products/products.go:70
+		func(r *di.Registry) error {
+			return di.Provide(r, func(c *di.Container) (*web.ExceptionChain, error) {
+				return mod13.ProductErrors()
 			})
 		},
 	}, func(app *kernel.App) error {
@@ -279,6 +300,30 @@ func Build() (*kernel.App, error) {
 				return err
 			}
 			app.Commands["rpc-tcp"] = func(ctx context.Context, args []string) (string, error) { return mod9.RPCTCP(ctx, args, dep0) }
+		}
+		// modules/products/products.go:97
+		{
+			dep0, err := di.Get[*mod13.Catalog](app.Container)
+			if err != nil {
+				return err
+			}
+			app.Commands["products-migrate"] = func(ctx context.Context, args []string) (string, error) { return mod13.Migrate(ctx, args, dep0) }
+		}
+		// modules/products/products.go:112
+		{
+			dep0, err := di.Get[*mod13.Catalog](app.Container)
+			if err != nil {
+				return err
+			}
+			app.Commands["product-put"] = func(ctx context.Context, args []string) (string, error) { return mod13.Put(ctx, args, dep0) }
+		}
+		// modules/products/products.go:155
+		{
+			dep0, err := di.Get[*mod13.Catalog](app.Container)
+			if err != nil {
+				return err
+			}
+			app.Routes = append(app.Routes, web.Route{Method: "GET", Pattern: "/products/{id}", Handle: func(r *http.Request) (web.Response, error) { return mod13.Show(r, dep0) }})
 		}
 		return nil
 	})

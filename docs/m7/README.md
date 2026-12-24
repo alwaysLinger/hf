@@ -48,6 +48,6 @@ curl -fsS http://127.0.0.1:19503/catalog
 
 - `src/kernel`、`config`、`provider`、`di`、`application` 共同承担应用启动和资源所有权。`web`、`contextx`、`event`、`pipeline` 与 `aspect` 提供请求和扩展机制。组件间按能力依赖，保留 Go 包名和类型导入，避免一次导入全部后端。
 - `src/cmd/hf` 为工具入口，`src/internal` 为实现细节与验收命令。`src/templates` 维护生成项目。`src/modules/checkout`、`src/cmd/shop` 和 `src/wired` 仅服务于主仓库示例。`src/archive` 与 `src/labs` 留作复测。
-- [API 清单](../../plans/m7/api.txt) 对 49 个包记录 754 行导出声明与字段。Linux amd64、关闭 CGO，基于默认构建标签读取编译器导出类型。`go run ./src/internal/apicheck -check plans/m7/api.txt` 可检查变动。需要查看差异时将无 `-check` 的结果另存后比较，确认后再更新基线。
+- [API 清单](../../plans/m7/api.txt) 对 49 个包记录 754 行导出声明与字段。Linux amd64、关闭 CGO，基于默认构建标签读取编译器导出类型。复查 M7 快照时使用 `go run ./src/internal/apicheck -check plans/m7/api.txt`。主线验证已切换到 [M8 基线](../../plans/m8/api.txt)。需要查看差异时将无 `-check` 的结果另存后比较，确认后再更新基线。
 - [相对 M6 的变化](../../plans/m7/api-additions.txt) 有 18 行新增。没有删掉已记录的公开声明。清单不覆盖未导出布局、隐式提升方法、行为或 ABI。`kernel.App` 新增状态字段，外部代码请通过 `kernel.Build` 或 `wired.Build` 创建并以指针传递，避免按位置构造和复制已使用的实例。旧项目如果自行注册同名内置类型，需要去除重复注册。
 - [依赖与许可文件清单](dependencies.md) 独立核对主模块与 hf 的实际依赖。现有上游许可保留。项目新增源码、生成模板的许可选择仍需维护者明确。

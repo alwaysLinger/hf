@@ -1,6 +1,6 @@
 SHELL := /bin/bash
 
-.PHONY: check workspace test verify generate live release-check acceptance preview
+.PHONY: check workspace test verify generate live release-check acceptance preview components components-php
 check:
 	bash scripts/check.sh
 workspace:
@@ -20,3 +20,7 @@ acceptance:
 	bash scripts/m7-acceptance.sh
 preview:
 	bash scripts/m7-dist.sh
+components:
+	bash scripts/m8-check.sh core
+components-php:
+	bash scripts/m8-check.sh php

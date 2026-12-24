@@ -1,0 +1,42 @@
+go version go1.26.12 linux/amd64
+=== RUN   TestRepository
+--- PASS: TestRepository (0.00s)
+=== RUN   TestQuery
+--- PASS: TestQuery (0.00s)
+=== RUN   TestHistory
+--- PASS: TestHistory (0.00s)
+=== RUN   TestLiveMySQL
+    database_test.go:189: MySQL concurrent migrations serialized, incomplete and altered history rejected, single rollback and reapply passed
+    database_test.go:257: MySQL CRUD, duplicate key, zero value, filtered paging, transaction List, root and savepoint rollback passed
+    database_test.go:269: failed DDL retained dirty marker, migration and rollback both refused
+    database_test.go:290: irreversible migration guarded, failed rollback blocked next migration
+--- PASS: TestLiveMySQL (0.43s)
+=== RUN   TestNullableParameters
+--- PASS: TestNullableParameters (0.00s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/database	0.449s
+=== RUN   TestCacheBoundaries
+--- PASS: TestCacheBoundaries (0.00s)
+=== RUN   TestLiveCacheLeaseAndFill
+    cache_test.go:128: namespace and empty hit verified; TTL expired; lease renewed, taken over, stale renewal and release refused
+    cache_test.go:171: 24 concurrent readers, two clients, one load; stale fills rejected on delete and set; failed load retried
+--- PASS: TestLiveCacheLeaseAndFill (0.16s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/cache	0.191s
+=== RUN   TestCookieAndBackendFailures
+--- PASS: TestCookieAndBackendFailures (0.00s)
+=== RUN   TestStoredFieldTypes
+--- PASS: TestStoredFieldTypes (0.00s)
+=== RUN   TestLiveSessionLifecycle
+    session_test.go:215: flash aged over three requests; save refreshed expiry; concurrent snapshot rejected; rotation and invalidation blocked replay
+    session_test.go:228: expired cookie assigned fresh ID; stale save could not recreate expired session
+--- PASS: TestLiveSessionLifecycle (0.11s)
+=== RUN   TestBufferedCookies
+--- PASS: TestBufferedCookies (0.00s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/session	0.127s
+=== RUN   TestLiveProducts
+    products_test.go:135: schema applied twice, busy writer refused, SQL commit evicted cache, TLS sessions 1/2/3 and 1, legacy 404 preserved
+--- PASS: TestLiveProducts (0.14s)
+PASS
+ok  	github.com/huangdijia/hyperf-go/src/modules/products	0.165s

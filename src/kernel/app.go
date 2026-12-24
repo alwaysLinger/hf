@@ -129,7 +129,13 @@ func BuildContext(ctx context.Context, cfg *config.Repository, bus *event.NamedD
 	}
 	a.runtime = runtime
 	apply(runtime)
-	a.HTTP, err = web.NewServer(web.Options{Events: bus, Routes: a.Routes, MaxJSONBytes: int64(runtime.MaxJSONBytes)})
+	opts := web.Options{Events: bus, Routes: a.Routes, MaxJSONBytes: int64(runtime.MaxJSONBytes)}
+	// DI has already constructed all registered services. Existing applications
+	// without the optional exception chain retain the standard text responses.
+	if chain, lookupErr := di.Get[*web.ExceptionChain](c); lookupErr == nil {
+		opts.Exceptions = *chain
+	}
+	a.HTTP, err = web.NewServer(opts)
 	if err != nil {
 		return nil, err
 	}

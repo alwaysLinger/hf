@@ -18,7 +18,7 @@ func checkout(ctx context.Context,s *orders.Service,id string)(string,error){
 //hyperf:route GET /orders/{id}
 func Get(r *http.Request,s *orders.Service)(web.Response,error){
  b,err:=checkout(r.Context(),s,r.PathValue("id"))
- if err!=nil{return web.Text(422,err.Error()),nil}
+ if err!=nil{return web.Response{},&web.HTTPError{Status:422,Message:"invalid order"}}
  out:=web.Text(200,b)
  out.Headers.Set("Content-Type","application/json")
  return out,nil

@@ -50,7 +50,7 @@ jobs:
       - run: bash scripts/check.sh records
 
   live:
-    name: MySQL and Redis / jobs, order RPC and portal
+    name: MySQL and Redis / jobs, orders, products and sessions
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     services:
@@ -82,6 +82,12 @@ jobs:
           go-version: '1.26.12'
           cache: false
       - run: bash scripts/live.sh
+      - name: M8 / Hyperf foundation, validation and resources
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m8-live]'))
+        run: |
+          export HYPERF_PHP_HOME="$RUNNER_TEMP/hf-m8"
+          bash src/archive/m2/verify/php-runtime/setup.sh
+          bash scripts/m8-check.sh php
       - name: Hyperf interop / HTTP, TCP, multiplex and gRPC
         if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m5-live]'))
         run: |
@@ -201,9 +207,9 @@ jobs:
           M3_LIVE: '1'
           M3_DB_PORT: '13306'
 
-  m7-preview:
-    name: M7 / CLI archives and upgrade rehearsal
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m7-preview]'))
+  preview:
+    name: M8 / CLI archives and M6-M7 upgrade checks
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[m7-preview]') || contains(github.event.head_commit.message, '[m8-preview]')))
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -226,6 +232,16 @@ jobs:
           go mod download
           go run ./src/internal/apicheck -root "$HF_M6_SOURCE" > "$RUNNER_TEMP/old-api"
           python3 scripts/m7-records.py --check --previous-api "$RUNNER_TEMP/old-api"
+          bash scripts/m7-release.sh
+      - name: Compare M7 public API and restore an M7 offline project
+        env:
+          GOWORK: 'off'
+          GOTOOLCHAIN: local
+        run: |
+          export HF_UPGRADE_SOURCE="$RUNNER_TEMP/m7" HF_UPGRADE_FROM=M7
+          mkdir "$HF_UPGRADE_SOURCE"
+          git archive d418e480569d86de0c3536a828dfc0ecfcec4540 | tar -x -C "$HF_UPGRADE_SOURCE"
+          go run ./src/internal/apicheck -root "$HF_UPGRADE_SOURCE" -check plans/m7/api.txt
           bash scripts/m7-release.sh
       - name: Assemble and verify CLI previews
         run: bash scripts/m7-dist.sh
