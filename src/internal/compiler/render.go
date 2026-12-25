@@ -256,7 +256,16 @@ func (p *Plan) render() ([]byte, error) {
 	}
 	e.line(");if err!=nil{return nil,err}")
 	if p.UsesProfile() {
-		e.line(`values,err=config.LoadProfile(values,os.Getenv("HF_CONFIG_DIR"),os.Getenv("HF_ENV"),os.LookupEnv);if err!=nil{return nil,err}`)
+		mounts := p.ComponentMounts()
+		if len(mounts) == 0 {
+			e.line(`values,err=config.LoadProfile(values,os.Getenv("HF_CONFIG_DIR"),os.Getenv("HF_ENV"),os.LookupEnv);if err!=nil{return nil,err}`)
+		} else {
+			var args []string
+			for _, mount := range mounts {
+				args = append(args, strconv.Quote(mount))
+			}
+			e.line(`values,err=config.LoadProfileWithComponents(values,os.Getenv("HF_CONFIG_DIR"),os.Getenv("HF_ENV"),os.LookupEnv,%s);if err!=nil{return nil,err}`, strings.Join(args, ","))
+		}
 	}
 	e.line("bus,err:=event.NewNamed(map[string][]string{")
 	for _, ev := range p.events {

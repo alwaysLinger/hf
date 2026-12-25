@@ -4,6 +4,7 @@
 
 以下功能需要使用当前主线源码，未包含在 `v0.1.0-beta.1` 候选包内。
 
+- [组件开发](docs/core/components.md)新增固定版本安装、兼容性检查和静态配置发布，支持按装配清单加载组件配置。
 - [组件装配](docs/core/components.md)支持按标记递归发现依赖和共享注册。`hf new --with` 新增 `database`、`redis`、`sentry`，队列自动引入 Redis。
 - [Sentry](docs/services/sentry.md) 新增按应用装配、结构化日志、计数、瞬时值与分布上报。可选用本地 CPU 剖析并关联请求链路。
 - [可观测性](docs/services/observability.md)新增跨队列生产跨度、业务日志关联、异常分类指标和可选的 [Sentry 组件](docs/services/sentry.md)，支持异常、事务、操作轨迹及定时签到。

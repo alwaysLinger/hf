@@ -1,0 +1,7 @@
+src/components/database	const HFConfigTemplate untyped string = "{\"max_open\":16,\"max_idle\":4,\"lifetime\":\"3m\",\"idle_timeout\":\"0s\"}"
+src/components/queue	const HFConfigTemplate untyped string = "{\"group\":\"registry\",\"idle\":\"30s\"}"
+src/components/redis	const HFConfigTemplate untyped string = "{\"db\":0,\"dial_timeout\":\"2s\"}"
+src/components/sentry	const HFConfigTemplate untyped string = "{\"enabled\":false,\"capacity\":256,\"logs\":false,\"metrics\":false,\"profile_labels\":false}"
+src/config	func CheckMounts(mounts ...string) error
+src/config	func LoadProfileWithComponents(defaults map[string]any, dir string, env string, lookup func(string) (string, bool), mounts ...string) (map[string]any, error)
+src/config	func ParseProfile(b []byte) (map[string]any, error)

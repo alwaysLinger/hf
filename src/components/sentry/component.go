@@ -8,6 +8,9 @@ import (
 	"github.com/hyperf/hyperf-go/src/telemetry"
 )
 
+// HFConfigTemplate contains public, editable settings only.
+const HFConfigTemplate = `{"enabled":false,"capacity":256,"logs":false,"metrics":false,"profile_labels":false}`
+
 //hyperf:config path=sentry
 func ConfigProvider() map[string]any {
 	return map[string]any{

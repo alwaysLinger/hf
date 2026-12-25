@@ -193,3 +193,10 @@ wiring-check:
 
 wiring-live:
 	bash scripts/m33-components.sh live
+
+.PHONY: component-check component-live
+component-check:
+	bash scripts/m34-components.sh core
+
+component-live:
+	bash scripts/m34-components.sh live

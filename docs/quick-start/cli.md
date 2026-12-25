@@ -27,6 +27,9 @@
 | --- | --- |
 | `hf make module catalog` | 新建服务、`GET /catalog` 和 `catalog` 命令 |
 | `hf make service greeting` | 给同一业务方法添加 HTTP、RPC、命令和任务入口 |
+| `hf component install IMPORT_PATH@VERSION` | 安装指定版本并注册外部组件 |
+| `hf component check` | 检查当前装配与组件声明的框架版本范围 |
+| `hf component publish IMPORT_PATH` | [导出组件配置](../core/components.md)，保留已有文件 |
 | `hf make component welcome` | 创建包含配置、接口绑定、作用域和切面的组件 |
 | `hf make api users` | 创建 HTTP API |
 | `hf make command ping` | 创建自定义命令 |

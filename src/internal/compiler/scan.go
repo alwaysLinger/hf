@@ -69,10 +69,13 @@ type Plan struct {
 	sorted       []*item
 	aliases      map[string][]string
 	loaded       map[string]*types.Package
+
+	Catalog map[string]ComponentInfo `json:"-"`
 }
 type unit struct {
 	ImportPath, Dir, Name, Export string
 	GoFiles                       []string
+	Module                        *moduleInfo
 }
 
 // UsesProfile reports whether the application opts into layered startup
@@ -93,7 +96,7 @@ func run(root string, args ...string) ([]byte, error) {
 	return out, nil
 }
 func list(root string, compiled bool) ([]unit, error) {
-	args := []string{"list", "-deps", "-json=ImportPath,Dir,Name,GoFiles,Export"}
+	args := []string{"list", "-deps", "-json=ImportPath,Dir,Name,GoFiles,Export,Module"}
 	if compiled {
 		args = append(args, "-export", core+"config", core+"event", core+"di", core+"web", core+"kernel", core+"provider")
 	}
@@ -127,8 +130,12 @@ func scan(root string) (*Plan, error) {
 		return nil, err
 	}
 	exports := map[string]string{}
+	var framework string
 	for _, u := range units {
 		exports[u.ImportPath] = u.Export
+		if u.ImportPath == core+"config" {
+			framework = u.Module.version()
+		}
 	}
 	fs := token.NewFileSet()
 	imp := importer.ForCompiler(fs, "gc", func(p string) (io.ReadCloser, error) {
@@ -138,7 +145,7 @@ func scan(root string) (*Plan, error) {
 		}
 		return os.Open(path)
 	})
-	plan := &Plan{Format: "hf/v1", loaded: map[string]*types.Package{}, aliases: map[string][]string{}}
+	plan := &Plan{Catalog: map[string]ComponentInfo{}, Format: "hf/v1", loaded: map[string]*types.Package{}, aliases: map[string][]string{}}
 	for _, mod := range []string{"config", "event", "di", "web", "kernel", "provider"} {
 		pkg, err := imp.Import(core + mod)
 		if err != nil {
@@ -335,6 +342,7 @@ func scan(root string) (*Plan, error) {
 		}
 		if external {
 			found := false
+			var mount string
 			checkWeave := slices.Contains(u.GoFiles, "zz_hyperf_weave.gen.go")
 			for _, a := range plan.Entries[start:] {
 				if a.Kind == "weave" {
@@ -342,11 +350,17 @@ func scan(root string) (*Plan, error) {
 				}
 				if a.Kind == "config" && a.name == "ConfigProvider" {
 					found = true
+					mount = a.Mount
 				}
 			}
 			if !found {
 				return nil, fmt.Errorf("%s: component %s needs ConfigProvider", origin, u.ImportPath)
 			}
+			info, err := describeComponent(pkg, u.Module.version(), framework, mount)
+			if err != nil {
+				return nil, fmt.Errorf("%s: component %s: %w", origin, u.ImportPath, err)
+			}
+			plan.Catalog[u.ImportPath] = info
 			if checkWeave {
 				if err := weaving.CheckComponent(root, u.Dir, u.GoFiles); err != nil {
 					return nil, fmt.Errorf("%s: check component %s: %w", origin, u.ImportPath, err)
@@ -359,6 +373,9 @@ func scan(root string) (*Plan, error) {
 	}
 	if len(plan.Entries) == 0 {
 		return nil, fmt.Errorf("no active declarations under modules/")
+	}
+	if err := plan.validateCatalog(); err != nil {
+		return nil, err
 	}
 	return plan, nil
 }

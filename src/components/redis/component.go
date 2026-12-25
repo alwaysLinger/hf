@@ -11,6 +11,9 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
+// HFConfigTemplate contains public, editable settings only.
+const HFConfigTemplate = `{"db":0,"dial_timeout":"2s"}`
+
 //hyperf:config path=redis
 func ConfigProvider() map[string]any {
 	return map[string]any{

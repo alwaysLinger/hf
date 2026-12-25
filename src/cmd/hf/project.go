@@ -97,7 +97,7 @@ func doctor(dir string) error {
 		if path == "" {
 			path = filepath.Join(dir, "config")
 		}
-		values, err = config.LoadProfile(nil, path, os.Getenv("HF_ENV"), os.LookupEnv)
+		values, err = config.LoadProfileWithComponents(nil, path, os.Getenv("HF_ENV"), os.LookupEnv, plan.ComponentMounts()...)
 		if err != nil {
 			return err
 		}

@@ -55,7 +55,67 @@ go run . component:welcome 42
 
 需要更改业务行为时修改 `entry.go`。修改绑定、配置声明或切面后执行 `hf generate .` 和 `hf check .`。
 
-## 接入独立 Go 包
+## 安装带版本的第三方组件
+
+应用已经通过 Go 模块固定框架版本时，在应用根目录执行下列命令。请把示例路径和版本换成你信任且能通过 Go 模块代理下载的组件。
+
+~~~sh
+hf component install example.org/addons/audit@v1.2.3
+hf component check
+hf component publish example.org/addons/audit
+hf doctor .
+go test ./...
+~~~
+
+- `install` 接受精确的包路径和规范版本号，包括模块下的子包。它在单模块模式下解析依赖，拒绝替换目标包、版本漂移和意外变更框架版本。安装会更新 go.mod、go.sum、组件注册文件和装配结果。提交前检查依赖变化。已通过本地 replace 引入的组件用 `add` 注册。
+- `check` 校验当前装配及直接、间接组件的框架版本范围。输出 `range=undeclared` 表示作者没有声明兼容区间。此时只检查实际装配能否成立。本地框架替换无法证明版本，带上下界的组件需要可验证的框架版本。
+- `publish` 从编译期常量导出静态 JSON，不启动应用或执行配置提供器。需要应用启用 profile 并注册该组件。仅创建当前项目的 `config/components/<挂载路径>.json`，不会覆盖已有文件。部署使用 `HF_CONFIG_DIR` 时请一并部署所需组件文件。
+- `remove` 移除直接注册后保留配置和 Go 模块记录。若已没有其他组件引用它，配置文件会被忽略。确认不再使用后可自行清理配置并执行 `go mod tidy`。
+
+例如已生成包含 Sentry 的应用时，在应用目录执行以下命令。
+
+~~~sh
+hf component publish github.com/hyperf/hyperf-go/src/components/sentry
+hf doctor .
+~~~
+
+修改 `config/components/sentry.json` 中的容量或日志开关，在部署时另行传入 DSN。发布的模板不包含凭据。配置优先级由低到高为组件默认值、app.json、已发布的组件配置、环境文件、环境变量。生产密钥仍按原有规则挂载。
+
+## 编写可安装的独立组件
+
+把组件放在独立 Go 模块的可导入包中。例如模块为 `example.org/addons`，包位于 `audit/audit.go`，完整包路径为 `example.org/addons/audit`。在模块中声明实际需要的依赖，公开配置提供器和服务构造函数。以下示例把配置挂载到 `components.audit`，运行 `go run . audit:limit` 可以查看生效的值。
+
+~~~go
+package audit
+
+import (
+    "context"
+    "strconv"
+)
+
+const HFMinVersion = "v0.1.0-beta.1"
+const HFBeforeVersion = "v0.2.0"
+const HFConfigTemplate = `{"limit":10}`
+
+//hyperf:config path=components.audit
+func ConfigProvider() map[string]any {
+    return map[string]any{"limit": 5}
+}
+
+//hyperf:options components.audit
+type Options struct {
+    Limit int `config:"limit"`
+}
+
+//hyperf:command audit:limit
+func Limit(_ context.Context, _ []string, opts *Options) (string, error) {
+    return strconv.Itoa(opts.Limit), nil
+}
+~~~
+
+三个常量均可省略。版本下界包含自身，上界不包含自身，按 Go 语义化版本比较。请根据组件实际验证过的框架范围填写。声明模板时，ConfigProvider 必须指定非空的挂载路径。模板只包含挂载路径下的对象，例子将导出 `config/components/components.audit.json`。不要放入令牌、DSN、密码或环境专属值。模板和部署文件均拒绝重复键。不同组件不能声明相同或互相包含的模板路径。模板发布需要支持组件配置加载的框架运行时。
+
+## 注册已可导入的 Go 包
 
 先通过 Go 模块依赖使应用能够导入组件包。组件位于同一代码库的其他模块时，也可以在开发环境通过指向本地目录的 `replace` 引入。下面以 `example.org/acme/audit` 代指实际可导入的包路径。
 

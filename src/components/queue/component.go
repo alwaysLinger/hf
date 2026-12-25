@@ -15,6 +15,9 @@ import (
 //hyperf:component
 import _ "github.com/hyperf/hyperf-go/src/components/redis"
 
+// HFConfigTemplate contains public, editable settings only.
+const HFConfigTemplate = `{"group":"registry","idle":"30s"}`
+
 //hyperf:config path=queue
 func ConfigProvider() map[string]any {
 	return map[string]any{"group": "registry", "idle": "30s"}

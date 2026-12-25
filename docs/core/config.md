@@ -89,7 +89,7 @@ HF_CFG__COMPONENTS__MAILER__LIMIT=5 go run . mailer:info
 启用后按下列顺序加载，后面的层覆盖前面的值。
 
 1. 合并 Go 配置提供器的默认值。
-2. 加载 `config/app.json`，再加载 `config/<环境名>.json`。`HF_CONFIG_DIR` 可以指定其他目录，`HF_ENV` 默认为 `local`。两个文件都需要存在，没有额外设置的文件可写入 `{}`。
+2. 加载 `config/app.json`，再按当前装配清单加载可选的[组件配置](components.md) `config/components/<挂载路径>.json`，最后加载 `config/<环境名>.json`。`HF_CONFIG_DIR` 可以指定其他目录，`HF_ENV` 默认为 `local`。app.json 和环境文件都需要存在，没有额外设置的文件可写入 `{}`。
 3. 用 `HF_CFG__` 变量覆盖已声明的标量。将路径转为大写，每段用双下划线连接。
 4. 如果声明了 `hf_deployment.secret_files`，从 `HF_SECRETS_DIR` 指定的绝对路径读取对应的挂载文件。
 5. 内核读取 `HF_HTTP_ADDR`、`HF_HTTP_MAX_JSON_BYTES` 和 `HF_SHUTDOWN_GRACE`，优先使用这些专用变量。`serve HOST:PORT` 仅改变该次监听地址。

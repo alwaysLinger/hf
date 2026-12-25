@@ -36,6 +36,13 @@ var (
 // Profiles declaring hf_deployment may load named files via HF_SECRETS_DIR.
 // This step precedes LoadRuntime, which still owns the runtime overrides.
 func LoadProfile(defaults map[string]any, dir, env string, lookup func(string) (string, bool)) (map[string]any, error) {
+	return LoadProfileWithComponents(defaults, dir, env, lookup)
+}
+
+// LoadProfileWithComponents reads optional files for active component mounts
+// after app.json, before the environment profile, overrides and secret files.
+// Each file contains only the object below its declared mount.
+func LoadProfileWithComponents(defaults map[string]any, dir, env string, lookup func(string) (string, bool), mounts ...string) (map[string]any, error) {
 	if dir == "" {
 		dir = "config"
 	}
@@ -61,6 +68,11 @@ func LoadProfile(defaults map[string]any, dir, env string, lookup func(string) (
 			return nil, fmt.Errorf("config: %s.json: %w", name, err)
 		}
 		mergeProfile(values, layer)
+		if name == "app" && len(mounts) != 0 {
+			if err := loadMounts(root, values, mounts); err != nil {
+				return nil, err
+			}
+		}
 	}
 	if lookup != nil {
 		if err := overrideProfile(values, "HF_CFG", lookup); err != nil {
@@ -121,7 +133,13 @@ func readProfile(root *os.Root, name string) (map[string]any, error) {
 	if err != nil || len(b) > profileBytes {
 		return nil, errors.New("unable to read profile within 1 MiB")
 	}
-	if !utf8.Valid(b) {
+	return ParseProfile(b)
+}
+
+// ParseProfile validates an isolated, bounded JSON configuration object.
+// Duplicate keys and trailing data are rejected without quoting input.
+func ParseProfile(b []byte) (map[string]any, error) {
+	if len(b) > profileBytes || !utf8.Valid(b) {
 		return nil, errProfileJSON
 	}
 	d := json.NewDecoder(bytes.NewReader(b))

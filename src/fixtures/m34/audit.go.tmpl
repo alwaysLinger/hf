@@ -1,0 +1,29 @@
+package audit
+
+import (
+	"context"
+	"os"
+	"strconv"
+)
+
+const HFMinVersion = "v0.1.0-beta.1"
+const HFBeforeVersion = "v0.2.0"
+const HFConfigTemplate = `{"limit":10}`
+
+//hyperf:config path=components.audit
+func ConfigProvider() map[string]any {
+	if os.Getenv("HF_TEST_NO_PROVIDER") == "1" {
+		panic("a build-time operation executed application code")
+	}
+	return map[string]any{"limit": 5}
+}
+
+//hyperf:options components.audit
+type Options struct {
+	Limit int `config:"limit"`
+}
+
+//hyperf:command audit:limit
+func Limit(_ context.Context, _ []string, opts *Options) (string, error) {
+	return strconv.Itoa(opts.Limit), nil
+}

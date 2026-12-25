@@ -10,6 +10,9 @@ import (
 	"github.com/hyperf/hyperf-go/src/database"
 )
 
+// HFConfigTemplate contains public, editable settings only.
+const HFConfigTemplate = `{"max_open":16,"max_idle":4,"lifetime":"3m","idle_timeout":"0s"}`
+
 //hyperf:config path=database
 func ConfigProvider() map[string]any {
 	return map[string]any{
