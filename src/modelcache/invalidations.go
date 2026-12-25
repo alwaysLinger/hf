@@ -77,6 +77,15 @@ func (q *Invalidations) Migration(version uint64) database.Migration {
     ) ENGINE=InnoDB`}
 }
 
+func (q *Invalidations) hasPending(ctx context.Context, key string) (bool, error) {
+	if key == "" || len(key) > 512 {
+		return false, errors.New("modelcache: expected 1-512 byte key")
+	}
+	var found bool
+	err := q.writer.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM "+q.table+" WHERE cache_key="+q.param(1)+")", []byte(key)).Scan(&found)
+	return found, err
+}
+
 type pending struct{ id, key string }
 
 // Enqueue must be called inside the mutation's Scope. Propagate errors to

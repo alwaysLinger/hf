@@ -47,11 +47,11 @@ func NewRouter(writer *sql.DB, readers ...*sql.DB) (*Router, error) {
 // Session is a single-goroutine unit of work. Never retain an executor
 // returned by Reader or Primary beyond the current operation.
 type Session struct {
-	router     *Router
-	reader     *sql.DB
-	tx         *data.Scope
-	sticky     bool
-	positioned bool
+	router   *Router
+	reader   *sql.DB
+	tx       *data.Scope
+	sticky   bool
+	position *MySQLPosition
 }
 
 // Session chooses one reader for the entire request, round-robin across requests.
@@ -68,7 +68,14 @@ func (s *Session) Primary() Executor {
 	if s.tx != nil {
 		return s.tx
 	}
-	return s.router.writer
+	return s.executor(s.router.writer)
+}
+
+func (s *Session) executor(target *sql.DB) Executor {
+	if s.position != nil {
+		return positionedExecutor{s.position, target}
+	}
+	return target
 }
 
 // Reader chooses the active transaction, the writer after a commit (including
@@ -77,11 +84,11 @@ func (s *Session) Reader() Executor {
 	if s.sticky || s.tx != nil {
 		return s.Primary()
 	}
-	return s.reader
+	return s.executor(s.reader)
 }
 
 // BypassCache also stays true while after-commit observers execute.
-func (s *Session) BypassCache() bool { return s.positioned || s.sticky || s.tx != nil }
+func (s *Session) BypassCache() bool { return s.position != nil || s.sticky || s.tx != nil }
 
 // Within establishes a transaction on the writer. Use tx.Nested explicitly
 // for savepoints. The caller must not use a single session concurrently.
@@ -92,6 +99,13 @@ func (s *Session) Within(ctx context.Context, fn func(*data.Scope) error) data.O
 	old := s.sticky
 	s.sticky = true
 	result := data.Within(ctx, s.router.writer, func(tx *data.Scope) error {
+		// Check on the transaction's own connection before handing control
+		// to the callback. A rejected position rolls back without running it.
+		if s.position != nil {
+			if err := s.position.checkWriter(ctx, tx); err != nil {
+				return err
+			}
+		}
 		s.tx = tx
 		defer func() { s.tx = nil }()
 		return fn(tx)

@@ -65,7 +65,9 @@ def run():
     print(version, flush=True)
     expected = {}
     if args.check:
-        tag = "127" if "go1.27." in version else "126"
+        # The two stable inventories agree. Check newer compilers, including
+        # release candidates, against the most recent stable inventory.
+        tag = "126" if "go1.26." in version else "127"
         baseline = ROOT / f"plans/m19/audit-go{tag}.txt"
         for line in baseline.read_text().splitlines()[1:]:
             action, package, test = line.split("\t")

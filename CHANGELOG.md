@@ -4,6 +4,9 @@
 
 以下功能需要使用当前主线源码，未包含在 `v0.1.0-beta.1` 候选包内。
 
+- [GTID 定位会话](docs/data/database.md)在事务外执行 SQL 前和事务回调前复核位置，避免切主后继续使用失效路由。执行器的公开接口不变，调用方请勿依赖其具体类型。
+- [模型缓存](docs/data/cache.md)新增 `WithInvalidations`，待失效的键可绕过 Redis 直接读主库。补充[多 Sentinel 故障转移](docs/services/queue.md)和提交回执丢失后的恢复说明。
+- CI 测试矩阵加入 Go 1.28 RC1，主模块和工作区的最低 Go 版本均保持不变。
 - 补充[单服务支持范围](docs/core/support.md)，说明上传空间耗尽、中间件重复调用下游和停机超时的处理边界。
 - [组件开发](docs/core/components.md)新增固定版本安装、兼容性检查和静态配置发布，支持按装配清单加载组件配置。
 - [组件装配](docs/core/components.md)支持按标记递归发现依赖和共享注册。`hf new --with` 新增 `database`、`redis`、`sentry`，队列自动引入 Redis。

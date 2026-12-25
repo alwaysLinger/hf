@@ -97,9 +97,20 @@ func TestLiveReplica(t *testing.T) {
 	check(err)
 	safe, err := route.SessionAfterMySQL(ctx, p)
 	check(err)
-	if safe.Reader() != writer || !safe.BypassCache() {
-		t.Fatal("expected writer fallback")
+	// Verify the server that actually executed SQL, not the concrete
+	// executor returned by the positioned session.
+	server := func(db database.Executor, want int) {
+		t.Helper()
+		var id int
+		check(db.QueryRowContext(ctx, "SELECT @@server_id").Scan(&id))
+		if id != want {
+			t.Fatalf("routed to server %d, want %d", id, want)
+		}
 	}
+	if !safe.BypassCache() {
+		t.Fatal("expected writer fallback to bypass cache")
+	}
+	server(safe.Reader(), a)
 	read(safe, "new")
 	// A closed client makes an accidental cache read immediately observable.
 	rc := redis.NewClient(&redis.Options{Addr: "127.0.0.1:16379"})
@@ -108,12 +119,10 @@ func TestLiveReplica(t *testing.T) {
 	check(err)
 	memo, err := modelcache.New(st, time.Minute, func(v entry) string { return v.ID }, func(k string) string { return k })
 	check(err)
-	modelRead := func(s *database.Session, want *sql.DB) {
+	modelRead := func(s *database.Session, want int) {
 		t.Helper()
 		v, err := memo.Find(ctx, s, "1", func(c context.Context, db database.Executor, id string) (entry, error) {
-			if db != want {
-				t.Fatal("wrong model reader")
-			}
+			server(db, want)
 			v := entry{ID: id}
 			e := db.QueryRowContext(c, "SELECT title FROM replica_probe WHERE id=?", id).Scan(&v.Title)
 			return v, e
@@ -122,22 +131,20 @@ func TestLiveReplica(t *testing.T) {
 			t.Fatal(v, err)
 		}
 	}
-	modelRead(safe, writer)
+	modelRead(safe, a)
 	t.Log("SQL thread stopped: replica=old, sticky=new, positioned=new via source")
 	exec(reader, "START REPLICA SQL_THREAD")
 	stopped = false
 	await()
 	fresh, err := route.SessionAfterMySQL(ctx, p)
 	check(err)
-	if fresh.Reader() != reader || !fresh.BypassCache() {
+	if !fresh.BypassCache() {
 		t.Fatal("expected caught-up reader and cache bypass")
 	}
 	read(fresh, "new")
-	modelRead(fresh, reader)
+	modelRead(fresh, b)
 	t.Log("positioned model loader verified source fallback and replica recovery with Redis closed")
-	if safe.Reader() != writer {
-		t.Fatal("fallback changed during session")
-	}
+	server(safe.Reader(), a) // The original fallback remains sticky.
 	t.Log("SQL thread resumed: positioned=new via replica, shared cache bypassed")
 
 	if os.Getenv("M22_SWITCH") != "1" {
@@ -164,8 +171,9 @@ func TestLiveReplica(t *testing.T) {
 	check(err)
 	positioned, err := promoted.SessionAfterMySQL(ctx, next)
 	check(err)
-	if positioned.Reader() != reader || !positioned.BypassCache() {
-		t.Fatal("stale former writer selected")
+	server(positioned.Reader(), b)
+	if !positioned.BypassCache() {
+		t.Fatal("positioned session did not bypass the cache")
 	}
 	read(positioned, "promoted")
 	only, err := database.NewRouter(reader)
@@ -174,9 +182,43 @@ func TestLiveReplica(t *testing.T) {
 	check(err)
 	direct, err := only.SessionAfterMySQL(ctx, point)
 	check(err)
-	if direct.Reader() != reader || !direct.BypassCache() {
+	server(direct.Reader(), b)
+	if !direct.BypassCache() {
 		t.Fatal("primary-only routing")
 	}
 	read(direct, "promoted")
 	t.Log("M22 promotion: old position rejected, stale=new, positioned=promoted, primary-only=promoted")
+
+	t.Run("TestM37PositionSwitch", func(t *testing.T) {
+		for _, old := range []*database.Session{safe, fresh} {
+			for _, db := range []database.Executor{old.Reader(), old.Primary()} {
+				var title string
+				err := db.QueryRowContext(ctx, "SELECT title FROM replica_probe WHERE id=1").Scan(&title)
+				if err == nil || title != "" {
+					t.Errorf("pre-switch session returned %q after promotion: %v", title, err)
+				}
+			}
+			calls := 0
+			out := old.Within(ctx, func(*data.Scope) error { calls++; return nil })
+			if out.State != data.RolledBack || out.Err == nil || calls != 0 {
+				t.Errorf("stale transaction: calls=%d outcome=%v", calls, out)
+			}
+		}
+		calls, hooks := 0, 0
+		out := positioned.Within(ctx, func(tx *data.Scope) error {
+			calls++
+			tx.AfterCommit(func(context.Context) error { hooks++; return nil })
+			_, err := tx.ExecContext(ctx, "UPDATE replica_probe SET title=CONCAT(title, '!') WHERE id=1")
+			return err
+		})
+		if out.State != data.Committed || out.Err != nil || calls != 1 || hooks != 1 {
+			t.Fatalf("recovery: calls=%d hooks=%d outcome=%v", calls, hooks, out)
+		}
+		var title string
+		err := positioned.Reader().QueryRowContext(ctx, "SELECT title FROM replica_probe WHERE id=1").Scan(&title)
+		if err != nil || title != "promoted!" || writer.Stats().InUse != 0 || reader.Stats().InUse != 0 {
+			t.Fatal("new position or connection release", title, err, writer.Stats(), reader.Stats())
+		}
+		t.Log("pre-switch fallback and replica sessions rejected, stale callbacks=0, new position: committed once, hooks=1, in_use=0")
+	})
 }

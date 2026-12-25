@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Continuous checks use local tests and recorded observations. Live runs are separate.
 set -euo pipefail
-unset M36_UPLOAD_TMPFS M33_LIVE M32_RELAY M31_LIVE M30_LIVE M30_NSQD M29_LIVE M28_LIVE M27_LIVE M27_CHILD_TABLE M23_SWITCH M23_LIVE M23_PASSWORD M22_PHP M22_LIVE M22_SWITCH M21_PHP M20_PHP M20_FAIL M20_GATE M19_LIVE M19_PHP HF_SECRETS_DIR M18_SOAK M18_IMAGE M16_TASKS_LIVE M16_CATALOG_LIVE HF_ENV HF_CONFIG_DIR
+unset M37_LIVE M37_SENTINEL M36_UPLOAD_TMPFS M33_LIVE M32_RELAY M31_LIVE M30_LIVE M30_NSQD M29_LIVE M28_LIVE M27_LIVE M27_CHILD_TABLE M23_SWITCH M23_LIVE M23_PASSWORD M22_PHP M22_LIVE M22_SWITCH M21_PHP M20_PHP M20_FAIL M20_GATE M19_LIVE M19_PHP HF_SECRETS_DIR M18_SOAK M18_IMAGE M16_TASKS_LIVE M16_CATALOG_LIVE HF_ENV HF_CONFIG_DIR
 for name in ${!HF_CFG__@};do unset "$name";done
 unset M14_COLLECTOR_URL OTEL_EXPORTER_OTLP_TRACES_ENDPOINT HF_POLICY_KIND HF_POLICY_SOURCE HF_POLICY_TOKEN
 unset M13_PHP M13_GRPC_SHOP M13_CHECKOUT_PHP M5_PROTOBUF_ROOT
@@ -42,6 +42,7 @@ if [[ $suite == all || $suite == core ]];then
   go version
   bash ../scripts/m21-http.sh
   bash ../scripts/m36-http.sh core
+  bash ../scripts/m37-recovery.sh core
   bash ../scripts/m22-data.sh core
   bash ../scripts/m23-redis.sh core
   go vet ./...
@@ -55,7 +56,7 @@ if [[ $suite == all || $suite == core ]];then
   bash ../scripts/check-consumer.sh
   (
    cd ..
-   go run ./src/internal/apicheck -check plans/m34/api.txt
+   go run ./src/internal/apicheck -check plans/m37/api.txt
    python3 scripts/m7-licenses.py --check --hf "$tmp/hf"
   )
 fi
@@ -101,6 +102,7 @@ if [[ $suite == all || $suite == records ]];then
   python3 ../scripts/m34-records.py
   python3 ../scripts/m35-audit.py
   python3 ../scripts/m36-records.py
+  python3 ../scripts/m37-records.py
   python3 labs/verify/recorded.py
   for script in ../scripts/*.sh labs/run.sh labs/*/*.sh;do bash -n "$script";done
 fi
