@@ -164,6 +164,9 @@ func build(opts Options) (*App, error) {
 		if h != nil {
 			return h
 		}
+		// A miss has no local template. Do not expose an outer mux's pattern
+		// as a match to the global middleware or lifecycle observers.
+		r.Pattern = ""
 		failure := &HTTPError{404, "Not Found"}
 		if len(allowed) > 0 {
 			failure = &HTTPError{405, "Allow: " + strings.Join(allowed, ", ")}

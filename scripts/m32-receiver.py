@@ -32,7 +32,7 @@ def items():
             continue
         raw = bytes.fromhex(json.loads(line))
         if b"do-not-forward" in raw:
-            raise ValueError("unredacted exception")
+            raise ValueError("unredacted exception or HTTP request")
         _, _, raw = raw.partition(b"\n")
         while raw:
             header, _, raw = raw.partition(b"\n")
@@ -72,13 +72,20 @@ def verify():
             if (prefix, key) in pairs:
                 raise ValueError("duplicate stream item")
             pairs[prefix, key] = (row["level"], row["severity_number"]) if kind == "log" else (row["type"], row["value"])
-    if len(pairs) < 8 or not events or not transactions or len(checks) < 2:
+    if len(pairs) < 8 or not events or len(transactions) < 2 or len(checks) < 2:
         return False
     expected = {"checkout": ("info", 9), "orders": ("counter", 3), "depth": ("gauge", 12.5), "latency": ("distribution", 42.125)}
     if pairs != {(p, k): v for p in ("sdk", "hf") for k, v in expected.items()}:
         raise ValueError("SDK stream mismatch")
-    if len(events) != 1 or len(transactions) != 1 or transactions[0]["transaction"] != "orders.create":
+    by_name = {tx["transaction"]: tx for tx in transactions}
+    if len(events) != 1 or len(transactions) != 2 or set(by_name) != {"orders.create", "/items/{id}"}:
         raise ValueError("missing exception or transaction")
+    route = by_name["/items/{id}"]
+    if (route["contexts"]["trace"]["op"] != "http.server" or route["request"] != {"method": "GET"} or
+            route["transaction_info"]["source"] != "route" or
+            by_name["orders.create"]["contexts"]["trace"]["op"] != "operation"):
+        raise ValueError("unexpected HTTP or generic transaction fields")
+    print("Relay confirmed GET /items/{id} with http.server and source route")
     if sorted(s for s, _ in checks) != ["in_progress", "ok"] or checks[0][1] != checks[1][1]:
         raise ValueError("broken check-in pair")
     print("Relay confirmed SDK and framework log + 3 metric types, error, transaction and paired check-ins")

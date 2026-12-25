@@ -21,9 +21,24 @@ if err != nil {
 defer app.Close()
 ~~~
 
-该方式适用于由应用控制服务注册的启动入口。全局中间件在路由处理前读取请求标识和 W3C Traceparent，非法或重复的关联头会被忽略。每个请求使用固定事务名 `http.server`，不会把原始路径放进事务名。已装配 HTTP 追踪或异常上报时，选择下面的手动方式复用现有边界，以免重复上报。无需接入时省略 Provider。
+该方式适用于由应用控制服务注册的启动入口。全局中间件在路由处理前读取请求标识和 W3C Traceparent，非法或重复的关联头会被忽略。已装配 HTTP 追踪或异常上报时，选择下面的手动方式复用现有边界，以免重复上报。无需接入时省略 Provider。
 
 在绑定函数中通过 `di.Get[*sentry.Integration](a.Container)` 取得组件。子操作使用其 Recorder，队列通过 `i.Recorder.JobHandler(i.Signals.GuardJob(handle))` 接入。可配置 `opts.Tracer = otel.NewTracer(provider)` 复用已有 OpenTelemetry provider。设置 `opts.Logger` 可同时写入应用的本地 slog 日志。应用负责关闭借用的资源。
+
+## HTTP 事务
+
+在 Sentry 的 Backend 中按路由查看请求时，使用内建的 `Integration.Middleware`。例如注册 `GET /items/{id}` 后，已采样的 `GET /items/42?view=full` 生成以下事务字段。
+
+| 字段 | 值 |
+| --- | --- |
+| `transaction` | `/items/{id}` |
+| `contexts.trace.op` | `http.server` |
+| `request.method` | `GET` |
+| `transaction_info.source` | `route` |
+
+不同 ID 共用一个模板。HEAD 借用 GET 路由时仍上报 HEAD。HTTP 事务保留链路标识，省略请求编号标签，`request` 只含方法。中间件不会从 URL、参数值、查询串、请求头或正文拼接事务名。路由模板中的固定文字会被发送，请勿把凭据等敏感信息写进模板，也不要用实际路径覆盖请求的 `Pattern`。
+
+仅使用以斜杠开头、最多 200 字节的 ASCII 模板，允许字母、数字和 `._~:/{}-`。方法以字母开头，最多 32 字节，允许字母、数字、下划线和连字符。未匹配路由、方法不匹配或格式超出范围时，事务名和操作类型均为 `http.server`，省略方法和模板来源。未采样时不发送事务，仍可记录异常。
 
 ## 手动初始化
 
@@ -60,7 +75,7 @@ return client.Transaction(ctx, "orders.create", func(work context.Context) error
 })
 ~~~
 
-仅为已采样的根跨度发送事务，最多附带 128 个已完成子跨度。未采样请求仍能报告异常并关联最近 32 条操作轨迹。没有有效活动跨度时 Transaction 直接执行业务。事务名使用固定的字母数字和 `_.:-` 组合，最长 128 字节。监控标识允许字母数字、下划线及连字符，最长 50 字节。名称不合法会跳过相应上报，业务照常执行。
+仅为已采样的根跨度发送事务，最多附带 128 个已完成子跨度。未采样请求仍能报告异常并关联最近 32 条操作轨迹。没有有效活动跨度时 Transaction 直接执行业务。通用 `Transaction` 的操作类型是 `operation`，事务名使用固定的字母数字和 `_.:-` 组合，最长 128 字节。监控标识允许字母数字、下划线及连字符，最长 50 字节。名称不合法会跳过相应上报，业务照常执行。
 
 ## 数据与故障边界
 
@@ -83,7 +98,7 @@ client.Gauge(ctx, "orders.queue_depth", 8)
 client.Distribution(ctx, "orders.latency_ms", 12.5)
 ~~~
 
-名称沿用事务名限制，请传入固定事件名。计数增量不可为负，瞬时值和分布样本必须为有限数。丢弃无效的调用并计入 Stats。没有活动跨度时每次调用独立生成 Trace ID。
+名称沿用通用事务名限制，请传入固定事件名。计数增量不可为负，瞬时值和分布样本必须为有限数。丢弃无效的调用并计入 Stats。没有活动跨度时每次调用独立生成 Trace ID。
 
 ## 本地 CPU 剖析
 

@@ -130,7 +130,7 @@ func TestSentryProvider(t *testing.T) {
 			return err
 		}
 		integration = i
-		a.Routes = []web.Route{{Method: "GET", Pattern: "/private", Handle: func(r *http.Request) (web.Response, error) {
+		a.Routes = []web.Route{{Method: "GET", Pattern: "/items/{id}", Handle: func(r *http.Request) (web.Response, error) {
 			ctx := r.Context()
 			m := telemetry.Current(ctx)
 			id, ok := pprof.Label(ctx, "trace_id")
@@ -148,7 +148,7 @@ func TestSentryProvider(t *testing.T) {
 	}
 	defer app.Close()
 	for _, value := range []string{parent, "private bad header"} {
-		req := httptest.NewRequest("GET", "/private", nil)
+		req := httptest.NewRequest("GET", "/items/private?private=1", nil)
 		req.Header.Set("Traceparent", value)
 		w := httptest.NewRecorder()
 		app.HTTP.ServeHTTP(w, req)

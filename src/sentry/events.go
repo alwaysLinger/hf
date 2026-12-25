@@ -84,8 +84,32 @@ func (c *Client) Observe(ctx context.Context, s telemetry.CompletedSpan) {
 // Transaction uses the active Hyperf span as its root. Use a fixed operation
 // name, never a URL or an ID. Unsampled calls still supply local breadcrumbs.
 func (c *Client) Transaction(ctx context.Context, name string, run func(context.Context) error) error {
+	if !label.MatchString(name) {
+		return run(ctx)
+	}
+	return c.transaction(ctx, transactionInfo{name: name, op: "operation"}, run)
+}
+
+type transactionInfo struct {
+	name, op, method string
+}
+
+var httpRoute = regexp.MustCompile(`^/[a-zA-Z0-9._~:/{}-]{0,199}$`)
+var httpMethod = regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9_-]{0,31}$`)
+
+// Only the router's template is eligible. Never substitute the request URL,
+// even for a miss or a template outside the bounded set of safe characters.
+func (c *Client) httpTransaction(ctx context.Context, method, pattern string, run func(context.Context) error) error {
+	info := transactionInfo{name: "http.server", op: "http.server"}
+	if httpRoute.MatchString(pattern) && httpMethod.MatchString(method) {
+		info.name, info.method = pattern, method
+	}
+	return c.transaction(ctx, info, run)
+}
+
+func (c *Client) transaction(ctx context.Context, info transactionInfo, run func(context.Context) error) error {
 	m := telemetry.Current(ctx)
-	if !label.MatchString(name) || !m.Valid() || m.Traceparent == "" {
+	if !m.Valid() || m.Traceparent == "" {
 		return run(ctx)
 	}
 	start := time.Now().UTC()
@@ -101,17 +125,24 @@ func (c *Client) Transaction(ctx context.Context, name string, run func(context.
 		}
 		contexts := traceContext(m)
 		trace := contexts["trace"].(object)
-		trace["op"] = "operation"
+		trace["op"] = info.op
 		trace["status"] = status(ok)
-		c.enqueue("transaction", object{
+		event := object{
 			"type":            "transaction",
-			"transaction":     name,
+			"transaction":     info.name,
 			"contexts":        contexts,
 			"spans":           spans,
 			"start_timestamp": start,
 			"timestamp":       time.Now().UTC(),
-			"tags":            object{"request_id": m.RequestID},
-		})
+		}
+		if info.method != "" {
+			event["request"] = object{"method": info.method}
+			event["transaction_info"] = object{"source": "route"}
+		}
+		if info.op == "operation" {
+			event["tags"] = object{"request_id": m.RequestID}
+		}
+		c.enqueue("transaction", event)
 	}()
 	err := run(context.WithValue(ctx, key{}, tx))
 	ok = err == nil

@@ -862,6 +862,9 @@ jobs:
         with:
           go-version: ${{ matrix.go }}
           cache: false
+      - name: Verify Go 1.28 RC1
+        if: matrix.go == '1.28.0-rc.1'
+        run: test "$(go env GOVERSION)" = go1.28rc1
       - name: Review the change against the pre-sentry revision
         run: |
           base=e286f13b7b7eb86c8696a99b6ab5b328e583a59a
@@ -899,6 +902,9 @@ jobs:
         with:
           go-version: ${{ matrix.go }}
           cache: false
+      - name: Verify Go 1.28 RC1
+        if: matrix.go == '1.28.0-rc.1'
+        run: test "$(go env GOVERSION)" = go1.28rc1
       - name: Review the change against the pre-components revision
         run: |
           base=b5de9006e720c918c0af21cff7cbb8180c1cbd4b

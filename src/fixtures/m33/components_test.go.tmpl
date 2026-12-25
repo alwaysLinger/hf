@@ -1,8 +1,10 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
@@ -79,11 +81,27 @@ func TestComponentProfiles(t *testing.T) {
 }
 
 func TestComponentHTTP(t *testing.T) {
-	var requests atomic.Int32
+	var requests, transactions atomic.Int32
 	local := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		raw, err := io.ReadAll(r.Body)
-		if err != nil || r.URL.Path != "/api/42/envelope/" || strings.Contains(string(raw), "private") {
+		if err != nil || r.URL.Path != "/api/42/envelope/" || bytes.Contains(raw, []byte("private")) {
 			t.Error("bad HTTP envelope")
+		}
+		lines := bytes.Split(raw, []byte{10})
+		var tx struct {
+			Type, Transaction string
+			Info              struct{ Source string } `json:"transaction_info"`
+			Request           map[string]string
+			Contexts          struct{ Trace struct{ Op string } }
+		}
+		if len(lines) != 4 || json.Unmarshal(lines[2], &tx) != nil {
+			t.Error("invalid envelope JSON")
+		} else if tx.Type == "transaction" {
+			if tx.Transaction != "/healthz" || tx.Info.Source != "route" || tx.Contexts.Trace.Op != "http.server" ||
+				len(tx.Request) != 1 || tx.Request["method"] != "GET" {
+				t.Errorf("incorrect Sentry HTTP transaction: %+v", tx)
+			}
+			transactions.Add(1)
 		}
 		requests.Add(1)
 		w.WriteHeader(202)
@@ -103,8 +121,8 @@ func TestComponentHTTP(t *testing.T) {
 	if err := app.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if w.Code != 200 || requests.Load() != 3 || i.Recorder.Snapshot().Calls != 1 {
-		t.Fatal(w.Code, requests.Load(), i.Recorder.Snapshot().Calls)
+	if w.Code != 200 || requests.Load() != 3 || transactions.Load() != 1 || i.Recorder.Snapshot().Calls != 1 {
+		t.Fatal(w.Code, requests.Load(), transactions.Load(), i.Recorder.Snapshot().Calls)
 	}
 	t.Log("one HTTP operation, one transaction, one log, one metrics batch")
 }

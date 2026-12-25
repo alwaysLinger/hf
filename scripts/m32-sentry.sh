@@ -19,7 +19,7 @@ case "${1:-core}" in
   core)
     python3 scripts/m32-records.py
     tests=(TestSentryStreams TestSentryProvider TestSentryProviderRollback TestCPUProfile TestCPUProfileCancel
-           TestSentryEnvelope TestSentryBackpressure TestSentryShutdown TestBridge TestReportFailures)
+           TestSentryEnvelope TestSentryHTTPTransaction TestSentryBackpressure TestSentryShutdown TestBridge TestReportFailures)
     ;;
   live)
     export M32_RELAY=1

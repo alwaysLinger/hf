@@ -97,7 +97,7 @@ func (i *Integration) Middleware(labels bool) web.Middleware {
 			outcome := "error"
 			defer func() { finish(outcome) }()
 			run := func(work context.Context) {
-				i.Client.Transaction(work, "http.server", func(tx context.Context) error {
+				i.Client.httpTransaction(work, r.Method, r.Pattern, func(tx context.Context) error {
 					response, err = guard(r.WithContext(tx))
 					if err == nil && response.Status >= 500 {
 						return errors.New("http server response")
