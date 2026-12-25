@@ -41,8 +41,8 @@
 
 ## 异步任务与微服务
 
-- [异步队列、事务去重与死信恢复](services/queue.md) · [Kafka、NATS 与 NSQ](services/brokers.md) · [定时任务](services/scheduler.md)
-- [RPC](services/rpc.md) · [服务注册与发现](services/discovery.md) · [限流、重试与节点恢复](services/governance.md)
+- [异步队列、事务去重与 RabbitMQ 换主](services/queue.md) · [Kafka 与 NATS 换主、NSQ 节点发现](services/brokers.md) · [定时任务](services/scheduler.md)
+- [RPC](services/rpc.md) · [服务注册与发现](services/discovery.md) · [分组注册回滚、限流与节点恢复](services/governance.md)
 
 ## 运行与部署
 

@@ -44,7 +44,7 @@ func (n *Nacos) instance(v Instance) (url.Values, error) {
 	q.Set("port", strconv.Itoa(a.Port))
 	q.Set("ephemeral", "true")
 	q.Set("weight", strconv.Itoa(a.Weight))
-	q.Set("metadata", string(marshal(map[string]string{"id": v.ID, "protocol": n.config.Protocol, "scheme": a.Scheme, "path": a.Path})))
+	q.Set("metadata", string(marshal(n.metadata(map[string]string{"id": v.ID, "protocol": n.config.Protocol, "scheme": a.Scheme, "path": a.Path}))))
 	return q, nil
 }
 func (n *Nacos) change(ctx context.Context, method string, v Instance) error {
@@ -83,6 +83,87 @@ func (n *Nacos) Heartbeat(ctx context.Context, v Instance) error {
 		return ErrResponse
 	}
 	return nil
+}
+
+const (
+	nacosCatalog    = "/nacos/v1/ns/catalog/"
+	catalogPageSize = 1000
+)
+
+// The resolution list hides disabled addresses even with healthyOnly=false.
+// Inspect the catalog instead and reject partial pages. Nacos v1 returns 500
+// for an unknown service on the instances endpoint, so check existence first.
+func (n *Nacos) owner(ctx context.Context, v Instance) (string, bool, error) {
+	a, err := parseInstance(v)
+	ip := net.ParseIP(a.Host)
+	if err != nil || ip == nil || a.Weight > 10000 {
+		return "", false, ErrInvalid
+	}
+	q := n.params(v.Service)
+	q.Set("pageNo", "1")
+	q.Set("pageSize", strconv.Itoa(catalogPageSize))
+	q.Set("groupNameParam", n.config.Group)
+	q.Set("serviceNameParam", v.Service)
+	raw, err := n.request(ctx, "GET", nacosCatalog+"services", q, nil)
+	if err != nil {
+		return "", false, err
+	}
+	var services struct {
+		Count       *int
+		ServiceList []struct{ Name, GroupName string }
+	}
+	if json.Unmarshal(raw, &services) != nil || services.ServiceList == nil || services.Count == nil || *services.Count != len(services.ServiceList) {
+		return "", false, ErrResponse
+	}
+	for _, service := range services.ServiceList {
+		if service.Name == "" || service.GroupName == "" {
+			return "", false, ErrResponse
+		}
+		if service.Name == v.Service && service.GroupName == n.config.Group {
+			return n.addressOwner(ctx, v.Service, ip, a.Port)
+		}
+	}
+	// A new service must still fit on one page during rollback.
+	if len(services.ServiceList) >= catalogPageSize {
+		return "", false, ErrResponse
+	}
+	return "", false, nil
+}
+
+// Nacos keys an instance by service, cluster and address, not metadata.id.
+func (n *Nacos) addressOwner(ctx context.Context, service string, ip net.IP, port int) (string, bool, error) {
+	q := n.params(service)
+	q.Set("pageNo", "1")
+	q.Set("pageSize", strconv.Itoa(catalogPageSize))
+	q.Set("clusterName", "DEFAULT")
+	raw, err := n.request(ctx, "GET", nacosCatalog+"instances", q, nil)
+	if err != nil {
+		return "", false, err
+	}
+	var result struct {
+		Count *int
+		List  []struct {
+			IP       string
+			Port     int
+			Metadata map[string]string
+		}
+	}
+	if json.Unmarshal(raw, &result) != nil || result.List == nil || result.Count == nil || *result.Count != len(result.List) {
+		return "", false, ErrResponse
+	}
+	for _, host := range result.List {
+		addr := net.ParseIP(host.IP)
+		if addr == nil || host.Port <= 0 || host.Port > 65535 {
+			return "", false, ErrResponse
+		}
+		if ip.Equal(addr) && host.Port == port {
+			return host.Metadata[groupOwnerKey], true, nil
+		}
+	}
+	if len(result.List) >= catalogPageSize {
+		return "", false, ErrResponse
+	}
+	return "", false, nil
 }
 
 func (n *Nacos) Resolve(ctx context.Context, name string) ([]Node, error) {

@@ -1,6 +1,6 @@
 # M37 · 数据库与缓存故障恢复
 
-[阶段索引](../README.md) · [M35 路线](../m35/README.md) · [M36 验收范围](../m36/README.md) · [108 组件矩阵](Hyperf_Go_M37_108组件迁移进度.csv) · [API 快照](api.txt) · [新增接口](api-additions.txt)
+[阶段索引](../README.md) · [后续研发路线](../ROADMAP.md) · [M36 验收范围](../m36/README.md) · [108 组件矩阵](Hyperf_Go_M37_108组件迁移进度.csv) · [API 快照](api.txt) · [新增接口](api-additions.txt)
 
 基线为 [4389a0e02c9b81a7b59d77d1ec7d2b2291ab208f](https://github.com/hyperf/hyperf-go/commit/4389a0e02c9b81a7b59d77d1ec7d2b2291ab208f)，已核对 [M36 Actions](https://github.com/hyperf/hyperf-go/actions/runs/51752723233) 成功。沿用 108 行顺序和全部历史列，末四列记录本期判定、范围、直接证据和后续动作。直接验证 database、db-connection、database-pgsql、model-cache、cache、redis、async-queue 的指定路径，其余 101 项沿用历史。分类保持完整迁移 0、部分迁移 94、Go 原生替代 10、无需迁移 2、尚未实现 2。
 

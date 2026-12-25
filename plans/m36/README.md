@@ -1,6 +1,6 @@
 # M36 · 单服务支持范围与 HTTP 故障边界
 
-[阶段索引](../README.md) · [M35 复审与路线](../m35/README.md) · [支持表](../../docs/core/support.md) · [108 组件矩阵](Hyperf_Go_M36_108组件迁移进度.csv) · [沿用的 API 快照](../m34/api.txt)
+[阶段索引](../README.md) · [M35 复审](../m35/README.md) · [后续研发路线](../ROADMAP.md) · [支持表](../../docs/core/support.md) · [108 组件矩阵](Hyperf_Go_M36_108组件迁移进度.csv) · [沿用的 API 快照](../m34/api.txt)
 
 ## 范围与基线
 

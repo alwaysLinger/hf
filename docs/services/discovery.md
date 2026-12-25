@@ -134,6 +134,8 @@ Consul 客户端默认 HTTP 超时为 4 秒。自定义超时时要大于阻塞�
 
 ## 注册中心配置与下线
 
+同时上线多个实例时，用 [`RegisterGroup` 管理整组的回滚与注销](governance.md#一组服务共同启动和退出)。
+
 - `Endpoint` 填注册中心的 HTTP 或 HTTPS 根地址，不附加 API 路径。`Node.URL` 则应填消费方可达的完整服务地址，含端口和 RPC 路径。跨容器部署要换成可路由地址。样例的回环地址仅适合本机。
 - Consul 的 `Config.Token` 用于 ACL。实例 ID 在同一个代理内须唯一。内置 TCP 检查只能确认端口可连接，应用需自行判断业务是否就绪。
 - Nacos 使用 `discovery.NewNacos`、HTTP v1 临时实例、5 秒心跳。配置 `Group` 和 `Namespace` 选择分组与命名空间。实例地址使用 IP，默认分组为 `DEFAULT_GROUP`。当前适配器不接受 Consul 的 `Token` 选项。

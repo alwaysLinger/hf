@@ -30,8 +30,9 @@ var ErrResponse = errors.New("discovery: invalid registry response")
 var ErrMissing = errors.New("discovery: key not found")
 
 type registry struct {
-	config Config
-	client http.Client
+	config     Config
+	client     http.Client
+	groupOwner string
 }
 
 func build(c Config) (registry, error) {
@@ -58,8 +59,16 @@ func build(c Config) (registry, error) {
 	}
 	// Do not forward tokens through redirects or rewrite a registration as a GET.
 	h.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
-	return registry{c, h}, nil
+	return registry{config: c, client: h}, nil
 }
+
+func (r *registry) metadata(values map[string]string) map[string]string {
+	if r.groupOwner != "" {
+		values[groupOwnerKey] = r.groupOwner
+	}
+	return values
+}
+
 func (r *registry) request(ctx context.Context, method, path string, params url.Values, body []byte) ([]byte, error) {
 	raw, _, err := r.requestHeaders(ctx, method, path, params, body)
 	return raw, err
@@ -88,7 +97,11 @@ func (r *registry) requestHeaders(ctx context.Context, method, path string, para
 		return nil, nil, err
 	}
 	defer res.Body.Close()
-	if res.StatusCode == 404 && strings.HasPrefix(path, "/v1/kv/") {
+	serviceLookup := method == "GET" && strings.HasPrefix(path, "/v1/agent/service/")
+	if serviceLookup && strings.EqualFold(res.Header.Get("X-Consul-Results-Filtered-By-ACLs"), "true") {
+		return nil, nil, ErrResponse
+	}
+	if res.StatusCode == 404 && (strings.HasPrefix(path, "/v1/kv/") || serviceLookup) {
 		return nil, nil, ErrMissing
 	}
 	if res.StatusCode != 200 {

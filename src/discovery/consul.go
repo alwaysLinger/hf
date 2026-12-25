@@ -3,6 +3,7 @@ package discovery
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net"
 	"net/url"
 	"strconv"
@@ -29,7 +30,7 @@ func (c *Consul) Register(ctx context.Context, v Instance) error {
 	}
 	b := marshal(map[string]any{
 		"ID": v.ID, "Name": v.Service, "Address": a.Host, "Port": a.Port,
-		"Meta":    map[string]string{"Protocol": c.config.Protocol, "Scheme": a.Scheme, "Path": a.Path},
+		"Meta":    c.metadata(map[string]string{"Protocol": c.config.Protocol, "Scheme": a.Scheme, "Path": a.Path}),
 		"Weights": map[string]int{"Passing": a.Weight, "Warning": 1},
 		"Check":   map[string]string{"TCP": net.JoinHostPort(a.Host, strconv.Itoa(a.Port)), "Interval": "1s", "DeregisterCriticalServiceAfter": "2m"},
 	})
@@ -42,6 +43,25 @@ func (c *Consul) Deregister(ctx context.Context, v Instance) error {
 	}
 	_, e := c.request(ctx, "PUT", "/v1/agent/service/deregister/"+v.ID, nil, nil)
 	return e
+}
+
+// Consult the local agent by ID, including instances with failing checks.
+func (c *Consul) owner(ctx context.Context, v Instance) (string, bool, error) {
+	raw, err := c.request(ctx, "GET", "/v1/agent/service/"+v.ID, nil, nil)
+	if errors.Is(err, ErrMissing) {
+		return "", false, nil
+	}
+	if err != nil {
+		return "", false, err
+	}
+	var entry struct {
+		ID   string
+		Meta map[string]string
+	}
+	if json.Unmarshal(raw, &entry) != nil || entry.ID != v.ID {
+		return "", false, ErrResponse
+	}
+	return entry.Meta[groupOwnerKey], true, nil
 }
 
 func (c *Consul) Resolve(ctx context.Context, name string) ([]Node, error) {

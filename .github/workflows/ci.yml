@@ -1060,3 +1060,46 @@ jobs:
           bash scripts/m37-recovery.sh replica
       - name: Automatic election with three Sentinels
         run: bash scripts/m37-sentinel.sh
+
+  m38-recovery:
+    name: M38 / Go ${{ matrix.go }} / registry and broker failover
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m38-live]'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        go: ['1.26.12', '1.27.0', '1.28.0-rc.1']
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: ${{ matrix.go }}
+          cache: false
+      - name: Verify Go 1.28 RC1
+        if: matrix.go == '1.28.0-rc.1'
+        run: test "$(go env GOVERSION)" = go1.28rc1
+      - name: Compare public contracts against the accepted M37 revision
+        env:
+          GOWORK: 'off'
+          GOTOOLCHAIN: local
+        run: |
+          base=0714b463d6e965b4cebd34e6e2189683d83bcd96
+          git merge-base --is-ancestor "$base" HEAD
+          git diff --check "$base" HEAD
+          mkdir "$RUNNER_TEMP/m37"
+          git archive "$base" | tar -x -C "$RUNNER_TEMP/m37"
+          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/m37" -check plans/m37/api.txt
+      - name: Consul and Nacos partial registration and withdrawal
+        run: PATH="$JAVA_HOME_21_X64/bin:$PATH" bash scripts/m38-registry.sh live
+      - name: Offline broker contracts and revoked assignments
+        run: bash scripts/m30-brokers.sh core
+      - name: Kafka leader loss, group takeover and late commit
+        run: bash scripts/m38-kafka.sh
+      - name: JetStream leader loss and late acknowledgment
+        run: bash scripts/m38-nats.sh
+      - name: RabbitMQ quorum election and MySQL inbox reconciliation
+        run: bash scripts/m38-rabbit.sh

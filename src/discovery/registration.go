@@ -2,6 +2,7 @@ package discovery
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
 	"slices"
 	"time"
@@ -78,9 +79,32 @@ func heartbeat(ctx context.Context, r Registry, v Instance) error {
 	}
 }
 
+const groupOwnerKey = "hf_group_owner"
+
+type inspectRegistration func(context.Context, Instance) (owner string, found bool, err error)
+
+// Bind an independent marker to the native client used by this group,
+// including any subsequent Nacos heartbeat re-registration.
+func markGroup(r Registry) (Registry, string, inspectRegistration) {
+	switch source := r.(type) {
+	case *Consul:
+		c := *source
+		c.groupOwner = rand.Text()
+		return &c, c.groupOwner, c.owner
+	case *Nacos:
+		n := *source
+		n.groupOwner = rand.Text()
+		return &n, n.groupOwner, n.owner
+	default:
+		return r, "", nil
+	}
+}
+
 // RegisterGroup registers ready instances in order, rolling back successful
 // registrations in reverse order on failure. Use unique IDs across the group.
-// A heartbeat failure withdraws the whole group.
+// A heartbeat failure withdraws the whole group. Native Consul and Nacos
+// clients also reconcile a lost registration reply by reading back a marker.
+// Registration keys must remain exclusive: lookup and delete are not atomic.
 func RegisterGroup(ctx context.Context, r Registry, instances []Instance) (*Registration, error) {
 	if r == nil || len(instances) == 0 {
 		return nil, ErrInvalid
@@ -93,11 +117,19 @@ func RegisterGroup(ctx context.Context, r Registry, instances []Instance) (*Regi
 		}
 		seen[v.ID] = true
 	}
+	r, marker, inspect := markGroup(r)
 	withdraw := func(count int) error {
 		cleanup, stop := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
 		defer stop()
 		var err error
 		for i := count - 1; i >= 0; i-- {
+			if inspect != nil {
+				owner, found, e := inspect(cleanup, group[i])
+				if e != nil || !found || owner != marker {
+					err = errors.Join(err, e)
+					continue
+				}
+			}
 			err = errors.Join(err, r.Deregister(cleanup, group[i]))
 		}
 		return err
@@ -106,9 +138,27 @@ func RegisterGroup(ctx context.Context, r Registry, instances []Instance) (*Regi
 		if err := ctx.Err(); err != nil {
 			return nil, errors.Join(err, withdraw(i))
 		}
-		if err := r.Register(ctx, v); err != nil {
-			return nil, errors.Join(err, withdraw(i))
+		if inspect != nil {
+			_, found, err := inspect(ctx, v)
+			if err != nil {
+				return nil, errors.Join(err, withdraw(i))
+			}
+			if found {
+				return nil, errors.Join(errors.New("discovery: registration key in use"), withdraw(i))
+			}
 		}
+		if err := r.Register(ctx, v); err != nil {
+			// Only include an unacknowledged instance when ownership
+			// can be checked before removing it.
+			count := i
+			if inspect != nil {
+				count++
+			}
+			return nil, errors.Join(err, withdraw(count))
+		}
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, errors.Join(err, withdraw(len(group)))
 	}
 	run, cancel := context.WithCancel(ctx)
 	reg := &Registration{cancel: cancel, done: make(chan struct{})}

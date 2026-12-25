@@ -4,6 +4,8 @@
 
 以下功能需要使用当前主线源码，未包含在 `v0.1.0-beta.1` 候选包内。
 
+- [分组注册](docs/services/governance.md)在 Consul 和 Nacos 上校验实例归属，回执丢失时一并核对未确认的注册。部署时需要实例查询权限，已占用的注册键会被拒绝。
+- 补充 [Kafka、NATS](docs/services/brokers.md) 和 [RabbitMQ](docs/services/queue.md) 换主时的逐笔对账、重投与迟到确认处理说明。
 - [GTID 定位会话](docs/data/database.md)在事务外执行 SQL 前和事务回调前复核位置，避免切主后继续使用失效路由。执行器的公开接口不变，调用方请勿依赖其具体类型。
 - [模型缓存](docs/data/cache.md)新增 `WithInvalidations`，待失效的键可绕过 Redis 直接读主库。补充[多 Sentinel 故障转移](docs/services/queue.md)和提交回执丢失后的恢复说明。
 - CI 测试矩阵加入 Go 1.28 RC1，主模块和工作区的最低 Go 版本均保持不变。
