@@ -24,6 +24,8 @@
 
 分别使用 Go 1.26.12、1.27.0 和 1.28rc1。CI 用 setup-go 的 `1.28.0-rc.1` 并检查实际版本。主模块最低版本仍为 Go 1.26.0，工作区仍为 1.26.12。历史候选包的两套稳定工具链保持不变。与基线比较覆盖原有 1,370 条声明和字段及 270 项契约，仅新增一条方法。无新增依赖。
 
+[首次运行的 RC1 适配器检查](https://github.com/hyperf/hyperf-go/actions/runs/51756085509/job/160000067612)由 `go vet` 检出[调度器实验](../../src/labs/scheduler/main.go)遗漏标准输入扫描错误。使用隔离 Redis 获取租约后，向进程输入一行 70,000 个 ASCII 字符，修复前进程静默成功。补查 `sc.Err()` 后，三套工具链均非零退出并报告行过长，正常 EOF、检查、续租和释放命令仍成功。以修正提交的完整运行验收。
+
 在完整仓库根目录执行。需要 C 编译器、Python 3、Linux 和本机 Docker。仅使用一次性隔离实例，测试会写入合成数据并操作测试表。按 [CI 的 m37-recovery](../../.github/workflows/ci.yml) 设置回环服务，MySQL 8.4 端口 13306、Redis 8.0 端口 16379、PostgreSQL 17 端口 15432。`replica` 另由非 root 用户启动两个独立 MySQL 8 进程，端口 14306、14307，本地使用 8.4.13 并将 M10_MYSQL_BASE 指向安装目录，Ubuntu CI 使用系统 MySQL。`m37-sentinel.sh` 在禁用外部网络的 Redis 8.0 容器中运行测试和五个进程。
 
 ~~~bash

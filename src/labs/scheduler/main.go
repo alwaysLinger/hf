@@ -144,4 +144,5 @@ func main() {
 			panic(fmt.Errorf("unknown command"))
 		}
 	}
+	check(sc.Err())
 }
