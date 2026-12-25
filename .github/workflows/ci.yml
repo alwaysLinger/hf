@@ -49,6 +49,8 @@ jobs:
           bash scripts/m20-api.sh "$RUNNER_TEMP/base-m19"
       - run: bash scripts/check.sh workspace
       - run: bash scripts/check.sh core
+      - name: M36 / upload recovery on a full 64 KiB tmpfs
+        run: bash scripts/m36-http.sh tmpfs
       - run: bash scripts/check.sh adapters
       - name: M19 / require recorded offline tests to stay enabled
         run: bash scripts/m19-audit.sh

@@ -14,6 +14,21 @@ import (
 	"github.com/hyperf/hyperf-go/src/event"
 )
 
+type countingRecorder struct {
+	*httptest.ResponseRecorder
+	headers, writes int
+}
+
+func (w *countingRecorder) WriteHeader(code int) {
+	w.headers++
+	w.ResponseRecorder.WriteHeader(code)
+}
+
+func (w *countingRecorder) Write(body []byte) (int, error) {
+	w.writes++
+	return w.ResponseRecorder.Write(body)
+}
+
 // Fail only after the status and the first byte are committed.
 type interruptedWriter struct {
 	*httptest.ResponseRecorder

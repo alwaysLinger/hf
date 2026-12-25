@@ -59,6 +59,10 @@ func Uploads(r *http.Request) (*UploadForm, bool) {
 // Upload builds a multipart/form-data middleware. Attach it after access
 // checks. Handlers must validate required keys and consume files synchronously.
 func Upload(limits UploadLimits) (Middleware, error) {
+	return uploadWithCopy(limits, io.Copy)
+}
+
+func uploadWithCopy(limits UploadLimits, copyPart func(io.Writer, io.Reader) (int64, error)) (Middleware, error) {
 	if limits.MaxBytes < 0 || limits.MaxFileBytes < 0 || limits.MaxFieldBytes < 0 ||
 		limits.MaxFiles < 0 || limits.MaxFields < 0 || len(limits.AllowedTypes) == 0 {
 		return nil, errors.New("web: invalid upload limits or missing allowed types")
@@ -106,7 +110,7 @@ func Upload(limits UploadLimits) (Middleware, error) {
 			if err != nil {
 				return Response{}, err
 			}
-			batch := uploadBatch{dir: dir}
+			batch := uploadBatch{dir: dir, copyPart: copyPart}
 			defer func() {
 				if closeErr := batch.close(); closeErr != nil {
 					res, err = Response{}, closeErr
@@ -154,8 +158,9 @@ func (r uploadReader) Read(p []byte) (int, error) {
 
 // Keep cleanup independent of any changes a handler makes to UploadForm.
 type uploadBatch struct {
-	dir   string
-	files []*os.File
+	dir      string
+	files    []*os.File
+	copyPart func(io.Writer, io.Reader) (int64, error)
 }
 
 func (b *uploadBatch) close() (err error) {
@@ -229,7 +234,7 @@ func (b *uploadBatch) save(src io.Reader, allowed map[string]bool) (UploadedFile
 		return UploadedFile{}, err
 	}
 	b.files = append(b.files, f)
-	n, err := io.Copy(f, io.MultiReader(bytes.NewReader(prefix), src))
+	n, err := b.copyPart(f, io.MultiReader(bytes.NewReader(prefix), src))
 	if err != nil {
 		return UploadedFile{}, err
 	}
