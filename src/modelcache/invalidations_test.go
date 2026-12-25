@@ -13,6 +13,7 @@ import (
 
 	"github.com/hyperf/hyperf-go/src/cache"
 	"github.com/hyperf/hyperf-go/src/data"
+	"github.com/hyperf/hyperf-go/src/database"
 )
 
 func TestInvalidationBounds(t *testing.T) {
@@ -237,4 +238,22 @@ func TestLiveInvalidations(t *testing.T) {
 	count(0)
 	t.Log("callback panic isolated, retained event retried before later arrivals")
 	t.Log("closed Redis client retained two same-key events; bounded replay, two racing workers, one acknowledgement")
+}
+
+func TestOutboxDialect(t *testing.T) {
+	forget := func(context.Context, string) error { return nil }
+	for _, d := range []database.Dialect{database.SQLite, database.SQLServer, ""} {
+		if _, err := NewInvalidationsFor(d, new(sql.DB), "events", forget); err == nil {
+			t.Fatal("unexpected dialect", d)
+		}
+	}
+	for _, name := range []string{"x.y", strings.Repeat("a", 64)} {
+		if _, err := NewInvalidationsFor(database.PostgreSQL, new(sql.DB), name, forget); err == nil {
+			t.Fatal(name)
+		}
+	}
+	q, err := NewInvalidationsFor(database.PostgreSQL, new(sql.DB), "order", forget)
+	if err != nil || q.param(2) != "$2" || q.Migration(1).Down != "" || !strings.Contains(q.Migration(1).Up, `"order"`) {
+		t.Fatal(err)
+	}
 }

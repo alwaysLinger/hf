@@ -144,3 +144,10 @@ beta-check:
 
 beta-stage:
 	python3 scripts/m25-release.py stage --out "$${OUT:?set OUT to a new directory outside the checkout}"
+
+.PHONY: orm-check orm-live
+orm-check:
+	bash scripts/m27-data.sh core
+
+orm-live:
+	bash scripts/m27-data.sh live

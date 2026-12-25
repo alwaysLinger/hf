@@ -6,18 +6,20 @@ import (
 	"database/sql"
 	"errors"
 	"regexp"
+	"strconv"
 
 	"github.com/hyperf/hyperf-go/src/data"
 	"github.com/hyperf/hyperf-go/src/database"
 )
 
-// Invalidations records cache keys alongside MySQL writes. A table belongs to
+// Invalidations records cache keys alongside MySQL or PostgreSQL writes. A table belongs to
 // one store namespace. The callback must be idempotent: a crash after deletion
 // or concurrent replay can lead to more than one delivery.
 type Invalidations struct {
-	writer *sql.DB
-	table  string
-	forget func(context.Context, string) error
+	writer  *sql.DB
+	table   string
+	dialect database.Dialect
+	forget  func(context.Context, string) error
 }
 
 var tableName = regexp.MustCompile("^[A-Za-z_][A-Za-z0-9_]{0,63}$")
@@ -25,15 +27,47 @@ var tableName = regexp.MustCompile("^[A-Za-z_][A-Za-z0-9_]{0,63}$")
 // NewInvalidations borrows the primary pool. Use the same database and table
 // for the business transaction, immediate delivery and replay workers.
 func NewInvalidations(writer *sql.DB, table string, forget func(context.Context, string) error) (*Invalidations, error) {
+	return NewInvalidationsFor(database.MySQL, writer, table, forget)
+}
+
+// NewInvalidationsFor selects the SQL dialect for the primary pool and outbox.
+func NewInvalidationsFor(dialect database.Dialect, writer *sql.DB, table string, forget func(context.Context, string) error) (*Invalidations, error) {
 	if writer == nil || !tableName.MatchString(table) || forget == nil {
 		return nil, errors.New("modelcache: expected writer, table and deletion callback")
 	}
-	return &Invalidations{writer, "`" + table + "`", forget}, nil
+	switch dialect {
+	case database.MySQL:
+		table = "`" + table + "`"
+	case database.PostgreSQL:
+		if len(table) > 63 {
+			return nil, errors.New("modelcache: PostgreSQL table name exceeds 63 bytes")
+		}
+		table = `"` + table + `"`
+	default:
+		return nil, errors.New("modelcache: unsupported outbox dialect")
+	}
+	return &Invalidations{writer: writer, table: table, dialect: dialect, forget: forget}, nil
 }
 
-// Migration creates an InnoDB outbox. Automatically dropping pending
+func (q *Invalidations) param(n int) string {
+	if q.dialect == database.PostgreSQL {
+		return "$" + strconv.Itoa(n)
+	}
+	return "?"
+}
+
+// Migration creates an outbox. Automatically dropping pending
 // invalidations on rollback would invalidate the delivery guarantee.
 func (q *Invalidations) Migration(version uint64) database.Migration {
+	if q.dialect == database.PostgreSQL {
+		return database.Migration{Version: version, Up: "CREATE TABLE " + q.table + ` (
+        event_id VARCHAR(64) PRIMARY KEY,
+        cache_key BYTEA NOT NULL,
+        attempts BIGINT NOT NULL DEFAULT 0,
+        retry_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
+        UNIQUE (retry_at, event_id)
+    )`}
+	}
 	return database.Migration{Version: version, Up: "CREATE TABLE " + q.table + ` (
         event_id VARBINARY(64) PRIMARY KEY,
         cache_key VARBINARY(512) NOT NULL,
@@ -52,7 +86,7 @@ func (q *Invalidations) Enqueue(ctx context.Context, tx *data.Scope, key string)
 		return errors.New("modelcache: expected transaction and 1-512 byte key")
 	}
 	p := pending{rand.Text(), key}
-	if _, err := tx.ExecContext(ctx, "INSERT INTO "+q.table+" (event_id,cache_key) VALUES (?,?)", p.id, []byte(key)); err != nil {
+	if _, err := tx.ExecContext(ctx, "INSERT INTO "+q.table+" (event_id,cache_key) VALUES ("+q.param(1)+","+q.param(2)+")", p.id, []byte(key)); err != nil {
 		return err
 	}
 	tx.AfterCommit(func(c context.Context) error {
@@ -78,10 +112,10 @@ func (q *Invalidations) deliver(ctx context.Context, p pending) (int, error) {
 	if err := q.invalidate(ctx, p.key); err != nil {
 		// Place persistent failures behind newer work. Losing this hint does
 		// not remove the pending delivery.
-		_, mark := q.writer.ExecContext(ctx, "UPDATE "+q.table+" SET attempts=attempts+1, retry_at=CURRENT_TIMESTAMP(6) WHERE event_id=?", p.id)
+		_, mark := q.writer.ExecContext(ctx, "UPDATE "+q.table+" SET attempts=attempts+1, retry_at=CURRENT_TIMESTAMP(6) WHERE event_id="+q.param(1), p.id)
 		return 0, errors.Join(err, mark)
 	}
-	r, err := q.writer.ExecContext(ctx, "DELETE FROM "+q.table+" WHERE event_id=?", p.id)
+	r, err := q.writer.ExecContext(ctx, "DELETE FROM "+q.table+" WHERE event_id="+q.param(1), p.id)
 	if err != nil {
 		return 0, err
 	}
@@ -95,7 +129,7 @@ func (q *Invalidations) Replay(ctx context.Context, limit int) (int, error) {
 	if limit < 1 || limit > 1000 {
 		return 0, errors.New("modelcache: batch size must be 1-1000")
 	}
-	rows, err := q.writer.QueryContext(ctx, "SELECT event_id,cache_key FROM "+q.table+" ORDER BY retry_at,event_id LIMIT ?", limit)
+	rows, err := q.writer.QueryContext(ctx, "SELECT event_id,cache_key FROM "+q.table+" ORDER BY retry_at,event_id LIMIT "+q.param(1), limit)
 	if err != nil {
 		return 0, err
 	}

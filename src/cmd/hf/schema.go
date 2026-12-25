@@ -125,6 +125,10 @@ func renderMigration(version uint64, table string, cols []column) ([]byte, error
 		defs = append(defs, ddl)
 	}
 	up := "CREATE TABLE `" + table + "` (" + strings.Join(defs, ", ") + ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+	return migrationSource(version, table, up)
+}
+
+func migrationSource(version uint64, table, up string) ([]byte, error) {
 	down := "DROP TABLE `" + table + "`"
 	code := fmt.Sprintf(`package migrations
 import %q
@@ -133,6 +137,60 @@ func V%d() database.Migration {
 }
 `, bundle.Framework+"/src/database", version, version, up, down)
 	return format.Source([]byte(code))
+}
+
+// Retain the server's column and index definitions, but never export the
+// current sequence counter. Refuse unrecognized table options rather than
+// copying storage locations, partitions or other deployment settings.
+var innodbOptions = regexp.MustCompile(`\n\) ENGINE=InnoDB( AUTO_INCREMENT=[0-9]+)?( DEFAULT CHARSET=[a-zA-Z0-9_]+( COLLATE=[a-zA-Z0-9_]+)?)$`)
+
+func migrationDDL(table, ddl string) (string, error) {
+	if !sqlName.MatchString(table) || len(table) > 64 || !strings.HasPrefix(ddl, "CREATE TABLE `"+table+"` (\n") {
+		return "", errors.New("expected a MySQL base table")
+	}
+	match := innodbOptions.FindStringSubmatchIndex(ddl)
+	if match == nil || strings.ContainsAny(ddl, ";\x00") || strings.Contains(ddl, "/*") {
+		return "", errors.New("unsupported MySQL DDL or table options")
+	}
+	if match[2] >= 0 {
+		ddl = ddl[:match[2]] + ddl[match[3]:]
+	}
+	return ddl, nil
+}
+
+func migrationFromMySQL(args []string, dsn string) error {
+	if len(args) < 2 || len(args) > 3 || !sqlName.MatchString(args[1]) || len(args[1]) > 64 {
+		return errors.New(usage)
+	}
+	project := "."
+	if len(args) == 3 {
+		project = args[2]
+		if strings.HasPrefix(project, "-") {
+			return errors.New(usage)
+		}
+	}
+	version, err := strconv.ParseUint(args[0], 10, 64)
+	if err != nil || version == 0 || strconv.FormatUint(version, 10) != args[0] {
+		return errors.New("expected a positive canonical migration version")
+	}
+	table := args[1]
+	raw, err := inspectMySQL(table, dsn, true)
+	if err != nil {
+		return err
+	}
+	var create string
+	if json.Unmarshal(raw, &create) != nil {
+		return errors.New("invalid table definition")
+	}
+	up, err := migrationDDL(table, create)
+	if err != nil {
+		return err
+	}
+	code, err := migrationSource(version, table, up)
+	if err != nil {
+		return err
+	}
+	return writeSchema(project, "migrations", "v"+args[0]+".go", version, code)
 }
 
 func makeSchema(args []string) error {

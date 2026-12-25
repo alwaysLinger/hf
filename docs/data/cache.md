@@ -140,6 +140,14 @@ go run . products:title
 
 搭配[数据库会话](database.md)使用时，`Model.Find` 在普通未命中时从主库回填并核对主键。事务中、提交后需读取主库的会话以及带 GTID 位置的会话会绕过共享缓存。`Model.AfterCommit` 可接到 ORM 的同名回调，`Forget` 可用于补偿单条失效。
 
+## 持久化失效补偿
+
+在引用完整框架模块的工程中，用 `modelcache.NewInvalidationsFor(database.PostgreSQL, db, "pending_cache", forget)` 创建 PostgreSQL 失效队列。原来的 `NewInvalidations` 仍使用 MySQL。每个缓存命名空间使用独立表，回调必须能安全重复执行。
+
+1. 把 `q.Migration(1)` 加入迁移计划，按项目实际顺序指定版本。为避免丢失待处理记录，迁移没有自动删除表的 Down 语句。
+2. 在业务写入的同一 `data.Scope` 内调用 `q.Enqueue(ctx, tx, key)`，将错误返回给事务。提交后立即尝试删除缓存，进程退出或删除失败时，记录保留在数据库。
+3. 后台定期运行 `q.Replay(ctx, 100)`，检查错误并记录成功确认数。多进程可能重复调用 forget，确认按事件 ID 删除。一次失败不会删除同一业务键的其他事件。
+
 ## 独立任务租约
 
 `lock, err := store.Acquire(ctx, "report:daily", 10*time.Second)` 为业务任务申请租约。已有持有者时返回 `cache.ErrBusy`。持有者可以调用 `lock.Renew(ctx, ttl)` 和 `lock.Release(ctx)`，两者都会校验当前令牌。失去资格会返回 `cache.ErrLost`，此时应停止需要独占执行的工作。

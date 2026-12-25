@@ -32,10 +32,10 @@
 
 ## 数据访问
 
-- [数据库与事务](data/database.md)
+- [数据库、游标分页与事务](data/database.md)
 - [模型与 ORM、部分保存和事务回滚](data/orm.md)
-- [数据库迁移](data/migrations.md)
-- [缓存、提前刷新与租约](data/cache.md)
+- [数据库迁移与 MySQL 表结构反向生成](data/migrations.md)
+- [缓存、失效补偿与租约](data/cache.md)
 
 ## 异步任务与微服务
 

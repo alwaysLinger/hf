@@ -23,7 +23,7 @@ const schemaDSN = "HF_MYSQL_DSN"
 
 // Build the pinned driver outside both the hf dependency graph and the
 // application. Only the probe receives the DSN, on stdin, after the build.
-func inspectTable(table, dsn string) ([]mysqlmeta.Column, error) {
+func inspectMySQL(table, dsn string, ddl bool) ([]byte, error) {
 	if dsn == "" {
 		return nil, errors.New("set HF_MYSQL_DSN to inspect a MySQL table")
 	}
@@ -58,11 +58,22 @@ func inspectTable(table, dsn string) ([]mysqlmeta.Column, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, path, table)
+	if ddl {
+		cmd.Args = append(cmd.Args, "--ddl")
+	}
 	cmd.Dir = dir
 	cmd.Stdin = strings.NewReader(dsn)
 	raw, err := cmd.Output()
 	if err != nil {
 		return nil, errors.New("MySQL inspection failed (check HF_MYSQL_DSN, connectivity and metadata permissions)")
+	}
+	return raw, nil
+}
+
+func inspectTable(table, dsn string) ([]mysqlmeta.Column, error) {
+	raw, err := inspectMySQL(table, dsn, false)
+	if err != nil {
+		return nil, err
 	}
 	var cols []mysqlmeta.Column
 	if json.Unmarshal(raw, &cols) != nil {

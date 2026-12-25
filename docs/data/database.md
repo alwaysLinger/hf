@@ -76,6 +76,22 @@ func ListProducts(ctx context.Context, _ []string, db *sql.DB) (string, error) {
 
 查询方法返回新值，分步增加条件用 `q = q.Where(...)`。表和列名取自映射，值使用驱动占位符。关联筛选可用 `Join`、`LeftJoin` 或 `WhereInQuery`，目标表通过另一仓储的 `Source()` 提供。连接查询只返回主表字段，一对多连接可能让主表行重复。需要按父键组织结果时用[批量加载](orm.md)。
 
+## 双向游标分页
+
+在上面的商品仓储中，列表持续有新记录写入时，可改用 `CursorPage`。首次请求传入空游标，下一页取当前页最后一行，上一页取第一行并将参数 `before` 设为 true。返回的布尔值表示当前翻页方向上是否还有数据。
+
+~~~go
+q := database.Query{}.Where("deleted_at", "=", nil).OrderBy("title", false)
+rows, more, err := repo.CursorPage(ctx, db, q, nil, false, 20)
+if err == nil && more {
+    last := rows[len(rows)-1]
+    next := &database.Cursor{Value: last.Title, Key: last.ID}
+    rows, more, err = repo.CursorPage(ctx, db, q, next, false, 20)
+}
+~~~
+
+页大小为 1 至 1000。排序值相同时按主键升序排列，反向查询返回的行仍按原顺序排列。仅按主键排序时只填 Key。排序列为 NULL 的行会排除。请保留相同的过滤条件、排序和权限范围，不与 Join 或 Page 叠加。翻页期间若排序值被修改，仍可能漏读或重复，需要一致快照时使用合适的事务隔离级别。
+
 ## 显式事务
 
 下面的函数可保存为 `modules/app/insert.go`。传入同一个 `tx`，确保插入与随后的读取在同一事务里执行。仓储的 `Insert` 从独立参数取得主键，`Update` 会写入所有映射的非主键字段，包括零值。
@@ -126,3 +142,5 @@ func insertProduct(ctx context.Context, db *sql.DB, p models.Product) data.Outco
 - 启用 MySQL GTID 且复制拓扑固定时，可在确认提交后用 `router.MySQLPosition(ctx)` 采样。用同一实例的 `router.SessionAfterMySQL(ctx, pos)` 创建后续会话，副本尚未追上时改读主库，探测失败会返回错误。位置只在当前进程和原路由器内有效。
 - 每次按位置新建会话会先向主库发一次查询，核对可写状态、服务器 UUID、GTID 模式和已执行集合。主库降为只读、身份变化或缺少目标事务时返回错误，即便只有主库也要检查。按位置读取绕过共享缓存。
 - 连接池须各自绑定单一实例，复制不可过滤。切换主库时先隔离旧主库并停止复用旧会话，确认新主库已包含所需提交，再重建路由并采样。探测只在建立会话时执行，无法保护此后发生的切换或双主写入。
+
+连接断开后，独立操作可以从连接池取得新会话。如果提交阶段返回 `data.Unknown`，先通过业务唯一键向主库核实，再决定是否补偿。不要无条件重放事务或依赖提交钩子判断写入结果。

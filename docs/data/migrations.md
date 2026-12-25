@@ -16,6 +16,12 @@ hf make migration 1 products id:uint64,category_id:uint64,title:string,deleted_a
 
 **首次执行前先检查回退 SQL。** 生成的 `Down` 会删除整张表。下面的示例在组装计划时明确将其清空，避免自动删除商品数据。已经上线的版本不能再改动任一方向的 SQL。
 
+## 从 MySQL 现有表生成迁移
+
+在独立应用中设置只读的 `HF_MYSQL_DSN`，用 `hf make migration --from-db 27 products` 生成 `migrations/v27.go`。临时探测程序需要 Go 和 MySQL 驱动缓存。命令只读取表定义并编译生成的文件，不执行迁移。已有同名文件或版本倒退会被拒绝。
+
+适用于由可信团队维护的 InnoDB 基表。保留 SHOW CREATE TABLE 返回的列、默认值及索引，移除当前自增计数。视图、分区、自定义存储选项以及包含分号或特殊注释的定义可能被拒绝。检查列注释、默认值、外键依赖和回退语句，避免将敏感信息写入源码。先在空库复核，不要把建表迁移直接应用到已有同名表的库。
+
 ## 添加一个升级命令
 
 在 `modules/app/schema.go` 中加入以下代码。版本 1 建表，版本 2 添加分类索引。示例只公开升级命令，回退入口由部署方单独管理。

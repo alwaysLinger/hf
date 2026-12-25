@@ -32,6 +32,7 @@ hf make command NAME [DIR]
 hf make model NAME TABLE KEY:TYPE,COLUMN:TYPE,... [DIR]
 hf make model --from-db NAME TABLE [--bool=COLUMN,...] [DIR]
 hf make migration VERSION TABLE KEY:TYPE,COLUMN:TYPE,... [DIR]
+hf make migration --from-db VERSION TABLE [DIR]
 hf generate [DIR] | hf check [DIR] | hf inspect [DIR] | hf doctor [DIR]
 hf weave [PACKAGE] | hf weave-check [PACKAGE]
 hf watch DIR -- COMMAND [ARG...]
@@ -67,6 +68,9 @@ func run(args []string) error {
 	case "explain":
 		return explain(args[1:])
 	case "make":
+		if len(args) > 2 && args[1] == "migration" && args[2] == "--from-db" {
+			return migrationFromMySQL(args[3:], dsn)
+		}
 		if len(args) > 2 && args[1] == "model" && args[2] == "--from-db" {
 			return fromMySQL(args[3:], dsn)
 		}

@@ -617,3 +617,67 @@ jobs:
           if-no-files-found: error
           retention-days: 14
           compression-level: 0
+
+  m27-data:
+    name: M27 / Go ${{ matrix.go }} / database and ORM
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m27-live]'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        go: ['1.26.12', '1.27.0']
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: labadmin
+          POSTGRES_PASSWORD: m9test
+          POSTGRES_DB: postgres
+        ports:
+          - 15432:5432
+        options: >-
+          --health-cmd="pg_isready -U labadmin -d postgres"
+          --health-interval=5s --health-timeout=3s --health-retries=18
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_RANDOM_ROOT_PASSWORD: 'yes'
+          MYSQL_DATABASE: m3test
+          MYSQL_USER: m3
+          MYSQL_PASSWORD: m3test
+        ports:
+          - 13306:3306
+        options: >-
+          --health-cmd="mysql -h127.0.0.1 -um3 -pm3test m3test -e 'SELECT 1'"
+          --health-interval=5s --health-timeout=5s --health-retries=24
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: ${{ matrix.go }}
+          cache: false
+      - name: Review the change against the pre-ORM revision
+        run: |
+          base=df2ffa045b3c7cd298fb01cf10e9a75e85e9de3f
+          git merge-base --is-ancestor "$base" HEAD
+          git diff --check "$base" HEAD
+          mkdir "$RUNNER_TEMP/pre-orm"
+          git archive "$base" | tar -x -C "$RUNNER_TEMP/pre-orm"
+          gofmt -d src/database/cursor.go src/database/cursor_test.go src/modelcache/invalidations.go src/modelcache/invalidations_test.go src/labs/dialects/cursor_test.go src/labs/dialects/invalidations_test.go src/database/disconnect_test.go src/cmd/hf/main.go src/cmd/hf/internal/mysqlprobe/main.go src/cmd/hf/introspect.go src/cmd/hf/schema.go src/cmd/hf/reverse_test.go | tee "$RUNNER_TEMP/format.diff"
+      - run: bash scripts/m27-data.sh core
+      - name: Exercise database failure and recovery paths
+        env:
+          PGPASSWORD: m9test
+        run: bash scripts/m27-data.sh live
+      - name: Compare public declarations and type contracts
+        env:
+          GOWORK: 'off'
+          GOTOOLCHAIN: local
+        run: |
+          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/pre-orm" -check plans/m27/api.txt
+      - name: Require clean Go formatting
+        run: test ! -s "$RUNNER_TEMP/format.diff"

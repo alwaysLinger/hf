@@ -9,6 +9,7 @@ import (
 	"errors"
 	"io"
 	"os"
+	"regexp"
 	"time"
 
 	"github.com/go-sql-driver/mysql"
@@ -30,7 +31,7 @@ WHERE t.table_type='BASE TABLE'
   AND CAST(c.table_name AS BINARY)=CAST(? AS BINARY)
 ORDER BY c.ordinal_position`
 
-func probe(table string, input io.Reader, output io.Writer) error {
+func probe(table string, ddl bool, input io.Reader, output io.Writer) error {
 	raw, err := io.ReadAll(input)
 	if err != nil {
 		return err
@@ -54,6 +55,19 @@ func probe(table string, input io.Reader, output io.Writer) error {
 	defer db.Close()
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
+	if ddl {
+		if !regexp.MustCompile("^[a-z][a-z0-9_]{0,63}$").MatchString(table) {
+			return errors.New("invalid table")
+		}
+		var name, create string
+		if err := db.QueryRowContext(ctx, "SHOW CREATE TABLE `"+table+"`").Scan(&name, &create); err != nil {
+			return err
+		}
+		if table != name {
+			return errors.New("unexpected table")
+		}
+		return json.NewEncoder(output).Encode(create)
+	}
 	rows, err := db.QueryContext(ctx, inspect, table)
 	if err != nil {
 		return err
@@ -74,7 +88,8 @@ func probe(table string, input io.Reader, output io.Writer) error {
 }
 
 func main() {
-	if len(os.Args) != 2 || probe(os.Args[1], os.Stdin, os.Stdout) != nil {
+	ddl := len(os.Args) == 3 && os.Args[2] == "--ddl"
+	if !ddl && len(os.Args) != 2 || probe(os.Args[1], ddl, os.Stdin, os.Stdout) != nil {
 		os.Exit(1)
 	}
 }
