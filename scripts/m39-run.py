@@ -194,14 +194,17 @@ def run(mode, dist, output):
                 for index, (name, _, sequence, workers, duration) in enumerate(PHASES):
                     if boot != sequence:
                         continue
+                    if name == "offline":
+                        info["checkpoints"].append(reconcile(mysql, broker, ids))
+                        if mode == "control":
+                            name = "online15"
                     online = name != "offline"
                     if not online:
-                        info["checkpoints"].append(reconcile(mysql, broker, ids))
                         docker("stop", broker)
                         with socket.socket() as sock:
                             sock.settimeout(2)
                             require(sock.connect_ex((HOST, int(cache_port))) != 0, "Redis still listening")
-                    seconds = duration if mode == "full" else 2
+                    seconds = 2 if mode == "smoke" else duration
                     print(utc(), build["go"], name, seconds, flush=True)
                     clients = [http.client.HTTPConnection(HOST, port, timeout=12) for _ in range(workers)]
                     start = now()
@@ -233,8 +236,11 @@ def run(mode, dist, output):
                     if not online:
                         docker("start", broker)
                         wait_ready(cache_port, lambda: redis(broker, "PING") == "PONG")
+                    if name in ("offline", "online15"):
                         time.sleep(1.5)
-                        require(reconcile(mysql, broker, ids) == info["checkpoints"][-1], "Redis restart mismatch")
+                        state = reconcile(mysql, broker, ids)
+                        if not online:
+                            require(state == info["checkpoints"][-1], "Redis restart mismatch")
                 monitor.close()
             drain = path / "drain.json"
             result = json.loads(drain.read_text())
@@ -250,7 +256,7 @@ def run(mode, dist, output):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("smoke", "full"))
+    parser.add_argument("mode", choices=("smoke", "full", "control"))
     parser.add_argument("dist", type=Path)
     parser.add_argument("output", type=Path)
     args = parser.parse_args()

@@ -3,8 +3,8 @@
 set -euo pipefail
 cd -P "$(dirname "$0")/.."
 root=$PWD
-if [[ $# != 1 || $1 != /* ]]; then
-  echo 'usage: bash scripts/m39-build.sh ABSOLUTE_EMPTY_DIRECTORY' >&2
+if [[ $# -lt 1 || $# -gt 2 || $1 != /* || ( $# == 2 && $2 != --m40 ) ]]; then
+  echo 'usage: bash scripts/m39-build.sh ABSOLUTE_EMPTY_DIRECTORY [--m40]' >&2
   exit 2
 fi
 out=$(realpath -m -- "$1")
@@ -28,6 +28,12 @@ old=0714b463d6e965b4cebd34e6e2189683d83bcd96
 current=618fea93c2964af1e8b54e949a3fee97d09c15dd
 before=v0.1.0-m37.0
 after=v0.1.0-m38.0
+if [[ $# == 2 ]]; then
+  old=$current
+  before=$after
+  current=140a59e3ff5b4873545dd1a9c2a8114d8796bdb0
+  after=v0.1.0-m39.0
+fi
 go version
 git merge-base --is-ancestor "$old" "$current"
 git merge-base --is-ancestor "$current" HEAD

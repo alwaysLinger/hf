@@ -10,6 +10,7 @@ import re
 
 OLD = ("0714b463d6e965b4cebd34e6e2189683d83bcd96", "v0.1.0-m37.0")
 CURRENT = ("618fea93c2964af1e8b54e949a3fee97d09c15dd", "v0.1.0-m38.0")
+CANDIDATE = ("140a59e3ff5b4873545dd1a9c2a8114d8796bdb0", "v0.1.0-m39.0")
 PROFILE = [
     ("before4", "old", 1, 4, 30), ("before12", "old", 1, 12, 30),
     ("base4", "current", 2, 4, 610), ("base12", "current", 2, 12, 610),
@@ -36,7 +37,7 @@ def unique(pairs):
     return obj
 
 
-def read_csv(path, header):
+def read_csv(path, header, profile):
     """Group numeric records without relying on worker completion order."""
     groups = defaultdict(list)
     fields = header.split(",")
@@ -47,17 +48,18 @@ def read_csv(path, header):
             check(len(row) == len(fields) and all(x.isascii() and x.isdecimal() for x in row[1:]),
                   f"{path.name}:{line}: expected a phase and unsigned integers")
             groups[row[0]].append(dict(zip(fields[1:], map(int, row[1:]))))
-    check(set(groups) == {p[0] for p in PROFILE}, f"{path.name}: missing or unexpected phase")
+    check(set(groups) == {p[0] for p in profile}, f"{path.name}: missing or unexpected phase")
     return groups
 
 
-def validate_build(build):
+def validate_build(build, m40):
+    old, current = (CURRENT, CANDIDATE) if m40 else (OLD, CURRENT)
     check(build["module"] == "github.com/hyperf/hyperf-go" and build["application"] == "example.org/soak",
           "unexpected module or application")
     check(re.fullmatch(r"go1\.\d+(?:\.\d+|rc\d+)", build["go"]), "invalid Go version")
     stages = build["stages"]
     digests = [build["fixture_sha256"]]
-    for name, revision in (("old", OLD), ("current", CURRENT), ("rollback", OLD)):
+    for name, revision in (("old", old), ("current", current), ("rollback", old)):
         stage = stages[name]
         check((stage["commit"], stage["version"]) == revision, f"{name}: wrong module revision")
         digests.extend(stage[key + "_sha256"] for key in ("app", "hf", "go_mod", "go_sum", "manifest"))
@@ -137,21 +139,23 @@ def ledger(ids):
                 stream_length=0, pending=0, consumers=0)
 
 
-def report(path, smoke):
+def report(path, smoke, *, m40=False, control=False):
     build = json.loads((path / "build.json").read_text(), object_pairs_hook=unique)
-    validate_build(build)
+    validate_build(build, m40)
     run = json.loads((path / "run.json").read_text(), object_pairs_hook=unique)
-    mode = "smoke" if smoke else "full"
-    check(run["mode"] == mode and len(run["phases"]) == len(PROFILE), "wrong mode or incomplete schedule")
+    check(not control or (m40 and not smoke), "control requires a full M40 run")
+    mode = "control" if control else "smoke" if smoke else "full"
+    profile = [("online15", *p[1:]) if control and p[0] == "offline" else p for p in PROFILE]
+    check(run["mode"] == mode and len(run["phases"]) == len(profile), "wrong mode or incomplete schedule")
     hz = run["clock_ticks"]
     check(type(hz) is int and hz > 0, "invalid CPU tick rate")
-    requests = read_csv(path / "latency.csv", LATENCY)
-    samples = read_csv(path / "samples.csv", SAMPLES)
+    requests = read_csv(path / "latency.csv", LATENCY, profile)
+    samples = read_csv(path / "samples.csv", SAMPLES, profile)
     phases, boot_samples = {}, defaultdict(list)
     scopes = Counter()
     ids, checkpoints = [], []
     previous_end = measured = current_online = unavailable = 0
-    for index, (name, stage, boot, workers, seconds) in enumerate(PROFILE):
+    for index, (name, stage, boot, workers, seconds) in enumerate(profile):
         if smoke:
             seconds = 2
         online = name != "offline"
@@ -238,7 +242,7 @@ def report(path, smoke):
                   peak={k: max(b[k]["peak"] for b in boots.values()) for k in GAUGES})
     files = ("build.json", "run.json", "latency.csv", "samples.csv")
     hashes = {name: sha256((path / name).read_bytes()).hexdigest() for name in files}
-    # Pool the six online windows by operation, never average phase percentiles.
+    # Pool the online windows by operation, never average phase percentiles.
     online = [row for phase in run["phases"] if phase["stage"] == "current" and phase["redis"]
               for row in requests[phase["name"]]]
     return dict(mode=mode, go=build["go"], totals=totals, phases=phases, boots=boots,
@@ -249,18 +253,20 @@ def report(path, smoke):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run_dir", type=Path)
+    parser.add_argument("--m40", action="store_true", help="require the M38 to M39 candidate upgrade")
+    parser.add_argument("--control", action="store_true", help="require the always-online M40 control")
     parser.add_argument("--smoke", action="store_true", help="require the short run profile")
     parser.add_argument("--write", action="store_true", help="write summary.json instead of verifying it")
     args = parser.parse_args()
     try:
-        data = report(args.run_dir, args.smoke)
+        data = report(args.run_dir, args.smoke, m40=args.m40, control=args.control)
         output = args.run_dir / "summary.json"
         encoded = (json.dumps(data, sort_keys=True, indent=2, allow_nan=False) + "\n").encode()
         if args.write:
             output.write_bytes(encoded)
         else:
             check(output.read_bytes() == encoded, "summary.json does not match raw input")
-        print("M39", data["go"], data["mode"], json.dumps(data["totals"], sort_keys=True))
+        print("M40" if args.m40 else "M39", data["go"], data["mode"], json.dumps(data["totals"], sort_keys=True))
     except (OSError, ValueError, TypeError, KeyError, csv.Error) as err:
         parser.error(str(err))
 
