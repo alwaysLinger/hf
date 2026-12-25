@@ -294,6 +294,7 @@ jobs:
           export HYPERF_PHP_HOME="$RUNNER_TEMP/hf-m19"
           bash src/archive/m2/verify/php-runtime/setup.sh
           python3 scripts/m19-records.py --check --upstream "$HYPERF_PHP_HOME/hyperf"
+          python3 scripts/m35-audit.py --upstream "$HYPERF_PHP_HOME/hyperf"
           bash scripts/m15-php.sh
           bash scripts/m19-php.sh
           bash scripts/m20-php.sh
@@ -948,3 +949,32 @@ jobs:
           go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/pre-publish" -check plans/m34/api.txt
       - name: Require clean Go formatting
         run: test ! -s "$RUNNER_TEMP/format.diff"
+
+  m35-witnesses:
+    name: M35 / broker delivery and registry recovery
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m35-live]'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.27.0'
+          cache: false
+      - run: bash scripts/m29-queue.sh live
+      - run: bash scripts/m30-brokers.sh live
+      - name: Check live membership and Nacos history without skipping
+        shell: bash
+        run: |
+          export PATH="$JAVA_HOME_21_X64/bin:$PATH" GOWORK=off GOTOOLCHAIN=local
+          log="$RUNNER_TEMP/m35-membership.log"
+          bash scripts/m5-discovery-consul.sh go test -mod=readonly -race -count=1 -v -timeout=75s \
+            ./src/discovery -run '^TestLiveConsul(Watch)?$' | tee "$log"
+          bash scripts/m5-discovery-nacos.sh go test -mod=readonly -race -count=1 -v -timeout=75s \
+            ./src/discovery ./src/configcenter -run '^TestLive(NacosRegistration|History)$' | tee -a "$log"
+          for test in TestLiveConsul TestLiveConsulWatch TestLiveNacosRegistration TestLiveHistory; do
+            grep -Fq -- "--- PASS: $test (" "$log"
+          done
+          grep -Fq 'Nacos: A -> B -> pinned A -> C' "$log"
