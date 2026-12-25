@@ -92,3 +92,14 @@ func Preview(r *http.Request, rec *telemetry.Recorder) (web.Response, error) {
 - 需要跨进程关联任务时，生产端用 `telemetry.Job` 构造消息，消费端用 `rec.JobHandler` 包装处理器，两端采用相同的消息格式。模板的字符串任务已经接入，普通注册任务需单独接入。
 - 需要向 OpenTelemetry Collector 导出链路时，使用含 `src/telemetry/otel` 和 `src/telemetry/otlp` 的完整框架模块。默认骨架随附的精简运行时不含这两个包。使用 `otlp.New` 创建导出器，将其传给 `otel.NewProvider`，再用 `otel.NewRecorder(provider, signals.Observe)` 替换原有录制器，保留日志和指标。所有请求及后台任务退出后，在独立的超时上下文中依次调用 `provider.ForceFlush` 和 `provider.Shutdown`。
 - OTLP 接收地址要包含完整路径，例如 `http://127.0.0.1:4318/v1/traces`。明文 HTTP 只支持数字回环 IP，其他地址使用 HTTPS。该导出器只发送链路，指标与日志仍走各自通道。批量导出队列有容量上限，采集器长期不可用时可能丢失部分链路。
+
+## 队列与异常关联
+
+使用 `telemetry.NewReportingSignals(log, report)` 开启异常分类。传入 nil 回调可只记日志与指标。将 `signals.Observe` 传入录制器，并在进程内复用同一份 signals。已有 `NewSignals` 的指标输出保持不变。
+
+- 用 `telemetry.Correlate(ctx, log)` 获取带有效关联字段的业务日志实例。只在当前请求内使用，日志正文和自定义属性仍由应用负责脱敏。
+- 在写入请求追踪上下文的中间件内安装 `web.ReportFailures(signals)`。它观察处理函数返回的错误和向外传播的 panic，排除 HTTP 4xx 错误和正常取消。仅返回 500 状态码且错误为空时不会产生异常事件。
+- 普通任务首次发送时调用 `rec.PublishJob(ctx, publisher, message)`，消费端使用 `rec.JobHandler(signals.GuardJob(handle))`。原请求截止时间不会传到消费者，采样决定和请求编号会保留。按消息内容去重的存储应复用首次构造的完整信封，重新调用 PublishJob 会产生新的跨度 ID。
+- 在需要捕获失败的业务边界调用 `signals.Guard(ctx, "sql", run)`。错误原样返回，panic 继续向上传播。同一处错误仅包装一次，避免多次统计。回调同步执行，应快速返回。
+
+新增 `hf_exceptions_total` 按固定的 role 和 kind 分类，kind 取值为 error、timeout、permanent 和 panic。未采样的操作也参与统计。用 `sum by (role, kind) (rate(hf_exceptions_total[5m]))` 查看各角色的异常速率。需要错误归组、性能事务或定时任务监控时，可选用 [Sentry 独立组件](sentry.md)。

@@ -172,3 +172,10 @@ broker-check:
 
 broker-live:
 	bash scripts/m30-brokers.sh live
+
+.PHONY: telemetry-check telemetry-live
+telemetry-check:
+	bash scripts/m31-observe.sh core
+
+telemetry-live:
+	bash scripts/m31-observe.sh live

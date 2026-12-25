@@ -33,9 +33,10 @@ type roleStats struct {
 // Signals records per-role metrics and optionally logs completed operations.
 // Each measurement includes one operation, not necessarily one user request.
 type Signals struct {
-	log   *slog.Logger
-	mu    sync.Mutex
-	stats [len(signalRoles)]roleStats
+	log    *slog.Logger
+	faults *faultReporter
+	mu     sync.Mutex
+	stats  [len(signalRoles)]roleStats
 }
 
 // NewSignals borrows log for synchronous structured logging outside the metrics
@@ -111,6 +112,10 @@ func (s *Signals) Prometheus() http.Handler {
 func (s *Signals) PrometheusText() []byte {
 	s.mu.Lock()
 	snapshot := s.stats
+	var faults [len(signalRoles)][len(faultKinds)]uint64
+	if s.faults != nil {
+		faults = s.faults.counts
+	}
 	s.mu.Unlock()
 
 	var b bytes.Buffer
@@ -131,6 +136,14 @@ func (s *Signals) PrometheusText() []byte {
 		fmt.Fprintf(&b, "hf_operation_duration_seconds_bucket{role=%q,le=\"+Inf\"} %d\n", role, v.count)
 		fmt.Fprintf(&b, "hf_operation_duration_seconds_sum{role=%q} %d.%06d\n", role, v.micros/1e6, v.micros%1e6)
 		fmt.Fprintf(&b, "hf_operation_duration_seconds_count{role=%q} %d\n", role, v.count)
+	}
+	if s.faults != nil {
+		fmt.Fprintln(&b, "# TYPE hf_exceptions_total counter")
+		for i, role := range signalRoles {
+			for k, kind := range faultKinds {
+				fmt.Fprintf(&b, "hf_exceptions_total{role=%q,kind=%q} %d\n", role, kind, faults[i][k])
+			}
+		}
 	}
 	return b.Bytes()
 }
