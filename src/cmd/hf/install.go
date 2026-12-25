@@ -11,8 +11,8 @@ import (
 
 	bundle "github.com/hyperf/hyperf-go/src"
 	"github.com/hyperf/hyperf-go/src/internal/compiler"
-	"golang.org/x/mod/module"
 	"golang.org/x/mod/modfile"
+	"golang.org/x/mod/module"
 )
 
 func installTarget(value string) (string, string, error) {
