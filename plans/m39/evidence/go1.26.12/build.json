@@ -1,0 +1,56 @@
+{
+  "application": "example.org/soak",
+  "fixture_sha256": "08fc3df05a7b7ba83f86612bdb1ece04f1aba528178203ce866bfd16b324d735",
+  "go": "go1.26.12",
+  "module": "github.com/hyperf/hyperf-go",
+  "stages": {
+    "current": {
+      "app_sha256": "944ac8d0bced9873d4c8e9e2c48c2969dde74155cb9f33a4d262ff61f08fd350",
+      "commit": "618fea93c2964af1e8b54e949a3fee97d09c15dd",
+      "config_sha256": {
+        "config/app.json": "090c7603090a873893618d82c8ee7f2c5010a7c97fa2c1a3736238b2b16f5044",
+        "config/local.json": "137430c25cddef62c26a98f8bce8af9af6f1f1c0cb358e62666ea2ff4d3b0492",
+        "config/prod.json": "4e2e8e9f0e5daa19d72ff73e8c251ab2d6a6fb39dcdf2fa1d148a01f3380057b",
+        "config/production.json": "dffdda6c11c1e3eda28dfdab45bfd23cfd81398e1138b8a06bf1730e4f42e63b",
+        "config/test.json": "7ef2724ebae63a3eb5b35ab4ec5737cee0a43a220d84cd9dc812cccb2d3e3dad"
+      },
+      "go_mod_sha256": "7b102e7d0c81eb8949668b1f33f97ee0110e3fc384f154ecbb40b41c3604f4f0",
+      "go_sum_sha256": "18c176c29f6c6f53253c330531ef3c515cd68c77f215d737e817b207dc142630",
+      "hf_sha256": "90f13de17e988dd8e3901d6d6ac047fd237d1bc48be8510d026d77a67174c491",
+      "manifest_sha256": "745718d07b08083013967d541e59a2b22426e406e99b2d2d22151ec13cb8a605",
+      "version": "v0.1.0-m38.0"
+    },
+    "old": {
+      "app_sha256": "f279b8cc859d7f376e986f2cc2d54059195c792dc60b764be179eccddd1b966c",
+      "commit": "0714b463d6e965b4cebd34e6e2189683d83bcd96",
+      "config_sha256": {
+        "config/app.json": "090c7603090a873893618d82c8ee7f2c5010a7c97fa2c1a3736238b2b16f5044",
+        "config/local.json": "137430c25cddef62c26a98f8bce8af9af6f1f1c0cb358e62666ea2ff4d3b0492",
+        "config/prod.json": "4e2e8e9f0e5daa19d72ff73e8c251ab2d6a6fb39dcdf2fa1d148a01f3380057b",
+        "config/production.json": "dffdda6c11c1e3eda28dfdab45bfd23cfd81398e1138b8a06bf1730e4f42e63b",
+        "config/test.json": "7ef2724ebae63a3eb5b35ab4ec5737cee0a43a220d84cd9dc812cccb2d3e3dad"
+      },
+      "go_mod_sha256": "7df65e1a3636c2bcae0cb3246e198db3fec2fa89b9cfe35e2e865a35deb625cd",
+      "go_sum_sha256": "82e6b4ef2fcc3eadd88b45fab497e97401f58414478c33af17a03115e61143aa",
+      "hf_sha256": "375788965b7553ef604394b1684d78b9acea86bc07eb0bf149dcdd9697794ca3",
+      "manifest_sha256": "745718d07b08083013967d541e59a2b22426e406e99b2d2d22151ec13cb8a605",
+      "version": "v0.1.0-m37.0"
+    },
+    "rollback": {
+      "app_sha256": "f279b8cc859d7f376e986f2cc2d54059195c792dc60b764be179eccddd1b966c",
+      "commit": "0714b463d6e965b4cebd34e6e2189683d83bcd96",
+      "config_sha256": {
+        "config/app.json": "090c7603090a873893618d82c8ee7f2c5010a7c97fa2c1a3736238b2b16f5044",
+        "config/local.json": "137430c25cddef62c26a98f8bce8af9af6f1f1c0cb358e62666ea2ff4d3b0492",
+        "config/prod.json": "4e2e8e9f0e5daa19d72ff73e8c251ab2d6a6fb39dcdf2fa1d148a01f3380057b",
+        "config/production.json": "dffdda6c11c1e3eda28dfdab45bfd23cfd81398e1138b8a06bf1730e4f42e63b",
+        "config/test.json": "7ef2724ebae63a3eb5b35ab4ec5737cee0a43a220d84cd9dc812cccb2d3e3dad"
+      },
+      "go_mod_sha256": "7df65e1a3636c2bcae0cb3246e198db3fec2fa89b9cfe35e2e865a35deb625cd",
+      "go_sum_sha256": "82e6b4ef2fcc3eadd88b45fab497e97401f58414478c33af17a03115e61143aa",
+      "hf_sha256": "375788965b7553ef604394b1684d78b9acea86bc07eb0bf149dcdd9697794ca3",
+      "manifest_sha256": "745718d07b08083013967d541e59a2b22426e406e99b2d2d22151ec13cb8a605",
+      "version": "v0.1.0-m37.0"
+    }
+  }
+}

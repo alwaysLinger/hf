@@ -49,5 +49,6 @@
 | M36 | [108 组件矩阵](m36/Hyperf_Go_M36_108组件迁移进度.csv) · [核心服务支持范围与 HTTP 故障边界](m36/README.md) |
 | M37 | [108 组件矩阵](m37/Hyperf_Go_M37_108组件迁移进度.csv) · [数据库和缓存故障恢复](m37/README.md) · [新增 API](m37/api-additions.txt) |
 | M38 | [108 组件矩阵](m38/Hyperf_Go_M38_108组件迁移进度.csv) · [注册中心与队列容灾](m38/README.md) |
+| M39 | [108 组件矩阵](m39/Hyperf_Go_M39_108组件迁移进度.csv) · [独立应用及长时验证](m39/README.md) · [新增 API](m39/api-additions.txt) |
 
 历史清单按复测目录的原始布局记录相对路径。执行 `make verify` 会在临时目录组合分散在源码、文档和产物中的文件，再执行对应清单校验。R2 仅保留汇总和原始数据摘要，省略 90 份逐请求压缩表。
