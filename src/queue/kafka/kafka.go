@@ -86,6 +86,17 @@ func (d *Driver) Publish(ctx context.Context, msg queue.Message) error {
 // prefetched data from an earlier failure, so delivery resumes at the broker's
 // committed offset even when the caller reuses the same Driver.
 func (d *Driver) Consume(ctx context.Context, h queue.Handler) error {
+	return d.consume(ctx, h, nil)
+}
+
+// ConsumeRebalancing lets the group transfer partitions during a handler.
+// Revocation cancels the active delivery and prevents its late commit.
+// On ErrRevoked, join again by calling ConsumeRebalancing with a live context.
+func (d *Driver) ConsumeRebalancing(ctx context.Context, h queue.Handler) error {
+	return d.consume(ctx, h, &deliveryFence{})
+}
+
+func (d *Driver) consume(ctx context.Context, h queue.Handler, fence *deliveryFence) error {
 	if h == nil || strings.TrimSpace(d.cfg.Group) == "" {
 		return errors.New("kafka: missing group or handler")
 	}
@@ -100,10 +111,16 @@ func (d *Driver) Consume(ctx context.Context, h queue.Handler) error {
 	defer cancel()
 	stop := context.AfterFunc(d.life, cancel)
 	defer stop()
-	c, err := kgo.NewClient(kgo.SeedBrokers(d.cfg.Brokers...),
+	opts := []kgo.Opt{
+		kgo.SeedBrokers(d.cfg.Brokers...),
 		kgo.ConsumerGroup(d.cfg.Group), kgo.ConsumeTopics(d.cfg.Topic),
 		kgo.Balancers(kgo.RangeBalancer()), kgo.ConsumeResetOffset(kgo.NewOffset().AtStart()),
-		kgo.DisableAutoCommit(), kgo.BlockRebalanceOnPoll())
+		kgo.DisableAutoCommit(), kgo.BlockRebalanceOnPoll(),
+	}
+	if fence != nil {
+		opts = append(opts, kgo.OnPartitionsRevoked(fence.revoke), kgo.OnPartitionsLost(fence.revoke))
+	}
+	c, err := kgo.NewClient(opts...)
 	if err != nil {
 		return err
 	}
@@ -124,14 +141,17 @@ func (d *Driver) Consume(ctx context.Context, h queue.Handler) error {
 			if err != nil {
 				return err
 			}
-			if err := h(ctx, msg); err != nil {
-				return err
+			commit := func() error {
+				// A normal stop may race with the last successful delivery.
+				wait, done := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+				defer done()
+				return c.CommitRecords(wait, r)
 			}
-			// Finish the commit for successful work even if the caller asked
-			// us to stop while the handler was completing.
-			commit, done := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
-			err = c.CommitRecords(commit, r)
-			done()
+			if fence != nil {
+				err = fence.handle(ctx, msg, h, c.AllowRebalance, commit)
+			} else if err = h(ctx, msg); err == nil {
+				err = commit()
+			}
 			if err != nil {
 				return err
 			}

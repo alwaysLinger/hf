@@ -4,6 +4,7 @@
 
 以下功能需要使用当前主线源码，未包含在 `v0.1.0-beta.1` 候选包内。
 
+- [消息中间件](docs/services/brokers.md)新增 Kafka 分区撤销保护、NATS JetStream 通配订阅和队列组，以及 NSQ 多节点消费发现。原有驱动入口保留。
 - [异步队列](docs/services/queue.md)新增 MySQL 事务回执、单次重试等待时间、按代次延迟重放，以及可选的 RabbitMQ 原生死信队列。
 - [服务治理](docs/services/governance.md)支持 Redis 共享限流、窗口熔断、自定义退避、加权随机、RPC 节点摘除与恢复，以及多服务注册回滚。原有默认策略保持不变。
 - [双向游标分页](docs/data/database.md)支持按主键或指定列翻页。排序值相同时按主键升序排列。

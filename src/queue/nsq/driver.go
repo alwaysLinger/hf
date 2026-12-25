@@ -1,4 +1,4 @@
-// Package nsq implements queue.Driver for a single nsqd TCP endpoint.
+// Package nsq implements queue.Driver with direct or lookupd-based subscription.
 package nsq
 
 import (
@@ -21,6 +21,8 @@ type Config struct {
 }
 
 type Driver struct {
+	lookup   []string
+	interval time.Duration
 	cfg      Config
 	producer *client.Producer
 	active   atomic.Bool
@@ -104,7 +106,15 @@ func (d *Driver) Consume(ctx context.Context, handler queue.Handler) error {
 		return errors.New("nsq: consumer already active")
 	}
 	defer d.active.Store(false)
-	c, err := client.NewConsumer(d.cfg.Topic, d.cfg.Channel, settings())
+	cfg := settings()
+	if len(d.lookup) > 0 {
+		cfg.LookupdPollInterval = d.interval
+		cfg.LookupdPollTimeout = 2 * time.Second
+		cfg.LowRdyIdleTimeout = time.Second
+		cfg.LowRdyTimeout = 2 * time.Second
+		cfg.RDYRedistributeInterval = 250 * time.Millisecond
+	}
+	c, err := client.NewConsumer(d.cfg.Topic, d.cfg.Channel, cfg)
 	if err != nil {
 		return err
 	}
@@ -124,7 +134,12 @@ func (d *Driver) Consume(ctx context.Context, handler queue.Handler) error {
 		c.Stop()
 		<-c.StopChan
 	}()
-	if err = c.ConnectToNSQD(d.cfg.Address); err != nil {
+	if len(d.lookup) > 0 {
+		err = c.ConnectToNSQLookupds(d.lookup)
+	} else {
+		err = c.ConnectToNSQD(d.cfg.Address)
+	}
+	if err != nil {
 		return err
 	}
 	for {

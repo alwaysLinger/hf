@@ -165,3 +165,10 @@ queue-check:
 
 queue-live:
 	bash scripts/m29-queue.sh live
+
+.PHONY: broker-check broker-live
+broker-check:
+	bash scripts/m30-brokers.sh core
+
+broker-live:
+	bash scripts/m30-brokers.sh live

@@ -1,0 +1,5 @@
+src/queue/kafka	func (*Driver).ConsumeRebalancing(ctx context.Context, h queue.Handler) error
+src/queue/kafka	var ErrRevoked error
+src/queue/nats	func (*Driver).PublishTo(ctx context.Context, subject string, m queue.Message) error
+src/queue/nats	func NewFiltered(cfg Config, filter string, group string) (*Driver, error)
+src/queue/nsq	func NewWithLookupd(cfg Config, addresses []string, interval time.Duration) (*Driver, error)

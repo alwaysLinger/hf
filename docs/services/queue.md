@@ -1,6 +1,6 @@
 # 异步队列
 
-[开发手册](../README.md) · [定时任务](scheduler.md) · [部署与停机](deployment.md)
+[开发手册](../README.md) · [Kafka、NATS 与 NSQ](brokers.md) · [定时任务](scheduler.md) · [部署与停机](deployment.md)
 
 把发邮件、生成报表等耗时操作放进独立消费进程。发布端只等队列接受消息，消费者按任务名调用处理函数。业务需要跨进程重启保留重试次数、查看失败原因和人工重放时，选用 `jobs:dispatch` 和 `jobs:run`。
 
