@@ -36,6 +36,7 @@ type Client struct {
 	done                                chan struct{}
 	cancel                              context.CancelFunc
 	sent, dropped                       atomic.Uint64
+	diagnostics                         atomic.Pointer[Diagnostics]
 }
 
 // New accepts a public DSN, a deployment environment, a release and a bounded

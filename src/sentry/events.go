@@ -152,23 +152,41 @@ func (c *Client) transaction(ctx context.Context, info transactionInfo, run func
 // Capture implements the reporting callback for telemetry.NewReportingSignals.
 // Returned errors carry the capture site. Panic stacks also retain the fault site.
 func (c *Client) Capture(ctx context.Context, f telemetry.Fault) {
+	c.CaptureError(ctx, f, nil)
+}
+
+// CaptureError reports a fault from telemetry.NewErrorReportingSignals.
+// The error is only inspected synchronously, never queued or serialized.
+func (c *Client) CaptureError(ctx context.Context, f telemetry.Fault, err error) {
 	if !f.Meta.Valid() || !slices.Contains([]string{"panic", "error", "timeout", "permanent"}, f.Kind) {
 		c.dropped.Add(1)
 		return
+	}
+	d := c.diagnostics.Load()
+	value := f.Kind
+	if err != nil && f.Kind != "panic" {
+		value = d.summary(err, f.Kind)
+		if pcs, typ := origin(err); len(pcs) != 0 {
+			f.Stack, f.Type = pcs, typ
+		}
 	}
 	typ := f.Type
 	if !label.MatchString(typ) {
 		typ = "failure"
 	}
 	role := op(f.Role)
-	exception := object{"type": typ, "value": f.Kind}
+	exception := object{"type": typ, "value": value}
 	if len(f.Stack) > 0 {
 		var frames []object
 		it := runtime.CallersFrames(f.Stack[:min(32, len(f.Stack))])
 		for {
 			frame, more := it.Next()
 			if frame.File != "" && frame.Function != "" {
-				frames = append(frames, object{"filename": filepath.Base(frame.File), "function": frame.Function, "lineno": frame.Line})
+				entry := object{"filename": filepath.Base(frame.File), "function": frame.Function, "lineno": frame.Line}
+				if d != nil && len(d.InAppPrefixes) > 0 {
+					entry["in_app"] = d.inApp(frame.Function)
+				}
+				frames = append(frames, entry)
 			}
 			if !more {
 				break

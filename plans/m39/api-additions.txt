@@ -1,0 +1,7 @@
+src/sentry	field Diagnostics.InAppPrefixes []string
+src/sentry	field Diagnostics.Summary func(error) string
+src/sentry	func (*Client).CaptureError(ctx context.Context, f telemetry.Fault, err error)
+src/sentry	func (*Client).SetDiagnostics(d Diagnostics)
+src/sentry	func WithStack(err error) error
+src/sentry	type Diagnostics struct
+src/telemetry	func NewErrorReportingSignals(log *log/slog.Logger, report func(context.Context, Fault, error)) *Signals

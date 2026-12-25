@@ -1,0 +1,1378 @@
+src	const Framework untyped string = "github.com/hyperf/hyperf-go"
+src	field ProjectOptions.Preset string
+src	field ProjectOptions.Version string
+src	field ProjectOptions.With []string
+src	func Create(root string, module string) error
+src	func CreateProject(root string, name string, opts ProjectOptions) error
+src	func CreateVersion(root string, name string, version string) error
+src	type ProjectOptions struct
+src/application	func Serve(ctx context.Context, ln net.Listener, handler net/http.Handler, closeApp func() error, grace time.Duration) (err error)
+src/application	type Drainer interface{Drain(context.Context) error}
+src/aspect	field Rule.Advice Around[In, Out]
+src/aspect	field Rule.Methods []string
+src/aspect	field Rule.Priority int
+src/aspect	func BindRules[In, Out any](name string, body Method[In, Out], rules ...Rule[In, Out]) (Method[In, Out], error)
+src/aspect	func Bind[In, Out any](name string, body Method[In, Out], advice ...Around[In, Out]) (Method[In, Out], error)
+src/aspect	func InvokeOnce[In, Out any](ctx context.Context, name string, input In, body Method[In, Out], advice ...Around[In, Out]) (Out, error)
+src/aspect	type Around[In any, Out any] func(name string, next Method[In, Out]) Method[In, Out]
+src/aspect	type Method[In any, Out any] func(context.Context, In) (Out, error)
+src/aspect	type Rule[In any, Out any] struct
+src/aspect	var ErrNextCalled error
+src/async	const Delayed untyped string = "m4:{orders}:delayed"
+src/async	const Failed untyped string = "m4:{orders}:failed"
+src/async	const Prefix untyped string = "m4:{orders}:"
+src/async	const Reserved untyped string = "m4:{orders}:reserved"
+src/async	const Timeout untyped string = "m4:{orders}:timeout"
+src/async	const Waiting untyped string = "m4:{orders}:waiting"
+src/async	field Event.Amount string json:"amount"
+src/async	field Event.Attempts int json:"attempts"
+src/async	field Event.Delivery string json:"delivery"
+src/async	field Event.ID string json:"event_id"
+src/async	field Event.Note *string json:"note"
+src/async	field Event.Order string json:"order_id"
+src/async	field Event.Tenant string json:"tenant"
+src/async	field Event.Type string json:"type"
+src/async	field Event.V int json:"v"
+src/async	field Event.Version int json:"version"
+src/async	field Queue.DB *database/sql.DB
+src/async	field Queue.R *github.com/redis/go-redis/v9.Client
+src/async	func (Queue).Ack(c context.Context, raw string) error
+src/async	func (Queue).Apply(c context.Context, v Event, checkpoint func(string)) (string, error)
+src/async	func (Queue).Consume(c context.Context, inject bool, checkpoint func(string)) (string, error)
+src/async	func (Queue).Handle(c context.Context, raw string, inject bool, checkpoint func(string)) (string, error)
+src/async	func (Queue).Reject(c context.Context, raw string, v Event, poison bool) (string, error)
+src/async	func (Queue).Relay(c context.Context, id string, repair bool, checkpoint func(string)) (out string, err error)
+src/async	func (Queue).Reload(c context.Context, from string) (int, error)
+src/async	func (Queue).Reserve(c context.Context, lease int) (string, error)
+src/async	func (Queue).Tick(c context.Context) (map[string]int, error)
+src/async	func Decode(buf string) (Event, error)
+src/async	func Token() string
+src/async	type Event struct
+src/async	type Queue struct
+src/async	var ErrLease error
+src/cache	func (*Lock).Release(ctx context.Context) error
+src/cache	func (*Lock).Renew(ctx context.Context, ttl time.Duration) error
+src/cache	func (*Store).Acquire(ctx context.Context, key string, ttl time.Duration) (*Lock, error)
+src/cache	func (*Store).Delete(ctx context.Context, key string) error
+src/cache	func (*Store).Get(ctx context.Context, key string) ([]byte, bool, error)
+src/cache	func (*Store).RateLimit(limit int, period time.Duration) (func(context.Context, string) (time.Duration, error), error)
+src/cache	func (*Store).Remember(ctx context.Context, key string, ttl time.Duration, load func(context.Context) ([]byte, error)) ([]byte, error)
+src/cache	func (*Store).RememberAhead(ctx context.Context, key string, ttl time.Duration, ahead time.Duration, load func(context.Context) ([]byte, error)) ([]byte, error)
+src/cache	func (*Store).Set(ctx context.Context, key string, value []byte, ttl time.Duration) error
+src/cache	func New(client github.com/redis/go-redis/v9.Cmdable, namespace string) (*Store, error)
+src/cache	type Lock struct
+src/cache	type Store struct
+src/cache	var ErrBusy error
+src/cache	var ErrLost error
+src/carbon	field Time.Time time.Time embedded
+src/carbon	func (*Time).UnmarshalJSON(data []byte) error
+src/carbon	func (Time).AddDays(n int) Time
+src/carbon	func (Time).MarshalJSON() ([]byte, error)
+src/carbon	func New(t time.Time) Time
+src/carbon	type Time struct
+src/collection	field Group.Items []T
+src/collection	field Group.Key K
+src/collection	func Chunk[T any](items []T, size int) [][]T
+src/collection	func Filter[T any](items []T, keep func(T) bool) []T
+src/collection	func GroupBy[T any, K comparable](items []T, key func(T) K) []Group[K, T]
+src/collection	func KeyBy[T any, K comparable](items []T, key func(T) K) map[K]T
+src/collection	func Map[T, U any](items []T, fn func(T) U) []U
+src/collection	type Group[K comparable, T any] struct
+src/components/database	const HFConfigTemplate untyped string = "{\"max_open\":16,\"max_idle\":4,\"lifetime\":\"3m\",\"idle_timeout\":\"0s\"}"
+src/components/database	field Options.DSN string config:"dsn"
+src/components/database	field Options.IdleTimeout time.Duration config:"idle_timeout"
+src/components/database	field Options.Lifetime time.Duration config:"lifetime"
+src/components/database	field Options.MaxIdle int config:"max_idle"
+src/components/database	field Options.MaxOpen int config:"max_open"
+src/components/database	func ConfigProvider() map[string]any
+src/components/database	func Open(opts *Options) (*database/sql.DB, func() error, error)
+src/components/database	type Options struct
+src/components/queue	const HFConfigTemplate untyped string = "{\"group\":\"registry\",\"idle\":\"30s\"}"
+src/components/queue	field Options.Group string config:"group"
+src/components/queue	field Options.Idle time.Duration config:"idle"
+src/components/queue	func ConfigProvider() map[string]any
+src/components/queue	func Open(client *github.com/redis/go-redis/v9.Client, cfg *config.Repository, opts *Options) (*queue/redisstream.Driver, func() error, error)
+src/components/queue	func Registry() *queue.Registry
+src/components/queue	type Options struct
+src/components/redis	const HFConfigTemplate untyped string = "{\"db\":0,\"dial_timeout\":\"2s\"}"
+src/components/redis	field Options.Addr string config:"addr"
+src/components/redis	field Options.DB int config:"db"
+src/components/redis	field Options.DialTimeout time.Duration config:"dial_timeout"
+src/components/redis	field Options.Password string config:"password"
+src/components/redis	field Options.Prefix string config:"prefix"
+src/components/redis	func ConfigProvider() map[string]any
+src/components/redis	func Open(opts *Options) (*github.com/redis/go-redis/v9.Client, func() error, error)
+src/components/redis	type Options struct
+src/components/sentry	const HFConfigTemplate untyped string = "{\"enabled\":false,\"capacity\":256,\"logs\":false,\"metrics\":false,\"profile_labels\":false}"
+src/components/sentry	field Options.Capacity int config:"capacity"
+src/components/sentry	field Options.DSN string config:"dsn"
+src/components/sentry	field Options.Enabled bool config:"enabled"
+src/components/sentry	field Options.Environment string config:"environment"
+src/components/sentry	field Options.Logs bool config:"logs"
+src/components/sentry	field Options.Metrics bool config:"metrics"
+src/components/sentry	field Options.ProfileLabels bool config:"profile_labels"
+src/components/sentry	field Options.Release string config:"release"
+src/components/sentry	func ConfigProvider() map[string]any
+src/components/sentry	func Open(opts *Options) (*sentry.Integration, func() error, error)
+src/components/sentry	type Options struct
+src/config	field OptionsError.Path string
+src/config	field OptionsError.Reason string
+src/config	field Runtime.HTTPAddr string
+src/config	field Runtime.MaxJSONBytes int
+src/config	field Runtime.ShutdownGrace time.Duration
+src/config	func (*OptionsError).Error() string
+src/config	func (*OptionsError).GoString() string
+src/config	func (*OptionsError).Is(target error) bool
+src/config	func (*Repository).DrainDelay(grace time.Duration) (time.Duration, error)
+src/config	func (*Repository).Get(key string, fallback any) any
+src/config	func (*Repository).Has(key string) bool
+src/config	func (*Repository).Set(key string, value any)
+src/config	func CheckMounts(mounts ...string) error
+src/config	func Decode[T any](r *Repository, path string) (options *T, err error)
+src/config	func LoadProfile(defaults map[string]any, dir string, env string, lookup func(string) (string, bool)) (map[string]any, error)
+src/config	func LoadProfileWithComponents(defaults map[string]any, dir string, env string, lookup func(string) (string, bool), mounts ...string) (map[string]any, error)
+src/config	func LoadRuntime(r *Repository, lookup func(string) (string, bool)) (Runtime, error)
+src/config	func New(initial map[string]any) *Repository
+src/config	func ParseProfile(b []byte) (map[string]any, error)
+src/config	func ValidateHTTPAddr(addr string) error
+src/config	type OptionsError struct
+src/config	type Repository struct
+src/config	type Runtime struct
+src/config	var ErrInvalidOptions error
+src/configcenter	field Apollo.AppID string
+src/configcenter	field Apollo.Client *net/http.Client
+src/configcenter	field Apollo.Cluster string
+src/configcenter	field Apollo.IP string
+src/configcenter	field Apollo.Namespace string
+src/configcenter	field Apollo.URL string
+src/configcenter	field Etcd.Client *net/http.Client
+src/configcenter	field Etcd.Key string
+src/configcenter	field Etcd.URL string
+src/configcenter	field File.Path string
+src/configcenter	field Nacos.Client *net/http.Client
+src/configcenter	field Nacos.DataID string
+src/configcenter	field Nacos.Group string
+src/configcenter	field Nacos.Tenant string
+src/configcenter	field Nacos.URL string
+src/configcenter	field Snapshot.Data []byte
+src/configcenter	field Snapshot.Version string
+src/configcenter	field ZooKeeper.Get func(ctx context.Context, path string) (data []byte, mzxid int64, err error)
+src/configcenter	field ZooKeeper.Path string
+src/configcenter	func (*Center).Current() (Snapshot, bool)
+src/configcenter	func (*Center).Pinned() bool
+src/configcenter	func (*Center).Refresh(ctx context.Context) (bool, error)
+src/configcenter	func (*Center).Resume(ctx context.Context, expectedVersion string) error
+src/configcenter	func (*Center).Rollback(ctx context.Context, expectedVersion string, targetVersion string) error
+src/configcenter	func (*Center).Run(ctx context.Context, interval time.Duration, onError func(error)) error
+src/configcenter	func (*Center).Status() ([]string, bool)
+src/configcenter	func (*Center).Versions() []string
+src/configcenter	func (Apollo).Fetch(ctx context.Context) (Snapshot, error)
+src/configcenter	func (Apollo).Wait(ctx context.Context, after int64) (int64, error)
+src/configcenter	func (Etcd).Fetch(ctx context.Context) (Snapshot, error)
+src/configcenter	func (Etcd).Grant(ctx context.Context, seconds int64) (int64, error)
+src/configcenter	func (Etcd).Prefix(ctx context.Context, prefix string) (map[string]Snapshot, error)
+src/configcenter	func (Etcd).Put(ctx context.Context, data []byte, lease int64) error
+src/configcenter	func (Etcd).Revoke(ctx context.Context, lease int64) error
+src/configcenter	func (File).Fetch(ctx context.Context) (Snapshot, error)
+src/configcenter	func (Nacos).Fetch(ctx context.Context) (Snapshot, error)
+src/configcenter	func (SourceFunc).Fetch(ctx context.Context) (Snapshot, error)
+src/configcenter	func (ZooKeeper).Fetch(ctx context.Context) (Snapshot, error)
+src/configcenter	func New(source Source, apply func(context.Context, Snapshot) error) (*Center, error)
+src/configcenter	func NewWithHistory(source Source, apply func(context.Context, Snapshot) error, limit int) (*Center, error)
+src/configcenter	func WriteFile(path string, data []byte) error
+src/configcenter	type Apollo struct
+src/configcenter	type Center struct
+src/configcenter	type Etcd struct
+src/configcenter	type File struct
+src/configcenter	type Nacos struct
+src/configcenter	type Snapshot struct
+src/configcenter	type Source interface{Fetch(context.Context) (Snapshot, error)}
+src/configcenter	type SourceFunc func(context.Context) (Snapshot, error)
+src/configcenter	type ZooKeeper struct
+src/configcenter	var ErrConflict error
+src/configcenter	var ErrInvalid error
+src/configcenter	var ErrNotFound error
+src/configcenter	var ErrRunning error
+src/constants	func (*Registry[T]).Key(code T) string
+src/constants	func (*Registry[T]).Lookup(code T) (string, bool)
+src/constants	func New[T comparable](codes map[T]string, fallback string) *Registry[T]
+src/constants	type Registry[T comparable] struct
+src/contextx	func Copy(dst context.Context, src context.Context, keys ...string) error
+src/contextx	func Destroy(ctx context.Context, key string)
+src/contextx	func Fork(parent context.Context, keys ...string) context.Context
+src/contextx	func Get(ctx context.Context, key string, fallback any) any
+src/contextx	func GetOrSet(ctx context.Context, key string, create func() any) (any, error)
+src/contextx	func Has(ctx context.Context, key string) bool
+src/contextx	func New(parent context.Context) context.Context
+src/contextx	func Set(ctx context.Context, key string, value any) error
+src/contextx	var ErrNoScope error
+src/dag	field Node.Compute func(context.Context, map[string]any) (any, error)
+src/dag	field Node.DependsOn []string
+src/dag	field Node.Name string
+src/dag	field Node.Run func(context.Context) error
+src/dag	field PanicError.Stack []byte
+src/dag	field PanicError.Value any
+src/dag	func (*Graph).Run(parent context.Context) (map[string]any, error)
+src/dag	func (*PanicError).Error() string
+src/dag	func (*PanicError).Unwrap() error
+src/dag	func New(limit int, nodes ...Node) (*Graph, error)
+src/dag	type Graph struct
+src/dag	type Node struct
+src/dag	type PanicError struct
+src/data	const Clock untyped string = "2006-01-02 15:04:05.000000"
+src/data	const Committed State = "committed"
+src/data	const NotStarted State = "not_started"
+src/data	const RolledBack State = "rolled_back"
+src/data	const Unknown State = "unknown"
+src/data	field Filter.Limit int json:"limit"
+src/data	field Filter.Offset int json:"offset"
+src/data	field Filter.Tenant string json:"tenant"
+src/data	field Item.ID string json:"id"
+src/data	field Item.Skus []string json:"skus"
+src/data	field Item.Version int json:"version"
+src/data	field Outcome.Err error json:"-"
+src/data	field Outcome.State State json:"state"
+src/data	field Page.Bindings []string json:"bindings"
+src/data	field Page.Items []Item json:"items"
+src/data	field Page.SQL string json:"sql"
+src/data	field Page.Total int json:"total"
+src/data	field Record.Amount string json:"amount"
+src/data	field Record.ID string json:"id"
+src/data	field Record.Note *string json:"note"
+src/data	field Record.Payload encoding/json.RawMessage json:"payload"
+src/data	field Record.PlacedAt string json:"placed_at"
+src/data	field Record.Tenant string json:"tenant"
+src/data	field Record.Version int json:"version"
+src/data	func (*Scope).AfterCommit(f Hook)
+src/data	func (*Scope).ExecContext(c context.Context, q string, a ...any) (database/sql.Result, error)
+src/data	func (*Scope).Nested(c context.Context, fn func(*Scope) error) (err error)
+src/data	func (*Scope).NestedSQLServer(c context.Context, fn func(*Scope) error) error
+src/data	func (*Scope).QueryContext(c context.Context, q string, a ...any) (*database/sql.Rows, error)
+src/data	func (*Scope).QueryRowContext(c context.Context, q string, a ...any) *database/sql.Row
+src/data	func (Filter).Build() (string, []string, error)
+src/data	func (Record).Same(b Record) bool
+src/data	func (Record).Valid() bool
+src/data	func Cache() (*github.com/redis/go-redis/v9.Client, func() error, error)
+src/data	func CacheKey(tenant string, id string) string
+src/data	func Insert(c context.Context, q Writer, r Record) error
+src/data	func List(c context.Context, db *database/sql.DB, f Filter) (Page, error)
+src/data	func Open() (*database/sql.DB, func() error, error)
+src/data	func Read(c context.Context, q Reader, id string) (*Record, error)
+src/data	func Within(c context.Context, db *database/sql.DB, fn func(*Scope) error) Outcome
+src/data	type Filter struct
+src/data	type Hook func(context.Context) error
+src/data	type Item struct
+src/data	type Outcome struct
+src/data	type Page struct
+src/data	type Reader interface{QueryRowContext(context.Context, string, ...any) *database/sql.Row}
+src/data	type Record struct
+src/data	type Scope struct
+src/data	type State string
+src/data	type Writer interface{ExecContext(context.Context, string, ...any) (database/sql.Result, error)}
+src/database	const MySQL Dialect = "mysql"
+src/database	const PostgreSQL Dialect = "postgres"
+src/database	const SQLServer Dialect = "sqlserver"
+src/database	const SQLite Dialect = "sqlite"
+src/database	field Cursor.Key any
+src/database	field Cursor.Value any
+src/database	field Database.DB *database/sql.DB embedded
+src/database	field Migration.Down string
+src/database	field Migration.Up string
+src/database	field Migration.Version uint64
+src/database	field Model.Columns []string
+src/database	field Model.Dest func(*T) []any
+src/database	field Model.Key string
+src/database	field Model.Table string
+src/database	field Model.Values func(T) []any
+src/database	field PoolOptions.IdleTimeout time.Duration
+src/database	field PoolOptions.Lifetime time.Duration
+src/database	field PoolOptions.MaxIdle int
+src/database	field PoolOptions.MaxOpen int
+src/database	func (*Database).Migrate(ctx context.Context, history string, plan []Migration) error
+src/database	func (*Database).MigrateFor(ctx context.Context, dialect Dialect, history string, plan []Migration) error
+src/database	func (*Database).Rollback(ctx context.Context, history string, plan []Migration) error
+src/database	func (*Database).RollbackFor(ctx context.Context, dialect Dialect, history string, plan []Migration) error
+src/database	func (*Database).Within(ctx context.Context, fn func(*data.Scope) error) data.Outcome
+src/database	func (*Router).MySQLPosition(ctx context.Context) (MySQLPosition, error)
+src/database	func (*Router).Session() *Session
+src/database	func (*Router).SessionAfterMySQL(ctx context.Context, pos MySQLPosition) (*Session, error)
+src/database	func (*Session).BypassCache() bool
+src/database	func (*Session).Primary() Executor
+src/database	func (*Session).Reader() Executor
+src/database	func (*Session).Within(ctx context.Context, fn func(*data.Scope) error) data.Outcome
+src/database	func (Query).Join(other Source, left string, right string) Query
+src/database	func (Query).LeftJoin(other Source, left string, right string) Query
+src/database	func (Query).OrderBy(column string, descending bool) Query
+src/database	func (Query).Page(limit int, offset int) Query
+src/database	func (Query).Where(column string, operator string, value any) Query
+src/database	func (Query).WhereIn(column string, values ...any) Query
+src/database	func (Query).WhereInQuery(column string, other Source, selected string, sub Query) Query
+src/database	func (Repository[T]).Aggregate(ctx context.Context, db Executor, q Query, op string, column string, dest any) error
+src/database	func (Repository[T]).Count(ctx context.Context, db Executor, q Query) (int64, error)
+src/database	func (Repository[T]).CursorPage(ctx context.Context, db Executor, q Query, boundary *Cursor, before bool, limit int) ([]T, bool, error)
+src/database	func (Repository[T]).Delete(ctx context.Context, db Executor, id any) (int64, error)
+src/database	func (Repository[T]).Dialect() Dialect
+src/database	func (Repository[T]).Diff(original T, current T) (map[string]any, error)
+src/database	func (Repository[T]).Find(ctx context.Context, db Executor, id any) (T, error)
+src/database	func (Repository[T]).FindForUpdate(ctx context.Context, db Executor, id any) (T, error)
+src/database	func (Repository[T]).Insert(ctx context.Context, db Executor, id any, v T) error
+src/database	func (Repository[T]).List(ctx context.Context, db Executor, q Query) (items []T, err error)
+src/database	func (Repository[T]).Paginate(ctx context.Context, db Executor, q Query) ([]T, int64, error)
+src/database	func (Repository[T]).SelectSQL(q Query) (string, []any, error)
+src/database	func (Repository[T]).Source() Source
+src/database	func (Repository[T]).Update(ctx context.Context, db Executor, id any, v T) (int64, error)
+src/database	func (Repository[T]).UpdateColumns(ctx context.Context, db Executor, id any, changes map[string]any) (int64, error)
+src/database	func (Source).HasColumn(name string) bool
+src/database	func (Source).PrimaryKey() string
+src/database	func ConfigurePool(db *database/sql.DB, o PoolOptions) error
+src/database	func New(db *database/sql.DB) (*Database, error)
+src/database	func NewRepositoryFor[T any](dialect Dialect, m Model[T]) (Repository[T], error)
+src/database	func NewRepository[T any](m Model[T]) (Repository[T], error)
+src/database	func NewRouter(writer *database/sql.DB, readers ...*database/sql.DB) (*Router, error)
+src/database	type Cursor struct
+src/database	type Database struct
+src/database	type Dialect string
+src/database	type Executor interface{ExecContext(context.Context, string, ...any) (database/sql.Result, error); QueryContext(context.Context, string, ...any) (*database/sql.Rows, error); QueryRowContext(context.Context, string, ...any) *database/sql.Row}
+src/database	type Migration struct
+src/database	type Model[T any] struct
+src/database	type MySQLPosition struct
+src/database	type PoolOptions struct
+src/database	type Query struct
+src/database	type Repository[T any] struct
+src/database	type Router struct
+src/database	type Session struct
+src/database	type Source struct
+src/database	var ErrDirty error
+src/database	var ErrDrift error
+src/database	var ErrIrreversible error
+src/database	var ErrMigrationBusy error
+src/di	func (*Container).Close() error
+src/di	func (*Container).Own(release func() error) error
+src/di	func (*Lazy[T]).Close() error
+src/di	func (*Lazy[T]).Get() (T, error)
+src/di	func (*Scope).Close() error
+src/di	func (*Scoped[T]).Get(ctx context.Context) (T, error)
+src/di	func BindSeparate[I, T any](r *Registry) error
+src/di	func Bind[I, T any](r *Registry) error
+src/di	func Build(providers ...Provider) (*Container, error)
+src/di	func Get[T any](c *Container) (T, error)
+src/di	func Make[T any](c *Container) (T, error)
+src/di	func NewLazy[T any](f func() (T, func() error, error)) *Lazy[T]
+src/di	func NewScoped[T any](factory func(context.Context) (T, func() error, error)) *Scoped[T]
+src/di	func ProvideResource[T any](r *Registry, open func(*Container) (T, func() error, error)) error
+src/di	func Provide[T any](r *Registry, f func(*Container) (T, error)) error
+src/di	func WithScope(parent context.Context) (context.Context, *Scope)
+src/di	type Container struct
+src/di	type Lazy[T any] struct
+src/di	type Provider func(*Registry) error
+src/di	type Registry struct
+src/di	type Scope struct
+src/di	type Scoped[T any] struct
+src/di	var ErrLazyClosed error
+src/di	var ErrNoScope error
+src/di	var ErrResourceScope error
+src/di	var ErrScopeClosed error
+src/di	var ErrScopeCycle error
+src/discovery	field Config.Client *net/http.Client
+src/discovery	field Config.Endpoint string
+src/discovery	field Config.Group string
+src/discovery	field Config.Namespace string
+src/discovery	field Config.Protocol string
+src/discovery	field Config.Token string
+src/discovery	field Instance.ID string
+src/discovery	field Instance.Node Node
+src/discovery	field Instance.Service string
+src/discovery	field Node.URL string
+src/discovery	field Node.Weight int
+src/discovery	func (*Consul).Deregister(ctx context.Context, v Instance) error
+src/discovery	func (*Consul).GetKV(ctx context.Context, key string) ([]byte, error)
+src/discovery	func (*Consul).PutKV(ctx context.Context, key string, value []byte) error
+src/discovery	func (*Consul).Register(ctx context.Context, v Instance) error
+src/discovery	func (*Consul).Resolve(ctx context.Context, name string) ([]Node, error)
+src/discovery	func (*Consul).Watch(ctx context.Context, service string, pool *Pool, wait time.Duration, onError func(error)) error
+src/discovery	func (*Nacos).Deregister(ctx context.Context, v Instance) error
+src/discovery	func (*Nacos).Heartbeat(ctx context.Context, v Instance) error
+src/discovery	func (*Nacos).Register(ctx context.Context, v Instance) error
+src/discovery	func (*Nacos).Resolve(ctx context.Context, name string) ([]Node, error)
+src/discovery	func (*Pool).Acquire() (Node, func(error), error)
+src/discovery	func (*Pool).Len() int
+src/discovery	func (*Pool).Next() (Node, error)
+src/discovery	func (*Pool).Refresh(ctx context.Context, r Resolver, service string) error
+src/discovery	func (*Pool).Replace(nodes []Node) error
+src/discovery	func (*Pool).UseWeightedRandom(seed uint64)
+src/discovery	func (*Pool).Watch(ctx context.Context, r Resolver, service string, interval time.Duration) error
+src/discovery	func (*Registration).Close() error
+src/discovery	func (*Registration).Done() <-chan struct{}
+src/discovery	func New() *Pool
+src/discovery	func NewConsul(c Config) (*Consul, error)
+src/discovery	func NewNacos(c Config) (*Nacos, error)
+src/discovery	func NewResilient(threshold int, cooldown time.Duration) (*Pool, error)
+src/discovery	func RegisterGroup(ctx context.Context, r Registry, instances []Instance) (*Registration, error)
+src/discovery	func RegisterScoped(ctx context.Context, r Registry, v Instance) (*Registration, error)
+src/discovery	func Serve(ctx context.Context, r Registry, v Instance) (err error)
+src/discovery	type Config struct
+src/discovery	type Consul struct
+src/discovery	type Instance struct
+src/discovery	type Nacos struct
+src/discovery	type Node struct
+src/discovery	type Pool struct
+src/discovery	type Registration struct
+src/discovery	type Registry interface{Deregister(context.Context, Instance) error; Register(context.Context, Instance) error; Resolver}
+src/discovery	type Resolver interface{Resolve(context.Context, string) ([]Node, error)}
+src/discovery	var ErrInvalid error
+src/discovery	var ErrMissing error
+src/discovery	var ErrNoNodes error
+src/discovery	var ErrResponse error
+src/elasticsearch	field Document.ID string
+src/elasticsearch	field Document.Source encoding/json.RawMessage
+src/elasticsearch	field Document.Version int64
+src/elasticsearch	field Hit.ID string json:"_id"
+src/elasticsearch	field Hit.Source encoding/json.RawMessage json:"_source"
+src/elasticsearch	field Result.Error *struct{Type string "json:\"type\""} json:"error"
+src/elasticsearch	field Result.ID string json:"_id"
+src/elasticsearch	field Result.Status int json:"status"
+src/elasticsearch	func (*Client).Bulk(ctx context.Context, index string, docs []Document) ([]Result, error)
+src/elasticsearch	func (*Client).Close()
+src/elasticsearch	func (*Client).Create(ctx context.Context, index string, mapping encoding/json.RawMessage) error
+src/elasticsearch	func (*Client).Refresh(ctx context.Context, index string) error
+src/elasticsearch	func (*Client).Search(ctx context.Context, index string, query encoding/json.RawMessage, size int) ([]Hit, error)
+src/elasticsearch	func (*Client).SwapAlias(ctx context.Context, alias string, old string, next string) error
+src/elasticsearch	func (Result).OK() bool
+src/elasticsearch	func (Result).Stale() bool
+src/elasticsearch	func New(endpoint string, client *net/http.Client) (*Client, error)
+src/elasticsearch	type Client struct
+src/elasticsearch	type Document struct
+src/elasticsearch	type Hit struct
+src/elasticsearch	type Result struct
+src/elasticsearch	var ErrName error
+src/elasticsearch	var ErrPartial error
+src/event	func (*Dispatcher).Dispatch(ctx context.Context, name string, payload any) error
+src/event	func (*Dispatcher).On(name string, priority int, listener Listener) error
+src/event	func (*NamedDispatcher).Dispatch(ctx context.Context, name string, payload any) error
+src/event	func (*NamedDispatcher).On(name string, priority int, listener Listener) error
+src/event	func New() *Dispatcher
+src/event	func NewNamed(matches map[string][]string) (*NamedDispatcher, error)
+src/event	type Dispatcher struct
+src/event	type Listener func(context.Context, any) error
+src/event	type NamedDispatcher struct
+src/event	type Stoppable interface{IsPropagationStopped() bool}
+src/filesystem	func (*Local).Close() error
+src/filesystem	func (*Local).Open(ctx context.Context, key string) (io.ReadCloser, error)
+src/filesystem	func (*Local).Put(ctx context.Context, key string, src io.Reader) error
+src/filesystem	func (*Local).Remove(ctx context.Context, key string) error
+src/filesystem	func (*Objects).Open(ctx context.Context, key string) (io.ReadCloser, error)
+src/filesystem	func (*Objects).Put(ctx context.Context, key string, src io.Reader) error
+src/filesystem	func (*Objects).Remove(ctx context.Context, key string) error
+src/filesystem	func (*Objects).SignedURL(ctx context.Context, key string, ttl time.Duration) (string, error)
+src/filesystem	func NewLocal(dir string) (*Local, error)
+src/filesystem	func NewObjects(sign Signer, transport net/http.RoundTripper) (*Objects, error)
+src/filesystem	type Local struct
+src/filesystem	type Objects struct
+src/filesystem	type Signer func(ctx context.Context, method string, key string, ttl time.Duration) (string, error)
+src/filesystem	type Storage interface{Open(context.Context, string) (io.ReadCloser, error); Put(context.Context, string, io.Reader) error; Remove(context.Context, string) error}
+src/governance	field Policy.Attempts int
+src/governance	field Policy.Backoff time.Duration
+src/governance	field Policy.Breaker *Breaker
+src/governance	field Policy.Bucket *Bucket
+src/governance	field Policy.CountsFailure func(error) bool
+src/governance	func (*Bucket).Allow() bool
+src/governance	func (Policy).Do(ctx context.Context, idempotent bool, transient func(error) bool, fn func(context.Context, int) error) (err error)
+src/governance	func (Policy).DoWithBackoff(ctx context.Context, idempotent bool, transient func(error) bool, backoff func(int) time.Duration, fn func(context.Context, int) error) (err error)
+src/governance	func ExponentialBackoff(initial time.Duration, maximum time.Duration) (func(int) time.Duration, error)
+src/governance	func NewBreaker(threshold int, cooldown time.Duration) (*Breaker, error)
+src/governance	func NewBucket(rate float64, burst int) (*Bucket, error)
+src/governance	func NewWindowBreaker(threshold int, window time.Duration, cooldown time.Duration) (*Breaker, error)
+src/governance	type Breaker struct
+src/governance	type Bucket struct
+src/governance	type Policy struct
+src/governance	var ErrLimited error
+src/governance	var ErrOpen error
+src/graphql	field Endpoint.MaxBytes int64
+src/graphql	field Endpoint.Prepare func(context.Context) context.Context
+src/graphql	field Endpoint.Schema github.com/graphql-go/graphql.Schema
+src/graphql	field Request.Operation string json:"operationName"
+src/graphql	field Request.Query string json:"query"
+src/graphql	field Request.Variables map[string]any json:"variables"
+src/graphql	func (*Loader[K, V]).Load(key K) func() (any, error)
+src/graphql	func (Endpoint).Handle(r *net/http.Request) (web.Response, error)
+src/graphql	func NewLoader[K comparable, V any](ctx context.Context, limit int, fetch func(context.Context, []K) (map[K]V, error)) *Loader[K, V]
+src/graphql	type Endpoint struct
+src/graphql	type Loader[K comparable, V any] struct
+src/graphql	type Request struct
+src/grpc	field ClientConfig.Credentials google.golang.org/grpc/credentials.TransportCredentials
+src/grpc	field ClientConfig.MaxBytes int
+src/grpc	field ClientConfig.Timeout time.Duration
+src/grpc	field ServerConfig.Credentials google.golang.org/grpc/credentials.TransportCredentials
+src/grpc	field ServerConfig.MaxBytes int
+src/grpc	field ServerConfig.Plaintext bool
+src/grpc	field ServerConfig.Timeout time.Duration
+src/grpc	func MapResource(src any, dst google.golang.org/protobuf/proto.Message) error
+src/grpc	func NewClient(target string, c ClientConfig, opts ...google.golang.org/grpc.DialOption) (*google.golang.org/grpc.ClientConn, error)
+src/grpc	func NewServer(c ServerConfig, opts ...google.golang.org/grpc.ServerOption) (*google.golang.org/grpc.Server, error)
+src/grpc	func Pack(m google.golang.org/protobuf/proto.Message) ([]byte, error)
+src/grpc	func RequestID(ctx context.Context) string
+src/grpc	func Serve(ctx context.Context, server *google.golang.org/grpc.Server, listener net.Listener, grace time.Duration) error
+src/grpc	func StreamClient(ctx context.Context, desc *google.golang.org/grpc.StreamDesc, cc *google.golang.org/grpc.ClientConn, method string, open google.golang.org/grpc.Streamer, opts ...google.golang.org/grpc.CallOption) (google.golang.org/grpc.ClientStream, error)
+src/grpc	func StreamServer(maxLifetime time.Duration) google.golang.org/grpc.StreamServerInterceptor
+src/grpc	func Unpack(p []byte, dst google.golang.org/protobuf/proto.Message, maxBytes int) error
+src/grpc	func WithRequestID(ctx context.Context, id string) context.Context
+src/grpc	type ClientConfig struct
+src/grpc	type ServerConfig struct
+src/grpc	var ErrFrame error
+src/grpc	var ErrMessage error
+src/httpclient	field HTTP2Config.AllowH2C bool
+src/httpclient	field HTTP2Config.TLS *crypto/tls.Config
+src/httpclient	field HTTP2Config.Timeout time.Duration
+src/httpclient	func NewHTTP2(c HTTP2Config) (*net/http.Client, error)
+src/httpclient	type HTTP2Config struct
+src/invocation	const Command Kind = "command"
+src/invocation	const HTTP Kind = "http"
+src/invocation	const Job Kind = "job"
+src/invocation	const RPC Kind = "rpc"
+src/invocation	field Info.Kind Kind
+src/invocation	field Info.Name string
+src/invocation	func Begin(parent context.Context, kind Kind, name string) (context.Context, *di.Scope)
+src/invocation	func Current(ctx context.Context) (Info, bool)
+src/invocation	func Parallel[T any](parent context.Context, limit int, keys []string, tasks ...func(context.Context) (T, error)) ([]T, error)
+src/invocation	func Run[T any](parent context.Context, kind Kind, name string, fn func(context.Context) (T, error)) (result T, err error)
+src/invocation	type Info struct
+src/invocation	type Kind string
+src/kernel	const Boot untyped string = "framework.BootApplication"
+src/kernel	field App.Bus *event.NamedDispatcher
+src/kernel	field App.Commands map[string]Command
+src/kernel	field App.Config *config.Repository
+src/kernel	field App.Container *di.Container
+src/kernel	field App.HTTP net/http.Handler
+src/kernel	field App.Lifecycle *Lifecycle
+src/kernel	field App.Routes []web.Route
+src/kernel	field Hook.Name string
+src/kernel	field Hook.Start func(context.Context) error
+src/kernel	field Hook.Stop func(context.Context) error
+src/kernel	func (*App).BeginDrain()
+src/kernel	func (*App).Call(ctx context.Context, name string, args ...string) (string, error)
+src/kernel	func (*App).Close() error
+src/kernel	func (*App).Draining() bool
+src/kernel	func (*App).RequestShutdown()
+src/kernel	func (*App).Runtime() config.Runtime
+src/kernel	func (*App).Shutdown(ctx context.Context) error
+src/kernel	func (*Lifecycle).Append(h Hook) error
+src/kernel	func Build(cfg *config.Repository, bus *event.NamedDispatcher, services []di.Provider, bind func(*App) error) (out *App, err error)
+src/kernel	func BuildContext(ctx context.Context, cfg *config.Repository, bus *event.NamedDispatcher, services []di.Provider, bind func(*App) error) (out *App, err error)
+src/kernel	func Publish(ctx context.Context, bus *event.NamedDispatcher, payload any) error
+src/kernel	func Run(a *App, args []string) (err error)
+src/kernel	func RunContext(ctx context.Context, a *App, args []string, output io.Writer) (err error)
+src/kernel	type App struct
+src/kernel	type Command func(context.Context, []string) (string, error)
+src/kernel	type Hook struct
+src/kernel	type Lifecycle struct
+src/logger	field Channel.Level log/slog.Leveler
+src/logger	field Channel.Redact []string
+src/logger	field Channel.Writer io.Writer
+src/logger	func (*Factory).Get(name string, channel string) (*log/slog.Logger, error)
+src/logger	func New(channels map[string]Channel) (*Factory, error)
+src/logger	type Channel struct
+src/logger	type Factory struct
+src/macroable	func (*Registry[T, A, R]).Call(name string, receiver T, arg A) (R, error)
+src/macroable	func (*Registry[T, A, R]).Has(name string) bool
+src/macroable	func (*Registry[T, A, R]).Register(name string, fn func(T, A) (R, error)) error
+src/macroable	type Registry[T any, A any, R any] struct
+src/macroable	var ErrMissing error
+src/memory	func (*Local).Add(ctx context.Context, n int64) (int64, error)
+src/memory	func (*Local).Load(ctx context.Context) (int64, error)
+src/memory	func (*Shared).Add(ctx context.Context, n int64) (int64, error)
+src/memory	func (*Shared).Load(ctx context.Context) (int64, error)
+src/memory	func NewShared(client github.com/redis/go-redis/v9.Cmdable, key string) (*Shared, error)
+src/memory	type Counter interface{Add(context.Context, int64) (int64, error); Load(context.Context) (int64, error)}
+src/memory	type Local struct
+src/memory	type Shared struct
+src/modelcache	func (*Invalidations).Enqueue(ctx context.Context, tx *data.Scope, key string) error
+src/modelcache	func (*Invalidations).Migration(version uint64) database.Migration
+src/modelcache	func (*Invalidations).Replay(ctx context.Context, limit int) (int, error)
+src/modelcache	func (*Model[T, K]).AfterCommit(ctx context.Context, _ orm.Event, v T) error
+src/modelcache	func (*Model[T, K]).Find(ctx context.Context, s *database.Session, id K, load func(context.Context, database.Executor, K) (T, error)) (T, error)
+src/modelcache	func (*Model[T, K]).Forget(ctx context.Context, id K) error
+src/modelcache	func (*Model[T, K]).WithInvalidations(q *Invalidations) (*Model[T, K], error)
+src/modelcache	func NewInvalidations(writer *database/sql.DB, table string, forget func(context.Context, string) error) (*Invalidations, error)
+src/modelcache	func NewInvalidationsFor(dialect database.Dialect, writer *database/sql.DB, table string, forget func(context.Context, string) error) (*Invalidations, error)
+src/modelcache	func New[T any, K comparable](store *cache.Store, ttl time.Duration, identify func(T) K, key func(K) string) (*Model[T, K], error)
+src/modelcache	type Invalidations struct
+src/modelcache	type Model[T any, K comparable] struct
+src/modelcache	var ErrIdentity error
+src/orm	const Created Event = "created"
+src/orm	const Creating Event = "creating"
+src/orm	const Deleted Event = "deleted"
+src/orm	const Deleting Event = "deleting"
+src/orm	const Restored Event = "restored"
+src/orm	const Restoring Event = "restoring"
+src/orm	const Retrieved Event = "retrieved"
+src/orm	const Saved Event = "saved"
+src/orm	const Saving Event = "saving"
+src/orm	const Updated Event = "updated"
+src/orm	const Updating Event = "updating"
+src/orm	field JSON.Data T
+src/orm	field JSON.Valid bool
+src/orm	field Options.AfterCommit func(context.Context, Event, T) error
+src/orm	field Options.Deleted func(T) bool
+src/orm	field Options.DeletedAt string
+src/orm	field Options.Key func(T) K
+src/orm	field Options.Mark func(*T, *time.Time)
+src/orm	field Options.On func(context.Context, Event, *T) error
+src/orm	func (*JSON[T]).Scan(src any) error
+src/orm	func (*Tracked[T]).Changes() map[string]any
+src/orm	func (*Tracked[T]).Current() T
+src/orm	func (*Tracked[T]).Dirty() map[string]any
+src/orm	func (*Tracked[T]).DiscardChanges()
+src/orm	func (*Tracked[T]).IsClean(columns ...string) bool
+src/orm	func (*Tracked[T]).IsDirty(columns ...string) bool
+src/orm	func (*Tracked[T]).Original() T
+src/orm	func (*Tracked[T]).Replace(next T) error
+src/orm	func (*Tracked[T]).Save(ctx context.Context, tx *data.Scope) error
+src/orm	func (*Tracked[T]).SaveExcept(ctx context.Context, tx *data.Scope, keep func(*T, T)) error
+src/orm	func (*Tracked[T]).SyncChanges(columns ...string)
+src/orm	func (*Tracked[T]).SyncOriginal()
+src/orm	func (*Tracked[T]).WasChanged(columns ...string) bool
+src/orm	func (JSON[T]).Value() (database/sql/driver.Value, error)
+src/orm	func (Model[T, K]).Create(ctx context.Context, tx *data.Scope, v T) error
+src/orm	func (Model[T, K]).Delete(ctx context.Context, tx *data.Scope, id K) error
+src/orm	func (Model[T, K]).Dirty(original T, current T) ([]string, error)
+src/orm	func (Model[T, K]).Find(ctx context.Context, db database.Executor, id K) (T, error)
+src/orm	func (Model[T, K]).List(ctx context.Context, db database.Executor, q database.Query) ([]T, error)
+src/orm	func (Model[T, K]).Restore(ctx context.Context, tx *data.Scope, id K) error
+src/orm	func (Model[T, K]).Track(original T, clone func(T) T) (*Tracked[T], error)
+src/orm	func (Model[T, K]).Update(ctx context.Context, tx *data.Scope, v T) error
+src/orm	func (Model[T, K]).UpdateDirty(ctx context.Context, tx *data.Scope, original T, current T) error
+src/orm	func (Model[T, K]).WithDeleted() Model[T, K]
+src/orm	func Batch[K comparable, T any](db database.Executor, source Lister[T], column string) Loader[K, T]
+src/orm	func HasMany[K comparable, T any](ctx context.Context, keys []K, load Loader[K, T], owner func(T) K) (map[K][]T, error)
+src/orm	func HasOne[K comparable, T any](ctx context.Context, keys []K, load Loader[K, T], owner func(T) K) (map[K]T, error)
+src/orm	func ManyToMany[K, F comparable, P, T any](ctx context.Context, keys []K, pivots Loader[K, P], pair func(P) (K, F), targets Loader[F, T], key func(T) F) (map[K][]T, error)
+src/orm	func New[T any, K comparable](repo database.Repository[T], opt Options[T, K]) (Model[T, K], error)
+src/orm	type Event string
+src/orm	type JSON[T any] struct
+src/orm	type Lister[T any] interface{List(context.Context, database.Executor, database.Query) ([]T, error)}
+src/orm	type Loader[K comparable, T any] func(context.Context, []K) ([]T, error)
+src/orm	type Model[T any, K comparable] struct
+src/orm	type Options[T any, K comparable] struct
+src/orm	type Tracked[T any] struct
+src/orm	var ErrCardinality error
+src/pipeline	func (*Pipeline[T]).Finally(fn func(T) error) *Pipeline[T]
+src/pipeline	func (*Pipeline[T]).Send(v T) *Pipeline[T]
+src/pipeline	func (*Pipeline[T]).Then(destination Next[T]) (result T, err error)
+src/pipeline	func (*Pipeline[T]).ThenReturn() (T, error)
+src/pipeline	func (*Pipeline[T]).Through(pipes ...Pipe[T]) *Pipeline[T]
+src/pipeline	type Next[T any] func(T) (T, error)
+src/pipeline	type Pipe[T any] func(T, Next[T]) (T, error)
+src/pipeline	type Pipeline[T any] struct
+src/poolguard	field Report.Cases map[string]any json:"cases"
+src/poolguard	field Report.MaxOpen int json:"max_open_per_pool"
+src/poolguard	field Report.OK bool json:"ok"
+src/poolguard	field Report.Passed int json:"passed"
+src/poolguard	field Report.Version string json:"server"
+src/poolguard	func Probe(ctx context.Context, dsn string) (r Report, err error)
+src/poolguard	func WithTenant(ctx context.Context, db *database/sql.DB, tenant string, fn func(Session) error) (err error)
+src/poolguard	type Report struct
+src/poolguard	type Session interface{ExecContext(context.Context, string, ...any) (database/sql.Result, error); QueryContext(context.Context, string, ...any) (*database/sql.Rows, error); QueryRowContext(context.Context, string, ...any) *database/sql.Row}
+src/process	field Config.Args []string
+src/process	field Config.Delay time.Duration
+src/process	field Config.Env []string
+src/process	field Config.Grace time.Duration
+src/process	field Config.MaxRestarts int
+src/process	field Config.Path string
+src/process	field Config.Stderr *os.File
+src/process	field Config.Stdout *os.File
+src/process	field Report.Forced bool
+src/process	field Report.Restarts int
+src/process	field Report.Starts int
+src/process	func Run(ctx context.Context, c Config) (Report, error)
+src/process	type Config struct
+src/process	type Report struct
+src/protocol	const MaxFrame untyped int = 2097152
+src/protocol	func (*Mux).Call(ctx context.Context, body []byte) ([]byte, error)
+src/protocol	func (*Mux).Close() error
+src/protocol	func (*Mux).Ping(ctx context.Context) error
+src/protocol	func NewMux(conn net.Conn, limit int) (*Mux, error)
+src/protocol	func Read(r io.Reader) ([]byte, error)
+src/protocol	func ReadPacket(r io.Reader) (uint32, []byte, error)
+src/protocol	func Write(w io.Writer, b []byte) error
+src/protocol	func WritePacket(w io.Writer, id uint32, body []byte) error
+src/protocol	type Mux struct
+src/protocol	var ErrBusy error
+src/protocol	var ErrFrame error
+src/provider	field Component.Load func(context.Context) (map[string]any, error)
+src/provider	field Component.Name string
+src/provider	field Component.Path string
+src/provider	field Source.Load func() map[string]any
+src/provider	field Source.Name string
+src/provider	func (PriorityDefinition).GetDefinition() string
+src/provider	func (PriorityDefinition).GetDependencies() map[string]int
+src/provider	func (PriorityDefinition).Merge(other PriorityDefinition) PriorityDefinition
+src/provider	func Assemble(sources ...Source) (map[string]any, error)
+src/provider	func AssembleContext(ctx context.Context, components ...Component) (map[string]any, error)
+src/provider	func LoadProviders(providers ...func() map[string]any) (map[string]any, error)
+src/provider	func Merge(configs ...map[string]any) (map[string]any, error)
+src/provider	func NewPriorityDefinition(class string, priority int) PriorityDefinition
+src/provider	func ValidMount(path string) bool
+src/provider	type Component struct
+src/provider	type PriorityDefinition struct
+src/provider	type Source struct
+src/queue	field Failure.Attempts int
+src/queue	field Failure.Cause error
+src/queue	field Failure.Message Message
+src/queue	field Message.Generation uint64 json:"generation,omitempty"
+src/queue	field Message.ID string json:"id"
+src/queue	field Message.Name string json:"name"
+src/queue	field Message.Payload encoding/json.RawMessage json:"payload"
+src/queue	field Policy.Attempts int
+src/queue	field Policy.Backoff time.Duration
+src/queue	field Policy.DeadLetter func(context.Context, Failure) error
+src/queue	field Policy.Timeout time.Duration
+src/queue	func (*Registry).Handle(name string, fn Handler) error
+src/queue	func (*Worker).Handle(ctx context.Context, m Message) error
+src/queue	func (*Worker).Run(ctx context.Context, d Driver) error
+src/queue	func (Message).Validate() error
+src/queue	func Decode(raw []byte) (Message, error)
+src/queue	func Encode(m Message) ([]byte, error)
+src/queue	func NewMessage(id string, name string, payload any) (Message, error)
+src/queue	func NewWorker(r *Registry, p Policy) (*Worker, error)
+src/queue	func Permanent(err error) error
+src/queue	func Register[T any](r *Registry, name string, fn func(context.Context, string, T) error) error
+src/queue	type Driver interface{Close() error; Consume(context.Context, Handler) error; Publisher}
+src/queue	type Failure struct
+src/queue	type Handler func(context.Context, Message) error
+src/queue	type Message struct
+src/queue	type Policy struct
+src/queue	type Publisher interface{Publish(context.Context, Message) error}
+src/queue	type Registry struct
+src/queue	type Worker struct
+src/queue	var ErrClosed error
+src/queue	var ErrInvalid error
+src/queue	var ErrPermanent error
+src/queue/kafka	field Config.Brokers []string
+src/queue/kafka	field Config.Group string
+src/queue/kafka	field Config.Key func(queue.Message) string
+src/queue/kafka	field Config.Topic string
+src/queue/kafka	func (*Driver).Close() error
+src/queue/kafka	func (*Driver).Consume(ctx context.Context, h queue.Handler) error
+src/queue/kafka	func (*Driver).ConsumeRebalancing(ctx context.Context, h queue.Handler) error
+src/queue/kafka	func (*Driver).Publish(ctx context.Context, msg queue.Message) error
+src/queue/kafka	func New(cfg Config) (*Driver, error)
+src/queue/kafka	type Config struct
+src/queue/kafka	type Driver struct
+src/queue/kafka	var ErrRevoked error
+src/queue/nats	field Config.Durable string
+src/queue/nats	field Config.Options []github.com/nats-io/nats.go.Option
+src/queue/nats	field Config.Stream string
+src/queue/nats	field Config.Subject string
+src/queue/nats	field Config.URL string
+src/queue/nats	func (*Driver).Close() error
+src/queue/nats	func (*Driver).Consume(ctx context.Context, handler queue.Handler) error
+src/queue/nats	func (*Driver).Publish(ctx context.Context, m queue.Message) error
+src/queue/nats	func (*Driver).PublishTo(ctx context.Context, subject string, m queue.Message) error
+src/queue/nats	func New(cfg Config) (*Driver, error)
+src/queue/nats	func NewFiltered(cfg Config, filter string, group string) (*Driver, error)
+src/queue/nats	type Config struct
+src/queue/nats	type Driver struct
+src/queue/nsq	field Config.Address string
+src/queue/nsq	field Config.Channel string
+src/queue/nsq	field Config.Topic string
+src/queue/nsq	func (*Driver).Close() error
+src/queue/nsq	func (*Driver).Consume(ctx context.Context, handler queue.Handler) error
+src/queue/nsq	func (*Driver).Publish(ctx context.Context, m queue.Message) error
+src/queue/nsq	func New(cfg Config) (*Driver, error)
+src/queue/nsq	func NewWithLookupd(cfg Config, addresses []string, interval time.Duration) (*Driver, error)
+src/queue/nsq	type Config struct
+src/queue/nsq	type Driver struct
+src/queue/outbox	field Config.Batch int
+src/queue/outbox	field Config.MaxSends int
+src/queue/outbox	field Config.ReceiptWait time.Duration
+src/queue/outbox	field Store.DB *database/sql.DB
+src/queue/outbox	func (Store).DeadLetter(ctx context.Context, f queue.Failure) error
+src/queue/outbox	func (Store).Inbox(subscriber string, fn Handler) (queue.Handler, error)
+src/queue/outbox	func (Store).Relay(ctx context.Context, p queue.Publisher, c Config) (int, error)
+src/queue/outbox	func (Store).Replay(ctx context.Context, id string) error
+src/queue/outbox	func (Store).Wrap(fn Handler) queue.Handler
+src/queue/outbox	func Enqueue(ctx context.Context, tx Executor, m queue.Message) error
+src/queue/outbox	func EnqueueAfter(ctx context.Context, tx Executor, m queue.Message, delay time.Duration) error
+src/queue/outbox	type Config struct
+src/queue/outbox	type Executor interface{ExecContext(context.Context, string, ...any) (database/sql.Result, error)}
+src/queue/outbox	type Handler func(context.Context, *database/sql.Tx, queue.Message) error
+src/queue/outbox	type Store struct
+src/queue/outbox	var ErrMismatch error
+src/queue/outbox	var ErrNotReplayable error
+src/queue/outbox	var InboxSchema string
+src/queue/outbox	var Schema string
+src/queue/rabbit	field Config.Exchange string
+src/queue/rabbit	field Config.Queue string
+src/queue/rabbit	field Config.RoutingKey string
+src/queue/rabbit	field Config.URL string
+src/queue/rabbit	func (*Driver).Close() error
+src/queue/rabbit	func (*Driver).Consume(ctx context.Context, h queue.Handler) error
+src/queue/rabbit	func (*Driver).Publish(ctx context.Context, msg queue.Message) error
+src/queue/rabbit	func New(cfg Config) (*Driver, error)
+src/queue/rabbit	func NewWithDeadLetter(cfg Config, deadQueue string) (*Driver, error)
+src/queue/rabbit	type Config struct
+src/queue/rabbit	type Driver struct
+src/queue/rabbit	var ErrUnroutable error
+src/queue/redisstream	field Config.Client github.com/redis/go-redis/v9.UniversalClient
+src/queue/redisstream	field Config.Group string
+src/queue/redisstream	field Config.Idle time.Duration
+src/queue/redisstream	field Config.Stream string
+src/queue/redisstream	func (*Driver).Close() error
+src/queue/redisstream	func (*Driver).Consume(ctx context.Context, h queue.Handler) error
+src/queue/redisstream	func (*Driver).Publish(ctx context.Context, m queue.Message) error
+src/queue/redisstream	func New(c Config) (*Driver, error)
+src/queue/redisstream	func NewExclusive(c Config) (*Driver, error)
+src/queue/redisstream	type Config struct
+src/queue/redisstream	type Driver struct
+src/queue/redisstream	var ErrLost error
+src/queue/reliable	field Config.Attempts int
+src/queue/reliable	field Config.Backoff time.Duration
+src/queue/reliable	field Config.Driver queue.Driver
+src/queue/reliable	field Config.Handler queue.Handler
+src/queue/reliable	field Config.Lease time.Duration
+src/queue/reliable	field Config.Prefix string
+src/queue/reliable	field Config.Redis *github.com/redis/go-redis/v9.Client
+src/queue/reliable	field Config.Retention time.Duration
+src/queue/reliable	field Config.RetryDelays []time.Duration
+src/queue/reliable	field Config.Timeout time.Duration
+src/queue/reliable	field Record.Attempts int json:"attempts"
+src/queue/reliable	field Record.Message queue.Message json:"message"
+src/queue/reliable	field Record.NextAt time.Time json:"next_at"
+src/queue/reliable	field Record.Reason string json:"reason,omitempty"
+src/queue/reliable	field Record.State string json:"state"
+src/queue/reliable	field Stats.Dead int64 json:"dead"
+src/queue/reliable	field Stats.Due int64 json:"due"
+src/queue/reliable	field Stats.Outstanding int64 json:"outstanding"
+src/queue/reliable	func (*Queue).Consume(ctx context.Context) error
+src/queue/reliable	func (*Queue).Dead(ctx context.Context, limit int) ([]string, error)
+src/queue/reliable	func (*Queue).Dispatch(ctx context.Context, m queue.Message, delay time.Duration) error
+src/queue/reliable	func (*Queue).Handle(ctx context.Context, ticket queue.Message) error
+src/queue/reliable	func (*Queue).Lookup(ctx context.Context, id string) (Record, error)
+src/queue/reliable	func (*Queue).Publish(ctx context.Context, m queue.Message) error
+src/queue/reliable	func (*Queue).Pump(ctx context.Context, limit int) (int, error)
+src/queue/reliable	func (*Queue).Replay(ctx context.Context, id string) error
+src/queue/reliable	func (*Queue).ReplayAfter(ctx context.Context, id string, generation uint64, delay time.Duration) error
+src/queue/reliable	func (*Queue).ReplayAt(ctx context.Context, id string, generation uint64) error
+src/queue/reliable	func (*Queue).Run(ctx context.Context, interval time.Duration, limit int) error
+src/queue/reliable	func (*Queue).Stats(ctx context.Context) (Stats, error)
+src/queue/reliable	func (Config).WithHyperfRetries(maxRetries int, delays ...time.Duration) Config
+src/queue/reliable	func New(cfg Config) (*Queue, error)
+src/queue/reliable	func RetryAfter(err error, delay time.Duration) error
+src/queue/reliable	type Config struct
+src/queue/reliable	type Queue struct
+src/queue/reliable	type Record struct
+src/queue/reliable	type Stats struct
+src/queue/reliable	var ErrConflict error
+src/queue/reliable	var ErrLeaseLost error
+src/queue/reliable	var ErrNotFound error
+src/resource	field Envelope.Data T json:"data"
+src/resource	field Envelope.Meta map[string]any json:"meta,omitempty"
+src/resource	field Links.First string json:"first"
+src/resource	field Links.Last string json:"last"
+src/resource	field Links.Next *string json:"next"
+src/resource	field Links.Prev *string json:"prev"
+src/resource	field Meta.CurrentPage int json:"current_page"
+src/resource	field Meta.LastPage int json:"last_page"
+src/resource	field Meta.PerPage int json:"per_page"
+src/resource	field Meta.Total int json:"total"
+src/resource	field Page.Data []T json:"data"
+src/resource	field Page.Links *Links json:"links,omitempty"
+src/resource	field Page.Meta Meta json:"meta"
+src/resource	func (Page[T]).WithLinks(build func(int) string) Page[T]
+src/resource	func Collection[T, R any](models []T, project func(T) R) Envelope[[]R]
+src/resource	func One[T, R any](model T, project func(T) R) Envelope[R]
+src/resource	func Paginate[T, R any](rows []T, page int, perPage int, total int, project func(T) R) (Page[R], error)
+src/resource	func Project[T, R any](model T, project func(T) R) R
+src/resource	func When[T any](include bool, get func() T) *T
+src/resource	type Envelope[T any] struct
+src/resource	type Links struct
+src/resource	type Meta struct
+src/resource	type Page[T any] struct
+src/resource	var ErrPage error
+src/rpc	const InternalError untyped int = -32603
+src/rpc	const InvalidParams untyped int = -32602
+src/rpc	const InvalidRequest untyped int = -32600
+src/rpc	const MaxBytes untyped int = 1048576
+src/rpc	const MethodNotFound untyped int = -32601
+src/rpc	const ParseError untyped int = -32700
+src/rpc	const Timeout untyped int = -32001
+src/rpc	field Call.Idempotent bool
+src/rpc	field Call.Method string
+src/rpc	field Call.Params any
+src/rpc	field Client.Next func() (string, error)
+src/rpc	field Client.Policy governance.Policy
+src/rpc	field Client.Recorder *telemetry.Recorder
+src/rpc	field Client.Timeout time.Duration
+src/rpc	field Client.Transport net/http.RoundTripper
+src/rpc	field Error.Code int json:"code"
+src/rpc	field Error.Data encoding/json.RawMessage json:"data,omitempty"
+src/rpc	field Error.Message string json:"message"
+src/rpc	field Reply.Failure *Error json:"error,omitempty"
+src/rpc	field Reply.ID encoding/json.RawMessage json:"id"
+src/rpc	field Reply.Meta telemetry.Meta json:"context"
+src/rpc	field Reply.Result encoding/json.RawMessage json:"result,omitempty"
+src/rpc	field Reply.Version string json:"jsonrpc"
+src/rpc	func (*Client).Call(ctx context.Context, call Call) (reply Reply, err error)
+src/rpc	func (*Client).CallWithPool(ctx context.Context, call Call, pool *discovery.Pool, backoff func(int) time.Duration) (Reply, error)
+src/rpc	func (*Error).Error() string
+src/rpc	func (*Server).Dispatch(parent context.Context, body []byte) (res Reply)
+src/rpc	func (*Server).Handle(method string, h Handler) error
+src/rpc	func (*Server).Respond(ctx context.Context, body []byte) []byte
+src/rpc	func (*Server).RespondHTTP(r *net/http.Request, body []byte) []byte
+src/rpc	func (*Server).ServeHTTP(w net/http.ResponseWriter, r *net/http.Request)
+src/rpc	func (*Server).ServeTCP(parent context.Context, ln net.Listener, limit int, idle time.Duration) error
+src/rpc	func (HTTPError).Error() string
+src/rpc	func DecodeReply(raw []byte, expected telemetry.Meta) (Reply, error)
+src/rpc	func DecodeReplyFor(raw []byte, callID string, expected telemetry.Meta) (Reply, error)
+src/rpc	func Exchange(ctx context.Context, conn net.Conn, b []byte) ([]byte, error)
+src/rpc	func Invoke[In, Out any](ctx context.Context, client *Client, method string, input In, idempotent bool) (Out, error)
+src/rpc	func NewServer(timeout time.Duration, r *telemetry.Recorder) (*Server, error)
+src/rpc	func Object(b []byte) (map[string]encoding/json.RawMessage, error)
+src/rpc	func Register[In, Out any](s *Server, method string, handler func(context.Context, In) (Out, error)) error
+src/rpc	type Call struct
+src/rpc	type Client struct
+src/rpc	type Error struct
+src/rpc	type HTTPError int
+src/rpc	type Handler func(context.Context, encoding/json.RawMessage) (any, error)
+src/rpc	type Reply struct
+src/rpc	type Server struct
+src/rpc	var ErrProtocol error
+src/rpn	func Calculate(expr string, bindings map[string]string, scale int) (string, error)
+src/rpn	var ErrBinding error
+src/rpn	var ErrDivision error
+src/rpn	var ErrExpression error
+src/rpn	var ErrLimit error
+src/schedule	field Config.LeaseKey string
+src/schedule	field Config.Name string
+src/schedule	field Config.Native bool
+src/schedule	field Config.Redis *github.com/redis/go-redis/v9.Client
+src/schedule	field Config.Rule string
+src/schedule	field Config.TTL time.Duration
+src/schedule	field Config.Zone string
+src/schedule	func (*Job).Run(ctx context.Context) error
+src/schedule	func (*Job).RunOnce(ctx context.Context) error
+src/schedule	func (*Job).Times(minute time.Time) ([]time.Time, error)
+src/schedule	func (*SlotJob).Run(ctx context.Context) error
+src/schedule	func (*SlotJob).RunAt(ctx context.Context, tick time.Time) error
+src/schedule	func New(cfg Config, action func(context.Context) error) (*Job, error)
+src/schedule	func NewSlotJob(cfg Config, retention time.Duration, action func(context.Context, time.Time) error) (*SlotJob, error)
+src/schedule	func NewSlotPublisher(cfg Config, retention time.Duration, publisher queue.Publisher, name string, payload any) (*SlotJob, error)
+src/schedule	type Config struct
+src/schedule	type Job struct
+src/schedule	type SlotJob struct
+src/schedule	var ErrLeaseLost error
+src/schedule	var ErrOverlap error
+src/schedule	var ErrSlotDone error
+src/scout	field Change.Deleted bool
+src/scout	field Change.Fields map[string]any
+src/scout	field Change.ID string
+src/scout	field Change.Version int64
+src/scout	field Failed.Items []elasticsearch.Result
+src/scout	field Projector.Engine Engine
+src/scout	field Projector.Index string
+src/scout	func (*Failed).Error() string
+src/scout	func (*Failed).Unwrap() error
+src/scout	func (Projector).AfterCommit(s *data.Scope, changes ...Change) error
+src/scout	func (Projector).Apply(ctx context.Context, changes ...Change) error
+src/scout	func (Projector).Rebuild(ctx context.Context, old string, next string, mapping encoding/json.RawMessage, changes []Change) error
+src/scout	func (Projector).Search(ctx context.Context, query encoding/json.RawMessage, size int) ([]elasticsearch.Hit, error)
+src/scout	type Change struct
+src/scout	type Engine interface{Bulk(context.Context, string, []elasticsearch.Document) ([]elasticsearch.Result, error)}
+src/scout	type Failed struct
+src/scout	type Projector struct
+src/sentry	field Diagnostics.InAppPrefixes []string
+src/sentry	field Diagnostics.Summary func(error) string
+src/sentry	field Integration.Client *Client
+src/sentry	field Integration.Recorder *telemetry.Recorder
+src/sentry	field Integration.Signals *telemetry.Signals
+src/sentry	field Options.Capacity int
+src/sentry	field Options.DSN string
+src/sentry	field Options.Environment string
+src/sentry	field Options.Logger *log/slog.Logger
+src/sentry	field Options.Logs bool
+src/sentry	field Options.Metrics bool
+src/sentry	field Options.ProfileLabels bool
+src/sentry	field Options.Release string
+src/sentry	field Options.Tracer telemetry.Tracer
+src/sentry	func (*Client).Capture(ctx context.Context, f telemetry.Fault)
+src/sentry	func (*Client).CaptureError(ctx context.Context, f telemetry.Fault, err error)
+src/sentry	func (*Client).Count(ctx context.Context, name string, delta int64)
+src/sentry	func (*Client).Distribution(ctx context.Context, name string, value float64)
+src/sentry	func (*Client).Gauge(ctx context.Context, name string, value float64)
+src/sentry	func (*Client).Log(ctx context.Context, level log/slog.Level, name string)
+src/sentry	func (*Client).Monitor(ctx context.Context, name string, run func(context.Context) error) error
+src/sentry	func (*Client).Observe(ctx context.Context, s telemetry.CompletedSpan)
+src/sentry	func (*Client).SetDiagnostics(d Diagnostics)
+src/sentry	func (*Client).Shutdown(ctx context.Context) error
+src/sentry	func (*Client).Stats() (sent uint64, dropped uint64)
+src/sentry	func (*Client).Transaction(ctx context.Context, name string, run func(context.Context) error) error
+src/sentry	func (*Integration).Middleware(labels bool) web.Middleware
+src/sentry	func New(dsn string, environment string, release string, capacity int) (*Client, error)
+src/sentry	func NewIntegration(opts Options) (*Integration, func() error, error)
+src/sentry	func Provider(opts Options, middleware ...web.Middleware) di.Provider
+src/sentry	func WithStack(err error) error
+src/sentry	type Client struct
+src/sentry	type Diagnostics struct
+src/sentry	type Integration struct
+src/sentry	type Options struct
+src/serializer	func Decode[T any](data []byte) (T, error)
+src/serializer	func Encode(value any) ([]byte, error)
+src/session	const Invalidate Action = 3
+src/session	const Rotate Action = 2
+src/session	const Save Action = 1
+src/session	field Options.InsecureHTTP bool
+src/session	field Options.Name string
+src/session	field Options.Namespace string
+src/session	field Options.TTL time.Duration
+src/session	func (*Manager).Load(r *net/http.Request) (*Session, error)
+src/session	func (*Session).Commit(ctx context.Context, response *web.Response, action Action) error
+src/session	func (*Session).Delete(key string)
+src/session	func (*Session).Flash(key string, value string)
+src/session	func (*Session).Get(key string) (string, bool)
+src/session	func (*Session).ID() string
+src/session	func (*Session).Invalidate(ctx context.Context, w net/http.ResponseWriter) error
+src/session	func (*Session).Now(key string, value string)
+src/session	func (*Session).Rotate(ctx context.Context, w net/http.ResponseWriter) error
+src/session	func (*Session).Save(ctx context.Context, w net/http.ResponseWriter) error
+src/session	func (*Session).Set(key string, value string)
+src/session	func New(client github.com/redis/go-redis/v9.Cmdable, opt Options) (*Manager, error)
+src/session	type Action uint8
+src/session	type Manager struct
+src/session	type Options struct
+src/session	type Session struct
+src/session	var ErrClosed error
+src/session	var ErrConflict error
+src/snowflake	const EpochMS int64 = 1560960000000
+src/snowflake	field Meta.DC int64 json:"dc"
+src/snowflake	field Meta.Epoch int64 json:"epoch"
+src/snowflake	field Meta.MS int64 json:"ms"
+src/snowflake	field Meta.Seq int64 json:"seq"
+src/snowflake	field Meta.Worker int64 json:"worker"
+src/snowflake	func (*Generator).Next(ctx context.Context) (string, error)
+src/snowflake	func Decode(wire string, epoch int64) (Meta, error)
+src/snowflake	func Encode(m Meta) (string, error)
+src/snowflake	func New(dc int64, worker int64) (*Generator, error)
+src/snowflake	func NewWithClock(epoch int64, dc int64, worker int64, clock func() int64) (*Generator, error)
+src/snowflake	type Generator struct
+src/snowflake	type Meta struct
+src/snowflake	var ErrBackward error
+src/snowflake	var ErrRange error
+src/socketio	field Server.Publish func(context.Context, string, websocket.Message) error
+src/socketio	func (*Server).Broadcast(ctx context.Context, namespace string, room string, event string, value any) error
+src/socketio	func (*Server).Deliver(key string, m websocket.Message) error
+src/socketio	func (*Server).Drain(ctx context.Context) error
+src/socketio	func (*Server).ServeHTTP(w net/http.ResponseWriter, r *net/http.Request)
+src/socketio	func (*Server).Shutdown(ctx context.Context) error
+src/socketio	func (*Socket).Broadcast(room string, event string, value any) error
+src/socketio	func (*Socket).ID() string
+src/socketio	func (*Socket).Join(room string) error
+src/socketio	func (*Socket).Leave(room string)
+src/socketio	func (*Socket).Namespace() string
+src/socketio	func (*Socket).Request() *net/http.Request
+src/socketio	func New(opts websocket.Options, handlers map[string]Handler) *Server
+src/socketio	type Handler func(*Socket, string, []encoding/json.RawMessage) (any, error)
+src/socketio	type Server struct
+src/socketio	type Socket struct
+src/socketio	var ErrPacket error
+src/starter/catalog	field Item.ID string json:"id"
+src/starter/catalog	field Item.Name string json:"name"
+src/starter/catalog	func (*Catalog).Find(ctx context.Context, id string) (Item, error)
+src/starter/catalog	func (*Catalog).Migrate(ctx context.Context) error
+src/starter/catalog	func (*Catalog).Put(ctx context.Context, item Item) (bool, error)
+src/starter/catalog	func New(db *database/sql.DB, store Store, rec *telemetry.Recorder) (*Catalog, error)
+src/starter/catalog	type Catalog struct
+src/starter/catalog	type Item struct
+src/starter/catalog	type Store interface{Remember(context.Context, string, time.Duration, func(context.Context) ([]byte, error)) ([]byte, error)}
+src/starter/catalog	var ErrConflict error
+src/starter/catalog	var ErrInvalid error
+src/starter/catalog	var ErrNotFound error
+src/starter/tasks	func (*Tasks).Publish(ctx context.Context, id string, value string) error
+src/starter/tasks	func (*Tasks).Result(ctx context.Context, id string) (string, error)
+src/starter/tasks	func (*Tasks).Schedule(ctx context.Context, rule string, once bool) error
+src/starter/tasks	func (*Tasks).ScheduleOnce(ctx context.Context, rule string) (string, error)
+src/starter/tasks	func (*Tasks).Work(ctx context.Context) error
+src/starter/tasks	func New(client *github.com/redis/go-redis/v9.Client, prefix string, rec *telemetry.Recorder) (*Tasks, error)
+src/starter/tasks	type Tasks struct
+src/starter/tasks	var ErrConflict error
+src/starter/tasks	var ErrInvalid error
+src/starter/tasks	var ErrNotFound error
+src/stringable	func (Value).After(part string) Value
+src/stringable	func (Value).Append(parts ...string) Value
+src/stringable	func (Value).Before(part string) Value
+src/stringable	func (Value).Camel() Value
+src/stringable	func (Value).Contains(part string) bool
+src/stringable	func (Value).Length() int
+src/stringable	func (Value).Lower() Value
+src/stringable	func (Value).Replace(search string, replace string) Value
+src/stringable	func (Value).String() string
+src/stringable	func (Value).Studly() Value
+src/stringable	func (Value).Substr(start int, length int) Value
+src/stringable	func (Value).Trim() Value
+src/stringable	func (Value).Upper() Value
+src/stringable	type Value string
+src/swagger	field Operation.Body *Schema
+src/swagger	field Operation.ID string
+src/swagger	field Operation.Method string
+src/swagger	field Operation.Path string
+src/swagger	field Operation.Responses map[int]Response
+src/swagger	field Operation.Service string
+src/swagger	field Response.Description string
+src/swagger	field Response.JSON *Schema
+src/swagger	field Schema.Format string json:"format,omitempty"
+src/swagger	field Schema.Items *Schema json:"items,omitempty"
+src/swagger	field Schema.Nullable bool json:"nullable,omitempty"
+src/swagger	field Schema.Properties map[string]Schema json:"properties,omitempty"
+src/swagger	field Schema.Required []string json:"required,omitempty"
+src/swagger	field Schema.Type string json:"type,omitempty"
+src/swagger	func Generate(service string, version string, ops ...Operation) ([]byte, error)
+src/swagger	type Operation struct
+src/swagger	type Response struct
+src/swagger	type Schema struct
+src/task	func (*Future[T]).Wait(ctx context.Context) (T, error)
+src/task	func (*Pool).Shutdown(ctx context.Context) error
+src/task	func New(limit int) (*Pool, error)
+src/task	func Submit[T any](ctx context.Context, p *Pool, fn func(context.Context) (T, error)) (*Future[T], error)
+src/task	type Future[T any] struct
+src/task	type Pool struct
+src/task	var ErrBusy error
+src/task	var ErrClosed error
+src/telemetry	field CompletedSpan.Span Span embedded
+src/telemetry	field CompletedSpan.Start time.Time
+src/telemetry	field Fault.Kind string
+src/telemetry	field Fault.Meta Meta
+src/telemetry	field Fault.Role string
+src/telemetry	field Fault.Stack []uintptr
+src/telemetry	field Fault.Type string
+src/telemetry	field Meta.DeadlineMS int64 json:"deadline_ms,omitempty"
+src/telemetry	field Meta.RequestID string json:"request_id,omitempty"
+src/telemetry	field Meta.Traceparent string json:"traceparent,omitempty"
+src/telemetry	field Span.ID string json:"request_id"
+src/telemetry	field Span.Method string json:"method"
+src/telemetry	field Span.Micros int64 json:"micros"
+src/telemetry	field Span.Outcome string json:"outcome"
+src/telemetry	field Span.Parent string json:"parent"
+src/telemetry	field Span.Role string json:"role"
+src/telemetry	field Span.Trace string json:"trace"
+src/telemetry	field Stats.Buckets [5]uint64 json:"duration_us"
+src/telemetry	field Stats.Calls uint64 json:"calls"
+src/telemetry	field Stats.Errors uint64 json:"errors"
+src/telemetry	field Stats.Spans []Span json:"spans"
+src/telemetry	func (*Recorder).Begin(ctx context.Context, role string, method string) (context.Context, func(string))
+src/telemetry	func (*Recorder).JobHandler(h queue.Handler) queue.Handler
+src/telemetry	func (*Recorder).Prometheus() net/http.Handler
+src/telemetry	func (*Recorder).PublishJob(ctx context.Context, p queue.Publisher, m queue.Message) error
+src/telemetry	func (*Recorder).Snapshot() Stats
+src/telemetry	func (*Signals).Guard(ctx context.Context, role string, run func() error) (err error)
+src/telemetry	func (*Signals).GuardJob(h queue.Handler) queue.Handler
+src/telemetry	func (*Signals).Observe(ctx context.Context, span CompletedSpan)
+src/telemetry	func (*Signals).Prometheus() net/http.Handler
+src/telemetry	func (*Signals).PrometheusText() []byte
+src/telemetry	func (Meta).Valid() bool
+src/telemetry	func CPUProfile(ctx context.Context, dst io.Writer, duration time.Duration) error
+src/telemetry	func Correlate(ctx context.Context, log *log/slog.Logger) *log/slog.Logger
+src/telemetry	func Current(ctx context.Context) Meta
+src/telemetry	func Job(ctx context.Context, id string, name string, payload any) (queue.Message, error)
+src/telemetry	func Measure[T any](ctx context.Context, r *Recorder, role string, method string, run func(context.Context) (T, error)) (T, error)
+src/telemetry	func NewErrorReportingSignals(log *log/slog.Logger, report func(context.Context, Fault, error)) *Signals
+src/telemetry	func NewRecorder(observers ...func(context.Context, CompletedSpan)) *Recorder
+src/telemetry	func NewReportingSignals(log *log/slog.Logger, report func(context.Context, Fault)) *Signals
+src/telemetry	func NewSignals(log *log/slog.Logger) *Signals
+src/telemetry	func NewTracingRecorder(t Tracer, observers ...func(context.Context, CompletedSpan)) *Recorder
+src/telemetry	func RequestContext(req *net/http.Request) (context.Context, error)
+src/telemetry	func With(ctx context.Context, m Meta) context.Context
+src/telemetry	type CompletedSpan struct
+src/telemetry	type Fault struct
+src/telemetry	type Meta struct
+src/telemetry	type Recorder struct
+src/telemetry	type Signals struct
+src/telemetry	type Span struct
+src/telemetry	type Stats struct
+src/telemetry	type Tracer interface{Start(ctx context.Context, role string) (context.Context, string, func(string))}
+src/telemetry/otel	func NewProvider(service string, exporter go.opentelemetry.io/otel/sdk/trace.SpanExporter) (*go.opentelemetry.io/otel/sdk/trace.TracerProvider, error)
+src/telemetry/otel	func NewRecorder(p go.opentelemetry.io/otel/trace.TracerProvider, observers ...func(context.Context, telemetry.CompletedSpan)) *telemetry.Recorder
+src/telemetry/otel	func NewTracer(p go.opentelemetry.io/otel/trace.TracerProvider) telemetry.Tracer
+src/telemetry/otlp	func (*Exporter).ExportSpans(ctx context.Context, batch []go.opentelemetry.io/otel/sdk/trace.ReadOnlySpan) error
+src/telemetry/otlp	func (*Exporter).Shutdown(ctx context.Context) error
+src/telemetry/otlp	func New(endpoint string) (*Exporter, error)
+src/telemetry/otlp	type Exporter struct
+src/translation	func (*Catalog).Choice(locale string, key string, count int, vars map[string]string) string
+src/translation	func (*Catalog).Get(locale string, key string, vars map[string]string) string
+src/translation	func FromJSON(fallback string, data []byte) (*Catalog, error)
+src/translation	func New(fallback string, lines map[string]map[string]string) *Catalog
+src/translation	type Catalog struct
+src/validation	field Errors.Fields map[string][]string json:"errors"
+src/validation	field Errors.Order []string json:"-"
+src/validation	field Field.Bail bool
+src/validation	field Field.Nullable bool
+src/validation	field Field.Path string
+src/validation	field Field.Rules []Rule
+src/validation	field FormRequest.Authorize func(context.Context) (bool, error)
+src/validation	field FormRequest.Fields []Field
+src/validation	func (*Errors).Error() string
+src/validation	func (FormRequest[T]).Validate(ctx context.Context, input T) error
+src/validation	func Allow(context.Context) (bool, error)
+src/validation	func Array() Rule
+src/validation	func Boolean() Rule
+src/validation	func Confirmed() Rule
+src/validation	func Custom(code string, check func(any) bool) Rule
+src/validation	func Different(others ...string) Rule
+src/validation	func Filled() Rule
+src/validation	func Integer() Rule
+src/validation	func Length(min int, max int) Rule
+src/validation	func Match(pattern *regexp.Regexp) Rule
+src/validation	func Missing() Rule
+src/validation	func Present() Rule
+src/validation	func Required() Rule
+src/validation	func RequiredIf(other string, values ...any) Rule
+src/validation	func RequiredUnless(other string, values ...any) Rule
+src/validation	func RequiredWith(others ...string) Rule
+src/validation	func RequiredWithAll(others ...string) Rule
+src/validation	func RequiredWithout(others ...string) Rule
+src/validation	func RequiredWithoutAll(others ...string) Rule
+src/validation	func Same(other string) Rule
+src/validation	func String() Rule
+src/validation	func Validate(input any, fields ...Field) error
+src/validation	type Errors struct
+src/validation	type Field struct
+src/validation	type FormRequest[T any] struct
+src/validation	type Rule struct
+src/validation	var ErrInput error
+src/validation	var ErrRules error
+src/validation	var ErrUnauthorized error
+src/view	func (*Renderer).Render(name string, data any) (string, error)
+src/view	func New(files map[string]string) (*Renderer, error)
+src/view	type Renderer struct
+src/viewengine	func Blade(files map[string]string) (*view.Renderer, error)
+src/watcher	field Config.Child process.Config
+src/watcher	field Config.Debounce time.Duration
+src/watcher	field Config.Interval time.Duration
+src/watcher	field Config.Root string
+src/watcher	func Run(ctx context.Context, c Config) error
+src/watcher	type Config struct
+src/weaving	func CheckComponent(root string, dir string, files []string) error
+src/weaving	func Generate(dir string, check bool) error
+src/web	const Handled untyped string = "http.RequestHandled"
+src/web	const Received untyped string = "http.RequestReceived"
+src/web	const Terminated untyped string = "http.RequestTerminated"
+src/web	field HTTPError.Message string
+src/web	field HTTPError.Status int
+src/web	field NamedRoute.Name string
+src/web	field NamedRoute.Route Route
+src/web	field Options.Events Events
+src/web	field Options.Exceptions []ExceptionHandler
+src/web	field Options.Global []Middleware
+src/web	field Options.MaxJSONBytes int64
+src/web	field Options.Routes []Route
+src/web	field Principal.Scopes []string
+src/web	field Principal.Subject string
+src/web	field Problem.Errors map[string][]string json:"errors,omitempty"
+src/web	field Problem.Message string json:"message"
+src/web	field Problem.Status int json:"status"
+src/web	field RequestEvent.Err error
+src/web	field RequestEvent.Request *net/http.Request
+src/web	field RequestEvent.Response *Response
+src/web	field Response.Body []byte
+src/web	field Response.Headers net/http.Header
+src/web	field Response.Status int
+src/web	field Route.Handle Handler
+src/web	field Route.Method string
+src/web	field Route.Middleware []Middleware
+src/web	field Route.Pattern string
+src/web	field UploadForm.Files map[string][]UploadedFile
+src/web	field UploadForm.Values net/url.Values
+src/web	field UploadLimits.AllowedTypes []string
+src/web	field UploadLimits.MaxBytes int64
+src/web	field UploadLimits.MaxFieldBytes int64
+src/web	field UploadLimits.MaxFields int
+src/web	field UploadLimits.MaxFileBytes int64
+src/web	field UploadLimits.MaxFiles int
+src/web	field UploadLimits.TempDir string
+src/web	field UploadedFile.ContentType string
+src/web	field UploadedFile.Size int64
+src/web	func (*App).ServeHTTP(w net/http.ResponseWriter, r *net/http.Request)
+src/web	func (*HTTPError).Error() string
+src/web	func (*Router).Mount(opts Options) (Options, error)
+src/web	func (*Router).URL(name string, params map[string]string, query net/url.Values) (string, error)
+src/web	func (Input).Get(key string) (any, bool)
+src/web	func (Input).Post(key string) (any, bool)
+src/web	func (Input).Query(key string) (any, bool)
+src/web	func (UploadedFile).Open() (io.ReadCloser, error)
+src/web	func Bearer(resolve Authenticator) Middleware
+src/web	func BindJSON[T any](r *net/http.Request, limit int64, form validation.FormRequest[T]) (T, error)
+src/web	func Bind[T any](r *net/http.Request, limit int64, form validation.FormRequest[T]) (T, error)
+src/web	func Group(prefix string, middleware []Middleware, routes ...Route) []Route
+src/web	func Inputs(r *net/http.Request) Input
+src/web	func JSON(status int, value any) (Response, error)
+src/web	func JSONExceptions(log *log/slog.Logger) ExceptionHandler
+src/web	func NamedGroup(prefix string, middleware []Middleware, routes ...NamedRoute) []NamedRoute
+src/web	func New(events Events, routes []Route, global []Middleware, handlers ...ExceptionHandler) (*App, error)
+src/web	func NewRouter(global []Middleware, routes ...NamedRoute) (*Router, error)
+src/web	func NewServer(opts Options) (*App, error)
+src/web	func PrincipalFrom(ctx context.Context) (Principal, bool)
+src/web	func RateLimit(limit int, period time.Duration, maxSubjects int) (Middleware, error)
+src/web	func ReportFailures(signals *telemetry.Signals) Middleware
+src/web	func RequireScopes(scopes ...string) Middleware
+src/web	func SharedRateLimit(admit func(context.Context, string) (time.Duration, error)) (Middleware, error)
+src/web	func Text(status int, body string) Response
+src/web	func Upload(limits UploadLimits) (Middleware, error)
+src/web	func Uploads(r *net/http.Request) (*UploadForm, bool)
+src/web	func WithErrorHeaders(err error, headers net/http.Header) error
+src/web	type App struct
+src/web	type Authenticator func(context.Context, string) (Principal, error)
+src/web	type Events interface{Dispatch(context.Context, string, any) error}
+src/web	type ExceptionChain []ExceptionHandler
+src/web	type ExceptionHandler func(*net/http.Request, error) (Response, bool)
+src/web	type GlobalMiddleware []Middleware
+src/web	type HTTPError struct
+src/web	type Handler func(*net/http.Request) (Response, error)
+src/web	type Input struct
+src/web	type Middleware func(Handler) Handler
+src/web	type NamedRoute struct
+src/web	type Options struct
+src/web	type Principal struct
+src/web	type Problem struct
+src/web	type RequestEvent struct
+src/web	type Response struct
+src/web	type Route struct
+src/web	type Router struct
+src/web	type UploadForm struct
+src/web	type UploadLimits struct
+src/web	type UploadedFile struct
+src/web	var ErrInvalidToken error
+src/websocket	field Client.Header net/http.Header
+src/websocket	field Client.History int
+src/websocket	field Client.Key func(Message) string
+src/websocket	field Client.MaxRetries int
+src/websocket	field Client.OnOpen func(*Conn) error
+src/websocket	field Client.Options Options
+src/websocket	field Client.RetryDelay time.Duration
+src/websocket	field Message.Binary bool
+src/websocket	field Message.Data []byte
+src/websocket	field Options.Heartbeat time.Duration
+src/websocket	field Options.MaxBytes int64
+src/websocket	field Options.ReadTimeout time.Duration
+src/websocket	field Options.WriteTimeout time.Duration
+src/websocket	field Server.OnError func(error)
+src/websocket	func (*Conn).Close() error
+src/websocket	func (*Conn).ID() string
+src/websocket	func (*Conn).Read() (Message, error)
+src/websocket	func (*Conn).Write(m Message) error
+src/websocket	func (*Relay).Close() error
+src/websocket	func (*Relay).Publish(ctx context.Context, key string, m Message) error
+src/websocket	func (*Server).Drain(ctx context.Context) error
+src/websocket	func (*Server).Push(id string, m Message) error
+src/websocket	func (*Server).ServeHTTP(w net/http.ResponseWriter, r *net/http.Request)
+src/websocket	func (*Server).Shutdown(ctx context.Context) error
+src/websocket	func (Client).Run(ctx context.Context, url string, consume func(Message) error) error
+src/websocket	func Dial(ctx context.Context, url string, header net/http.Header, o Options) (*Conn, error)
+src/websocket	func NewServer(o Options, handler func(*net/http.Request, *Conn) error) *Server
+src/websocket	func Subscribe(ctx context.Context, client github.com/redis/go-redis/v9.UniversalClient, channel string, deliver func(string, Message) error, onError func(error)) (*Relay, error)
+src/websocket	type Client struct
+src/websocket	type Conn struct
+src/websocket	type Message struct
+src/websocket	type Options struct
+src/websocket	type Relay struct
+src/websocket	type Server struct
+src/websocket	var ErrClosed error
+src/websocket	var ErrText error
+src/websocket	var ErrTooLarge error

@@ -34,10 +34,20 @@ func TestLiveSentryRelay(t *testing.T) {
 	client.Distribution(ctx, "hf.latency", 42.125)
 	signals := integration.Signals
 	cause := errors.New("do-not-forward")
-	err = client.Transaction(ctx, "orders.create", func(work context.Context) error {
-		return signals.Guard(work, "http", func() error { return cause })
+	client.SetDiagnostics(Diagnostics{
+		InAppPrefixes: []string{"github.com/hyperf/hyperf-go/src/sentry"},
+		Summary: func(err error) string {
+			if errors.Is(err, cause) {
+				return "order declined"
+			}
+			return ""
+		},
 	})
-	if err != cause {
+	wrapped := WithStack(cause)
+	err = client.Transaction(ctx, "orders.create", func(work context.Context) error {
+		return signals.Guard(work, "http", func() error { return wrapped })
+	})
+	if err != wrapped {
 		t.Fatal("changed business result")
 	}
 	if err := client.Monitor(ctx, "nightly", func(context.Context) error { return nil }); err != nil {

@@ -54,3 +54,55 @@ func TestGuardSignals(t *testing.T) {
 		t.Fatal("correlation or redaction failure")
 	}
 }
+
+func TestErrorReportingSignals(t *testing.T) {
+	var logs bytes.Buffer
+	ctx := With(t.Context(), Meta{RequestID: "job-4"})
+	private := errors.New("private payload")
+	wrapped := queue.Permanent(private)
+	var s *Signals
+	var kinds []string
+	var causes []error
+	s = NewErrorReportingSignals(slog.New(slog.NewJSONHandler(&logs, nil)), func(got context.Context, f Fault, cause error) {
+		if !s.mu.TryLock() {
+			t.Error("reporter invoked under metrics lock")
+		} else {
+			s.mu.Unlock()
+		}
+		if got != ctx || f.Meta.RequestID != "job-4" || f.Role != "consumer" || len(f.Stack) == 0 {
+			t.Error("changed context or missing fault metadata")
+		}
+		kinds = append(kinds, f.Kind)
+		causes = append(causes, cause)
+		panic("reporter failure")
+	})
+	for _, cause := range []error{nil, context.Canceled, errors.Join(context.Canceled, private), wrapped} {
+		if err := s.Guard(ctx, "consumer", func() error { return cause }); err != cause {
+			t.Fatal("reporter changed the return value")
+		}
+	}
+	if len(causes) != 1 || causes[0] != wrapped || kinds[0] != "permanent" {
+		t.Fatal("expected only the original wrapped error")
+	}
+	func() {
+		defer func() {
+			if recover() != private {
+				t.Fatal("reporter masked the original panic")
+			}
+		}()
+		// An error used as a panic value must not be passed to the reporter.
+		s.Guard(ctx, "consumer", func() error { panic(private) })
+	}()
+	if len(causes) != 2 || causes[1] != nil || kinds[1] != "panic" {
+		t.Fatal("expected a panic fault without its value")
+	}
+	metrics := string(s.PrometheusText())
+	for _, kind := range kinds {
+		if !strings.Contains(metrics, `hf_exceptions_total{role="consumer",kind="`+kind+`"} 1`+"\n") {
+			t.Fatal("missing exception counter", kind)
+		}
+	}
+	if strings.Count(logs.String(), `"msg":"exception"`) != 2 || strings.Contains(logs.String()+metrics, "private payload") {
+		t.Fatal("expected two redacted exception logs")
+	}
+}

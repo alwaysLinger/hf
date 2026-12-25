@@ -77,9 +77,39 @@ return client.Transaction(ctx, "orders.create", func(work context.Context) error
 
 仅为已采样的根跨度发送事务，最多附带 128 个已完成子跨度。未采样请求仍能报告异常并关联最近 32 条操作轨迹。没有有效活动跨度时 Transaction 直接执行业务。通用 `Transaction` 的操作类型是 `operation`，事务名使用固定的字母数字和 `_.:-` 组合，最长 128 字节。监控标识允许字母数字、下划线及连字符，最长 50 字节。名称不合法会跳过相应上报，业务照常执行。
 
+## 可选的异常诊断
+
+默认的异常值是分类名，例如 `error` 或 `timeout`。若应用能将已知错误安全地映射为固定摘要，在启动时从容器取出 `*sentry.Integration`，对已启用的客户端设置诊断策略。下面的 `ErrDeclined` 是应用定义的错误，包路径需替换为自己的模块路径。
+
+~~~go
+if i.Client != nil {
+    i.Client.SetDiagnostics(sentry.Diagnostics{
+        InAppPrefixes: []string{"example.org/orders"},
+        Summary: func(err error) string {
+            if errors.Is(err, ErrDeclined) {
+                return "订单被拒绝"
+            }
+            return ""
+        },
+    })
+}
+~~~
+
+`Summary` 在返回错误的调用线程中同步执行，需要支持并发。请只返回经过审查的固定摘要，切勿直接返回 `err.Error()`、请求或 SQL。组件只校验格式，无法识别摘要里的敏感信息。超过 256 字节、无效 UTF-8、空白、控制字符、换行或回调 panic 时保留分类名。`kind` 标签和分组指纹不使用自定义摘要。panic 保留故障现场，不将 panic 值传给回调。
+
+在需要保留来源的业务位置包装错误，例如在 HTTP 处理器内执行以下语句。
+
+~~~go
+return web.Response{}, sentry.WithStack(ErrDeclined)
+~~~
+
+`WithStack` 保存调用处最多 32 个返回地址，支持 `errors.Is`、`errors.As` 及外层 `%w` 包装，传入 nil 仍返回 nil。只有已保存的栈才能定位到这个业务位置。普通返回错误保留捕获边界的栈。应用帧按函数所属包的完整导入路径或其子包标记 `in_app`。未配置前缀时省略标记。再次调用 `SetDiagnostics` 替换当前客户端设置。
+
+内建集成已连接诊断回调。手动装配时，用 `telemetry.NewErrorReportingSignals(log, client.CaptureError)` 获取返回错误和来源栈。原有的 `telemetry.NewReportingSignals(log, client.Capture)` 只提供脱敏后的故障信息，无法访问原始错误。
+
 ## 数据与故障边界
 
-异常只使用分类、Go 类型名、文件名、函数名、行号及合法的请求和链路标识。返回错误的堆栈表示采集位置，panic 还可保留出错位置。不会复制原始错误文本、panic 值、请求体、业务负载或 SQL。请求编号、环境、版本、事务名及监控标识请使用无敏感信息的固定值或不透明编号。
+默认异常只使用分类、Go 类型名、文件名、函数名、行号及合法的请求和链路标识。不会复制原始错误文本、panic 值、请求体、业务负载或 SQL。请求编号、环境、版本、事务名及监控标识请使用无敏感信息的固定值或不透明编号。
 
 发送队列容量可配置为 1 至 4096。队列满、发送失败、限流期间或关闭后均可能丢弃事件。单个请求超时三秒，拒绝重定向，不自动重试。限流会暂缓整个客户端发送。用 `client.Stats()` 读取 HTTP 成功响应数和丢弃数，启动和结束签到均单独计数。关闭超时将取消在途发送并丢弃余下事件。
 

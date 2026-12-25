@@ -80,6 +80,13 @@ def verify():
     by_name = {tx["transaction"]: tx for tx in transactions}
     if len(events) != 1 or len(transactions) != 2 or set(by_name) != {"orders.create", "/items/{id}"}:
         raise ValueError("missing exception or transaction")
+    exception = events[0]["exception"]["values"][0]
+    origin = exception["stacktrace"]["frames"][-1]
+    if (exception["value"] != "order declined" or events[0]["tags"]["kind"] != "error" or
+            not origin["in_app"] or not origin["function"].endswith(".TestLiveSentryRelay") or
+            origin["filename"] != "relay_test.go" or origin["lineno"] <= 0):
+        raise ValueError("unsafe or missing diagnostic projection")
+    print("Relay confirmed bounded summary, original kind and in_app source frame")
     route = by_name["/items/{id}"]
     if (route["contexts"]["trace"]["op"] != "http.server" or route["request"] != {"method": "GET"} or
             route["transaction_info"]["source"] != "route" or

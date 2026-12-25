@@ -51,7 +51,7 @@ func NewIntegration(opts Options) (*Integration, func() error, error) {
 		defer cancel()
 		return client.Shutdown(ctx)
 	}
-	signals := telemetry.NewReportingSignals(opts.Logger, client.Capture)
+	signals := telemetry.NewErrorReportingSignals(opts.Logger, client.CaptureError)
 	rec := telemetry.NewTracingRecorder(opts.Tracer, signals.Observe, client.Observe, func(ctx context.Context, span telemetry.CompletedSpan) {
 		client.observeStreams(ctx, span, opts.Logs, opts.Metrics)
 	})

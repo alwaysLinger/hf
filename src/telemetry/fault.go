@@ -22,14 +22,23 @@ type Fault struct {
 var faultKinds = [...]string{"error", "timeout", "permanent", "panic"}
 
 type faultReporter struct {
-	report func(context.Context, Fault)
-	counts [len(signalRoles)][len(faultKinds)]uint64
+	report      func(context.Context, Fault)
+	reportError func(context.Context, Fault, error)
+	counts      [len(signalRoles)][len(faultKinds)]uint64
 }
 
 // NewReportingSignals adds exception counters to the existing signals.
 // report is optional, invoked outside the lock and must support concurrency.
 func NewReportingSignals(log *slog.Logger, report func(context.Context, Fault)) *Signals {
 	return &Signals{log: log, faults: &faultReporter{report: report}}
+}
+
+// NewErrorReportingSignals is like NewReportingSignals but also passes the
+// original returned error to report, or nil for a panic. The optional callback
+// runs synchronously outside the metrics lock and must support concurrency.
+// Errors can contain sensitive data. Only export explicitly sanitized details.
+func NewErrorReportingSignals(log *slog.Logger, report func(context.Context, Fault, error)) *Signals {
+	return &Signals{log: log, faults: &faultReporter{reportError: report}}
 }
 
 // Correlate derives a request-scoped logger without mutating the base logger.
@@ -72,8 +81,9 @@ func (s *Signals) capture(ctx context.Context, role string, cause any, panicked 
 	// Even broken custom error methods or observers must not mask a failure.
 	defer func() { recover() }()
 	k := 3
+	var err error
 	if !panicked {
-		err := cause.(error)
+		err = cause.(error)
 		switch {
 		case errors.Is(err, queue.ErrPermanent):
 			k = 2
@@ -102,12 +112,16 @@ func (s *Signals) capture(ctx context.Context, role string, cause any, panicked 
 		typ = typ.Elem()
 	}
 	f := Fault{Meta: m, Role: signalRoles[i], Kind: faultKinds[k], Type: typ.Name()}
-	if s.faults.report != nil {
+	if s.faults.report != nil || s.faults.reportError != nil {
 		pcs := make([]uintptr, 32)
 		f.Stack = pcs[:runtime.Callers(3, pcs)]
 		func() {
 			defer func() { recover() }()
-			s.faults.report(ctx, f)
+			if s.faults.reportError != nil {
+				s.faults.reportError(ctx, f, err)
+			} else {
+				s.faults.report(ctx, f)
+			}
 		}()
 	}
 	if s.log != nil {
