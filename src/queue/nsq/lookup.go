@@ -8,6 +8,12 @@ import (
 	"time"
 )
 
+// Keep discovery state behind a pointer to preserve Driver comparability.
+type lookupConfig struct {
+	addresses []string
+	interval  time.Duration
+}
+
 // NewWithLookupd discovers nsqd subscriptions via trusted lookupd HTTP
 // addresses (host:port). Publish still targets cfg.Address, without replay
 // to another node when the outcome of a send is unknown.
@@ -28,7 +34,6 @@ func NewWithLookupd(cfg Config, addresses []string, interval time.Duration) (*Dr
 	if err != nil {
 		return nil, err
 	}
-	d.lookup = append([]string(nil), addresses...)
-	d.interval = interval
+	d.lookup = &lookupConfig{addresses: append([]string(nil), addresses...), interval: interval}
 	return d, nil
 }

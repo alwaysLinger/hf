@@ -21,8 +21,7 @@ type Config struct {
 }
 
 type Driver struct {
-	lookup   []string
-	interval time.Duration
+	lookup   *lookupConfig
 	cfg      Config
 	producer *client.Producer
 	active   atomic.Bool
@@ -107,8 +106,8 @@ func (d *Driver) Consume(ctx context.Context, handler queue.Handler) error {
 	}
 	defer d.active.Store(false)
 	cfg := settings()
-	if len(d.lookup) > 0 {
-		cfg.LookupdPollInterval = d.interval
+	if d.lookup != nil {
+		cfg.LookupdPollInterval = d.lookup.interval
 		cfg.LookupdPollTimeout = 2 * time.Second
 		cfg.LowRdyIdleTimeout = time.Second
 		cfg.LowRdyTimeout = 2 * time.Second
@@ -134,8 +133,8 @@ func (d *Driver) Consume(ctx context.Context, handler queue.Handler) error {
 		c.Stop()
 		<-c.StopChan
 	}()
-	if len(d.lookup) > 0 {
-		err = c.ConnectToNSQLookupds(d.lookup)
+	if d.lookup != nil {
+		err = c.ConnectToNSQLookupds(d.lookup.addresses)
 	} else {
 		err = c.ConnectToNSQD(d.cfg.Address)
 	}

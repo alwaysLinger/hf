@@ -16,6 +16,8 @@ import (
 	"github.com/hyperf/hyperf-go/src/queue"
 )
 
+var _ map[Driver]struct{}
+
 func TestLookupInputs(t *testing.T) {
 	cfg := Config{Address: "127.0.0.1:4150", Topic: "orders", Channel: "billing"}
 	for _, addrs := range [][]string{nil, {""}, {"http://localhost:4161"}, {"host:0"}, {"host:65536"}, {"host:1", "host:1"}} {
@@ -36,7 +38,7 @@ func TestLookupInputs(t *testing.T) {
 		t.Fatal(err)
 	}
 	addrs[0] = "changed"
-	if d.lookup[0] != "127.0.0.1:4161" {
+	if d.lookup.addresses[0] != "127.0.0.1:4161" {
 		t.Fatal("borrowed caller addresses")
 	}
 	ctx, cancel := context.WithCancel(t.Context())
