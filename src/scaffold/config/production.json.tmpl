@@ -4,8 +4,9 @@
   "hf_deployment": {
     "termination_grace": "40s",
     "drain_delay": "2s",
-    "secret_files": [ [[if .ORM]]"database.dsn"[[if .Redis]], [[end]][[end]][[if .Redis]]"redis.password"[[end]] ]
-  }[[if .ORM]],
+    "secret_files": [ [[if .DB]]"database.dsn"[[if .Redis]], [[end]][[end]][[if .Redis]]"redis.password"[[end]] ]
+  }[[if .Sentry]],
+  "sentry": {"environment": "production"}[[end]][[if .DB]],
   "database": {"dsn": ""}[[end]][[if .Redis]],
   "redis": {"addr": "", "password": "", "prefix": ""}[[end]]
 }

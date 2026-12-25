@@ -186,3 +186,10 @@ sentry-check:
 
 sentry-live:
 	bash scripts/m32-sentry.sh live
+
+.PHONY: wiring-check wiring-live
+wiring-check:
+	bash scripts/m33-components.sh core
+
+wiring-live:
+	bash scripts/m33-components.sh live

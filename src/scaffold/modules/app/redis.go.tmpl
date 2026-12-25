@@ -1,3 +1,4 @@
+[[if .Legacy]]
 package app
 import(
  "errors"
@@ -17,6 +18,22 @@ func Redis(c *config.Repository)(*redis.Client,func()error,error){
  rc:=redis.NewClient(&redis.Options{Addr:addr,Password:password,DialTimeout:2*time.Second,ContextTimeoutEnabled:true})
  return rc,rc.Close,nil
 }
+[[else]]
+package app
+[[if .Cache]]
+import (
+ "github.com/redis/go-redis/v9"
+ "github.com/hyperf/hyperf-go/src/config"
+ "github.com/hyperf/hyperf-go/src/cache"
+)
+[[end]]
+[[if or (not .Queue) .RedisOnly .Cache]]
+//hyperf:component
+import _ "github.com/hyperf/hyperf-go/src/components/redis"
+[[else]]
+// The queue component imports the shared Redis provider.
+[[end]]
+[[end]]
 [[if .Cache]]
 //hyperf:provide
 func Cache(c *config.Repository,rc *redis.Client)(*cache.Store,error){

@@ -18,14 +18,25 @@ func belowModules(root, dir string) bool {
 	return err == nil && (rel == "modules" || strings.HasPrefix(filepath.ToSlash(rel), "modules/"))
 }
 
-// A component is an explicit import, never a recursive scan of the module
-// cache. The Go build graph selects the actual package version and files.
+// Follow only marked imports reachable from active application packages.
+// Explicit roots keep their duplicate checks. Shared dependencies (including
+// a direct root reached again through another component) are scanned once.
+// The Go build graph has already rejected import cycles and excluded inactive files.
 func components(root string, units []unit) (map[string]string, error) {
 	origins := map[string]string{}
+	available := make(map[string]unit, len(units))
+	var pending []unit
 	for _, u := range units {
-		if !belowModules(root, u.Dir) {
-			continue
+		available[u.ImportPath] = u
+		if belowModules(root, u.Dir) {
+			pending = append(pending, u)
 		}
+	}
+	for len(pending) != 0 {
+		u := pending[0]
+		pending = pending[1:]
+		local := belowModules(root, u.Dir)
+		seen := map[string]bool{}
 		for _, file := range u.GoFiles {
 			path := filepath.Join(u.Dir, file)
 			fs := token.NewFileSet()
@@ -42,7 +53,10 @@ func components(root string, units []unit) (map[string]string, error) {
 					if c.Text != marker+"component" {
 						continue
 					}
-					rel, _ := filepath.Rel(root, path)
+					rel := filepath.Join(u.ImportPath, file)
+					if local {
+						rel, _ = filepath.Rel(root, path)
+					}
 					source := filepath.ToSlash(rel) + ":" + strconv.Itoa(fs.Position(c.Pos()).Line)
 					if len(g.Specs) != 1 {
 						return nil, fmt.Errorf("%s: component requires one blank import", source)
@@ -53,9 +67,22 @@ func components(root string, units []unit) (map[string]string, error) {
 						return nil, fmt.Errorf("%s: component requires one blank import", source)
 					}
 					if prev, ok := origins[id]; ok {
+						if !local && !seen[id] {
+							seen[id] = true
+							continue
+						}
 						return nil, fmt.Errorf("%s: duplicate component %s, first %s", source, id, prev)
 					}
+					dep, ok := available[id]
+					if !ok || dep.Dir == "" {
+						return nil, fmt.Errorf("%s: missing component %s", source, id)
+					}
+					if belowModules(root, dep.Dir) {
+						return nil, fmt.Errorf("%s: component %s is already scanned under modules/", source, id)
+					}
+					seen[id] = true
 					origins[id] = source
+					pending = append(pending, dep)
 				}
 			}
 		}

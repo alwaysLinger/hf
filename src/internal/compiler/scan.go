@@ -204,7 +204,7 @@ func scan(root string) (*Plan, error) {
 					id = d.Name.Name
 					method = d.Recv != nil
 				case *ast.GenDecl:
-					if d.Tok == token.IMPORT && local && d.Doc != nil {
+					if d.Tok == token.IMPORT && d.Doc != nil {
 						for _, c := range d.Doc.List {
 							if c.Text == marker+"component" {
 								consumed[c] = true

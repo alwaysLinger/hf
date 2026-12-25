@@ -18,6 +18,7 @@ type ProjectOptions struct {
 type starter struct {
 	Module                                            string
 	Orders, RPC, ORM, Cache, Queue, Schedule, Metrics bool
+	Database, RedisOnly, Sentry, Legacy               bool
 }
 
 func selectStarter(name string, opts ProjectOptions) (starter, error) {
@@ -46,6 +47,12 @@ func selectStarter(name string, opts ProjectOptions) (starter, error) {
 		}
 		seen[feature] = true
 		switch feature {
+		case "database":
+			s.Database = true
+		case "redis":
+			s.RedisOnly = true
+		case "sentry":
+			s.Sentry = true
 		case "rpc":
 			s.RPC = true
 		case "orm":
@@ -62,10 +69,14 @@ func selectStarter(name string, opts ProjectOptions) (starter, error) {
 			return s, fmt.Errorf("unknown component %q", feature)
 		}
 	}
+	// Pinned projects using only the original switches must also work with
+	// framework versions predating the built-in component packages.
+	s.Legacy = opts.Version != "" && !s.Database && !s.RedisOnly && !s.Sentry
 	return s, nil
 }
 
-func (s starter) Redis() bool { return s.Cache || s.Queue }
+func (s starter) DB() bool    { return s.Database || s.ORM }
+func (s starter) Redis() bool { return s.RedisOnly || s.Cache || s.Queue }
 
 func (s starter) Features() string {
 	list := []string{"http"}
@@ -74,6 +85,7 @@ func (s starter) Features() string {
 		enabled bool
 	}{
 		{"rpc", s.RPC}, {"orm", s.ORM}, {"cache", s.Cache}, {"queue", s.Queue}, {"schedule", s.Schedule}, {"metrics", s.Metrics},
+		{"database", s.Database}, {"redis", s.RedisOnly}, {"sentry", s.Sentry},
 	} {
 		if f.enabled {
 			list = append(list, f.name)
@@ -92,6 +104,8 @@ func (s starter) includes(path string) bool {
 			return false
 		}
 		switch strings.TrimPrefix(path, "scaffold/modules/app/") {
+		case "components.go.tmpl":
+			return !s.Legacy && (s.DB() || s.Queue || s.Sentry)
 		case "orm.go.tmpl":
 			return s.ORM
 		case "redis.go.tmpl":
@@ -103,8 +117,16 @@ func (s starter) includes(path string) bool {
 		case "rpc.go.tmpl":
 			return s.RPC
 		case "metrics.go.tmpl":
-			return s.Metrics
+			return s.Metrics || s.Sentry
 		}
+	case strings.HasPrefix(path, "components/database/"):
+		return s.DB()
+	case strings.HasPrefix(path, "components/redis/"):
+		return s.Redis()
+	case strings.HasPrefix(path, "components/queue/"):
+		return s.Queue
+	case strings.HasPrefix(path, "components/sentry/"), strings.HasPrefix(path, "sentry/"):
+		return s.Sentry
 	case strings.HasPrefix(path, "starter/catalog/"):
 		return s.ORM
 	case strings.HasPrefix(path, "cache/"):
@@ -132,7 +154,7 @@ func (s starter) render(path string, data []byte) ([]byte, error) {
 // Keep the embedded runtime reproducible even outside the monorepo.
 func (s starter) requirements() string {
 	var req string
-	if s.ORM {
+	if s.DB() {
 		req += "\nrequire github.com/go-sql-driver/mysql v1.9.3\n\nrequire filippo.io/edwards25519 v1.1.0 // indirect\n"
 	}
 	if s.Redis() {

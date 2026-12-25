@@ -35,30 +35,36 @@ type Integration struct {
 	Recorder *telemetry.Recorder
 }
 
+// NewIntegration is the shared resource constructor for generated and manual wiring.
+// Call the returned release function once application traffic has drained.
+func NewIntegration(opts Options) (*Integration, func() error, error) {
+	capacity := opts.Capacity
+	if capacity == 0 {
+		capacity = 256
+	}
+	client, err := New(opts.DSN, opts.Environment, opts.Release, capacity)
+	if err != nil {
+		return nil, nil, err
+	}
+	closeClient := func() error {
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		defer cancel()
+		return client.Shutdown(ctx)
+	}
+	signals := telemetry.NewReportingSignals(opts.Logger, client.Capture)
+	rec := telemetry.NewTracingRecorder(opts.Tracer, signals.Observe, client.Observe, func(ctx context.Context, span telemetry.CompletedSpan) {
+		client.observeStreams(ctx, span, opts.Logs, opts.Metrics)
+	})
+	return &Integration{Client: client, Signals: signals, Recorder: rec}, closeClient, nil
+}
+
 // Provider owns the integration and the global middleware binding. Pass any
 // existing global middleware in order. Omit this provider to disable Sentry.
 func Provider(opts Options, middleware ...web.Middleware) di.Provider {
 	chain := slices.Clone(middleware)
 	return func(r *di.Registry) error {
 		err := di.ProvideResource(r, func(*di.Container) (*Integration, func() error, error) {
-			capacity := opts.Capacity
-			if capacity == 0 {
-				capacity = 256
-			}
-			client, err := New(opts.DSN, opts.Environment, opts.Release, capacity)
-			if err != nil {
-				return nil, nil, err
-			}
-			closeClient := func() error {
-				ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-				defer cancel()
-				return client.Shutdown(ctx)
-			}
-			signals := telemetry.NewReportingSignals(opts.Logger, client.Capture)
-			rec := telemetry.NewTracingRecorder(opts.Tracer, signals.Observe, client.Observe, func(ctx context.Context, span telemetry.CompletedSpan) {
-				client.observeStreams(ctx, span, opts.Logs, opts.Metrics)
-			})
-			return &Integration{Client: client, Signals: signals, Recorder: rec}, closeClient, nil
+			return NewIntegration(opts)
 		})
 		if err != nil {
 			return err
@@ -68,13 +74,17 @@ func Provider(opts Options, middleware ...web.Middleware) di.Provider {
 			if err != nil {
 				return nil, err
 			}
-			all := append(web.GlobalMiddleware{i.http(opts.ProfileLabels)}, chain...)
+			all := append(web.GlobalMiddleware{i.Middleware(opts.ProfileLabels)}, chain...)
 			return &all, nil
 		})
 	}
 }
 
-func (i *Integration) http(labels bool) web.Middleware {
+// Middleware reports one HTTP boundary. A disabled integration is a pass-through.
+func (i *Integration) Middleware(labels bool) web.Middleware {
+	if i.Client == nil {
+		return func(next web.Handler) web.Handler { return next }
+	}
 	return func(next web.Handler) web.Handler {
 		guard := web.ReportFailures(i.Signals)(next)
 		return func(r *http.Request) (response web.Response, err error) {

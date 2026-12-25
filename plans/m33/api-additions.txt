@@ -1,0 +1,35 @@
+src/components/database	field Options.DSN string config:"dsn"
+src/components/database	field Options.IdleTimeout time.Duration config:"idle_timeout"
+src/components/database	field Options.Lifetime time.Duration config:"lifetime"
+src/components/database	field Options.MaxIdle int config:"max_idle"
+src/components/database	field Options.MaxOpen int config:"max_open"
+src/components/database	func ConfigProvider() map[string]any
+src/components/database	func Open(opts *Options) (*database/sql.DB, func() error, error)
+src/components/database	type Options struct
+src/components/queue	field Options.Group string config:"group"
+src/components/queue	field Options.Idle time.Duration config:"idle"
+src/components/queue	func ConfigProvider() map[string]any
+src/components/queue	func Open(client *github.com/redis/go-redis/v9.Client, cfg *config.Repository, opts *Options) (*queue/redisstream.Driver, func() error, error)
+src/components/queue	func Registry() *queue.Registry
+src/components/queue	type Options struct
+src/components/redis	field Options.Addr string config:"addr"
+src/components/redis	field Options.DB int config:"db"
+src/components/redis	field Options.DialTimeout time.Duration config:"dial_timeout"
+src/components/redis	field Options.Password string config:"password"
+src/components/redis	field Options.Prefix string config:"prefix"
+src/components/redis	func ConfigProvider() map[string]any
+src/components/redis	func Open(opts *Options) (*github.com/redis/go-redis/v9.Client, func() error, error)
+src/components/redis	type Options struct
+src/components/sentry	field Options.Capacity int config:"capacity"
+src/components/sentry	field Options.DSN string config:"dsn"
+src/components/sentry	field Options.Enabled bool config:"enabled"
+src/components/sentry	field Options.Environment string config:"environment"
+src/components/sentry	field Options.Logs bool config:"logs"
+src/components/sentry	field Options.Metrics bool config:"metrics"
+src/components/sentry	field Options.ProfileLabels bool config:"profile_labels"
+src/components/sentry	field Options.Release string config:"release"
+src/components/sentry	func ConfigProvider() map[string]any
+src/components/sentry	func Open(opts *Options) (*sentry.Integration, func() error, error)
+src/components/sentry	type Options struct
+src/sentry	func (*Integration).Middleware(labels bool) web.Middleware
+src/sentry	func NewIntegration(opts Options) (*Integration, func() error, error)

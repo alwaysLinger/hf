@@ -7,13 +7,13 @@ import (
  "net/http"
  "os"
  "strings"
- [[if or .Redis .ORM]]"time"[[end]]
- [[if .ORM]]"database/sql"[[end]]
+ [[if or .Redis .DB]]"time"[[end]]
+ [[if .DB]]"database/sql"[[end]]
 
  [[if .Redis]]"github.com/redis/go-redis/v9"[[end]]
  "github.com/hyperf/hyperf-go/src/config"
  "github.com/hyperf/hyperf-go/src/web"
- [[if not .Metrics]]"github.com/hyperf/hyperf-go/src/telemetry"[[end]]
+ [[if not (or .Metrics .Sentry)]]"github.com/hyperf/hyperf-go/src/telemetry"[[end]]
  [[if or .ORM .Queue]]"github.com/hyperf/hyperf-go/src/validation"[[end]]
 )
 
@@ -34,7 +34,7 @@ func NewApplication(c *config.Repository)(*Application,error){
  if env=="production"{
   keys,ok:=c.Get("hf_deployment.secret_files",nil).([]any)
   if !ok{return nil,errors.New("production requires hf_deployment")}
-  required:=map[string]bool{[[if .ORM]]"database.dsn":true,[[end]][[if .Redis]]"redis.password":true,[[end]]}
+  required:=map[string]bool{[[if .DB]]"database.dsn":true,[[end]][[if .Redis]]"redis.password":true,[[end]]}
   for _,k:=range keys {if name,ok:=k.(string);ok{delete(required,name)}}
   if len(required)>0{return nil,errors.New("production requires mounted credentials")}
  }
@@ -49,7 +49,7 @@ func Info(_ context.Context,_ []string,a *Application)(string,error){
 //hyperf:provide
 func Exceptions()*web.ExceptionChain{return &web.ExceptionChain{web.JSONExceptions(nil)}}
 
-[[if not .Metrics]]
+[[if not (or .Metrics .Sentry)]]
 //hyperf:provide
 func Recorder()*telemetry.Recorder{return telemetry.NewRecorder()}
 [[end]]
@@ -58,21 +58,21 @@ func Recorder()*telemetry.Recorder{return telemetry.NewRecorder()}
 func Health(_ *http.Request)(web.Response,error){return web.Text(200,"ok"),nil}
 
 //hyperf:route GET /readyz
-func Ready(r *http.Request[[if .ORM]],db *sql.DB[[end]][[if .Redis]],rc *redis.Client[[end]])(web.Response,error){
- if !ready(r.Context()[[if .ORM]],db[[end]][[if .Redis]],rc[[end]]){return web.Text(503,"not ready"),nil}
+func Ready(r *http.Request[[if .DB]],db *sql.DB[[end]][[if .Redis]],rc *redis.Client[[end]])(web.Response,error){
+ if !ready(r.Context()[[if .DB]],db[[end]][[if .Redis]],rc[[end]]){return web.Text(503,"not ready"),nil}
  return web.Text(200,"ready"),nil
 }
 
 //hyperf:command app:preflight
-func Preflight(ctx context.Context,args []string,a *Application[[if .ORM]],db *sql.DB[[end]][[if .Redis]],rc *redis.Client[[end]])(string,error){
+func Preflight(ctx context.Context,args []string,a *Application[[if .DB]],db *sql.DB[[end]][[if .Redis]],rc *redis.Client[[end]])(string,error){
  if len(args)!=0 || a.Environment!="production"{return "",errors.New("app:preflight requires HF_ENV=production and no arguments")}
- if !ready(ctx[[if .ORM]],db[[end]][[if .Redis]],rc[[end]]){return "",errors.New("deployment dependencies not ready")}
+ if !ready(ctx[[if .DB]],db[[end]][[if .Redis]],rc[[end]]){return "",errors.New("deployment dependencies not ready")}
  return "production preflight OK",nil
 }
 
 // Check the same dependencies for deployments and HTTP readiness.
-func ready(ctx context.Context[[if .ORM]],db *sql.DB[[end]][[if .Redis]],rc *redis.Client[[end]]) bool {
- [[if or .Redis .ORM]]
+func ready(ctx context.Context[[if .DB]],db *sql.DB[[end]][[if .Redis]],rc *redis.Client[[end]]) bool {
+ [[if or .Redis .DB]]
  ctx,cancel:=context.WithTimeout(ctx,2*time.Second)
  defer cancel()
  [[end]]
@@ -80,6 +80,8 @@ func ready(ctx context.Context[[if .ORM]],db *sql.DB[[end]][[if .Redis]],rc *red
  // Readiness requires both connectivity and a deployed schema.
  rows,err:=db.QueryContext(ctx,"SELECT id, name FROM hf_catalog LIMIT 0")
  if err!=nil || rows.Close()!=nil{return false}
+ [[else if .DB]]
+ if db.PingContext(ctx)!=nil{return false}
  [[end]]
  [[if .Redis]]
  if rc.Ping(ctx).Err()!=nil{return false}

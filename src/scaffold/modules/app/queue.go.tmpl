@@ -117,6 +117,7 @@ func Worker(ctx context.Context, args []string, jobs *tasks.Tasks) (string, erro
 	return loopResult(ctx, jobs.Work(ctx), "worker failed")
 }
 
+[[if .Legacy]]
 // Generated jobs and services register typed handlers on this shared registry.
 //
 //hyperf:provide
@@ -140,6 +141,7 @@ func RegistryStream(client *redis.Client, cfg *config.Repository) (*redisstream.
 	return driver, driver.Close, nil
 }
 
+[[end]]
 //hyperf:command jobs:publish
 func PublishJob(ctx context.Context, args []string, driver *redisstream.Driver) (string, error) {
 	if len(args) != 1 || len(args[0]) > 64<<10 {

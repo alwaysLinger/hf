@@ -1,0 +1,14 @@
+package app
+
+[[if .DB]]
+//hyperf:component
+import _ "github.com/hyperf/hyperf-go/src/components/database"
+[[end]]
+[[if .Queue]]
+//hyperf:component
+import _ "github.com/hyperf/hyperf-go/src/components/queue"
+[[end]]
+[[if .Sentry]]
+//hyperf:component
+import _ "github.com/hyperf/hyperf-go/src/components/sentry"
+[[end]]

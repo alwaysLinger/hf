@@ -22,6 +22,7 @@ import (
 //go:embed watcher/*.go carbon/*.go constants/*.go rpn/*.go translation/*.go view/*.go viewengine/*.go swagger/*.go filesystem/*.go elasticsearch/*.go scout/*.go data/tx.go
 //go:embed database/*.go orm/*.go logger/*.go macroable/*.go serializer/*.go stringable/*.go validation/*.go resource/*.go
 //go:embed all:scaffold starter/catalog/*.go starter/tasks/*.go cache/*.go queue/redisstream/*.go queue/reliable/*.go queue/reliable/transition.lua schedule/*.go
+//go:embed components/*/*.go sentry/*.go
 var sources embed.FS
 
 const Framework = "github.com/hyperf/hyperf-go"

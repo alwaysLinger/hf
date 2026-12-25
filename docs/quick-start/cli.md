@@ -12,11 +12,12 @@
 | --- | --- | --- |
 | `hf new --preset minimal hello example.org/hello` | HTTP、配置、健康检查与应用信息 | Go |
 | `hf new --with rpc,metrics api example.org/api` | 最小应用加 JSON-RPC 与指标 | Go |
+| `hf new --with sentry,database,queue,metrics checkout example.org/checkout` | [内置组件与传递依赖](../core/components.md)，自动引入 Redis | 就绪检查需要 MySQL 和 Redis |
 | `hf new --with queue worker example.org/worker` | 最小应用加异步队列 | Redis |
 | `hf new --preset service shop example.org/shop` | 商品目录、缓存、队列、定时任务、RPC 与指标 | MySQL 和 Redis |
 | `hf new orders example.org/orders` | 默认订单示例 | 默认使用本地文件 |
 
-`--with` 适用于最小应用。`cache` 会引入 `orm`，`schedule` 会引入 `queue`。默认随附本地运行时。若已有可从 Go 模块代理下载的版本，可用 `hf new --require VERSION DIR MODULE` 固定依赖。请使用明确的模块版本号。
+`--with` 适用于最小应用。`cache` 会引入 `orm`，`schedule` 会引入 `queue`。`database`、`redis`、`sentry` 可单独选择。默认随附本地运行时。若已有可从 Go 模块代理下载的版本，可用 `hf new --require VERSION DIR MODULE` 固定依赖。请使用明确的模块版本号。
 
 ## 生成业务代码
 

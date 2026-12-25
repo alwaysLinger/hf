@@ -16,7 +16,7 @@ import (
 	"github.com/hyperf/hyperf-go/src/weaving"
 )
 
-const usage = `hf new [--preset orders|minimal|service] [--with rpc,orm,cache,queue,schedule,metrics] [--require VERSION] DIR [MODULE]
+const usage = `hf new [--preset orders|minimal|service] [--with rpc,orm,cache,queue,schedule,metrics,database,redis,sentry] [--require VERSION] DIR [MODULE]
 hf build [DIR]
 hf make module NAME [DIR]
 hf make service NAME [DIR]

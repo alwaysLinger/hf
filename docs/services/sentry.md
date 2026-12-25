@@ -2,9 +2,9 @@
 
 [开发手册](../README.md) · [日志、指标与追踪](observability.md) · [消息队列](queue.md)
 
-完整框架模块提供 `github.com/hyperf/hyperf-go/src/sentry`。组件通过 HTTP 发送 Sentry Envelope，无全局初始化，也不自动读取环境变量。精简骨架未内置该包。若无需接入，省略这个包和回调即可使用日志、Prometheus 与 OpenTelemetry。
+完整框架模块提供 `github.com/hyperf/hyperf-go/src/sentry`。组件通过 HTTP 发送 Sentry Envelope，无全局初始化，也不自动读取环境变量。创建应用时用 `hf new --with sentry demo` 选入该包。配置启用后骨架自行装配 HTTP 中间件，详见[内置组件](../core/components.md)。若无需接入，省略这个包和回调即可使用日志、Prometheus 与 OpenTelemetry。
 
-## 自动装配
+## 手动注册 Provider
 
 在应用构造时把 `sentry.Provider` 放进 `kernel.Build` 的服务列表。下例中的 dsn 是从应用密钥配置取得的项目公开 DSN，已有的全局中间件按原顺序传给 Provider。只注册一次全局中间件绑定。应用启动失败时容器会回收客户端，正常退出调用 `app.Close()`，发送器最多等待三秒。
 

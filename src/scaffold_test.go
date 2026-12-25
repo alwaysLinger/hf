@@ -123,3 +123,50 @@ func TestM16StarterDependencies(t *testing.T) {
 		}
 	}
 }
+
+func TestStarterComponents(t *testing.T) {
+	names := []string{"database", "redis", "queue", "sentry", "metrics", "rpc", "cache", "schedule", "orm"}
+	for mask := 0; mask < 1<<len(names); mask++ {
+		opts := ProjectOptions{Preset: "minimal"}
+		for i, name := range names {
+			if mask&(1<<i) != 0 {
+				opts.With = append(opts.With, name)
+			}
+		}
+		st, err := selectStarter("example.org/app", opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if st.includes("components/database/component.go") != st.DB() ||
+			st.includes("components/redis/component.go") != st.Redis() ||
+			st.includes("components/queue/component.go") != st.Queue ||
+			st.includes("components/sentry/component.go") != st.Sentry ||
+			st.includes("sentry/client.go") != st.Sentry {
+			t.Fatal("inconsistent bundle", st.Features())
+		}
+		err = fs.WalkDir(sources, "scaffold", func(path string, d fs.DirEntry, err error) error {
+			if err != nil || d.IsDir() || !st.includes(path) {
+				return err
+			}
+			raw, err := sources.ReadFile(path)
+			if err != nil {
+				return err
+			}
+			data, err := st.render(path, raw)
+			if err != nil {
+				return err
+			}
+			if strings.HasSuffix(path, ".json.tmpl") && !json.Valid(data) {
+				t.Fatal(st.Features(), path)
+			}
+			if strings.HasSuffix(path, ".go.tmpl") {
+				_, err = format.Source(data)
+			}
+			return err
+		})
+		if err != nil {
+			t.Fatal(st.Features(), err)
+		}
+	}
+	t.Log("512 starter selections rendered and checked for Go syntax and JSON validity")
+}

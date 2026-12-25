@@ -8,14 +8,15 @@ import(
  "net/url"
  "time"
 
- "github.com/go-sql-driver/mysql"
+ [[if .Legacy]]"github.com/go-sql-driver/mysql"[[end]]
  [[if .Cache]]"github.com/hyperf/hyperf-go/src/cache"[[end]]
- "github.com/hyperf/hyperf-go/src/config"
+ [[if .Legacy]]"github.com/hyperf/hyperf-go/src/config"[[end]]
  "github.com/hyperf/hyperf-go/src/starter/catalog"
  "github.com/hyperf/hyperf-go/src/telemetry"
  "github.com/hyperf/hyperf-go/src/web"
 )
 
+[[if .Legacy]]
 //hyperf:provide
 func Database(c *config.Repository)(*sql.DB,func()error,error){
  dsn,_:=c.Get("database.dsn",nil).(string)
@@ -33,6 +34,7 @@ func Database(c *config.Repository)(*sql.DB,func()error,error){
  return db,db.Close,nil
 }
 
+[[end]]
 //hyperf:provide
 func Catalog(db *sql.DB,rec *telemetry.Recorder[[if .Cache]],store *cache.Store[[end]])(*catalog.Catalog,error){
  return catalog.New(db,[[if .Cache]]store[[else]]nil[[end]],rec)
