@@ -4,6 +4,7 @@
 
 以下功能需要使用当前主线源码，未包含在 `v0.1.0-beta.1` 候选包内。
 
+- [服务治理](docs/services/governance.md)支持 Redis 共享限流、窗口熔断、自定义退避、加权随机、RPC 节点摘除与恢复，以及多服务注册回滚。原有默认策略保持不变。
 - [双向游标分页](docs/data/database.md)支持按主键或指定列翻页。排序值相同时按主键升序排列。
 - [MySQL 反向迁移](docs/data/migrations.md)可以从已有 InnoDB 表生成建表文件，保留索引并移除当前自增计数。
 - [缓存失效补偿](docs/data/cache.md)新增 PostgreSQL 支持。原 MySQL 构造函数继续可用。

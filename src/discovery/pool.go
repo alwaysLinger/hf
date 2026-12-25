@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math/rand/v2"
 	"net/url"
 	"slices"
 	"strconv"
@@ -26,7 +27,10 @@ type Pool struct {
 	mu              sync.Mutex
 	nodes           []Node
 	current         []int64
-	total           int64
+	random          *rand.Rand
+	health          map[string]*nodeHealth
+	threshold       int
+	cooldown        time.Duration
 	issued, applied uint64
 }
 
@@ -54,7 +58,6 @@ func (p *Pool) Replace(nodes []Node) error {
 func (p *Pool) apply(nodes []Node, seq uint64) error {
 	next := slices.Clone(nodes)
 	seen := make(map[string]bool, len(next))
-	var total int64
 	for i := range next {
 		n := &next[i]
 		if _, e := parseEndpoint(n.URL); e != nil || n.Weight < 0 || n.Weight > 1000000 || seen[n.URL] {
@@ -64,7 +67,6 @@ func (p *Pool) apply(nodes []Node, seq uint64) error {
 		if n.Weight == 0 {
 			n.Weight = 1
 		}
-		total += int64(n.Weight)
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -81,7 +83,17 @@ func (p *Pool) apply(nodes []Node, seq uint64) error {
 	if !slices.Equal(next, p.nodes) {
 		p.nodes = next
 		p.current = make([]int64, len(next))
-		p.total = total
+		if p.health != nil {
+			updated := make(map[string]*nodeHealth, len(next))
+			for _, n := range next {
+				h := p.health[n.URL]
+				if h == nil {
+					h = &nodeHealth{}
+				}
+				updated[n.URL] = h
+			}
+			p.health = updated
+		}
 	}
 	return nil
 }
@@ -94,22 +106,11 @@ func (p *Pool) Len() int {
 	return len(p.nodes)
 }
 
-// Next uses smooth weighted round robin. Equal weights give ordinary round robin.
+// Next selects a healthy node without feedback. Use Acquire to probe ejected nodes.
 func (p *Pool) Next() (Node, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	if len(p.nodes) == 0 {
-		return Node{}, ErrNoNodes
-	}
-	best := 0
-	for i, n := range p.nodes {
-		p.current[i] += int64(n.Weight)
-		if p.current[i] > p.current[best] {
-			best = i
-		}
-	}
-	p.current[best] -= p.total
-	return p.nodes[best], nil
+	return p.choose(false)
 }
 
 type Instance struct {

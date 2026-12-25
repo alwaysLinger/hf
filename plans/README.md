@@ -2,7 +2,7 @@
 
 阶段计划、评估、差异、复测说明和原始记录按阶段归档。开发者请从[开发手册](../docs/README.md)开始。
 
-[项目演进与验证流程](project-history.md) · [前期评估](history/assessment.md) · [旧文档目录](history/README.md) · [M27 数据访问](m27/README.md)
+[项目演进与验证流程](project-history.md) · [前期评估](history/assessment.md) · [旧文档目录](history/README.md) · [M28 服务治理](m28/README.md)
 
 | 阶段 | 产物 |
 | --- | --- |
@@ -38,5 +38,6 @@
 | M25 | [108 组件矩阵](m25/Hyperf_Go_M25_108组件迁移进度.csv) · [发行准备](m25/README.md) · [预发布说明草稿](m25/release-notes.md) |
 | M26 | [108 组件矩阵](m26/Hyperf_Go_M26_108组件迁移进度.csv) · [独立应用与原包验收](m26/README.md) · [候选清单](m26/candidate.json) |
 | M27 | [108 组件矩阵](m27/Hyperf_Go_M27_108组件迁移进度.csv) · [数据库与 ORM](m27/README.md) · [新增 API](m27/api-additions.txt) |
+| M28 | [108 组件矩阵](m28/Hyperf_Go_M28_108组件迁移进度.csv) · [服务治理](m28/README.md) · [新增 API](m28/api-additions.txt) |
 
 历史清单按复测目录的原始布局记录相对路径。执行 `make verify` 会在临时目录组合分散在源码、文档和产物中的文件，再执行对应清单校验。R2 仅保留汇总和原始数据摘要，省略 90 份逐请求压缩表。

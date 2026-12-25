@@ -40,7 +40,7 @@
 ## 异步任务与微服务
 
 - [异步队列、幂等与接管](services/queue.md) · [定时任务](services/scheduler.md)
-- [RPC](services/rpc.md) · [服务注册与发现](services/discovery.md)
+- [RPC](services/rpc.md) · [服务注册与发现](services/discovery.md) · [限流、重试与节点恢复](services/governance.md)
 
 ## 运行与部署
 

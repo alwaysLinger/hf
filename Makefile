@@ -151,3 +151,10 @@ orm-check:
 
 orm-live:
 	bash scripts/m27-data.sh live
+
+.PHONY: governance-check governance-live
+governance-check:
+	bash scripts/m28-governance.sh core
+
+governance-live:
+	bash scripts/m28-governance.sh live

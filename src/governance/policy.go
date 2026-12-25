@@ -38,7 +38,7 @@ func (b *Bucket) Allow() bool {
 	return true
 }
 
-// Breaker counts consecutive failed logical operations. It admits one probe
+// Breaker counts failed logical operations. It admits one probe
 // after the cooldown and fences completions from a previous generation.
 type Breaker struct {
 	mu                  sync.Mutex
@@ -47,6 +47,7 @@ type Breaker struct {
 	until               time.Time
 	probe               bool
 	epoch               uint64
+	window              *failureWindow
 }
 
 func NewBreaker(threshold int, cooldown time.Duration) (*Breaker, error) {
@@ -55,6 +56,26 @@ func NewBreaker(threshold int, cooldown time.Duration) (*Breaker, error) {
 	}
 	return &Breaker{threshold: threshold, cooldown: cooldown}, nil
 }
+
+type failureWindow struct {
+	width time.Duration
+	times []time.Time
+}
+
+// NewWindowBreaker trips on threshold failed logical calls in (now-window, now].
+// Intervening successes do not erase failures. A successful probe resets history.
+func NewWindowBreaker(threshold int, window, cooldown time.Duration) (*Breaker, error) {
+	if window <= 0 {
+		return nil, errors.New("governance: invalid failure window")
+	}
+	b, err := NewBreaker(threshold, cooldown)
+	if err != nil {
+		return nil, err
+	}
+	b.window = &failureWindow{width: window}
+	return b, nil
+}
+
 func (b *Breaker) begin() (uint64, error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -78,6 +99,9 @@ func (b *Breaker) end(epoch uint64, failed, ignored bool) {
 		return
 	}
 	if !failed {
+		if b.window != nil && !probe {
+			return
+		}
 		b.failures = 0
 		b.until = time.Time{}
 		if probe {
@@ -85,10 +109,23 @@ func (b *Breaker) end(epoch uint64, failed, ignored bool) {
 		}
 		return
 	}
-	b.failures++
+	now := time.Now()
+	if w := b.window; w != nil {
+		cutoff := now.Add(-w.width)
+		for len(w.times) > 0 && !w.times[0].After(cutoff) {
+			w.times = w.times[1:]
+		}
+		w.times = append(w.times, now)
+		b.failures = len(w.times)
+	} else {
+		b.failures++
+	}
 	if probe || b.failures >= b.threshold {
+		if b.window != nil {
+			b.window.times = nil
+		}
 		b.epoch++
-		b.until = time.Now().Add(b.cooldown)
+		b.until = now.Add(b.cooldown)
 	}
 }
 
@@ -103,6 +140,30 @@ type Policy struct {
 // Do does not retry a write unless the caller explicitly declares it idempotent.
 // transient should classify only failures of the remote dependency.
 func (p Policy) Do(ctx context.Context, idempotent bool, transient func(error) bool, fn func(context.Context, int) error) (err error) {
+	return p.DoWithBackoff(ctx, idempotent, transient, nil, fn)
+}
+
+// ExponentialBackoff returns a capped delay. Retry one waits initial.
+// Saturate before multiplication so large durations cannot wrap.
+func ExponentialBackoff(initial, maximum time.Duration) (func(int) time.Duration, error) {
+	if initial <= 0 || maximum < initial {
+		return nil, errors.New("governance: invalid backoff bounds")
+	}
+	return func(retry int) time.Duration {
+		delay := initial
+		for i := 1; i < retry; i++ {
+			if delay >= maximum-delay {
+				return maximum
+			}
+			delay *= 2
+		}
+		return delay
+	}, nil
+}
+
+// DoWithBackoff calls backoff only between retryable, idempotent attempts.
+// A nil function uses Policy.Backoff. Returning a negative delay stops retries.
+func (p Policy) DoWithBackoff(ctx context.Context, idempotent bool, transient func(error) bool, backoff func(int) time.Duration, fn func(context.Context, int) error) (err error) {
 	if fn == nil || transient == nil || p.Backoff < 0 || p.Attempts < 0 || p.Attempts > 100 {
 		return errors.New("governance: invalid policy")
 	}
@@ -146,11 +207,18 @@ func (p Policy) Do(ctx context.Context, idempotent bool, transient func(error) b
 		if !retry || i == attempts {
 			return err
 		}
-		if p.Backoff > 0 {
+		delay := p.Backoff
+		if backoff != nil {
+			delay = backoff(i)
+		}
+		if delay < 0 {
+			return err
+		}
+		if delay > 0 {
 			select {
 			case <-ctx.Done():
 				return ctx.Err()
-			case <-time.After(p.Backoff):
+			case <-time.After(delay):
 			}
 		}
 	}

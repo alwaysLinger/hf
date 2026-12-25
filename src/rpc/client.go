@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/hyperf/hyperf-go/src/discovery"
 	"github.com/hyperf/hyperf-go/src/governance"
 	"github.com/hyperf/hyperf-go/src/telemetry"
 )
@@ -54,7 +55,25 @@ func (c *Client) Call(ctx context.Context, call Call) (reply Reply, err error) {
 // Validate typed results before finishing either span and before the breaker
 // records the outcome. A contract error is a protocol failure, not a retry.
 func (c *Client) call(ctx context.Context, call Call, validate func(json.RawMessage) error) (reply Reply, err error) {
-	if c.Next == nil || c.Timeout <= 0 || call.Method == "" || !telemetry.Current(ctx).Valid() {
+	return c.invoke(ctx, call, validate, nil, nil)
+}
+
+// CallWithPool selects and reports a node for each attempt instead of using
+// Client.Next. A nil backoff retains the fixed delay configured in Policy.
+func (c *Client) CallWithPool(ctx context.Context, call Call, pool *discovery.Pool, backoff func(int) time.Duration) (Reply, error) {
+	if pool == nil {
+		return Reply{}, discovery.ErrInvalid
+	}
+	return c.invoke(ctx, call, nil, pool, backoff)
+}
+
+func dependencyFailure(err error) bool {
+	var remote *Error
+	return transient(err) || errors.Is(err, ErrProtocol) || errors.As(err, &remote) && (remote.Code == Timeout || remote.Code == InternalError)
+}
+
+func (c *Client) invoke(ctx context.Context, call Call, validate func(json.RawMessage) error, pool *discovery.Pool, backoff func(int) time.Duration) (reply Reply, err error) {
+	if pool == nil && c.Next == nil || c.Timeout <= 0 || call.Method == "" || !telemetry.Current(ctx).Valid() {
 		return reply, errors.New("rpc: invalid client or call")
 	}
 	params, err := json.Marshal(call.Params)
@@ -78,13 +97,21 @@ func (c *Client) call(ctx context.Context, call Call, validate func(json.RawMess
 	id := telemetry.Current(ctx).RequestID
 	policy := c.Policy
 	if policy.CountsFailure == nil {
-		policy.CountsFailure = func(err error) bool {
-			var remote *Error
-			return transient(err) || errors.Is(err, ErrProtocol) || errors.As(err, &remote) && (remote.Code == Timeout || remote.Code == InternalError)
-		}
+		policy.CountsFailure = dependencyFailure
 	}
-	err = policy.Do(ctx, call.Idempotent, transient, func(ctx context.Context, attempt int) (e error) {
-		endpoint, e := c.Next()
+	err = policy.DoWithBackoff(ctx, call.Idempotent, transient, backoff, func(ctx context.Context, attempt int) (e error) {
+		var endpoint string
+		outcome := context.Canceled
+		if pool == nil {
+			endpoint, e = c.Next()
+		} else {
+			node, report, err := pool.Acquire()
+			if err != nil {
+				return err
+			}
+			defer func() { report(outcome) }()
+			endpoint = node.URL
+		}
 		if e != nil {
 			return e
 		}
@@ -104,6 +131,14 @@ func (c *Client) call(ctx context.Context, call Call, validate func(json.RawMess
 		reply, e = c.post(child, endpoint, body, md)
 		if e == nil && validate != nil {
 			e = validate(reply.Result)
+		}
+		if pool != nil && ctx.Err() != context.Canceled {
+			outcome = nil
+			if ctx.Err() == context.DeadlineExceeded {
+				outcome = context.DeadlineExceeded
+			} else if dependencyFailure(e) {
+				outcome = e
+			}
 		}
 		return e
 	})

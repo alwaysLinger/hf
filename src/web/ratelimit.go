@@ -26,6 +26,31 @@ func RateLimit(limit int, period time.Duration, maxSubjects int) (Middleware, er
 		limit: limit, period: period, capacity: maxSubjects,
 		active: make(map[string]*list.Element),
 	}
+	return subjectMiddleware(b.admit), nil
+}
+
+// SharedRateLimit uses an authenticated subject and a shared admission function.
+// A positive wait returns 429. Backend failures fail closed without exposing details.
+func SharedRateLimit(admit func(context.Context, string) (time.Duration, error)) (Middleware, error) {
+	if admit == nil {
+		return nil, errors.New("web: missing admission function")
+	}
+	return subjectMiddleware(func(ctx context.Context, subject string) error {
+		wait, err := admit(ctx, subject)
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		if err != nil || wait < 0 {
+			return retryAfter(503, time.Second)
+		}
+		if wait > 0 {
+			return retryAfter(429, wait)
+		}
+		return nil
+	}), nil
+}
+
+func subjectMiddleware(admit func(context.Context, string) error) Middleware {
 	return func(next Handler) Handler {
 		return func(r *http.Request) (Response, error) {
 			ctx := r.Context()
@@ -36,12 +61,12 @@ func RateLimit(limit int, period time.Duration, maxSubjects int) (Middleware, er
 			if !ok {
 				return Response{}, challenge(401, "Bearer")
 			}
-			if err := b.admit(ctx, p.Subject); err != nil {
+			if err := admit(ctx, p.Subject); err != nil {
 				return Response{}, err
 			}
 			return next(r)
 		}
-	}, nil
+	}
 }
 
 type subjectBuckets struct {
