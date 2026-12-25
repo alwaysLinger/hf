@@ -95,6 +95,10 @@ func (c *Client) enqueue(kind string, payload object) {
 		payload["event_id"] = id
 		payload["platform"] = "go"
 	}
+	c.submit(header, object{"type": kind, "content_type": "application/json"}, payload)
+}
+
+func (c *Client) submit(header, item, payload object) {
 	body, err := json.Marshal(payload)
 	if err != nil || len(body) > 256<<10 {
 		c.dropped.Add(1)
@@ -103,7 +107,8 @@ func (c *Client) enqueue(kind string, payload object) {
 	var buf bytes.Buffer
 	enc := json.NewEncoder(&buf)
 	_ = enc.Encode(header)
-	_ = enc.Encode(object{"type": kind, "length": len(body), "content_type": "application/json"})
+	item["length"] = len(body)
+	_ = enc.Encode(item)
 	buf.Write(body)
 	buf.WriteByte('\n')
 	c.mu.Lock()

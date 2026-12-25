@@ -4,7 +4,28 @@
 
 完整框架模块提供 `github.com/hyperf/hyperf-go/src/sentry`。组件通过 HTTP 发送 Sentry Envelope，无全局初始化，也不自动读取环境变量。精简骨架未内置该包。若无需接入，省略这个包和回调即可使用日志、Prometheus 与 OpenTelemetry。
 
-## 初始化
+## 自动装配
+
+在应用构造时把 `sentry.Provider` 放进 `kernel.Build` 的服务列表。下例中的 dsn 是从应用密钥配置取得的项目公开 DSN，已有的全局中间件按原顺序传给 Provider。只注册一次全局中间件绑定。应用启动失败时容器会回收客户端，正常退出调用 `app.Close()`，发送器最多等待三秒。
+
+~~~go
+opts := sentry.Options{
+    DSN: dsn, Environment: "production", Release: "orders@1.2.0",
+    Logs: true, Metrics: true,
+}
+services := []di.Provider{sentry.Provider(opts)}
+app, err := kernel.Build(cfg, bus, services, bindRoutes)
+if err != nil {
+    return err
+}
+defer app.Close()
+~~~
+
+该方式适用于由应用控制服务注册的启动入口。全局中间件在路由处理前读取请求标识和 W3C Traceparent，非法或重复的关联头会被忽略。每个请求使用固定事务名 `http.server`，不会把原始路径放进事务名。已装配 HTTP 追踪或异常上报时，选择下面的手动方式复用现有边界，以免重复上报。无需接入时省略 Provider。
+
+在绑定函数中通过 `di.Get[*sentry.Integration](a.Container)` 取得组件。子操作使用其 Recorder，队列通过 `i.Recorder.JobHandler(i.Signals.GuardJob(handle))` 接入。可配置 `opts.Tracer = otel.NewTracer(provider)` 复用已有 OpenTelemetry provider。设置 `opts.Logger` 可同时写入应用的本地 slog 日志。应用负责关闭借用的资源。
+
+## 手动初始化
 
 从应用配置读取项目的公开 DSN，使用 HTTPS。自托管服务可带路径前缀。仅允许数字回环地址使用 HTTP。不要使用含密钥密码的旧式 DSN。以下代码放在应用启动函数中，log 为应用的 slog 日志实例，provider 为已配置好的 OpenTelemetry TracerProvider。
 
@@ -47,4 +68,25 @@ return client.Transaction(ctx, "orders.create", func(work context.Context) error
 
 发送队列容量可配置为 1 至 4096。队列满、发送失败、限流期间或关闭后均可能丢弃事件。单个请求超时三秒，拒绝重定向，不自动重试。限流会暂缓整个客户端发送。用 `client.Stats()` 读取 HTTP 成功响应数和丢弃数，启动和结束签到均单独计数。关闭超时将取消在途发送并丢弃余下事件。
 
-该组件实现异常、性能事务、操作轨迹和定时签到。环境与版本用于标记事件，不会创建发布记录。暂未采集性能剖析、会话回放或完整日志流。
+环境与版本用于标记事件，不会创建发布记录。组件不采集会话回放。
+
+## 日志与指标
+
+`Logs` 和 `Metrics` 默认关闭，分别开启可让每个已完成的操作发送一条固定名称的日志、一个含计数和耗时分布的指标批次。每个开启的开关会多占用一个发送队列位置。未采样的操作也会发送。仅带固定的角色、结果和链路标识，省略方法名、请求编号和原始日志参数。监测队列丢弃量，按业务量决定是否开启。
+
+手动调用始终发送，与自动开关无关。以下调用放在持有活动请求上下文 ctx 和客户端 client 的业务代码中。
+
+~~~go
+client.Log(ctx, slog.LevelInfo, "orders.created")
+client.Count(ctx, "orders.created", 1)
+client.Gauge(ctx, "orders.queue_depth", 8)
+client.Distribution(ctx, "orders.latency_ms", 12.5)
+~~~
+
+名称沿用事务名限制，请传入固定事件名。计数增量不可为负，瞬时值和分布样本必须为有限数。丢弃无效的调用并计入 Stats。没有活动跨度时每次调用独立生成 Trace ID。
+
+## 本地 CPU 剖析
+
+在受控的诊断任务中使用 `telemetry.CPUProfile(ctx, dst, 5*time.Second)`。dst 为应用管理的本地 io.Writer，请选用有访问限制的文件并自行关闭。采集时长须大于零且不超过 30 秒，取消上下文会提前停止采集。调用会等待写入完成，避免使用会阻塞的输出端。用 `go tool pprof` 分析生成的文件。
+
+开启 `ProfileLabels` 时，HTTP 请求处理期间附加 trace_id 和 span_id 标签。该选项本身不会启动采样。Go 的 CPU 剖析覆盖整个进程，同一时刻只能有一个采集者。剖析文件可能包含函数名、路径和关联标识，仅保存在调用者指定的位置，不会上传到 Sentry。

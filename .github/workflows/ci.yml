@@ -837,3 +837,40 @@ jobs:
           go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/pre-observe" -check plans/m31/api.txt
       - name: Require clean Go formatting
         run: test ! -s "$RUNNER_TEMP/format.diff"
+
+  m32-sentry:
+    name: M32 / Go ${{ matrix.go }} / Sentry SDK and Relay
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m32-live]'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        go: ['1.26.12', '1.27.0']
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: ${{ matrix.go }}
+          cache: false
+      - name: Review the change against the pre-sentry revision
+        run: |
+          base=e286f13b7b7eb86c8696a99b6ab5b328e583a59a
+          git merge-base --is-ancestor "$base" HEAD
+          git diff --check "$base" HEAD
+          mkdir "$RUNNER_TEMP/pre-sentry"
+          git archive "$base" | tar -x -C "$RUNNER_TEMP/pre-sentry"
+          git diff --name-only --diff-filter=ACMR -z "$base" HEAD -- 'src/*.go' | xargs -0 -r gofmt -d | tee "$RUNNER_TEMP/format.diff"
+      - run: bash scripts/m32-sentry.sh core
+      - run: bash scripts/m32-sentry.sh live
+      - name: Compare public declarations and type contracts
+        env:
+          GOWORK: 'off'
+          GOTOOLCHAIN: local
+        run: |
+          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/pre-sentry" -check plans/m32/api.txt
+      - name: Require clean Go formatting
+        run: test ! -s "$RUNNER_TEMP/format.diff"

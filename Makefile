@@ -179,3 +179,10 @@ telemetry-check:
 
 telemetry-live:
 	bash scripts/m31-observe.sh live
+
+.PHONY: sentry-check sentry-live
+sentry-check:
+	bash scripts/m32-sentry.sh core
+
+sentry-live:
+	bash scripts/m32-sentry.sh live

@@ -39,10 +39,15 @@ type bridge struct{ tracer trace.Tracer }
 // NewRecorder borrows an SDK provider, including any configured processors.
 // Passing nil selects the built-in recorder without an SDK.
 func NewRecorder(p trace.TracerProvider, observers ...func(context.Context, telemetry.CompletedSpan)) *telemetry.Recorder {
+	return telemetry.NewTracingRecorder(NewTracer(p), observers...)
+}
+
+// NewTracer adapts a borrowed provider for application integrations.
+func NewTracer(p trace.TracerProvider) telemetry.Tracer {
 	if p == nil {
-		return telemetry.NewRecorder(observers...)
+		return nil
 	}
-	return telemetry.NewTracingRecorder(bridge{p.Tracer("github.com/hyperf/hyperf-go")}, observers...)
+	return bridge{p.Tracer("github.com/hyperf/hyperf-go")}
 }
 
 func remote(value string) trace.SpanContext {

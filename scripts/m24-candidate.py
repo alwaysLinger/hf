@@ -125,7 +125,7 @@ def soak(out):
 
 def upgrade(out, base, stage):
     run(out / "api.log", ["go", "run", "./src/internal/apicheck", "-base-root", str(base),
-                          "-check", "plans/m31/api.txt"])
+                          "-check", "plans/m32/api.txt"])
     log = run(out / "install.log", ["bash", "scripts/m7-release.sh"],
               HF_UPGRADE_SOURCE=str(base), HF_UPGRADE_FROM=stage)
     for proof in ("installed from local proxy", f"{stage} pinned application passed",
