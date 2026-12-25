@@ -114,7 +114,7 @@ if op == 'replay' then
     redis.call('HINCRBY', job, 'generation', 1)
     redis.call('HSET', job, 'attempts', 0)
     redis.call('ZREM', dead, id)
-    schedule(now, '')
+    schedule(now + tonumber(ARGV[4]), '')
     return {'ok'}
 end
 

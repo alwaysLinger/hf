@@ -18,7 +18,7 @@ func retryDelay(delays []int64, attempt int) int64 {
 	return delays[min(attempt, len(delays))-1]
 }
 
-func one(ctx context.Context, fn queue.Handler, m queue.Message) (reason string) {
+func one(ctx context.Context, fn queue.Handler, m queue.Message) (reason string, delayMS int64) {
 	defer func() {
 		if recover() != nil {
 			reason = "panic"
@@ -34,13 +34,17 @@ func one(ctx context.Context, fn queue.Handler, m queue.Message) (reason string)
 	err := fn(ctx, m)
 	switch {
 	case err == nil:
-		return "done"
+		return "done", 0
 	case errors.Is(err, queue.ErrPermanent):
-		return "permanent"
+		return "permanent", 0
 	case errors.Is(ctx.Err(), context.DeadlineExceeded) || errors.Is(err, context.DeadlineExceeded):
-		return "timeout"
+		return "timeout", 0
 	default:
-		return "retry"
+		var hint *deferredRetry
+		if errors.As(err, &hint) {
+			delayMS = int64((hint.wait-1)/time.Millisecond) + 1
+		}
+		return "retry", delayMS
 	}
 }
 
@@ -85,14 +89,15 @@ func (q *Queue) Handle(ctx context.Context, ticket queue.Message) error {
 	}
 	// Join the callback even on cancellation. runtime.Goexit unwinds its
 	// goroutine without returning to the caller, so handle it like a panic.
-	outcome := make(chan string, 1)
+	done := make(chan struct{})
+	reason, delayMS := "goexit", int64(0)
 	go func() {
-		reason := "goexit"
-		defer func() { outcome <- reason }()
-		reason = one(attempt, q.cfg.Handler, m)
+		defer close(done)
+		reason, delayMS = one(attempt, q.cfg.Handler, m)
 	}()
-	reason := <-outcome
-	_, err = q.change(ctx, "finish", ticket.ID, token, reason, retryDelay(delays, n), q.cfg.Retention.Milliseconds())
+	<-done
+	delayMS = max(delayMS, retryDelay(delays, n))
+	_, err = q.change(ctx, "finish", ticket.ID, token, reason, delayMS, q.cfg.Retention.Milliseconds())
 	return err
 }
 

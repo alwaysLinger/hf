@@ -39,7 +39,7 @@ func TestM17InvocationReliable(t *testing.T) {
 		}
 	}
 	for i, want := range []string{"panic", "timeout", "done"} {
-		got := one(parent, fn, queue.Message{Name: "notification"})
+		got, _ := one(parent, fn, queue.Message{Name: "notification"})
 		if got != want || released != i+1 || parent.Err() != nil || contextx.Has(parent, "active") {
 			t.Fatal(got, released, parent.Err())
 		}

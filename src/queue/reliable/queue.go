@@ -238,6 +238,15 @@ func (q *Queue) Replay(ctx context.Context, id string) error {
 // ReplayAt atomically requires a dead job at the operator's observed generation.
 // A stale request cannot reset a later generation's exhausted retry budget.
 func (q *Queue) ReplayAt(ctx context.Context, id string, generation uint64) error {
-	_, err := q.change(ctx, "replay", id, generation)
+	return q.ReplayAfter(ctx, id, generation, 0)
+}
+
+// ReplayAfter schedules a dead job against the Redis clock. The state check,
+// generation change and delayed enqueue are one atomic operation.
+func (q *Queue) ReplayAfter(ctx context.Context, id string, generation uint64, delay time.Duration) error {
+	if !whole(delay) {
+		return queue.ErrInvalid
+	}
+	_, err := q.change(ctx, "replay", id, generation, delay.Milliseconds())
 	return err
 }

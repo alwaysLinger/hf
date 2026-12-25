@@ -1,0 +1,8 @@
+CREATE TABLE IF NOT EXISTS hf_inbox (
+  subscriber VARBINARY(255) NOT NULL,
+  message_id VARBINARY(255) NOT NULL,
+  fingerprint BINARY(32) NOT NULL,
+  completed TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  received_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (subscriber, message_id)
+) ENGINE=InnoDB

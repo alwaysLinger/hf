@@ -32,6 +32,7 @@ type Driver struct {
 	once                sync.Once
 	closeErr            error
 	consuming           atomic.Bool
+	deadLetter          bool
 }
 
 var _ queue.Driver = (*Driver)(nil)
@@ -39,6 +40,20 @@ var _ queue.Driver = (*Driver)(nil)
 // New declares a durable, non-exclusive queue and opens one owned connection.
 // Publish and Consume each use dedicated channels on this connection.
 func New(cfg Config) (*Driver, error) {
+	return open(cfg, "")
+}
+
+// NewWithDeadLetter declares a durable dead queue and routes malformed or
+// permanent failures to it through the default exchange. Use a fresh source
+// queue or one with matching arguments. Ordinary failures are still requeued.
+func NewWithDeadLetter(cfg Config, deadQueue string) (*Driver, error) {
+	if strings.TrimSpace(deadQueue) == "" || len(deadQueue) > 255 || deadQueue == cfg.Queue {
+		return nil, errors.New("rabbit: require a distinct dead queue")
+	}
+	return open(cfg, deadQueue)
+}
+
+func open(cfg Config, deadQueue string) (*Driver, error) {
 	if strings.TrimSpace(cfg.Queue) == "" || len(cfg.Queue) > 255 || len(cfg.Exchange) > 255 || len(cfg.RoutingKey) > 255 {
 		return nil, errors.New("rabbit: invalid queue or routing configuration")
 	}
@@ -55,7 +70,14 @@ func New(cfg Config) (*Driver, error) {
 	}
 	ch, err := conn.Channel()
 	if err == nil {
-		_, err = ch.QueueDeclare(cfg.Queue, true, false, false, false, nil)
+		var args amqp.Table
+		if deadQueue != "" {
+			_, err = ch.QueueDeclare(deadQueue, true, false, false, false, nil)
+			args = amqp.Table{"x-dead-letter-exchange": "", "x-dead-letter-routing-key": deadQueue}
+		}
+		if err == nil {
+			_, err = ch.QueueDeclare(cfg.Queue, true, false, false, false, args)
+		}
 		_ = ch.Close()
 	}
 	if err != nil {
@@ -65,7 +87,7 @@ func New(cfg Config) (*Driver, error) {
 	if cfg.RoutingKey == "" {
 		cfg.RoutingKey = cfg.Queue
 	}
-	return &Driver{conn: conn, name: cfg.Queue, exchange: cfg.Exchange, key: cfg.RoutingKey}, nil
+	return &Driver{conn: conn, name: cfg.Queue, exchange: cfg.Exchange, key: cfg.RoutingKey, deadLetter: deadQueue != ""}, nil
 }
 
 func (d *Driver) Publish(ctx context.Context, msg queue.Message) error {
@@ -124,8 +146,9 @@ func (d *Driver) Publish(ctx context.Context, msg queue.Message) error {
 	}
 }
 
-// Consume holds one unacknowledged delivery at a time. On handler or decode
-// failure, requeue the delivery and leave instead of spinning on a poison job.
+// Consume holds one unacknowledged delivery at a time. By default a failure
+// requeues the delivery and stops. With a dead queue, reject malformed and
+// permanent failures without requeue and continue with the next delivery.
 func (d *Driver) Consume(ctx context.Context, h queue.Handler) error {
 	if err := ctx.Err(); err != nil {
 		return err
@@ -164,10 +187,17 @@ func (d *Driver) Consume(ctx context.Context, h queue.Handler) error {
 				return amqp.ErrClosed
 			}
 			msg, err := queue.Decode(row.Body)
+			malformed := err != nil
 			if err == nil {
 				err = h(ctx, msg)
 			}
 			if err != nil {
+				if d.deadLetter && ctx.Err() == nil && (malformed || errors.Is(err, queue.ErrPermanent)) {
+					if reject := row.Reject(false); reject != nil {
+						return errors.Join(err, reject)
+					}
+					continue
+				}
 				if nack := row.Nack(false, true); nack != nil {
 					return errors.Join(err, nack)
 				}

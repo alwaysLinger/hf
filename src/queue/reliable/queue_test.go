@@ -104,11 +104,11 @@ func TestReliableAttempt(t *testing.T) {
 		err  error
 		want string
 	}{{nil, "done"}, {queue.Permanent(errors.New("secret")), "permanent"}, {context.DeadlineExceeded, "timeout"}, {errors.New("unknown"), "retry"}} {
-		if got := one(t.Context(), func(context.Context, queue.Message) error { return tc.err }, queue.Message{}); got != tc.want {
+		if got, _ := one(t.Context(), func(context.Context, queue.Message) error { return tc.err }, queue.Message{}); got != tc.want {
 			t.Fatal(got)
 		}
 	}
-	if one(t.Context(), func(context.Context, queue.Message) error { panic("private") }, queue.Message{}) != "panic" {
+	if got, _ := one(t.Context(), func(context.Context, queue.Message) error { panic("private") }, queue.Message{}); got != "panic" {
 		t.Fatal("panic escaped")
 	}
 	var calls int

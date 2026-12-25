@@ -1,0 +1,5 @@
+src/queue/outbox	func (Store).Inbox(subscriber string, fn Handler) (queue.Handler, error)
+src/queue/outbox	var InboxSchema string
+src/queue/rabbit	func NewWithDeadLetter(cfg Config, deadQueue string) (*Driver, error)
+src/queue/reliable	func (*Queue).ReplayAfter(ctx context.Context, id string, generation uint64, delay time.Duration) error
+src/queue/reliable	func RetryAfter(err error, delay time.Duration) error

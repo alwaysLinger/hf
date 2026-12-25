@@ -158,3 +158,10 @@ governance-check:
 
 governance-live:
 	bash scripts/m28-governance.sh live
+
+.PHONY: queue-check queue-live
+queue-check:
+	bash scripts/m29-queue.sh core
+
+queue-live:
+	bash scripts/m29-queue.sh live

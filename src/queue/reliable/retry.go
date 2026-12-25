@@ -14,3 +14,21 @@ func (c Config) WithHyperfRetries(maxRetries int, delays ...time.Duration) Confi
 	c.RetryDelays = append([]time.Duration(nil), delays...)
 	return c
 }
+
+type deferredRetry struct {
+	cause error
+	wait  time.Duration
+}
+
+func (e *deferredRetry) Error() string { return e.cause.Error() }
+func (e *deferredRetry) Unwrap() error { return e.cause }
+
+// RetryAfter requests a minimum wait before the next transient retry.
+// It cannot shorten the configured schedule or bypass a permanent failure
+// or the attempt limit. Nonpositive delays and nil errors pass through.
+func RetryAfter(err error, delay time.Duration) error {
+	if err == nil || delay <= 0 {
+		return err
+	}
+	return &deferredRetry{cause: err, wait: delay}
+}
