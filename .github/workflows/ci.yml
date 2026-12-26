@@ -1245,3 +1245,39 @@ jobs:
           GOFLAGS: -race
           GORACE: atexit_sleep_ms=0
         run: bash scripts/m42-soak.sh smoke "$RUNNER_TEMP/m42-smoke"
+
+  m43-paired:
+    name: M43 / Go ${{ matrix.go }} / paired recovery and reproducible installs
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m43-live]'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        go: ['1.26.12', '1.27.0', '1.28.0-rc.1']
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: ${{ matrix.go }}
+          cache: false
+      - name: Verify Go 1.28 RC1
+        if: matrix.go == '1.28.0-rc.1'
+        run: test "$(go env GOVERSION)" = go1.28rc1
+      - name: Compare M42 contracts and rerun cancellation and partition paths
+        run: bash scripts/m43-contracts.sh
+      - name: Compare independent builds and verify package upgrade and rollback
+        run: python3 -B scripts/m43-package.py live
+      - name: Verify staggered clients, SQL sync counters, Redis recovery and hot accounts
+        env:
+          GOFLAGS: -race
+          GORACE: atexit_sleep_ms=0
+        run: bash scripts/m43-soak.sh smoke "$RUNNER_TEMP/m43-smoke"
+      - name: Check same-host TCP and Unix socket clients with the same binary
+        env:
+          GOFLAGS: -race
+          GORACE: atexit_sleep_ms=0
+        run: bash scripts/m43-soak.sh smoke "$RUNNER_TEMP/m43-transport" --transport

@@ -2,8 +2,8 @@
 # Build an independent consumer from the fixed M42 commit using a disposable file proxy.
 set -euo pipefail
 cd -P "$(dirname "$0")/.."
-if [[ $# -lt 1 || $# -gt 2 || ( $# == 2 && $2 != --baseline ) || $1 != /* || -e $1 || -L $1 ]]; then
-  echo "usage: bash scripts/m42-build.sh NEW_ABSOLUTE_DIRECTORY [--baseline]" >&2
+if [[ $# -lt 1 || $# -gt 2 || ( $# == 2 && ! $2 =~ ^(--baseline|--m43-old|--m43-new|--m43-local)$ ) || $1 != /* || -e $1 || -L $1 ]]; then
+  echo "usage: bash scripts/m42-build.sh NEW_ABSOLUTE_DIRECTORY [--baseline|--m43-old|--m43-new|--m43-local]" >&2
   exit 2
 fi
 out=$(realpath -m -- "$1")
@@ -20,7 +20,10 @@ version=v0.1.0-m42.0
 go version
 candidate=df357ce818b7b8d5dd9e5b176302b0c1b2c936b8
 redis=v9.17.3
-if [[ ${2:-} == --baseline ]]; then
+if [[ ${2:-} == --m43-new || ${2:-} == --m43-local ]]; then
+  candidate=2b3e2cd19e3fcaab91660e4b943ebb491d72ea48
+  version=v0.1.0-m43.0
+elif [[ ${2:-} == --baseline || ${2:-} == --m43-old ]]; then
   candidate=9408c9c7b08280c264d7ae1868792359a32c4dd1
   version=v0.1.0-m41.0
   redis=v9.17.2
@@ -31,6 +34,17 @@ git archive "$candidate" | tar -x -C "$work/accepted"
 cp src/fixtures/m42/entry.go.tmpl "$work/"
 cp "$work/accepted/src/fixtures/m41/measure.go.tmpl" "$work/"
 cp "$work/accepted/src/queue/partitions.go" "$work/"
+sources=(entry.go.tmpl measure.go.tmpl partitions.go)
+if [[ ${2:-} == --m43-* ]]; then
+  cp src/fixtures/m43/{probe.go.tmpl,instrument.patch} "$work/"
+  patch --batch --forward --fuzz=0 -d "$work" -p0 <"$work/instrument.patch"
+  sources+=(probe.go.tmpl instrument.patch)
+  if [[ $2 == --m43-local ]]; then
+    cp src/fixtures/m43/transport.patch "$work/"
+    patch --batch --forward --fuzz=0 -d "$work" -p0 <"$work/transport.patch"
+    sources+=(transport.patch)
+  fi
+fi
 export GOPROXY="file://$work/proxy,file://$(go env GOMODCACHE)/cache/download"
 export GONOPROXY=none GONOSUMDB="$module" GOMODCACHE="$work/cache" GOBIN="$work/bin"
 cd "$work"
@@ -39,7 +53,7 @@ hf=$GOBIN/hf
 "$hf" new --preset minimal --require "$version" consumer example.org/recovery
 cd consumer
 mkdir modules/soak
-for name in entry measure; do cp "../$name.go.tmpl" "modules/soak/$name.go"; done
+for path in ../*.go.tmpl; do cp "$path" "modules/soak/$(basename "$path" .tmpl)"; done
 go list -mod=mod -deps ./modules/... >/dev/null
 go mod verify
 "$hf" generate .
@@ -51,10 +65,10 @@ mkdir -p "$out/service"
 mv dist/app "$out/service/"
 cp -R config "$out/service/"
 cd "$work"
-python3 - "$out" "$module" "$version" "$candidate" "$redis" <<'PY'
+python3 - "$out" "$module" "$version" "$candidate" "$redis" "${sources[@]}" <<'PY'
 from pathlib import Path
 import hashlib, json, subprocess, sys
-root, module, version, candidate, expected = sys.argv[1:]
+root, module, version, candidate, expected, *sources = sys.argv[1:]
 root = Path(root)
 def digest(p):
     return hashlib.sha256(Path(p).read_bytes()).hexdigest()
@@ -71,6 +85,6 @@ if (info["Path"] != "example.org/recovery" or any("Replace" in d for d in deps) 
     raise SystemExit("unexpected deployment")
 build = dict(candidate=candidate, redis=redis[0], go=info["GoVersion"], module=module, version=version, app_sha256=digest(app),
              config_sha256={str(p.relative_to(deploy)): digest(p) for p in (deploy/"config").rglob("*") if p.is_file()},
-             sources={name: digest(name) for name in ("entry.go.tmpl", "measure.go.tmpl", "partitions.go")})
+             sources={name: digest(name) for name in sources})
 (root / "build.json").write_text(json.dumps(build, indent=2, sort_keys=True) + "\n")
 PY

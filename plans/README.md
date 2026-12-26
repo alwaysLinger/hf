@@ -53,5 +53,6 @@
 | M40 | [108 组件矩阵](m40/Hyperf_Go_M40_108组件迁移进度.csv) · [稳定候选复审](m40/README.md) · [任务尾延迟复算](m40/job-tail.csv) |
 | M41 | [108 组件矩阵](m41/Hyperf_Go_M41_108组件迁移进度.csv) · [Redis 恢复尾延迟与 XACK 丢回执](m41/README.md) · [新增接口](m41/api-additions.txt) |
 | M42 | [108 组件矩阵](m42/Hyperf_Go_M42_108组件迁移进度.csv) · [稳定版准入复验](m42/README.md) · [恢复与热点实测](m42/results.md) · [原包演练](m42/package/README.md) |
+| M43 | [108 组件矩阵](m43/Hyperf_Go_M43_108组件迁移进度.csv) · [性能回退归因与稳定版准入](m43/README.md) · [交错试验](m43/results.md) · [独立制包](m43/package/README.md) |
 
 历史清单按复测目录的原始布局记录相对路径。执行 `make verify` 会在临时目录组合分散在源码、文档和产物中的文件，再执行对应清单校验。R2 仅保留汇总和原始数据摘要，省略 90 份逐请求压缩表。

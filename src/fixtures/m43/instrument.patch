@@ -1,0 +1,42 @@
+--- entry.go.tmpl
++++ entry.go.tmpl
+@@ -74 +74 @@
+-	for _, n := range []int{0, 4, 8, 12} {
++	for _, n := range []int{0, 8} {
+@@ -80,0 +81,9 @@
++	}
++	s.pools[9], err = interpolated(cfg)
++	if err != nil {
++		return nil, nil, errors.Join(err, s.close())
++	}
++	for _, n := range []int{8, 9} {
++		if err := verifyEncoding(s.pools[n].db); err != nil {
++			return nil, nil, errors.Join(err, s.close())
++		}
+@@ -106 +115,4 @@
+-	for _, n := range []int{12, 8, 4, 0} {
++	for _, n := range []int{9, 8, 0} {
++		if s.pools[n] == nil {
++			continue
++		}
+@@ -156,0 +169 @@
++		t.start = start
+@@ -162 +175 @@
+-	for _, count := range []int{1, 4, 8, 16, 32} {
++	for _, count := range []int{16} {
+@@ -317,0 +331 @@
++		out.Headers.Set("X-SQL", fmt.Sprintf("%d,%d,%d,%d", timing.untilBegin, timing.begin, timing.body, timing.prepares))
+--- measure.go.tmpl
++++ measure.go.tmpl
+@@ -16,0 +17 @@
++	spans
+@@ -53,0 +55 @@
++	start := time.Now()
+@@ -54,0 +57 @@
++	end := time.Now()
+@@ -58,0 +62,3 @@
++	t.untilBegin = start.Sub(t.start)
++	t.begin = end.Sub(start)
++	t.start = end
+@@ -62,0 +69 @@
++	tx.t.body = start.Sub(tx.t.start)

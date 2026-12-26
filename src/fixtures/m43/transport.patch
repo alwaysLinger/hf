@@ -1,0 +1,36 @@
+--- entry.go.tmpl
++++ entry.go.tmpl
+@@ -71 +71,7 @@
+-	client := redis.NewClient(&redis.Options{Addr: "127.0.0.1:" + os.Getenv("M39_REDIS_PORT"), MaxRetries: -1, DialerRetries: 1, ContextTimeoutEnabled: true})
++	network, addr := os.Getenv("M43_NETWORK"), os.Getenv("M43_SOCKET")
++	if network == "tcp" {
++		addr = "127.0.0.1:" + os.Getenv("M39_REDIS_PORT")
++	} else if network != "unix" || addr == "" {
++		return nil, nil, errors.New("invalid local transport")
++	}
++	client := redis.NewClient(&redis.Options{Network: network, Addr: addr, MaxRetries: -1, DialerRetries: 1, ContextTimeoutEnabled: true})
+@@ -97,0 +104 @@
++			"network": network, "dials": dialCount.Load(),
+--- measure.go.tmpl
++++ measure.go.tmpl
+@@ -6,0 +7,3 @@
++	"net"
++	"os"
++	"sync/atomic"
+@@ -80 +83,15 @@
+-func (observer) DialHook(next redis.DialHook) redis.DialHook { return next }
++var dialCount atomic.Uint64
++
++func (observer) DialHook(next redis.DialHook) redis.DialHook {
++	return func(ctx context.Context, network, addr string) (net.Conn, error) {
++		c, err := next(ctx, network, addr)
++		if err != nil {
++			return nil, err
++		}
++		if network != os.Getenv("M43_NETWORK") || c.RemoteAddr().Network() != network {
++			return nil, errors.Join(errors.New("wrong Redis transport"), c.Close())
++		}
++		dialCount.Add(1)
++		return c, nil
++	}
++}

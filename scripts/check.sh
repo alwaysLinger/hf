@@ -120,6 +120,14 @@ if [[ $suite == all || $suite == records ]];then
     python3 ../scripts/m42-report.py "../plans/m42/evidence/$version"
   done
   python3 ../scripts/m42-compare.py
+  python3 ../scripts/m43-history.py
+  python3 ../scripts/m43-package.py check
+  python3 ../scripts/m43-records.py
+  for version in go1.26.12 go1.27.0; do
+    python3 ../scripts/m43-report.py "../plans/m43/evidence/$version"
+    python3 ../scripts/m43-report.py "../plans/m43/transport/$version" --transport
+  done
+  python3 ../scripts/m43-tables.py
   python3 labs/verify/recorded.py
   for script in ../scripts/*.sh labs/run.sh labs/*/*.sh;do bash -n "$script";done
 fi
