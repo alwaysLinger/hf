@@ -1212,3 +1212,36 @@ jobs:
           GOFLAGS: -race
           GORACE: atexit_sleep_ms=0
         run: bash scripts/m41-soak.sh smoke "$RUNNER_TEMP/m41-smoke"
+
+  m42-rehearsal:
+    name: M42 / Go ${{ matrix.go }} / pool recovery and package rehearsal
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m42-live]'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        go: ['1.26.12', '1.27.0', '1.28.0-rc.1']
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: ${{ matrix.go }}
+          cache: false
+      - name: Verify Go 1.28 RC1
+        if: matrix.go == '1.28.0-rc.1'
+        run: test "$(go env GOVERSION)" = go1.28rc1
+      - name: Check the pinned runtime and cancellation paths
+        run: bash scripts/m42-contracts.sh
+      - name: Compare retained dial objects before and after Redis patch
+        run: bash scripts/m42-dials.sh
+      - name: Rebuild and install the verified local packages, upgrade and roll back
+        run: python3 -B scripts/m42-package.py live
+      - name: Check two Redis outages at 16 partitions, then compare spread and hot keys
+        env:
+          GOFLAGS: -race
+          GORACE: atexit_sleep_ms=0
+        run: bash scripts/m42-soak.sh smoke "$RUNNER_TEMP/m42-smoke"

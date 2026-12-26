@@ -1,0 +1,344 @@
+// Package soak exercises an installed application against disposable loopback services.
+package soak
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"os"
+	"runtime"
+	"strconv"
+	"strings"
+	"sync/atomic"
+	"syscall"
+	"time"
+
+	"github.com/go-sql-driver/mysql"
+	"github.com/hyperf/hyperf-go/src/cache"
+	"github.com/hyperf/hyperf-go/src/contextx"
+	"github.com/hyperf/hyperf-go/src/di"
+	"github.com/hyperf/hyperf-go/src/invocation"
+	"github.com/hyperf/hyperf-go/src/queue"
+	"github.com/hyperf/hyperf-go/src/queue/outbox"
+	"github.com/hyperf/hyperf-go/src/queue/redisstream"
+	"github.com/hyperf/hyperf-go/src/queue/reliable"
+	"github.com/hyperf/hyperf-go/src/web"
+	"github.com/redis/go-redis/v9"
+)
+
+type request struct{ id string }
+
+// Database pools are isolated so switching trials never closes the previous
+// arm's idle connections. All use the same durability settings and ledger.
+type profile struct {
+	db    *sql.DB
+	inbox queue.Handler
+}
+type profileKey struct{}
+
+type lane struct {
+	key    string
+	stream *redisstream.Driver
+	jobs   *reliable.Queue
+}
+
+type Service struct {
+	pools                  map[int]*profile
+	client                 *redis.Client
+	store                  *cache.Store
+	lanes                  [64]lane
+	partitions             map[int]*queue.Partitions
+	scope                  *di.Scoped[*request]
+	opened, closed, active atomic.Int64
+}
+
+const ledger = "CREATE TABLE IF NOT EXISTS m39_jobs (id VARBINARY(255) PRIMARY KEY, executions BIGINT UNSIGNED NOT NULL) ENGINE=InnoDB"
+
+//hyperf:provide
+func Open() (*Service, func() error, error) {
+	cfg, err := mysql.ParseDSN("m3:m3test@tcp(127.0.0.1:" + os.Getenv("M39_MYSQL_PORT") + ")/m3test?timeout=3s&readTimeout=5s&writeTimeout=5s")
+	if err != nil {
+		return nil, nil, err
+	}
+	base, err := mysql.NewConnector(cfg)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	client := redis.NewClient(&redis.Options{Addr: "127.0.0.1:" + os.Getenv("M39_REDIS_PORT"), MaxRetries: -1, DialerRetries: 1, ContextTimeoutEnabled: true})
+	client.AddHook(observer{})
+	s := &Service{client: client, pools: make(map[int]*profile), partitions: make(map[int]*queue.Partitions)}
+	for _, n := range []int{0, 4, 8, 12} {
+		db := sql.OpenDB(connector{base})
+		if n > 0 {
+			db.SetMaxOpenConns(n)
+			db.SetMaxIdleConns(n)
+		}
+		s.pools[n] = &profile{db: db}
+	}
+	if err := s.setup(client); err != nil {
+		return nil, nil, errors.Join(err, s.close())
+	}
+	return s, func() error {
+		result := s.close()
+		raw, err := json.Marshal(map[string]any{
+			"opened": s.opened.Load(), "closed": s.closed.Load(),
+			"active": s.active.Load(), "closed_resources": result == nil,
+		})
+		if err != nil {
+			return errors.Join(result, err)
+		}
+		return errors.Join(result, os.WriteFile("drain.json", raw, 0600))
+	}, nil
+}
+
+func (s *Service) close() error {
+	var err error
+	for i := len(s.lanes) - 1; i >= 0; i-- {
+		if d := s.lanes[i].stream; d != nil {
+			err = errors.Join(err, d.Close())
+		}
+	}
+	err = errors.Join(err, s.client.Close())
+	for _, n := range []int{12, 8, 4, 0} {
+		err = errors.Join(err, s.pools[n].db.Close())
+		if s.pools[n].db.Stats().OpenConnections != 0 {
+			err = errors.Join(err, errors.New("SQL connection still open after shutdown"))
+		}
+	}
+	return err
+}
+
+func (s *Service) setup(client *redis.Client) error {
+	for _, ddl := range []string{ledger, outbox.InboxSchema} {
+		if _, err := s.pools[0].db.Exec(ddl); err != nil {
+			return err
+		}
+	}
+	s.scope = di.NewScoped(func(ctx context.Context) (*request, func() error, error) {
+		id, _ := contextx.Get(ctx, "soak.id", nil).(string)
+		if id == "" {
+			return nil, nil, errors.New("missing request ID")
+		}
+		s.opened.Add(1)
+		s.active.Add(1)
+		return &request{id}, func() error {
+			s.closed.Add(1)
+			s.active.Add(-1)
+			return nil
+		}, nil
+	})
+	var err error
+	s.store, err = cache.New(client, "m39")
+	if err != nil {
+		return err
+	}
+	for _, pool := range s.pools {
+		pool.inbox, err = (outbox.Store{DB: pool.db}).Inbox("m39", func(ctx context.Context, tx *sql.Tx, m queue.Message) error {
+			info, ok := invocation.Current(ctx)
+			if !ok || info.Kind != invocation.Job || contextx.Has(ctx, "soak.id") {
+				return errors.New("job scope leaked")
+			}
+			// A repeated business write is deliberately observable in the ledger.
+			_, err := tx.ExecContext(ctx, "INSERT INTO m39_jobs(id,executions) VALUES(?,1) ON DUPLICATE KEY UPDATE executions=executions+1", m.ID)
+			return err
+		})
+		if err != nil {
+			return err
+		}
+	}
+	handler := func(ctx context.Context, m queue.Message) error {
+		inbox := ctx.Value(profileKey{}).(*profile).inbox
+		t := ctx.Value(traceKey{}).(*trace)
+		start := time.Now()
+		err := inbox(ctx, m)
+		t.inbox = time.Since(start)
+		return err
+	}
+	// Each partition count owns a disjoint interval [count, 2*count).
+	for _, count := range []int{1, 4, 8, 16, 32} {
+		s.partitions[count], err = queue.NewPartitions(count)
+		if err != nil {
+			return err
+		}
+		for i := count; i < 2*count; i++ {
+			l := &s.lanes[i]
+			l.key = fmt.Sprintf("m42:%d", i)
+			l.stream, err = redisstream.NewExclusive(redisstream.Config{Client: client, Stream: l.key, Group: "m39"})
+			if err != nil {
+				return err
+			}
+			l.jobs, err = reliable.New(reliable.Config{Redis: client, Prefix: l.key, Driver: l.stream, Handler: handler, Attempts: 1, Timeout: 3 * time.Second, Lease: 5 * time.Second, Retention: time.Minute})
+			if err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func (s *Service) job(ctx context.Context, id, key string, n int, pool *profile, t *trace) error {
+	ctx = context.WithValue(ctx, traceKey{}, t)
+	ctx = context.WithValue(ctx, profileKey{}, pool)
+	start := time.Now()
+	return s.partitions[n].Do(ctx, key, func(i int) error {
+		t.wait = time.Since(start)
+		t.index = n + i
+		return s.deliver(ctx, id, &s.lanes[t.index])
+	})
+}
+
+// Keep the same receipt, ownership, ACK and consumer cleanup checks for all profiles.
+func (s *Service) deliver(ctx context.Context, id string, l *lane) error {
+	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
+	defer cancel()
+	m, err := queue.NewMessage(id, "invoice", id)
+	if err != nil {
+		return err
+	}
+	if err := l.jobs.Publish(ctx, m); err != nil {
+		return err
+	}
+	n, err := l.jobs.Pump(ctx, 1)
+	if err != nil {
+		return err
+	}
+	if n != 1 {
+		return fmt.Errorf("published %d tickets", n)
+	}
+	run, stop := context.WithCancel(ctx)
+	defer stop()
+	err = l.stream.Consume(run, func(work context.Context, ticket queue.Message) error {
+		if ticket.ID != id {
+			return fmt.Errorf("unexpected ticket %q", ticket.ID)
+		}
+		if err := l.jobs.Handle(work, ticket); err != nil {
+			return err
+		}
+		stop()
+		return nil
+	})
+	if err != nil && err != context.Canceled {
+		return err
+	}
+	state, err := l.jobs.Lookup(ctx, id)
+	if err != nil {
+		return err
+	}
+	if state.State != "done" || state.Attempts != 1 {
+		return fmt.Errorf("job %s attempts=%d", state.State, state.Attempts)
+	}
+	// Each single-ticket Consume creates a unique Redis consumer. This fixture
+	// exclusively owns the stream and serializes its jobs, including cleanup.
+	consumers, err := s.client.XInfoConsumers(ctx, l.key, "m39").Result()
+	if err != nil {
+		return err
+	}
+	if len(consumers) != 1 || consumers[0].Pending != 0 {
+		return errors.New("expected one idle stream consumer after ACK")
+	}
+	pending, err := s.client.XGroupDelConsumer(ctx, l.key, "m39", consumers[0].Name).Result()
+	if err != nil {
+		return err
+	}
+	if pending != 0 {
+		return errors.New("consumer removed with pending entries")
+	}
+	return nil
+}
+
+//hyperf:route POST /mix/{kind}/{id}
+func Mix(r *http.Request, s *Service) (web.Response, error) {
+	ctx := r.Context()
+	kind, id := r.PathValue("kind"), r.PathValue("id")
+	info, ok := invocation.Current(ctx)
+	if !ok || info.Kind != invocation.HTTP || info.Name != "POST" || contextx.Has(ctx, "soak.id") {
+		return web.Response{}, errors.New("invalid request invocation")
+	}
+	if err := contextx.Set(ctx, "soak.id", id); err != nil {
+		return web.Response{}, err
+	}
+	first, err := s.scope.Get(ctx)
+	if err != nil {
+		return web.Response{}, err
+	}
+	parts := strings.Split(r.Header.Get("X-Mode"), "/")
+	if len(parts) != 3 {
+		return web.Text(400, "mode"), nil
+	}
+	n, e1 := strconv.Atoi(parts[0])
+	budget, e2 := strconv.Atoi(parts[1])
+	pool := s.pools[budget]
+	if e1 != nil || e2 != nil || pool == nil || s.partitions[n] == nil || parts[2] == "" {
+		return web.Text(400, "mode"), nil
+	}
+	var timing trace
+	switch kind {
+	case "echo":
+		if contextx.Get(ctx, "soak.id", nil) != id {
+			return web.Response{}, errors.New("wrong echo context")
+		}
+	case "db":
+		var got string
+		err = pool.db.QueryRowContext(ctx, "SELECT ?", id).Scan(&got)
+		if err == nil && got != id {
+			return web.Response{}, errors.New("wrong SQL result")
+		}
+	case "cache":
+		worker := id[strings.LastIndexByte(id, '-')+1:]
+		var value []byte
+		value, err = s.store.Remember(ctx, worker, time.Minute, func(context.Context) ([]byte, error) { return []byte(worker), nil })
+		if err == nil && string(value) != worker {
+			return web.Response{}, errors.New("wrong cached value")
+		}
+	case "job":
+		err = s.job(ctx, id, parts[2], n, pool, &timing)
+	default:
+		return web.Text(404, "unknown"), nil
+	}
+	second, scopeErr := s.scope.Get(ctx)
+	if scopeErr != nil || first != second || first.id != id {
+		return web.Response{}, errors.New("request scope mismatch")
+	}
+	if err != nil {
+		if (kind == "cache" || kind == "job") && errors.Is(err, syscall.ECONNREFUSED) {
+			return web.Text(503, "unavailable"), nil
+		}
+		fmt.Fprintln(os.Stderr, kind, id, err)
+		return web.Response{}, err
+	}
+	out := web.Text(200, id)
+	if kind == "job" {
+		if timing.commits != 1 || timing.acks != 1 {
+			return web.Response{}, fmt.Errorf("missing commit or ACK: %+v", timing)
+		}
+		out.Headers.Set("X-Timing", fmt.Sprintf("%d,%d,%d,%d,%d", timing.index, timing.wait.Nanoseconds(), timing.inbox.Nanoseconds(), timing.commit.Nanoseconds(), timing.ack.Nanoseconds()))
+	}
+	return out, nil
+}
+
+//hyperf:route GET /sample
+func Sample(r *http.Request, s *Service) (web.Response, error) {
+	var jobs, writes, receipts int64
+	err := s.pools[0].db.QueryRowContext(r.Context(), "SELECT COUNT(*),COALESCE(SUM(executions),0),(SELECT COUNT(*) FROM hf_inbox WHERE subscriber='m39' AND completed=1) FROM m39_jobs").Scan(&jobs, &writes, &receipts)
+	if err != nil {
+		return web.Response{}, err
+	}
+	if r.URL.Query().Get("gc") == "1" {
+		runtime.GC()
+	}
+	pools := make(map[int]sql.DBStats)
+	for n, pool := range s.pools {
+		pools[n] = pool.db.Stats()
+	}
+	var mem runtime.MemStats
+	runtime.ReadMemStats(&mem)
+	return web.JSON(200, map[string]any{
+		"opened": s.opened.Load(), "closed": s.closed.Load(), "active": s.active.Load(),
+		"goroutines": runtime.NumGoroutine(), "heap_bytes": mem.HeapAlloc, "heap_objects": mem.HeapObjects,
+		"jobs": jobs, "writes": writes, "receipts": receipts, "pools": pools,
+	})
+}

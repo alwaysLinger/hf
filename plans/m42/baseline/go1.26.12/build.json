@@ -1,0 +1,19 @@
+{
+  "app_sha256": "2036fbcb0db8a6cbbe7a7cf23d2f0955db6225b07ccb7a67b57adcd48a7e7492",
+  "candidate": "9408c9c7b08280c264d7ae1868792359a32c4dd1",
+  "config_sha256": {
+    "config/app.json": "090c7603090a873893618d82c8ee7f2c5010a7c97fa2c1a3736238b2b16f5044",
+    "config/local.json": "137430c25cddef62c26a98f8bce8af9af6f1f1c0cb358e62666ea2ff4d3b0492",
+    "config/prod.json": "4e2e8e9f0e5daa19d72ff73e8c251ab2d6a6fb39dcdf2fa1d148a01f3380057b",
+    "config/production.json": "dffdda6c11c1e3eda28dfdab45bfd23cfd81398e1138b8a06bf1730e4f42e63b",
+    "config/test.json": "7ef2724ebae63a3eb5b35ab4ec5737cee0a43a220d84cd9dc812cccb2d3e3dad"
+  },
+  "go": "go1.26.12",
+  "module": "github.com/hyperf/hyperf-go",
+  "sources": {
+    "entry.go.tmpl": "5c5c99c61b66e7c98b8357cf5ccc40ba2a61f3c841c33ee9f2142729ba48c111",
+    "measure.go.tmpl": "238ecf7db7fa9ee2ffad7e304b898a40e278ed05376061a137e37443be8a6b87",
+    "partitions.go": "22fbc383077b6a0964bf0570d9985575a573584abebdc2b846047649ba56bc63"
+  },
+  "version": "v0.1.0-m41.0"
+}

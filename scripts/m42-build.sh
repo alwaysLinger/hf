@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Build an independent consumer from the fixed M42 commit using a disposable file proxy.
+set -euo pipefail
+cd -P "$(dirname "$0")/.."
+if [[ $# -lt 1 || $# -gt 2 || ( $# == 2 && $2 != --baseline ) || $1 != /* || -e $1 || -L $1 ]]; then
+  echo "usage: bash scripts/m42-build.sh NEW_ABSOLUTE_DIRECTORY [--baseline]" >&2
+  exit 2
+fi
+out=$(realpath -m -- "$1")
+[[ $out != "$PWD" && $out != "$PWD/"* ]]
+work=$(mktemp -d)
+cleanup() {
+  chmod -R u+w "$work"
+  rm -rf -- "$work"
+}
+trap cleanup EXIT
+export GOWORK=off GOTOOLCHAIN=local
+module=github.com/hyperf/hyperf-go
+version=v0.1.0-m42.0
+go version
+candidate=df357ce818b7b8d5dd9e5b176302b0c1b2c936b8
+redis=v9.17.3
+if [[ ${2:-} == --baseline ]]; then
+  candidate=9408c9c7b08280c264d7ae1868792359a32c4dd1
+  version=v0.1.0-m41.0
+  redis=v9.17.2
+fi
+mkdir "$work/accepted"
+git archive "$candidate" | tar -x -C "$work/accepted"
+(cd "$work/accepted" && go mod download && go run -mod=readonly ./src/internal/modproxy . "$work/proxy" "$version")
+cp src/fixtures/m42/entry.go.tmpl "$work/"
+cp "$work/accepted/src/fixtures/m41/measure.go.tmpl" "$work/"
+cp "$work/accepted/src/queue/partitions.go" "$work/"
+export GOPROXY="file://$work/proxy,file://$(go env GOMODCACHE)/cache/download"
+export GONOPROXY=none GONOSUMDB="$module" GOMODCACHE="$work/cache" GOBIN="$work/bin"
+cd "$work"
+go install -trimpath "$module/src/cmd/hf@$version"
+hf=$GOBIN/hf
+"$hf" new --preset minimal --require "$version" consumer example.org/recovery
+cd consumer
+mkdir modules/soak
+for name in entry measure; do cp "../$name.go.tmpl" "modules/soak/$name.go"; done
+go list -mod=mod -deps ./modules/... >/dev/null
+go mod verify
+"$hf" generate .
+"$hf" check .
+"$hf" doctor . | grep -Fx "framework $module $version"
+"$hf" build .
+(cd dist && sha256sum -c SHA256SUMS)
+mkdir -p "$out/service"
+mv dist/app "$out/service/"
+cp -R config "$out/service/"
+cd "$work"
+python3 - "$out" "$module" "$version" "$candidate" "$redis" <<'PY'
+from pathlib import Path
+import hashlib, json, subprocess, sys
+root, module, version, candidate, expected = sys.argv[1:]
+root = Path(root)
+def digest(p):
+    return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+deploy = root / "service"
+app = deploy / "app"
+info = json.loads(subprocess.check_output(["go", "version", "-m", "-json", app]))
+deps = info["Deps"]
+redis = [d["Version"] for d in deps if d["Path"] == "github.com/redis/go-redis/v9"]
+if redis != [expected]:
+    raise SystemExit("unexpected go-redis dependency")
+print("M42 installed Redis dependency", redis[0])
+if (info["Path"] != "example.org/recovery" or any("Replace" in d for d in deps) or
+        [d["Version"] for d in deps if d["Path"] == module] != [version]):
+    raise SystemExit("unexpected deployment")
+build = dict(candidate=candidate, redis=redis[0], go=info["GoVersion"], module=module, version=version, app_sha256=digest(app),
+             config_sha256={str(p.relative_to(deploy)): digest(p) for p in (deploy/"config").rglob("*") if p.is_file()},
+             sources={name: digest(name) for name in ("entry.go.tmpl", "measure.go.tmpl", "partitions.go")})
+(root / "build.json").write_text(json.dumps(build, indent=2, sort_keys=True) + "\n")
+PY
