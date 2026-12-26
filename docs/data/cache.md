@@ -8,6 +8,8 @@
 
 [商品应用](database.md)用 `hf new --preset minimal --with cache` 创建。模板在 `modules/app/redis.go` 提供 `*redis.Client` 和 `*cache.Store`，可以把需要的类型直接写进命令或路由函数的参数。配置项为 `redis.addr`、`redis.password`、`redis.prefix`。环境配置可以覆盖默认值。
 
+主线和新建的 Redis 应用采用 go-redis v9.17.3，包含[拨号队列清理修复](https://github.com/redis/go-redis/pull/3680)。持续拒绝连接时，旧版 v9.17.2 可能在客户端中保留已完成的拨号请求。已有应用需检查实际选用的版本。在应用目录运行 `GOWORK=off go list -m github.com/redis/go-redis/v9`，随附框架的项目还要在 `framework/` 中核对。仍用 v9.17.2 时，更新直接依赖该模块的 go.mod 和 go.sum 后重新构建，已用带该修复的后续版本无需降级。仅更换 hf 不会改写已生成的应用。
+
 已有同步 `go-redis/v9` 客户端也可直接调用 `store, err := cache.New(client, "inventory_local")`。客户端由创建者关闭。命名空间只能包含 1–64 个英文字母、数字、下划线或连字符。按应用和环境区分命名空间，按租户、权限范围和数据版本区分业务键，避免不同用户共用不应共享的数据。
 
 | 方法 | 行为 |

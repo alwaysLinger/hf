@@ -3,7 +3,7 @@ module github.com/hyperf/hyperf-go/src/labs/scheduler
 go 1.26.0
 
 require (
-	github.com/redis/go-redis/v9 v9.17.2
+	github.com/redis/go-redis/v9 v9.17.3
 	github.com/robfig/cron/v3 v3.0.1
 )
 

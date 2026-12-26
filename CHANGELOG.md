@@ -4,6 +4,7 @@
 
 以下功能需要使用当前主线源码，未包含在 `v0.1.0-beta.1` 候选包内。
 
+- [Redis 客户端](docs/data/cache.md#配置-redis)升级到 go-redis v9.17.3，修复反复拒绝连接后已完成的拨号请求在连接池中累积的问题。已有应用需检查其模块依赖并重新构建。
 - [队列按键分区](docs/services/queue.md#按键分区处理同步任务)新增可选的 `queue.NewPartitions` 和 `Do`，让使用独立流和驱动的同步任务可以并发处理。补充 Redis 已执行 XACK 但客户端未收到回执时的对账与重放说明。
 - [Sentry 异常诊断](docs/services/sentry.md#可选的异常诊断)支持按客户端配置脱敏摘要和应用包前缀，用 `sentry.WithStack` 记录业务错误的来源。默认仍以分类名上报。
 - 修复 [Sentry HTTP 事务](docs/services/sentry.md#http-事务)缺少请求分类的问题。匹配的路由按模板聚合，记录 HTTP 方法、路由来源和 `http.server` 操作，HTTP 事务不再携带请求编号标签。通用事务保持原有行为。
