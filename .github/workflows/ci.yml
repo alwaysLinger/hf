@@ -684,7 +684,7 @@ jobs:
           GOWORK: 'off'
           GOTOOLCHAIN: local
         run: |
-          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/pre-orm" -check plans/m39/api.txt
+          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/pre-orm" -check plans/m41/api.txt
       - name: Require clean Go formatting
         run: test ! -s "$RUNNER_TEMP/format.diff"
 
@@ -729,7 +729,7 @@ jobs:
           GOWORK: 'off'
           GOTOOLCHAIN: local
         run: |
-          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/pre-governance" -check plans/m39/api.txt
+          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/pre-governance" -check plans/m41/api.txt
       - name: Require clean Go formatting
         run: test ! -s "$RUNNER_TEMP/format.diff"
 
@@ -766,7 +766,7 @@ jobs:
           GOWORK: 'off'
           GOTOOLCHAIN: local
         run: |
-          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/pre-queue" -check plans/m39/api.txt
+          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/pre-queue" -check plans/m41/api.txt
       - name: Require clean Go formatting
         run: test ! -s "$RUNNER_TEMP/format.diff"
 
@@ -803,7 +803,7 @@ jobs:
           GOWORK: 'off'
           GOTOOLCHAIN: local
         run: |
-          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/pre-brokers" -check plans/m39/api.txt
+          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/pre-brokers" -check plans/m41/api.txt
       - name: Require clean Go formatting
         run: test ! -s "$RUNNER_TEMP/format.diff"
 
@@ -840,7 +840,7 @@ jobs:
           GOWORK: 'off'
           GOTOOLCHAIN: local
         run: |
-          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/pre-observe" -check plans/m39/api.txt
+          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/pre-observe" -check plans/m41/api.txt
       - name: Require clean Go formatting
         run: test ! -s "$RUNNER_TEMP/format.diff"
 
@@ -880,7 +880,7 @@ jobs:
           GOWORK: 'off'
           GOTOOLCHAIN: local
         run: |
-          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/pre-sentry" -check plans/m39/api.txt
+          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/pre-sentry" -check plans/m41/api.txt
       - name: Require clean Go formatting
         run: test ! -s "$RUNNER_TEMP/format.diff"
 
@@ -920,7 +920,7 @@ jobs:
           GOWORK: 'off'
           GOTOOLCHAIN: local
         run: |
-          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/pre-components" -check plans/m39/api.txt
+          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/pre-components" -check plans/m41/api.txt
       - name: Require clean Go formatting
         run: test ! -s "$RUNNER_TEMP/format.diff"
 
@@ -957,7 +957,7 @@ jobs:
           GOWORK: 'off'
           GOTOOLCHAIN: local
         run: |
-          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/pre-publish" -check plans/m39/api.txt
+          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/pre-publish" -check plans/m41/api.txt
       - name: Require clean Go formatting
         run: test ! -s "$RUNNER_TEMP/format.diff"
 
@@ -1052,7 +1052,7 @@ jobs:
           git diff --check "$base" HEAD
           mkdir "$RUNNER_TEMP/m36"
           git archive "$base" | tar -x -C "$RUNNER_TEMP/m36"
-          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/m36" -check plans/m39/api.txt
+          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/m36" -check plans/m41/api.txt
       - name: Commit loss and invalidation recovery
         env:
           PGPASSWORD: m9test
@@ -1098,7 +1098,7 @@ jobs:
           git diff --check "$base" HEAD
           mkdir "$RUNNER_TEMP/m37"
           git archive "$base" | tar -x -C "$RUNNER_TEMP/m37"
-          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/m37" -check plans/m39/api.txt
+          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/m37" -check plans/m41/api.txt
       - name: Consul and Nacos partial registration and withdrawal
         run: PATH="$JAVA_HOME_21_X64/bin:$PATH" bash scripts/m38-registry.sh live
       - name: Offline broker contracts and revoked assignments
@@ -1167,3 +1167,48 @@ jobs:
           GOFLAGS: -race
           GORACE: atexit_sleep_ms=0
         run: bash scripts/m39-soak.sh smoke "$RUNNER_TEMP/m40-smoke" --m40
+
+  m41-recovery:
+    name: M41 / Go ${{ matrix.go }} / partitioned recovery and lost XACK replies
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m41-live]'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        go: ['1.26.12', '1.27.0', '1.28.0-rc.1']
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: ${{ matrix.go }}
+          cache: false
+      - name: Verify Go 1.28 RC1
+        if: matrix.go == '1.28.0-rc.1'
+        run: test "$(go env GOVERSION)" = go1.28rc1
+      - name: Compare current API with the accepted M40 baseline
+        env:
+          GOWORK: 'off'
+          GOTOOLCHAIN: local
+        run: |
+          mkdir "$RUNNER_TEMP/m40"
+          git archive 24295d040ecec190323796abc43b4f1e36a3fcf1 | tar -x -C "$RUNNER_TEMP/m40"
+          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/m40" -check plans/m41/api.txt
+      - name: Verify partition isolation and release
+        run: |
+          set -euo pipefail
+          GOWORK=off GOTOOLCHAIN=local go test -mod=readonly -race -count=3 -v \
+            -run '^TestPartition(Progress|Release)$' ./src/queue | tee "$RUNNER_TEMP/partitions.log"
+          for test in TestPartitionProgress TestPartitionRelease; do
+            [[ $(grep -cF -- "--- PASS: $test (" "$RUNNER_TEMP/partitions.log") == 3 ]]
+          done
+      - name: Lose successful XACK replies and force replays
+        run: bash scripts/m41-xack.sh
+      - name: Check isolated outage, online control and AOF diagnostics
+        env:
+          GOFLAGS: -race
+          GORACE: atexit_sleep_ms=0
+        run: bash scripts/m41-soak.sh smoke "$RUNNER_TEMP/m41-smoke"

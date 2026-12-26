@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Continuous checks use local tests and recorded observations. Live runs are separate.
 set -euo pipefail
-unset M38_REGISTRY M38_RABBIT M38_RABBIT_PASSWORD M38_KAFKA M38_NATS
+unset M41_XACK M38_REGISTRY M38_RABBIT M38_RABBIT_PASSWORD M38_KAFKA M38_NATS
 unset M37_LIVE M37_SENTINEL M36_UPLOAD_TMPFS M33_LIVE M32_RELAY M31_LIVE M30_LIVE M30_NSQD M29_LIVE M28_LIVE M27_LIVE M27_CHILD_TABLE M23_SWITCH M23_LIVE M23_PASSWORD M22_PHP M22_LIVE M22_SWITCH M21_PHP M20_PHP M20_FAIL M20_GATE M19_LIVE M19_PHP HF_SECRETS_DIR M18_SOAK M18_IMAGE M16_TASKS_LIVE M16_CATALOG_LIVE HF_ENV HF_CONFIG_DIR
 for name in ${!HF_CFG__@};do unset "$name";done
 unset M14_COLLECTOR_URL OTEL_EXPORTER_OTLP_TRACES_ENDPOINT HF_POLICY_KIND HF_POLICY_SOURCE HF_POLICY_TOKEN
@@ -58,7 +58,7 @@ if [[ $suite == all || $suite == core ]];then
   bash ../scripts/check-consumer.sh
   (
    cd ..
-   go run ./src/internal/apicheck -check plans/m39/api.txt
+   go run ./src/internal/apicheck -check plans/m41/api.txt
    python3 scripts/m7-licenses.py --check --hf "$tmp/hf"
   )
 fi
@@ -108,6 +108,10 @@ if [[ $suite == all || $suite == records ]];then
   python3 ../scripts/m38-records.py
   python3 ../scripts/m39-records.py
   python3 ../scripts/m40-records.py
+  python3 ../scripts/m41-records.py
+  for version in go1.26.12 go1.27.0; do
+    python3 ../scripts/m41-report.py "../plans/m41/evidence/$version"
+  done
   python3 labs/verify/recorded.py
   for script in ../scripts/*.sh labs/run.sh labs/*/*.sh;do bash -n "$script";done
 fi

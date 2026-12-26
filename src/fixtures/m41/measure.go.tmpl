@@ -1,0 +1,96 @@
+package soak
+
+import (
+	"context"
+	"database/sql/driver"
+	"errors"
+	"time"
+
+	"github.com/redis/go-redis/v9"
+)
+
+type traceKey struct{}
+
+// One trace per request. Consume joins the handler before ACK, and Handle
+// joins the inbox before returning. Renewal commands never touch this trace.
+type trace struct {
+	index, commits, acks     int
+	wait, inbox, commit, ack time.Duration
+}
+
+type connector struct{ driver.Connector }
+
+// Preserve the pinned MySQL driver's optional interfaces. In particular,
+// don't force QueryContext or ExecContext through a different prepare path.
+type mysqlConn interface {
+	driver.Conn
+	driver.ConnBeginTx
+	driver.ConnPrepareContext
+	driver.ExecerContext
+	driver.QueryerContext
+	driver.Pinger
+	driver.NamedValueChecker
+	driver.SessionResetter
+	driver.Validator
+}
+type observedConn struct{ mysqlConn }
+type observedTx struct {
+	driver.Tx
+	t *trace
+}
+
+func (c connector) Connect(ctx context.Context) (driver.Conn, error) {
+	raw, err := c.Connector.Connect(ctx)
+	if err != nil {
+		return nil, err
+	}
+	conn, ok := raw.(mysqlConn)
+	if !ok {
+		return nil, errors.Join(errors.New("unexpected MySQL driver interfaces"), raw.Close())
+	}
+	return observedConn{conn}, nil
+}
+func (c observedConn) BeginTx(ctx context.Context, options driver.TxOptions) (driver.Tx, error) {
+	tx, err := c.mysqlConn.BeginTx(ctx, options)
+	t, _ := ctx.Value(traceKey{}).(*trace)
+	if err != nil || t == nil {
+		return tx, err
+	}
+	return observedTx{tx, t}, nil
+}
+func (tx observedTx) Commit() error {
+	start := time.Now()
+	err := tx.Tx.Commit()
+	tx.t.commit += time.Since(start)
+	if err == nil {
+		tx.t.commits++
+	}
+	return err
+}
+
+type observer struct{}
+
+func (observer) DialHook(next redis.DialHook) redis.DialHook { return next }
+func (observer) ProcessPipelineHook(next redis.ProcessPipelineHook) redis.ProcessPipelineHook {
+	return next
+}
+func (observer) ProcessHook(next redis.ProcessHook) redis.ProcessHook {
+	return func(ctx context.Context, cmd redis.Cmder) error {
+		// EVAL[SHA] script 1 stream group owner entry-id ack idle exclusive
+		args := cmd.Args()
+		if (cmd.Name() != "evalsha" && cmd.Name() != "eval") || len(args) != 10 || args[7] != "ack" {
+			return next(ctx, cmd)
+		}
+		t, _ := ctx.Value(traceKey{}).(*trace)
+		if t == nil {
+			return next(ctx, cmd)
+		}
+		start := time.Now()
+		err := next(ctx, cmd)
+		t.ack += time.Since(start)
+		if err == nil {
+			t.acks++
+		}
+		return err
+	}
+}
