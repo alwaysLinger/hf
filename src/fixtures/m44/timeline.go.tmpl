@@ -1,0 +1,165 @@
+package soak
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	rt "runtime/trace"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/redis/go-redis/v9"
+)
+
+// Only the detail process writes a trace. No command arguments, connection
+// strings or application payloads are copied to the exported timeline.
+var recording = os.Getenv("M44_TRACE")
+var calibration = os.Getenv("M44_CALIBRATE") == "1"
+
+func startRecording() (func() error, error) {
+	if recording == "" {
+		return func() error { return nil }, nil
+	}
+	file, err := os.OpenFile(recording, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+	if err != nil {
+		return nil, err
+	}
+	if err := rt.Start(file); err != nil {
+		return nil, errors.Join(err, file.Close())
+	}
+	return func() error { rt.Stop(); return file.Close() }, nil
+}
+
+var stages = [...]string{"dispatch", "due", "claim", "xadd", "published", "group",
+	"autoclaim", "read", "renew", "begin", "inbox", "finish", "ack", "lookup", "info", "remove"}
+
+type interval struct {
+	name       string
+	start, end time.Duration
+}
+
+type timeline struct {
+	id                   string
+	origin               time.Time
+	entered, lock, ended time.Duration
+	// The watchdog can also use the context. Never hold mu across I/O.
+	mu     sync.Mutex
+	events []interval
+	hellos int64
+	hello  time.Duration
+}
+
+func (l *timeline) add(name string, start, end time.Time) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.events = append(l.events, interval{name, start.Sub(l.origin), end.Sub(l.origin)})
+}
+
+// Fold only NOSCRIPT + successful fallback into one logical call. Extra
+// publishes, leases, reads, or acknowledgments invalidate this workload.
+func (l *timeline) header() (string, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	values := []int64{int64(l.entered), int64(l.lock), int64(l.ended), 0}
+	events := l.events
+	for i, stage := range stages {
+		if len(events) == 0 {
+			return "", fmt.Errorf("missing %s", stage)
+		}
+		ev := events[0]
+		events = events[1:]
+		if ev.name == "miss:"+stage && len(events) > 0 && events[0].name == "load:"+stage {
+			values[3] |= 1 << i
+			ev.name, ev.end = stage, events[0].end
+			events = events[1:]
+		}
+		if ev.name != stage {
+			return "", fmt.Errorf("expected %s, got %s", stage, ev.name)
+		}
+		values = append(values, int64(ev.start), int64(ev.end))
+	}
+	if len(events) != 0 {
+		return "", errors.New("trailing command")
+	}
+	values = append(values, l.hellos, l.hello.Nanoseconds(), time.Since(l.origin).Nanoseconds())
+	var raw []byte
+	for _, v := range values {
+		raw = strconv.AppendInt(raw, v, 10)
+		raw = append(raw, ',')
+	}
+	return string(raw[:len(raw)-1]), nil
+}
+
+func operation(cmd redis.Cmder) string {
+	args := cmd.Args()
+	switch cmd.Name() {
+	case "eval", "evalsha":
+		switch {
+		case len(args) == 5:
+			return "due"
+		case len(args) > 6 && fmt.Sprint(args[2]) == "3":
+			return fmt.Sprint(args[6])
+		case len(args) >= 9 && fmt.Sprint(args[2]) == "1":
+			return fmt.Sprint(args[7])
+		}
+	case "xgroup":
+		switch strings.ToLower(fmt.Sprint(args[1])) {
+		case "create":
+			return "group"
+		case "delconsumer":
+			return "remove"
+		}
+	case "xautoclaim":
+		return "autoclaim"
+	case "xreadgroup":
+		return "read"
+	case "hgetall":
+		return "lookup"
+	case "xinfo":
+		return "info"
+	}
+	return cmd.Name()
+}
+
+type recorder struct{ observer }
+
+func (recorder) ProcessHook(next redis.ProcessHook) redis.ProcessHook {
+	return func(ctx context.Context, cmd redis.Cmder) error {
+		t, _ := ctx.Value(traceKey{}).(*trace)
+		if t == nil || t.line == nil {
+			return next(ctx, cmd)
+		}
+		// The client re-enters the same hooks to initialise a pooled
+		// connection. HELLO is nested in the enclosing command.
+		if cmd.Name() == "hello" {
+			start := time.Now()
+			err := next(ctx, cmd)
+			elapsed := time.Since(start)
+			t.line.mu.Lock()
+			t.line.hellos++
+			t.line.hello += elapsed
+			t.line.mu.Unlock()
+			return err
+		}
+		if cmd.Name() == "client" && len(cmd.Args()) >= 2 && strings.EqualFold(fmt.Sprint(cmd.Args()[1]), "maint_notifications") {
+			return next(ctx, cmd)
+		}
+		stage := operation(cmd)
+		start := time.Now()
+		if calibration && t.line.id == "cal-"+stage && cmd.Name() != "eval" {
+			time.Sleep(25 * time.Millisecond)
+		}
+		err := next(ctx, cmd)
+		end := time.Now()
+		if cmd.Name() == "evalsha" && redis.HasErrorPrefix(err, "NOSCRIPT") {
+			stage = "miss:" + stage
+		} else if cmd.Name() == "eval" {
+			stage = "load:" + stage
+		}
+		t.line.add(stage, start, end)
+		return err
+	}
+}

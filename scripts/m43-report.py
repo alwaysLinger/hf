@@ -329,9 +329,8 @@ def local_result(arms, smoke):
     return out
 
 
-def report(folder, smoke, transport=False):
-    names = LOCAL if transport else ARMS
-    version = deployment(folder, smoke, names)
+def read_run(folder, smoke, version, names, schedule, ordering, counts, transport=False):
+    """Verify a paired trial using the caller's independently specified plan."""
     run = json.loads((folder/"run.json").read_bytes())
     check(run["mode"] == ("smoke" if smoke else "full") and run["platform"] == "Linux/x86_64" and
           run["gomaxprocs"] == 2 and run["clock_ticks"] > 0 and len(run["images"]) == 2 and
@@ -342,9 +341,6 @@ def report(folder, smoke, transport=False):
         check(run["limits"]["cpu.max"] == "400000 100000" and run["limits"]["memory.max"] == "34359738368"
               and run["disk"]["dev"] and run["limits"]["cpuset.cpus.effective"], "resource limits")
     windows = run["windows"]
-    schedule = list(plan(version, smoke))
-    if transport:
-        schedule = schedule[-1:]
     check(len(windows) == len(schedule), "missing windows")
     final_ms, last, delays = 0, None, []
     ids, slots, processes, ledger, arms = set(), set(), set(), [], defaultdict(list)
@@ -359,10 +355,7 @@ def report(folder, smoke, transport=False):
             finish = w["start_ms"]
             final_ms = w["end_ms"]
             for tick in range(seconds):
-                pair = layout(version, cycle, tick)
-                if transport:
-                    first = (tick + int(version == "go1.27.0")) % 2
-                    pair = [(LOCAL[first], 8), (LOCAL[1-first], 8)]
+                pair = ordering(version, cycle, tick)
                 for pos, (arm, cap) in enumerate(pair):
                     key = (cycle, phase, tick, pos, arm, cap)
                     target = w["start_ms"] + tick*1000 + pos*500
@@ -371,6 +364,7 @@ def report(folder, smoke, transport=False):
                     finish = b["end_ms"]
                     b["rows"] = requests(rs, key, b, workers, ids, slots)
                     b["position"] = pos
+                    b["tick"] = tick
                     arms[cycle, phase, arm, cap].append(b)
                     calls[arm] += workers*4
             check_pools(w, arms, names)
@@ -404,14 +398,31 @@ def report(folder, smoke, transport=False):
     check(elapsed.total_seconds()*1000+1000 >= final_ms, "elapsed time")
     total = dict(http=sum(calls.values()), committed=len(ids), rejected=2*(sum(calls.values())//4-len(ids)),
                  seconds=sum(w["seconds"] for w in windows), bursts=len(delays))
-    counts = (8064, 1728, 576, 100, 200) if smoke else (350208, 86976, 1152, 3888, 7776)
-    if transport:
-        counts = (384, 96, 0, 4, 8) if smoke else (23040, 5760, 0, 240, 480)
     check(tuple(total.values()) == counts, "workload totals")
     if not smoke:
         check(all(any(b[k] > 0 for group in arms.values() for b in group)
                   for k in ("cpu_us", "writes", "sectors", "scheduled")), "missing system counters")
-    return dict(go=version, mode=run["mode"], total=total, by_arm=calls, protocol=LOCAL_PLAN if transport else PROTOCOL,
+    return windows, arms, total, calls, delays
+
+
+def report(folder, smoke, transport=False):
+    names = LOCAL if transport else ARMS
+    version = deployment(folder, smoke, names)
+    schedule = list(plan(version, smoke))
+    if transport:
+        schedule = schedule[-1:]
+    counts = (8064, 1728, 576, 100, 200) if smoke else (350208, 86976, 1152, 3888, 7776)
+    if transport:
+        counts = (384, 96, 0, 4, 8) if smoke else (23040, 5760, 0, 240, 480)
+
+    def ordering(version, cycle, tick):
+        if transport:
+            first = (tick + int(version == "go1.27.0")) % 2
+            return [(LOCAL[first], 8), (LOCAL[1-first], 8)]
+        return layout(version, cycle, tick)
+
+    windows, arms, total, calls, delays = read_run(folder, smoke, version, names, schedule, ordering, counts, transport)
+    return dict(go=version, mode="smoke" if smoke else "full", total=total, by_arm=calls, protocol=LOCAL_PLAN if transport else PROTOCOL,
                 lateness_ms=dict(**quantiles(delays), peak=max(delays), over_slot=sum(x >= 500 for x in delays)),
                 sha256={x: digest(folder/x) for x in (*(n+".json" for n in names), "run.json", "bursts.csv", "latency.csv")},
                 **(local_result(arms, smoke) if transport else analyze(windows, arms, smoke)))

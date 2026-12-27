@@ -1281,3 +1281,35 @@ jobs:
           GOFLAGS: -race
           GORACE: atexit_sleep_ms=0
         run: bash scripts/m43-soak.sh smoke "$RUNNER_TEMP/m43-transport" --transport
+
+  m44-timing:
+    name: M44 / Go ${{ matrix.go }} / per-message latency and scheduling
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m44-live]'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        go: ['1.26.12', '1.27.0', '1.28.0-rc.1']
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: ${{ matrix.go }}
+          cache: false
+      - name: Verify Go 1.28 RC1
+        if: matrix.go == '1.28.0-rc.1'
+        run: test "$(go env GOVERSION)" = go1.28rc1
+      - name: Verify M43 runtime, contracts and cancellation
+        run: |
+          git merge-base --is-ancestor fb22606a9d00a9f6f50f6f23e05e1d0c37bd5803 HEAD
+          git diff --exit-code 2b3e2cd19e3fcaab91660e4b943ebb491d72ea48 fb22606a9d00a9f6f50f6f23e05e1d0c37bd5803 -- go.mod go.sum src ':!src/fixtures'
+          bash scripts/m43-contracts.sh
+      - name: Calibrate attribution and check the paired load with real Redis outages
+        env:
+          GOFLAGS: -race
+          GORACE: atexit_sleep_ms=0
+        run: bash scripts/m44-soak.sh smoke "$RUNNER_TEMP/m44-smoke"

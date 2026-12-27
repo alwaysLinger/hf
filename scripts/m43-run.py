@@ -154,9 +154,14 @@ def socket_mount(stack):
             ("--unixsocket", "/local/redis.sock", "--unixsocketperm", "770"))
 
 
-def execute(dist, output, smoke, transport=False):
+def execute(dist, output, smoke, transport=False, *, timeline=None):
     arms = ("tcp", "unix") if transport else ARMS
-    output.mkdir(parents=True)
+    if timeline:
+        require(not transport, "incompatible experiments")
+        arms = timeline.names
+    else:
+        output.mkdir(parents=True)
+    client_type = timeline.client if timeline else Client
     builds = {}
     for arm in arms:
         path = output/(arm+".json")
@@ -221,12 +226,15 @@ def execute(dist, output, smoke, transport=False):
                 port = ports[arm] = base["free_port"]()
                 if transport:
                     env = dict(env, M43_NETWORK=arm, M43_SOCKET=sockpath)
-                procs[arm] = apps.enter_context(base["serve"](dist/arm/"service", builds[arm], env, port))
+                settings_env = dict(env, **timeline.environment(arm)) if timeline else env
+                procs[arm] = apps.enter_context(base["serve"](dist/arm/"service", builds[arm], settings_env, port))
                 monitors[arm] = http.client.HTTPConnection(HOST, port, timeout=15)
                 apps.callback(monitors[arm].close)
 
             phases = [(6, "hot", 4 if smoke else 240, 12)] if transport else schedule(reverse, smoke)
             for cycle, window, seconds, workers in phases:
+                if timeline and window == "hot":
+                    break
                 offline = window == "offline"
                 if offline:
                     docker("stop", broker)
@@ -234,7 +242,7 @@ def execute(dist, output, smoke, transport=False):
                         sock.settimeout(2)
                         require(sock.connect_ex((HOST, int(rport))) != 0, "Redis still listening")
                 before = None if offline else snapshot(broker)
-                clients = {arm: [Client(HOST, ports[arm], timeout=15) for _ in range(workers)] for arm in arms}
+                clients = {arm: [client_type(HOST, ports[arm], timeout=15) for _ in range(workers)] for arm in arms}
                 print(base["utc"](), version, cycle, window, seconds, flush=True)
                 start, samples = now(), []
                 for tick in range(seconds+1):
@@ -253,6 +261,8 @@ def execute(dist, output, smoke, transport=False):
                     if tick == seconds:
                         break
                     pair = batches(cycle, tick, reverse)
+                    if timeline:
+                        pair = [(arms[ARMS.index(name)], cap) for name, cap in pair]
                     if transport:
                         order = arms[::-1] if (tick % 2) ^ reverse else arms
                         pair = [(arm, 8) for arm in order]
@@ -270,6 +280,8 @@ def execute(dist, output, smoke, transport=False):
                         b = counters(monitors[arm], cap)
                         sync = collect()
                         bursts.writerow([cycle, window, tick, pos, arm, cap, t0, t1, *sync, *(y-x for x, y in zip(a, b))])
+                        if timeline:
+                            timeline.capture(arm, offline, clients[arm], rows)
                         for mid, row in rows:
                             latency.writerow(row)
                             if not offline:
