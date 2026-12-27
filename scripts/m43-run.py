@@ -154,8 +154,11 @@ def socket_mount(stack):
             ("--unixsocket", "/local/redis.sock", "--unixsocketperm", "770"))
 
 
-def execute(dist, output, smoke, transport=False, *, timeline=None):
+def execute(dist, output, smoke, transport=False, *, timeline=None, experiment=None):
     arms = ("tcp", "unix") if transport else ARMS
+    if experiment is not None:
+        require(timeline is None, "multiple observers")
+        timeline = experiment
     if timeline:
         require(not transport, "incompatible experiments")
         arms = timeline.names
@@ -232,6 +235,8 @@ def execute(dist, output, smoke, transport=False, *, timeline=None):
                 apps.callback(monitors[arm].close)
 
             phases = [(6, "hot", 4 if smoke else 240, 12)] if transport else schedule(reverse, smoke)
+            if experiment is not None:
+                phases = experiment.plan(phases)
             for cycle, window, seconds, workers in phases:
                 if timeline and window == "hot":
                     break
@@ -242,6 +247,9 @@ def execute(dist, output, smoke, transport=False, *, timeline=None):
                         sock.settimeout(2)
                         require(sock.connect_ex((HOST, int(rport))) != 0, "Redis still listening")
                 before = None if offline else snapshot(broker)
+                if experiment is not None:
+                    probes = apps.enter_context(ExitStack())
+                    probes.enter_context(experiment.watch(window, rport, zero))
                 clients = {arm: [client_type(HOST, ports[arm], timeout=15) for _ in range(workers)] for arm in arms}
                 print(base["utc"](), version, cycle, window, seconds, flush=True)
                 start, samples = now(), []
@@ -260,7 +268,7 @@ def execute(dist, output, smoke, transport=False, *, timeline=None):
                             samples.append(dict(tick=tick, arm=arm, at_ms=now(), **s))
                     if tick == seconds:
                         break
-                    pair = batches(cycle, tick, reverse)
+                    pair = batches(cycle if experiment is None else experiment.reference, tick, reverse)
                     if timeline:
                         pair = [(arms[ARMS.index(name)], cap) for name, cap in pair]
                     if transport:
@@ -289,6 +297,8 @@ def execute(dist, output, smoke, transport=False, *, timeline=None):
                                 slots.add(row[14])
                         calls[arm] += 4*workers
                 end = now()
+                if experiment is not None:
+                    probes.close()
                 after = None if offline else snapshot(broker, probe=True)
                 if offline:
                     docker("start", broker)

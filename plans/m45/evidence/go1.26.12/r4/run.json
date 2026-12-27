@@ -1,0 +1,7664 @@
+{
+  "clock_ticks": 100,
+  "disk": {
+    "dev": "254:0",
+    "queue/logical_block_size": "512",
+    "queue/physical_block_size": "512",
+    "queue/rotational": "1",
+    "queue/scheduler": "[none]",
+    "queue/write_cache": "write back",
+    "size": "134217728"
+  },
+  "drains": {
+    "detail": {
+      "active": 0,
+      "closed": 27264,
+      "closed_resources": true,
+      "opened": 27264
+    },
+    "plain": {
+      "active": 0,
+      "closed": 27264,
+      "closed_resources": true,
+      "opened": 27264
+    }
+  },
+  "finished": "2026-12-27T09:04:27.864268+00:00",
+  "gomaxprocs": 2,
+  "images": [
+    "sha256:0f40c58db35a399d5d076e17bbd2adf116136b24a9842dec69fd2b04d9d2e748",
+    "sha256:994adeefa38bc359cbefd77d5f8c627127be0956aede064efec828f35c60e942"
+  ],
+  "ledger": [
+    {
+      "committed": 6480,
+      "consumers": 0,
+      "dead": 0,
+      "due": 0,
+      "ids_sha256": "4e0d33f1ff5ab2392edfbeac25bdd2e24eb0b37bbba009fcd64fd923a02fbdb4",
+      "pending": 0,
+      "receipts": 6480,
+      "retained": 0,
+      "slots": [
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31
+      ],
+      "writes": 6480
+    },
+    {
+      "committed": 6480,
+      "consumers": 0,
+      "dead": 0,
+      "due": 0,
+      "ids_sha256": "4e0d33f1ff5ab2392edfbeac25bdd2e24eb0b37bbba009fcd64fd923a02fbdb4",
+      "pending": 0,
+      "receipts": 6480,
+      "retained": 0,
+      "slots": [
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31
+      ],
+      "writes": 6480
+    },
+    {
+      "committed": 6960,
+      "consumers": 0,
+      "dead": 0,
+      "due": 0,
+      "ids_sha256": "1eb4098e09af36f5c9f5015d90162cd534bcf75c50a0a741b8e6fb206a783c26",
+      "pending": 0,
+      "receipts": 6960,
+      "retained": 0,
+      "slots": [
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31
+      ],
+      "writes": 6960
+    },
+    {
+      "committed": 13440,
+      "consumers": 0,
+      "dead": 0,
+      "due": 0,
+      "ids_sha256": "aa89fc9c5e234dba5dbd62fdf712c8344ab2ba837ccb0448d4ae80dbe4f26ea2",
+      "pending": 0,
+      "receipts": 13440,
+      "retained": 0,
+      "slots": [
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31
+      ],
+      "writes": 13440
+    },
+    {
+      "committed": 13440,
+      "consumers": 0,
+      "dead": 0,
+      "due": 0,
+      "ids_sha256": "aa89fc9c5e234dba5dbd62fdf712c8344ab2ba837ccb0448d4ae80dbe4f26ea2",
+      "pending": 0,
+      "receipts": 13440,
+      "retained": 0,
+      "slots": [
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31
+      ],
+      "writes": 13440
+    }
+  ],
+  "limits": {
+    "cpu.max": "400000 100000",
+    "cpuset.cpus.effective": "0-4",
+    "memory.max": "34359738368"
+  },
+  "mode": "full",
+  "mysql": [
+    "8.4.13",
+    "1",
+    "1",
+    "1",
+    "4096"
+  ],
+  "platform": "Linux/x86_64",
+  "started": "2026-12-27T08:54:10.369575+00:00",
+  "windows": [
+    {
+      "after": {
+        "aof_current_size": 16840960,
+        "aof_delayed_fsync": 0,
+        "aof_enabled": 1,
+        "aof_last_write_status": "ok",
+        "aof_pending_bio_fsync": 0,
+        "aof_rewrite_in_progress": 0,
+        "aof_rewrites": 0,
+        "appendfsync": "everysec",
+        "appendonly": "yes",
+        "auto-aof-rewrite-percentage": "0",
+        "history": {
+          "aof-fsync-always": [],
+          "aof-write": [
+            [
+              1798361750,
+              1
+            ],
+            [
+              1798361751,
+              3
+            ],
+            [
+              1798361752,
+              1
+            ],
+            [
+              1798361753,
+              1
+            ],
+            [
+              1798361754,
+              2
+            ],
+            [
+              1798361757,
+              1
+            ],
+            [
+              1798361758,
+              2
+            ],
+            [
+              1798361759,
+              1
+            ],
+            [
+              1798361760,
+              1
+            ],
+            [
+              1798361761,
+              1
+            ],
+            [
+              1798361762,
+              1
+            ],
+            [
+              1798361765,
+              1
+            ],
+            [
+              1798361766,
+              1
+            ],
+            [
+              1798361767,
+              1
+            ],
+            [
+              1798361768,
+              1
+            ],
+            [
+              1798361769,
+              1
+            ],
+            [
+              1798361770,
+              1
+            ],
+            [
+              1798361771,
+              1
+            ],
+            [
+              1798361772,
+              1
+            ],
+            [
+              1798361773,
+              1
+            ],
+            [
+              1798361774,
+              1
+            ],
+            [
+              1798361775,
+              1
+            ],
+            [
+              1798361776,
+              2
+            ],
+            [
+              1798361777,
+              8
+            ],
+            [
+              1798361778,
+              1
+            ],
+            [
+              1798361779,
+              1
+            ],
+            [
+              1798361780,
+              1
+            ],
+            [
+              1798361781,
+              2
+            ],
+            [
+              1798361782,
+              1
+            ],
+            [
+              1798361783,
+              1
+            ],
+            [
+              1798361784,
+              4
+            ],
+            [
+              1798361785,
+              6
+            ],
+            [
+              1798361786,
+              1
+            ],
+            [
+              1798361788,
+              1
+            ],
+            [
+              1798361789,
+              1
+            ],
+            [
+              1798361790,
+              1
+            ],
+            [
+              1798361791,
+              2
+            ],
+            [
+              1798361792,
+              1
+            ],
+            [
+              1798361793,
+              3
+            ],
+            [
+              1798361794,
+              1
+            ],
+            [
+              1798361795,
+              1
+            ],
+            [
+              1798361796,
+              1
+            ],
+            [
+              1798361797,
+              1
+            ],
+            [
+              1798361798,
+              1
+            ],
+            [
+              1798361799,
+              1
+            ],
+            [
+              1798361800,
+              6
+            ],
+            [
+              1798361801,
+              1
+            ],
+            [
+              1798361802,
+              1
+            ],
+            [
+              1798361803,
+              1
+            ],
+            [
+              1798361804,
+              1
+            ],
+            [
+              1798361805,
+              1
+            ],
+            [
+              1798361806,
+              1
+            ],
+            [
+              1798361807,
+              1
+            ],
+            [
+              1798361808,
+              1
+            ],
+            [
+              1798361809,
+              1
+            ],
+            [
+              1798361810,
+              1
+            ],
+            [
+              1798361811,
+              3
+            ],
+            [
+              1798361812,
+              1
+            ],
+            [
+              1798361813,
+              1
+            ],
+            [
+              1798361814,
+              1
+            ],
+            [
+              1798361815,
+              1
+            ],
+            [
+              1798361816,
+              2
+            ],
+            [
+              1798361817,
+              1
+            ],
+            [
+              1798361819,
+              1
+            ],
+            [
+              1798361820,
+              1
+            ],
+            [
+              1798361821,
+              1
+            ],
+            [
+              1798361822,
+              2
+            ],
+            [
+              1798361823,
+              1
+            ],
+            [
+              1798361824,
+              5
+            ],
+            [
+              1798361825,
+              3
+            ],
+            [
+              1798361826,
+              1
+            ],
+            [
+              1798361827,
+              1
+            ],
+            [
+              1798361828,
+              1
+            ],
+            [
+              1798361829,
+              1
+            ],
+            [
+              1798361830,
+              2
+            ],
+            [
+              1798361831,
+              1
+            ],
+            [
+              1798361832,
+              1
+            ],
+            [
+              1798361833,
+              3
+            ],
+            [
+              1798361834,
+              1
+            ],
+            [
+              1798361835,
+              1
+            ],
+            [
+              1798361837,
+              1
+            ],
+            [
+              1798361838,
+              1
+            ],
+            [
+              1798361839,
+              1
+            ],
+            [
+              1798361840,
+              1
+            ],
+            [
+              1798361841,
+              1
+            ],
+            [
+              1798361842,
+              1
+            ],
+            [
+              1798361843,
+              1
+            ],
+            [
+              1798361844,
+              1
+            ],
+            [
+              1798361845,
+              1
+            ],
+            [
+              1798361846,
+              1
+            ],
+            [
+              1798361847,
+              1
+            ],
+            [
+              1798361848,
+              6
+            ],
+            [
+              1798361849,
+              1
+            ],
+            [
+              1798361850,
+              1
+            ],
+            [
+              1798361851,
+              5
+            ],
+            [
+              1798361852,
+              1
+            ],
+            [
+              1798361853,
+              1
+            ],
+            [
+              1798361854,
+              1
+            ],
+            [
+              1798361855,
+              1
+            ],
+            [
+              1798361856,
+              1
+            ],
+            [
+              1798361857,
+              1
+            ],
+            [
+              1798361858,
+              1
+            ],
+            [
+              1798361859,
+              1
+            ],
+            [
+              1798361860,
+              1
+            ],
+            [
+              1798361861,
+              1
+            ],
+            [
+              1798361862,
+              1
+            ],
+            [
+              1798361863,
+              1
+            ],
+            [
+              1798361864,
+              1
+            ],
+            [
+              1798361865,
+              1
+            ],
+            [
+              1798361866,
+              1
+            ],
+            [
+              1798361867,
+              1
+            ],
+            [
+              1798361868,
+              1
+            ],
+            [
+              1798361871,
+              1
+            ],
+            [
+              1798361872,
+              1
+            ],
+            [
+              1798361873,
+              1
+            ],
+            [
+              1798361874,
+              1
+            ],
+            [
+              1798361875,
+              1
+            ],
+            [
+              1798361876,
+              2
+            ],
+            [
+              1798361877,
+              1
+            ],
+            [
+              1798361878,
+              1
+            ],
+            [
+              1798361879,
+              1
+            ],
+            [
+              1798361880,
+              1
+            ],
+            [
+              1798361881,
+              1
+            ],
+            [
+              1798361882,
+              1
+            ],
+            [
+              1798361883,
+              1
+            ],
+            [
+              1798361884,
+              1
+            ],
+            [
+              1798361885,
+              1
+            ],
+            [
+              1798361886,
+              1
+            ],
+            [
+              1798361887,
+              1
+            ],
+            [
+              1798361888,
+              1
+            ],
+            [
+              1798361889,
+              1
+            ],
+            [
+              1798361890,
+              1
+            ],
+            [
+              1798361892,
+              1
+            ],
+            [
+              1798361893,
+              1
+            ],
+            [
+              1798361895,
+              3
+            ],
+            [
+              1798361896,
+              1
+            ],
+            [
+              1798361897,
+              1
+            ],
+            [
+              1798361898,
+              1
+            ],
+            [
+              1798361899,
+              3
+            ],
+            [
+              1798361900,
+              1
+            ],
+            [
+              1798361901,
+              1
+            ],
+            [
+              1798361902,
+              1
+            ],
+            [
+              1798361903,
+              1
+            ],
+            [
+              1798361904,
+              2
+            ],
+            [
+              1798361905,
+              2
+            ],
+            [
+              1798361906,
+              1
+            ],
+            [
+              1798361907,
+              1
+            ],
+            [
+              1798361908,
+              1
+            ],
+            [
+              1798361909,
+              1
+            ],
+            [
+              1798361911,
+              1
+            ],
+            [
+              1798361912,
+              1
+            ],
+            [
+              1798361913,
+              1
+            ],
+            [
+              1798361914,
+              1
+            ],
+            [
+              1798361915,
+              2
+            ],
+            [
+              1798361916,
+              1
+            ],
+            [
+              1798361917,
+              1
+            ],
+            [
+              1798361918,
+              1
+            ],
+            [
+              1798361919,
+              1
+            ],
+            [
+              1798361920,
+              1
+            ],
+            [
+              1798361921,
+              1
+            ]
+          ],
+          "aof-write-active-child": [],
+          "aof-write-alone": [
+            [
+              1798361750,
+              1
+            ],
+            [
+              1798361751,
+              3
+            ],
+            [
+              1798361752,
+              1
+            ],
+            [
+              1798361753,
+              1
+            ],
+            [
+              1798361754,
+              2
+            ],
+            [
+              1798361757,
+              1
+            ],
+            [
+              1798361758,
+              2
+            ],
+            [
+              1798361759,
+              1
+            ],
+            [
+              1798361760,
+              1
+            ],
+            [
+              1798361761,
+              1
+            ],
+            [
+              1798361762,
+              1
+            ],
+            [
+              1798361765,
+              1
+            ],
+            [
+              1798361766,
+              1
+            ],
+            [
+              1798361767,
+              1
+            ],
+            [
+              1798361768,
+              1
+            ],
+            [
+              1798361769,
+              1
+            ],
+            [
+              1798361770,
+              1
+            ],
+            [
+              1798361771,
+              1
+            ],
+            [
+              1798361772,
+              1
+            ],
+            [
+              1798361773,
+              1
+            ],
+            [
+              1798361774,
+              1
+            ],
+            [
+              1798361775,
+              1
+            ],
+            [
+              1798361776,
+              2
+            ],
+            [
+              1798361777,
+              8
+            ],
+            [
+              1798361778,
+              1
+            ],
+            [
+              1798361779,
+              1
+            ],
+            [
+              1798361780,
+              1
+            ],
+            [
+              1798361781,
+              2
+            ],
+            [
+              1798361782,
+              1
+            ],
+            [
+              1798361783,
+              1
+            ],
+            [
+              1798361784,
+              4
+            ],
+            [
+              1798361785,
+              6
+            ],
+            [
+              1798361786,
+              1
+            ],
+            [
+              1798361788,
+              1
+            ],
+            [
+              1798361789,
+              1
+            ],
+            [
+              1798361790,
+              1
+            ],
+            [
+              1798361791,
+              2
+            ],
+            [
+              1798361792,
+              1
+            ],
+            [
+              1798361793,
+              3
+            ],
+            [
+              1798361794,
+              1
+            ],
+            [
+              1798361795,
+              1
+            ],
+            [
+              1798361796,
+              1
+            ],
+            [
+              1798361797,
+              1
+            ],
+            [
+              1798361798,
+              1
+            ],
+            [
+              1798361799,
+              1
+            ],
+            [
+              1798361800,
+              6
+            ],
+            [
+              1798361801,
+              1
+            ],
+            [
+              1798361802,
+              1
+            ],
+            [
+              1798361803,
+              1
+            ],
+            [
+              1798361804,
+              1
+            ],
+            [
+              1798361805,
+              1
+            ],
+            [
+              1798361806,
+              1
+            ],
+            [
+              1798361807,
+              1
+            ],
+            [
+              1798361808,
+              1
+            ],
+            [
+              1798361809,
+              1
+            ],
+            [
+              1798361810,
+              1
+            ],
+            [
+              1798361811,
+              3
+            ],
+            [
+              1798361812,
+              1
+            ],
+            [
+              1798361813,
+              1
+            ],
+            [
+              1798361814,
+              1
+            ],
+            [
+              1798361815,
+              1
+            ],
+            [
+              1798361816,
+              2
+            ],
+            [
+              1798361817,
+              1
+            ],
+            [
+              1798361819,
+              1
+            ],
+            [
+              1798361820,
+              1
+            ],
+            [
+              1798361821,
+              1
+            ],
+            [
+              1798361822,
+              2
+            ],
+            [
+              1798361823,
+              1
+            ],
+            [
+              1798361824,
+              5
+            ],
+            [
+              1798361825,
+              3
+            ],
+            [
+              1798361826,
+              1
+            ],
+            [
+              1798361827,
+              1
+            ],
+            [
+              1798361828,
+              1
+            ],
+            [
+              1798361829,
+              1
+            ],
+            [
+              1798361830,
+              2
+            ],
+            [
+              1798361831,
+              1
+            ],
+            [
+              1798361832,
+              1
+            ],
+            [
+              1798361833,
+              3
+            ],
+            [
+              1798361834,
+              1
+            ],
+            [
+              1798361835,
+              1
+            ],
+            [
+              1798361837,
+              1
+            ],
+            [
+              1798361838,
+              1
+            ],
+            [
+              1798361839,
+              1
+            ],
+            [
+              1798361840,
+              1
+            ],
+            [
+              1798361841,
+              1
+            ],
+            [
+              1798361842,
+              1
+            ],
+            [
+              1798361843,
+              1
+            ],
+            [
+              1798361844,
+              1
+            ],
+            [
+              1798361845,
+              1
+            ],
+            [
+              1798361846,
+              1
+            ],
+            [
+              1798361847,
+              1
+            ],
+            [
+              1798361848,
+              6
+            ],
+            [
+              1798361849,
+              1
+            ],
+            [
+              1798361850,
+              1
+            ],
+            [
+              1798361851,
+              5
+            ],
+            [
+              1798361852,
+              1
+            ],
+            [
+              1798361853,
+              1
+            ],
+            [
+              1798361854,
+              1
+            ],
+            [
+              1798361855,
+              1
+            ],
+            [
+              1798361856,
+              1
+            ],
+            [
+              1798361857,
+              1
+            ],
+            [
+              1798361858,
+              1
+            ],
+            [
+              1798361859,
+              1
+            ],
+            [
+              1798361860,
+              1
+            ],
+            [
+              1798361861,
+              1
+            ],
+            [
+              1798361862,
+              1
+            ],
+            [
+              1798361863,
+              1
+            ],
+            [
+              1798361864,
+              1
+            ],
+            [
+              1798361865,
+              1
+            ],
+            [
+              1798361866,
+              1
+            ],
+            [
+              1798361867,
+              1
+            ],
+            [
+              1798361868,
+              1
+            ],
+            [
+              1798361871,
+              1
+            ],
+            [
+              1798361872,
+              1
+            ],
+            [
+              1798361873,
+              1
+            ],
+            [
+              1798361874,
+              1
+            ],
+            [
+              1798361875,
+              1
+            ],
+            [
+              1798361876,
+              2
+            ],
+            [
+              1798361877,
+              1
+            ],
+            [
+              1798361878,
+              1
+            ],
+            [
+              1798361879,
+              1
+            ],
+            [
+              1798361880,
+              1
+            ],
+            [
+              1798361881,
+              1
+            ],
+            [
+              1798361882,
+              1
+            ],
+            [
+              1798361883,
+              1
+            ],
+            [
+              1798361884,
+              1
+            ],
+            [
+              1798361885,
+              1
+            ],
+            [
+              1798361886,
+              1
+            ],
+            [
+              1798361887,
+              1
+            ],
+            [
+              1798361888,
+              1
+            ],
+            [
+              1798361889,
+              1
+            ],
+            [
+              1798361890,
+              1
+            ],
+            [
+              1798361892,
+              1
+            ],
+            [
+              1798361893,
+              1
+            ],
+            [
+              1798361895,
+              3
+            ],
+            [
+              1798361896,
+              1
+            ],
+            [
+              1798361897,
+              1
+            ],
+            [
+              1798361898,
+              1
+            ],
+            [
+              1798361899,
+              3
+            ],
+            [
+              1798361900,
+              1
+            ],
+            [
+              1798361901,
+              1
+            ],
+            [
+              1798361902,
+              1
+            ],
+            [
+              1798361903,
+              1
+            ],
+            [
+              1798361904,
+              2
+            ],
+            [
+              1798361905,
+              2
+            ],
+            [
+              1798361906,
+              1
+            ],
+            [
+              1798361907,
+              1
+            ],
+            [
+              1798361908,
+              1
+            ],
+            [
+              1798361909,
+              1
+            ],
+            [
+              1798361911,
+              1
+            ],
+            [
+              1798361912,
+              1
+            ],
+            [
+              1798361913,
+              1
+            ],
+            [
+              1798361914,
+              1
+            ],
+            [
+              1798361915,
+              2
+            ],
+            [
+              1798361916,
+              1
+            ],
+            [
+              1798361917,
+              1
+            ],
+            [
+              1798361918,
+              1
+            ],
+            [
+              1798361919,
+              1
+            ],
+            [
+              1798361920,
+              1
+            ],
+            [
+              1798361921,
+              1
+            ]
+          ],
+          "aof-write-pending-fsync": []
+        },
+        "latency-monitor-threshold": "1",
+        "redis_version": "8.0.6",
+        "run_id": "e3ae8cd4c2a38234b39c2652af828bcd88b38a64",
+        "server_time_usec": 1798361921152592,
+        "waitaof_us": 539580
+      },
+      "before": {
+        "aof_current_size": 0,
+        "aof_delayed_fsync": 0,
+        "aof_enabled": 1,
+        "aof_last_write_status": "ok",
+        "aof_pending_bio_fsync": 0,
+        "aof_rewrite_in_progress": 0,
+        "aof_rewrites": 0,
+        "appendfsync": "everysec",
+        "appendonly": "yes",
+        "auto-aof-rewrite-percentage": "0",
+        "history": {
+          "aof-fsync-always": [],
+          "aof-write": [],
+          "aof-write-active-child": [],
+          "aof-write-alone": [],
+          "aof-write-pending-fsync": []
+        },
+        "latency-monitor-threshold": "1",
+        "redis_version": "8.0.6",
+        "run_id": "e3ae8cd4c2a38234b39c2652af828bcd88b38a64",
+        "server_time_usec": 1798361650781310,
+        "waitaof_us": null
+      },
+      "cycle": 4,
+      "end_ms": 270487,
+      "samples": [
+        {
+          "active": 0,
+          "arm": "plain",
+          "at_ms": 409,
+          "closed": 0,
+          "fds": 11,
+          "goroutines": 13,
+          "heap_bytes": 423784,
+          "heap_objects": 2785,
+          "jobs": 0,
+          "opened": 0,
+          "pools": {
+            "0": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 0,
+          "rss_kib": 11172,
+          "sys_ticks": 0,
+          "threads": 7,
+          "tick": 0,
+          "user_ticks": 1,
+          "writes": 0
+        },
+        {
+          "active": 0,
+          "arm": "detail",
+          "at_ms": 412,
+          "closed": 0,
+          "fds": 11,
+          "goroutines": 13,
+          "heap_bytes": 432584,
+          "heap_objects": 2795,
+          "jobs": 0,
+          "opened": 0,
+          "pools": {
+            "0": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 0,
+          "rss_kib": 11248,
+          "sys_ticks": 0,
+          "threads": 7,
+          "tick": 0,
+          "user_ticks": 0,
+          "writes": 0
+        },
+        {
+          "active": 0,
+          "arm": "plain",
+          "at_ms": 20414,
+          "closed": 960,
+          "fds": 43,
+          "goroutines": 33,
+          "heap_bytes": 2227272,
+          "heap_objects": 14527,
+          "jobs": 480,
+          "opened": 960,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 155,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 36,
+              "WaitDuration": 210396546
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 480,
+          "rss_kib": 15716,
+          "sys_ticks": 35,
+          "threads": 8,
+          "tick": 20,
+          "user_ticks": 43,
+          "writes": 480
+        },
+        {
+          "active": 0,
+          "arm": "detail",
+          "at_ms": 20419,
+          "closed": 960,
+          "fds": 43,
+          "goroutines": 32,
+          "heap_bytes": 3163408,
+          "heap_objects": 27544,
+          "jobs": 480,
+          "opened": 960,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 162,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 41,
+              "WaitDuration": 428226066
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 480,
+          "rss_kib": 15900,
+          "sys_ticks": 38,
+          "threads": 9,
+          "tick": 20,
+          "user_ticks": 40,
+          "writes": 480
+        },
+        {
+          "active": 0,
+          "arm": "plain",
+          "at_ms": 40414,
+          "closed": 1920,
+          "fds": 43,
+          "goroutines": 32,
+          "heap_bytes": 3379904,
+          "heap_objects": 31085,
+          "jobs": 960,
+          "opened": 1920,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 326,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 68,
+              "WaitDuration": 395562915
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 960,
+          "rss_kib": 15644,
+          "sys_ticks": 73,
+          "threads": 8,
+          "tick": 40,
+          "user_ticks": 73,
+          "writes": 960
+        },
+        {
+          "active": 0,
+          "arm": "detail",
+          "at_ms": 40419,
+          "closed": 1920,
+          "fds": 43,
+          "goroutines": 32,
+          "heap_bytes": 2549080,
+          "heap_objects": 18373,
+          "jobs": 960,
+          "opened": 1920,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 317,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 73,
+              "WaitDuration": 638292367
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 960,
+          "rss_kib": 15944,
+          "sys_ticks": 73,
+          "threads": 9,
+          "tick": 40,
+          "user_ticks": 80,
+          "writes": 960
+        },
+        {
+          "active": 0,
+          "arm": "plain",
+          "at_ms": 60412,
+          "closed": 2880,
+          "fds": 43,
+          "goroutines": 33,
+          "heap_bytes": 2194952,
+          "heap_objects": 14075,
+          "jobs": 1440,
+          "opened": 2880,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 480,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 97,
+              "WaitDuration": 716138954
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 1440,
+          "rss_kib": 15872,
+          "sys_ticks": 129,
+          "threads": 9,
+          "tick": 60,
+          "user_ticks": 128,
+          "writes": 1440
+        },
+        {
+          "active": 0,
+          "arm": "detail",
+          "at_ms": 60419,
+          "closed": 2880,
+          "fds": 43,
+          "goroutines": 33,
+          "heap_bytes": 2292416,
+          "heap_objects": 14848,
+          "jobs": 1440,
+          "opened": 2880,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 478,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 111,
+              "WaitDuration": 967588185
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 1440,
+          "rss_kib": 15952,
+          "sys_ticks": 130,
+          "threads": 9,
+          "tick": 60,
+          "user_ticks": 132,
+          "writes": 1440
+        },
+        {
+          "active": 0,
+          "arm": "plain",
+          "at_ms": 80410,
+          "closed": 3840,
+          "fds": 43,
+          "goroutines": 32,
+          "heap_bytes": 3402424,
+          "heap_objects": 31720,
+          "jobs": 1920,
+          "opened": 3840,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 636,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 123,
+              "WaitDuration": 868234943
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 1920,
+          "rss_kib": 15844,
+          "sys_ticks": 159,
+          "threads": 9,
+          "tick": 80,
+          "user_ticks": 156,
+          "writes": 1920
+        },
+        {
+          "active": 0,
+          "arm": "detail",
+          "at_ms": 80413,
+          "closed": 3840,
+          "fds": 43,
+          "goroutines": 33,
+          "heap_bytes": 2525336,
+          "heap_objects": 17698,
+          "jobs": 1920,
+          "opened": 3840,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 623,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 138,
+              "WaitDuration": 1087912557
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 1920,
+          "rss_kib": 15896,
+          "sys_ticks": 157,
+          "threads": 9,
+          "tick": 80,
+          "user_ticks": 166,
+          "writes": 1920
+        },
+        {
+          "active": 0,
+          "arm": "plain",
+          "at_ms": 100410,
+          "closed": 4800,
+          "fds": 43,
+          "goroutines": 32,
+          "heap_bytes": 2125248,
+          "heap_objects": 13152,
+          "jobs": 2400,
+          "opened": 4800,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 790,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 153,
+              "WaitDuration": 1279085338
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 2400,
+          "rss_kib": 15668,
+          "sys_ticks": 214,
+          "threads": 9,
+          "tick": 100,
+          "user_ticks": 213,
+          "writes": 2400
+        },
+        {
+          "active": 0,
+          "arm": "detail",
+          "at_ms": 100412,
+          "closed": 4800,
+          "fds": 43,
+          "goroutines": 32,
+          "heap_bytes": 2651976,
+          "heap_objects": 19493,
+          "jobs": 2400,
+          "opened": 4800,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 782,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 175,
+              "WaitDuration": 1560338165
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 2400,
+          "rss_kib": 16024,
+          "sys_ticks": 217,
+          "threads": 9,
+          "tick": 100,
+          "user_ticks": 229,
+          "writes": 2400
+        },
+        {
+          "active": 0,
+          "arm": "plain",
+          "at_ms": 120416,
+          "closed": 5760,
+          "fds": 43,
+          "goroutines": 33,
+          "heap_bytes": 2818480,
+          "heap_objects": 23898,
+          "jobs": 2880,
+          "opened": 5760,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 957,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 186,
+              "WaitDuration": 1493744638
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 2880,
+          "rss_kib": 15868,
+          "sys_ticks": 252,
+          "threads": 9,
+          "tick": 120,
+          "user_ticks": 251,
+          "writes": 2880
+        },
+        {
+          "active": 0,
+          "arm": "detail",
+          "at_ms": 120440,
+          "closed": 5760,
+          "fds": 43,
+          "goroutines": 33,
+          "heap_bytes": 3063536,
+          "heap_objects": 26440,
+          "jobs": 2880,
+          "opened": 5760,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 953,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 204,
+              "WaitDuration": 1811259676
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 2880,
+          "rss_kib": 16084,
+          "sys_ticks": 250,
+          "threads": 9,
+          "tick": 120,
+          "user_ticks": 277,
+          "writes": 2880
+        },
+        {
+          "active": 0,
+          "arm": "plain",
+          "at_ms": 140420,
+          "closed": 6720,
+          "fds": 43,
+          "goroutines": 32,
+          "heap_bytes": 1641120,
+          "heap_objects": 5631,
+          "jobs": 3360,
+          "opened": 6720,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 1118,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 217,
+              "WaitDuration": 1759517464
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 3360,
+          "rss_kib": 15784,
+          "sys_ticks": 290,
+          "threads": 9,
+          "tick": 140,
+          "user_ticks": 298,
+          "writes": 3360
+        },
+        {
+          "active": 0,
+          "arm": "detail",
+          "at_ms": 140425,
+          "closed": 6720,
+          "fds": 43,
+          "goroutines": 32,
+          "heap_bytes": 2807952,
+          "heap_objects": 23091,
+          "jobs": 3360,
+          "opened": 6720,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 1115,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 243,
+              "WaitDuration": 2177557364
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 3360,
+          "rss_kib": 16092,
+          "sys_ticks": 296,
+          "threads": 9,
+          "tick": 140,
+          "user_ticks": 332,
+          "writes": 3360
+        },
+        {
+          "active": 0,
+          "arm": "plain",
+          "at_ms": 160412,
+          "closed": 7680,
+          "fds": 43,
+          "goroutines": 32,
+          "heap_bytes": 2820168,
+          "heap_objects": 23876,
+          "jobs": 3840,
+          "opened": 7680,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 1285,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 250,
+              "WaitDuration": 2039944174
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 3840,
+          "rss_kib": 15656,
+          "sys_ticks": 327,
+          "threads": 9,
+          "tick": 160,
+          "user_ticks": 331,
+          "writes": 3840
+        },
+        {
+          "active": 0,
+          "arm": "detail",
+          "at_ms": 160417,
+          "closed": 7680,
+          "fds": 43,
+          "goroutines": 32,
+          "heap_bytes": 2286472,
+          "heap_objects": 14862,
+          "jobs": 3840,
+          "opened": 7680,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 1277,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 269,
+              "WaitDuration": 2552570668
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 3840,
+          "rss_kib": 16092,
+          "sys_ticks": 330,
+          "threads": 9,
+          "tick": 160,
+          "user_ticks": 380,
+          "writes": 3840
+        },
+        {
+          "active": 0,
+          "arm": "plain",
+          "at_ms": 180418,
+          "closed": 8640,
+          "fds": 43,
+          "goroutines": 33,
+          "heap_bytes": 3386528,
+          "heap_objects": 31000,
+          "jobs": 4320,
+          "opened": 8640,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 1447,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 283,
+              "WaitDuration": 2335587938
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 4320,
+          "rss_kib": 16016,
+          "sys_ticks": 372,
+          "threads": 9,
+          "tick": 180,
+          "user_ticks": 379,
+          "writes": 4320
+        },
+        {
+          "active": 0,
+          "arm": "detail",
+          "at_ms": 180425,
+          "closed": 8640,
+          "fds": 43,
+          "goroutines": 32,
+          "heap_bytes": 1985896,
+          "heap_objects": 11300,
+          "jobs": 4320,
+          "opened": 8640,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 1434,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 308,
+              "WaitDuration": 2967578284
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 4320,
+          "rss_kib": 16076,
+          "sys_ticks": 396,
+          "threads": 10,
+          "tick": 180,
+          "user_ticks": 445,
+          "writes": 4320
+        },
+        {
+          "active": 0,
+          "arm": "plain",
+          "at_ms": 200411,
+          "closed": 9600,
+          "fds": 43,
+          "goroutines": 32,
+          "heap_bytes": 2268336,
+          "heap_objects": 14806,
+          "jobs": 4800,
+          "opened": 9600,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 1604,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 331,
+              "WaitDuration": 2688392749
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 4800,
+          "rss_kib": 15660,
+          "sys_ticks": 410,
+          "threads": 9,
+          "tick": 200,
+          "user_ticks": 422,
+          "writes": 4800
+        },
+        {
+          "active": 0,
+          "arm": "detail",
+          "at_ms": 200415,
+          "closed": 9600,
+          "fds": 43,
+          "goroutines": 32,
+          "heap_bytes": 1868768,
+          "heap_objects": 8474,
+          "jobs": 4800,
+          "opened": 9600,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 1581,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 342,
+              "WaitDuration": 3234320442
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 4800,
+          "rss_kib": 15984,
+          "sys_ticks": 438,
+          "threads": 10,
+          "tick": 200,
+          "user_ticks": 500,
+          "writes": 4800
+        },
+        {
+          "active": 0,
+          "arm": "plain",
+          "at_ms": 220412,
+          "closed": 10560,
+          "fds": 43,
+          "goroutines": 33,
+          "heap_bytes": 3427064,
+          "heap_objects": 32045,
+          "jobs": 5280,
+          "opened": 10560,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 1766,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 357,
+              "WaitDuration": 2850519556
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 5280,
+          "rss_kib": 15596,
+          "sys_ticks": 440,
+          "threads": 9,
+          "tick": 220,
+          "user_ticks": 454,
+          "writes": 5280
+        },
+        {
+          "active": 0,
+          "arm": "detail",
+          "at_ms": 220417,
+          "closed": 10560,
+          "fds": 43,
+          "goroutines": 33,
+          "heap_bytes": 3593552,
+          "heap_objects": 33534,
+          "jobs": 5280,
+          "opened": 10560,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 1740,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 368,
+              "WaitDuration": 3361827891
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 5280,
+          "rss_kib": 16032,
+          "sys_ticks": 465,
+          "threads": 10,
+          "tick": 220,
+          "user_ticks": 537,
+          "writes": 5280
+        },
+        {
+          "active": 0,
+          "arm": "plain",
+          "at_ms": 240413,
+          "closed": 11520,
+          "fds": 43,
+          "goroutines": 32,
+          "heap_bytes": 2254232,
+          "heap_objects": 14694,
+          "jobs": 5760,
+          "opened": 11520,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 1912,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 384,
+              "WaitDuration": 3074335285
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 5760,
+          "rss_kib": 15724,
+          "sys_ticks": 472,
+          "threads": 9,
+          "tick": 240,
+          "user_ticks": 491,
+          "writes": 5760
+        },
+        {
+          "active": 0,
+          "arm": "detail",
+          "at_ms": 240419,
+          "closed": 11520,
+          "fds": 43,
+          "goroutines": 33,
+          "heap_bytes": 3538808,
+          "heap_objects": 32892,
+          "jobs": 5760,
+          "opened": 11520,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 1888,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 399,
+              "WaitDuration": 3546479221
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 5760,
+          "rss_kib": 16048,
+          "sys_ticks": 499,
+          "threads": 10,
+          "tick": 240,
+          "user_ticks": 578,
+          "writes": 5760
+        },
+        {
+          "active": 0,
+          "arm": "plain",
+          "at_ms": 260423,
+          "closed": 12480,
+          "fds": 43,
+          "goroutines": 33,
+          "heap_bytes": 3337152,
+          "heap_objects": 30474,
+          "jobs": 6240,
+          "opened": 12480,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 2080,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 414,
+              "WaitDuration": 3321504153
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 6240,
+          "rss_kib": 15788,
+          "sys_ticks": 519,
+          "threads": 9,
+          "tick": 260,
+          "user_ticks": 541,
+          "writes": 6240
+        },
+        {
+          "active": 0,
+          "arm": "detail",
+          "at_ms": 260437,
+          "closed": 12480,
+          "fds": 43,
+          "goroutines": 32,
+          "heap_bytes": 3474248,
+          "heap_objects": 31618,
+          "jobs": 6240,
+          "opened": 12480,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 2046,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 432,
+              "WaitDuration": 3841156779
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 6240,
+          "rss_kib": 16116,
+          "sys_ticks": 549,
+          "threads": 10,
+          "tick": 260,
+          "user_ticks": 631,
+          "writes": 6240
+        },
+        {
+          "active": 0,
+          "arm": "plain",
+          "at_ms": 270475,
+          "closed": 12960,
+          "fds": 31,
+          "goroutines": 20,
+          "heap_bytes": 1529592,
+          "heap_objects": 4028,
+          "jobs": 6480,
+          "opened": 12960,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 2160,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 434,
+              "WaitDuration": 3495364971
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 6480,
+          "rss_kib": 15724,
+          "sys_ticks": 554,
+          "threads": 9,
+          "tick": 270,
+          "user_ticks": 565,
+          "writes": 6480
+        },
+        {
+          "active": 0,
+          "arm": "detail",
+          "at_ms": 270487,
+          "closed": 12960,
+          "fds": 31,
+          "goroutines": 20,
+          "heap_bytes": 1536712,
+          "heap_objects": 4002,
+          "jobs": 6480,
+          "opened": 12960,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 2132,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 451,
+              "WaitDuration": 4027717405
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 6480,
+          "rss_kib": 15412,
+          "sys_ticks": 567,
+          "threads": 10,
+          "tick": 270,
+          "user_ticks": 665,
+          "writes": 6480
+        }
+      ],
+      "seconds": 270,
+      "start_ms": 406,
+      "window": "pre12",
+      "workers": 12
+    },
+    {
+      "after": null,
+      "before": null,
+      "cycle": 4,
+      "end_ms": 280392,
+      "samples": [
+        {
+          "active": 0,
+          "arm": "plain",
+          "at_ms": 272323,
+          "closed": 12960,
+          "fds": 31,
+          "goroutines": 20,
+          "heap_bytes": 1383704,
+          "heap_objects": 3714,
+          "jobs": 6480,
+          "opened": 12960,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 2160,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 434,
+              "WaitDuration": 3495364971
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 6480,
+          "rss_kib": 14124,
+          "sys_ticks": 554,
+          "threads": 9,
+          "tick": 0,
+          "user_ticks": 566,
+          "writes": 6480
+        },
+        {
+          "active": 0,
+          "arm": "detail",
+          "at_ms": 272336,
+          "closed": 12960,
+          "fds": 31,
+          "goroutines": 20,
+          "heap_bytes": 1392272,
+          "heap_objects": 3714,
+          "jobs": 6480,
+          "opened": 12960,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 2132,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 451,
+              "WaitDuration": 4027717405
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 6480,
+          "rss_kib": 14332,
+          "sys_ticks": 567,
+          "threads": 10,
+          "tick": 0,
+          "user_ticks": 666,
+          "writes": 6480
+        },
+        {
+          "active": 0,
+          "arm": "plain",
+          "at_ms": 280381,
+          "closed": 13344,
+          "fds": 19,
+          "goroutines": 21,
+          "heap_bytes": 1510240,
+          "heap_objects": 3778,
+          "jobs": 6480,
+          "opened": 13344,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 2192,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 450,
+              "WaitDuration": 3570636611
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 6480,
+          "rss_kib": 15404,
+          "sys_ticks": 565,
+          "threads": 9,
+          "tick": 8,
+          "user_ticks": 580,
+          "writes": 6480
+        },
+        {
+          "active": 0,
+          "arm": "detail",
+          "at_ms": 280392,
+          "closed": 13344,
+          "fds": 19,
+          "goroutines": 21,
+          "heap_bytes": 1521952,
+          "heap_objects": 3836,
+          "jobs": 6480,
+          "opened": 13344,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 2169,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 458,
+              "WaitDuration": 4037799406
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 6480,
+          "rss_kib": 16244,
+          "sys_ticks": 579,
+          "threads": 10,
+          "tick": 8,
+          "user_ticks": 692,
+          "writes": 6480
+        }
+      ],
+      "seconds": 8,
+      "start_ms": 272314,
+      "window": "offline",
+      "workers": 12
+    },
+    {
+      "after": {
+        "aof_current_size": 18153116,
+        "aof_delayed_fsync": 0,
+        "aof_enabled": 1,
+        "aof_last_write_status": "ok",
+        "aof_pending_bio_fsync": 0,
+        "aof_rewrite_in_progress": 0,
+        "aof_rewrites": 0,
+        "appendfsync": "everysec",
+        "appendonly": "yes",
+        "auto-aof-rewrite-percentage": "0",
+        "history": {
+          "aof-fsync-always": [],
+          "aof-write": [
+            [
+              1798361931,
+              1
+            ],
+            [
+              1798361932,
+              3
+            ],
+            [
+              1798361933,
+              1
+            ],
+            [
+              1798361935,
+              1
+            ],
+            [
+              1798361936,
+              1
+            ],
+            [
+              1798361937,
+              1
+            ],
+            [
+              1798361938,
+              3
+            ],
+            [
+              1798361940,
+              1
+            ],
+            [
+              1798361942,
+              1
+            ],
+            [
+              1798361943,
+              1
+            ],
+            [
+              1798361944,
+              1
+            ],
+            [
+              1798361945,
+              1
+            ],
+            [
+              1798361946,
+              1
+            ],
+            [
+              1798361947,
+              1
+            ],
+            [
+              1798361948,
+              1
+            ],
+            [
+              1798361949,
+              1
+            ],
+            [
+              1798361950,
+              3
+            ],
+            [
+              1798361952,
+              2
+            ],
+            [
+              1798361953,
+              1
+            ],
+            [
+              1798361954,
+              1
+            ],
+            [
+              1798361955,
+              1
+            ],
+            [
+              1798361956,
+              1
+            ],
+            [
+              1798361958,
+              1
+            ],
+            [
+              1798361959,
+              1
+            ],
+            [
+              1798361960,
+              1
+            ],
+            [
+              1798361961,
+              1
+            ],
+            [
+              1798361962,
+              1
+            ],
+            [
+              1798361963,
+              1
+            ],
+            [
+              1798361964,
+              3
+            ],
+            [
+              1798361965,
+              1
+            ],
+            [
+              1798361966,
+              1
+            ],
+            [
+              1798361967,
+              1
+            ],
+            [
+              1798361968,
+              1
+            ],
+            [
+              1798361971,
+              2
+            ],
+            [
+              1798361972,
+              1
+            ],
+            [
+              1798361973,
+              1
+            ],
+            [
+              1798361974,
+              1
+            ],
+            [
+              1798361975,
+              1
+            ],
+            [
+              1798361977,
+              2
+            ],
+            [
+              1798361978,
+              1
+            ],
+            [
+              1798361979,
+              1
+            ],
+            [
+              1798361981,
+              3
+            ],
+            [
+              1798361982,
+              1
+            ],
+            [
+              1798361984,
+              1
+            ],
+            [
+              1798361988,
+              6
+            ],
+            [
+              1798361989,
+              1
+            ],
+            [
+              1798361991,
+              1
+            ],
+            [
+              1798361992,
+              1
+            ],
+            [
+              1798361993,
+              1
+            ],
+            [
+              1798361994,
+              1
+            ]
+          ],
+          "aof-write-active-child": [],
+          "aof-write-alone": [
+            [
+              1798361931,
+              1
+            ],
+            [
+              1798361932,
+              3
+            ],
+            [
+              1798361933,
+              1
+            ],
+            [
+              1798361935,
+              1
+            ],
+            [
+              1798361936,
+              1
+            ],
+            [
+              1798361937,
+              1
+            ],
+            [
+              1798361938,
+              3
+            ],
+            [
+              1798361940,
+              1
+            ],
+            [
+              1798361942,
+              1
+            ],
+            [
+              1798361943,
+              1
+            ],
+            [
+              1798361944,
+              1
+            ],
+            [
+              1798361945,
+              1
+            ],
+            [
+              1798361946,
+              1
+            ],
+            [
+              1798361947,
+              1
+            ],
+            [
+              1798361948,
+              1
+            ],
+            [
+              1798361949,
+              1
+            ],
+            [
+              1798361950,
+              3
+            ],
+            [
+              1798361952,
+              2
+            ],
+            [
+              1798361953,
+              1
+            ],
+            [
+              1798361954,
+              1
+            ],
+            [
+              1798361955,
+              1
+            ],
+            [
+              1798361956,
+              1
+            ],
+            [
+              1798361958,
+              1
+            ],
+            [
+              1798361959,
+              1
+            ],
+            [
+              1798361960,
+              1
+            ],
+            [
+              1798361961,
+              1
+            ],
+            [
+              1798361962,
+              1
+            ],
+            [
+              1798361963,
+              1
+            ],
+            [
+              1798361964,
+              3
+            ],
+            [
+              1798361965,
+              1
+            ],
+            [
+              1798361966,
+              1
+            ],
+            [
+              1798361967,
+              1
+            ],
+            [
+              1798361968,
+              1
+            ],
+            [
+              1798361971,
+              2
+            ],
+            [
+              1798361972,
+              1
+            ],
+            [
+              1798361973,
+              1
+            ],
+            [
+              1798361974,
+              1
+            ],
+            [
+              1798361975,
+              1
+            ],
+            [
+              1798361977,
+              2
+            ],
+            [
+              1798361978,
+              1
+            ],
+            [
+              1798361979,
+              1
+            ],
+            [
+              1798361981,
+              3
+            ],
+            [
+              1798361982,
+              1
+            ],
+            [
+              1798361984,
+              1
+            ],
+            [
+              1798361988,
+              6
+            ],
+            [
+              1798361989,
+              1
+            ],
+            [
+              1798361991,
+              1
+            ],
+            [
+              1798361992,
+              1
+            ],
+            [
+              1798361993,
+              1
+            ],
+            [
+              1798361994,
+              1
+            ]
+          ],
+          "aof-write-pending-fsync": []
+        },
+        "latency-monitor-threshold": "1",
+        "redis_version": "8.0.6",
+        "run_id": "b26e9f62fa1c8cf88013c657a4e7f78b1a43923d",
+        "server_time_usec": 1798361995041824,
+        "waitaof_us": 273486
+      },
+      "before": {
+        "aof_current_size": 16861351,
+        "aof_delayed_fsync": 0,
+        "aof_enabled": 1,
+        "aof_last_write_status": "ok",
+        "aof_pending_bio_fsync": 0,
+        "aof_rewrite_in_progress": 0,
+        "aof_rewrites": 0,
+        "appendfsync": "everysec",
+        "appendonly": "yes",
+        "auto-aof-rewrite-percentage": "0",
+        "history": {
+          "aof-fsync-always": [],
+          "aof-write": [
+            [
+              1798361931,
+              1
+            ],
+            [
+              1798361932,
+              3
+            ],
+            [
+              1798361933,
+              1
+            ]
+          ],
+          "aof-write-active-child": [],
+          "aof-write-alone": [
+            [
+              1798361931,
+              1
+            ],
+            [
+              1798361932,
+              3
+            ],
+            [
+              1798361933,
+              1
+            ]
+          ],
+          "aof-write-pending-fsync": []
+        },
+        "latency-monitor-threshold": "1",
+        "redis_version": "8.0.6",
+        "run_id": "b26e9f62fa1c8cf88013c657a4e7f78b1a43923d",
+        "server_time_usec": 1798361934729675,
+        "waitaof_us": null
+      },
+      "cycle": 4,
+      "end_ms": 344448,
+      "samples": [
+        {
+          "active": 0,
+          "arm": "plain",
+          "at_ms": 284393,
+          "closed": 13344,
+          "fds": 19,
+          "goroutines": 20,
+          "heap_bytes": 1382672,
+          "heap_objects": 3662,
+          "jobs": 6480,
+          "opened": 13344,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 2192,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 450,
+              "WaitDuration": 3570636611
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 6480,
+          "rss_kib": 15404,
+          "sys_ticks": 566,
+          "threads": 9,
+          "tick": 0,
+          "user_ticks": 580,
+          "writes": 6480
+        },
+        {
+          "active": 0,
+          "arm": "detail",
+          "at_ms": 284404,
+          "closed": 13344,
+          "fds": 19,
+          "goroutines": 20,
+          "heap_bytes": 1391168,
+          "heap_objects": 3673,
+          "jobs": 6480,
+          "opened": 13344,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 2169,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 458,
+              "WaitDuration": 4037799406
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 6480,
+          "rss_kib": 15608,
+          "sys_ticks": 580,
+          "threads": 10,
+          "tick": 0,
+          "user_ticks": 692,
+          "writes": 6480
+        },
+        {
+          "active": 0,
+          "arm": "plain",
+          "at_ms": 304402,
+          "closed": 13664,
+          "fds": 27,
+          "goroutines": 24,
+          "heap_bytes": 2790464,
+          "heap_objects": 23439,
+          "jobs": 6640,
+          "opened": 13664,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 2229,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 450,
+              "WaitDuration": 3570636611
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 6640,
+          "rss_kib": 15488,
+          "sys_ticks": 586,
+          "threads": 9,
+          "tick": 20,
+          "user_ticks": 602,
+          "writes": 6640
+        },
+        {
+          "active": 0,
+          "arm": "detail",
+          "at_ms": 304416,
+          "closed": 13664,
+          "fds": 27,
+          "goroutines": 25,
+          "heap_bytes": 3195720,
+          "heap_objects": 28580,
+          "jobs": 6640,
+          "opened": 13664,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 2207,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 458,
+              "WaitDuration": 4037799406
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 6640,
+          "rss_kib": 15808,
+          "sys_ticks": 602,
+          "threads": 10,
+          "tick": 20,
+          "user_ticks": 729,
+          "writes": 6640
+        },
+        {
+          "active": 0,
+          "arm": "plain",
+          "at_ms": 324390,
+          "closed": 13984,
+          "fds": 27,
+          "goroutines": 24,
+          "heap_bytes": 1800056,
+          "heap_objects": 9085,
+          "jobs": 6800,
+          "opened": 13984,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 2266,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 450,
+              "WaitDuration": 3570636611
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 6800,
+          "rss_kib": 15564,
+          "sys_ticks": 603,
+          "threads": 9,
+          "tick": 40,
+          "user_ticks": 625,
+          "writes": 6800
+        },
+        {
+          "active": 0,
+          "arm": "detail",
+          "at_ms": 324396,
+          "closed": 13984,
+          "fds": 27,
+          "goroutines": 24,
+          "heap_bytes": 2506008,
+          "heap_objects": 19115,
+          "jobs": 6800,
+          "opened": 13984,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 2247,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 458,
+              "WaitDuration": 4037799406
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 6800,
+          "rss_kib": 15840,
+          "sys_ticks": 626,
+          "threads": 10,
+          "tick": 40,
+          "user_ticks": 749,
+          "writes": 6800
+        },
+        {
+          "active": 0,
+          "arm": "plain",
+          "at_ms": 344440,
+          "closed": 14304,
+          "fds": 23,
+          "goroutines": 20,
+          "heap_bytes": 1431848,
+          "heap_objects": 3790,
+          "jobs": 6960,
+          "opened": 14304,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 2303,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 450,
+              "WaitDuration": 3570636611
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 6960,
+          "rss_kib": 14828,
+          "sys_ticks": 623,
+          "threads": 9,
+          "tick": 60,
+          "user_ticks": 646,
+          "writes": 6960
+        },
+        {
+          "active": 0,
+          "arm": "detail",
+          "at_ms": 344448,
+          "closed": 14304,
+          "fds": 23,
+          "goroutines": 20,
+          "heap_bytes": 1434200,
+          "heap_objects": 3760,
+          "jobs": 6960,
+          "opened": 14304,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 2287,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 458,
+              "WaitDuration": 4037799406
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 6960,
+          "rss_kib": 14480,
+          "sys_ticks": 650,
+          "threads": 10,
+          "tick": 60,
+          "user_ticks": 772,
+          "writes": 6960
+        }
+      ],
+      "seconds": 60,
+      "start_ms": 284383,
+      "window": "post4",
+      "workers": 4
+    },
+    {
+      "after": {
+        "aof_current_size": 35130849,
+        "aof_delayed_fsync": 0,
+        "aof_enabled": 1,
+        "aof_last_write_status": "ok",
+        "aof_pending_bio_fsync": 0,
+        "aof_rewrite_in_progress": 0,
+        "aof_rewrites": 0,
+        "appendfsync": "everysec",
+        "appendonly": "yes",
+        "auto-aof-rewrite-percentage": "0",
+        "history": {
+          "aof-fsync-always": [],
+          "aof-write": [
+            [
+              1798362087,
+              1
+            ],
+            [
+              1798362088,
+              4
+            ],
+            [
+              1798362089,
+              1
+            ],
+            [
+              1798362090,
+              1
+            ],
+            [
+              1798362091,
+              1
+            ],
+            [
+              1798362092,
+              1
+            ],
+            [
+              1798362093,
+              1
+            ],
+            [
+              1798362094,
+              1
+            ],
+            [
+              1798362095,
+              1
+            ],
+            [
+              1798362096,
+              1
+            ],
+            [
+              1798362097,
+              1
+            ],
+            [
+              1798362098,
+              3
+            ],
+            [
+              1798362099,
+              1
+            ],
+            [
+              1798362100,
+              1
+            ],
+            [
+              1798362101,
+              1
+            ],
+            [
+              1798362102,
+              1
+            ],
+            [
+              1798362103,
+              1
+            ],
+            [
+              1798362104,
+              1
+            ],
+            [
+              1798362105,
+              1
+            ],
+            [
+              1798362106,
+              1
+            ],
+            [
+              1798362107,
+              1
+            ],
+            [
+              1798362108,
+              1
+            ],
+            [
+              1798362109,
+              1
+            ],
+            [
+              1798362110,
+              1
+            ],
+            [
+              1798362111,
+              1
+            ],
+            [
+              1798362113,
+              1
+            ],
+            [
+              1798362114,
+              1
+            ],
+            [
+              1798362115,
+              1
+            ],
+            [
+              1798362116,
+              1
+            ],
+            [
+              1798362117,
+              1
+            ],
+            [
+              1798362118,
+              1
+            ],
+            [
+              1798362119,
+              1
+            ],
+            [
+              1798362120,
+              1
+            ],
+            [
+              1798362122,
+              1
+            ],
+            [
+              1798362124,
+              1
+            ],
+            [
+              1798362126,
+              1
+            ],
+            [
+              1798362127,
+              1
+            ],
+            [
+              1798362128,
+              1
+            ],
+            [
+              1798362129,
+              1
+            ],
+            [
+              1798362130,
+              1
+            ],
+            [
+              1798362131,
+              1
+            ],
+            [
+              1798362132,
+              1
+            ],
+            [
+              1798362133,
+              1
+            ],
+            [
+              1798362134,
+              1
+            ],
+            [
+              1798362135,
+              1
+            ],
+            [
+              1798362136,
+              1
+            ],
+            [
+              1798362138,
+              1
+            ],
+            [
+              1798362139,
+              1
+            ],
+            [
+              1798362140,
+              1
+            ],
+            [
+              1798362141,
+              2
+            ],
+            [
+              1798362142,
+              3
+            ],
+            [
+              1798362143,
+              2
+            ],
+            [
+              1798362144,
+              3
+            ],
+            [
+              1798362145,
+              1
+            ],
+            [
+              1798362146,
+              1
+            ],
+            [
+              1798362147,
+              1
+            ],
+            [
+              1798362148,
+              1
+            ],
+            [
+              1798362149,
+              1
+            ],
+            [
+              1798362150,
+              1
+            ],
+            [
+              1798362151,
+              1
+            ],
+            [
+              1798362152,
+              1
+            ],
+            [
+              1798362154,
+              1
+            ],
+            [
+              1798362155,
+              3
+            ],
+            [
+              1798362156,
+              1
+            ],
+            [
+              1798362157,
+              1
+            ],
+            [
+              1798362158,
+              1
+            ],
+            [
+              1798362159,
+              1
+            ],
+            [
+              1798362160,
+              3
+            ],
+            [
+              1798362161,
+              2
+            ],
+            [
+              1798362162,
+              1
+            ],
+            [
+              1798362163,
+              1
+            ],
+            [
+              1798362165,
+              1
+            ],
+            [
+              1798362166,
+              1
+            ],
+            [
+              1798362167,
+              1
+            ],
+            [
+              1798362168,
+              1
+            ],
+            [
+              1798362169,
+              2
+            ],
+            [
+              1798362170,
+              1
+            ],
+            [
+              1798362171,
+              1
+            ],
+            [
+              1798362172,
+              1
+            ],
+            [
+              1798362173,
+              1
+            ],
+            [
+              1798362174,
+              1
+            ],
+            [
+              1798362175,
+              1
+            ],
+            [
+              1798362176,
+              1
+            ],
+            [
+              1798362177,
+              1
+            ],
+            [
+              1798362178,
+              2
+            ],
+            [
+              1798362179,
+              1
+            ],
+            [
+              1798362180,
+              1
+            ],
+            [
+              1798362181,
+              1
+            ],
+            [
+              1798362182,
+              1
+            ],
+            [
+              1798362185,
+              1
+            ],
+            [
+              1798362186,
+              1
+            ],
+            [
+              1798362187,
+              1
+            ],
+            [
+              1798362188,
+              1
+            ],
+            [
+              1798362189,
+              1
+            ],
+            [
+              1798362190,
+              1
+            ],
+            [
+              1798362191,
+              1
+            ],
+            [
+              1798362192,
+              3
+            ],
+            [
+              1798362193,
+              2
+            ],
+            [
+              1798362194,
+              1
+            ],
+            [
+              1798362195,
+              1
+            ],
+            [
+              1798362196,
+              1
+            ],
+            [
+              1798362197,
+              1
+            ],
+            [
+              1798362198,
+              1
+            ],
+            [
+              1798362200,
+              1
+            ],
+            [
+              1798362201,
+              3
+            ],
+            [
+              1798362202,
+              1
+            ],
+            [
+              1798362203,
+              1
+            ],
+            [
+              1798362204,
+              1
+            ],
+            [
+              1798362206,
+              3
+            ],
+            [
+              1798362207,
+              1
+            ],
+            [
+              1798362208,
+              1
+            ],
+            [
+              1798362209,
+              2
+            ],
+            [
+              1798362210,
+              1
+            ],
+            [
+              1798362211,
+              1
+            ],
+            [
+              1798362212,
+              2
+            ],
+            [
+              1798362213,
+              2
+            ],
+            [
+              1798362214,
+              1
+            ],
+            [
+              1798362215,
+              1
+            ],
+            [
+              1798362216,
+              1
+            ],
+            [
+              1798362217,
+              1
+            ],
+            [
+              1798362218,
+              1
+            ],
+            [
+              1798362219,
+              1
+            ],
+            [
+              1798362220,
+              1
+            ],
+            [
+              1798362221,
+              1
+            ],
+            [
+              1798362222,
+              1
+            ],
+            [
+              1798362223,
+              1
+            ],
+            [
+              1798362224,
+              19
+            ],
+            [
+              1798362225,
+              1
+            ],
+            [
+              1798362226,
+              1
+            ],
+            [
+              1798362228,
+              1
+            ],
+            [
+              1798362229,
+              1
+            ],
+            [
+              1798362230,
+              1
+            ],
+            [
+              1798362231,
+              1
+            ],
+            [
+              1798362232,
+              1
+            ],
+            [
+              1798362233,
+              1
+            ],
+            [
+              1798362235,
+              1
+            ],
+            [
+              1798362236,
+              1
+            ],
+            [
+              1798362237,
+              1
+            ],
+            [
+              1798362239,
+              1
+            ],
+            [
+              1798362240,
+              1
+            ],
+            [
+              1798362241,
+              1
+            ],
+            [
+              1798362242,
+              1
+            ],
+            [
+              1798362243,
+              1
+            ],
+            [
+              1798362244,
+              1
+            ],
+            [
+              1798362245,
+              1
+            ],
+            [
+              1798362247,
+              1
+            ],
+            [
+              1798362248,
+              1
+            ],
+            [
+              1798362249,
+              1
+            ],
+            [
+              1798362250,
+              1
+            ],
+            [
+              1798362251,
+              1
+            ],
+            [
+              1798362252,
+              1
+            ],
+            [
+              1798362253,
+              1
+            ],
+            [
+              1798362255,
+              1
+            ],
+            [
+              1798362256,
+              1
+            ],
+            [
+              1798362257,
+              1
+            ],
+            [
+              1798362259,
+              1
+            ],
+            [
+              1798362260,
+              1
+            ],
+            [
+              1798362261,
+              1
+            ],
+            [
+              1798362262,
+              1
+            ],
+            [
+              1798362265,
+              1
+            ]
+          ],
+          "aof-write-active-child": [],
+          "aof-write-alone": [
+            [
+              1798362087,
+              1
+            ],
+            [
+              1798362088,
+              4
+            ],
+            [
+              1798362089,
+              1
+            ],
+            [
+              1798362090,
+              1
+            ],
+            [
+              1798362091,
+              1
+            ],
+            [
+              1798362092,
+              1
+            ],
+            [
+              1798362093,
+              1
+            ],
+            [
+              1798362094,
+              1
+            ],
+            [
+              1798362095,
+              1
+            ],
+            [
+              1798362096,
+              1
+            ],
+            [
+              1798362097,
+              1
+            ],
+            [
+              1798362098,
+              3
+            ],
+            [
+              1798362099,
+              1
+            ],
+            [
+              1798362100,
+              1
+            ],
+            [
+              1798362101,
+              1
+            ],
+            [
+              1798362102,
+              1
+            ],
+            [
+              1798362103,
+              1
+            ],
+            [
+              1798362104,
+              1
+            ],
+            [
+              1798362105,
+              1
+            ],
+            [
+              1798362106,
+              1
+            ],
+            [
+              1798362107,
+              1
+            ],
+            [
+              1798362108,
+              1
+            ],
+            [
+              1798362109,
+              1
+            ],
+            [
+              1798362110,
+              1
+            ],
+            [
+              1798362111,
+              1
+            ],
+            [
+              1798362113,
+              1
+            ],
+            [
+              1798362114,
+              1
+            ],
+            [
+              1798362115,
+              1
+            ],
+            [
+              1798362116,
+              1
+            ],
+            [
+              1798362117,
+              1
+            ],
+            [
+              1798362118,
+              1
+            ],
+            [
+              1798362119,
+              1
+            ],
+            [
+              1798362120,
+              1
+            ],
+            [
+              1798362122,
+              1
+            ],
+            [
+              1798362124,
+              1
+            ],
+            [
+              1798362126,
+              1
+            ],
+            [
+              1798362127,
+              1
+            ],
+            [
+              1798362128,
+              1
+            ],
+            [
+              1798362129,
+              1
+            ],
+            [
+              1798362130,
+              1
+            ],
+            [
+              1798362131,
+              1
+            ],
+            [
+              1798362132,
+              1
+            ],
+            [
+              1798362133,
+              1
+            ],
+            [
+              1798362134,
+              1
+            ],
+            [
+              1798362135,
+              1
+            ],
+            [
+              1798362136,
+              1
+            ],
+            [
+              1798362138,
+              1
+            ],
+            [
+              1798362139,
+              1
+            ],
+            [
+              1798362140,
+              1
+            ],
+            [
+              1798362141,
+              2
+            ],
+            [
+              1798362142,
+              3
+            ],
+            [
+              1798362143,
+              2
+            ],
+            [
+              1798362144,
+              3
+            ],
+            [
+              1798362145,
+              1
+            ],
+            [
+              1798362146,
+              1
+            ],
+            [
+              1798362147,
+              1
+            ],
+            [
+              1798362148,
+              1
+            ],
+            [
+              1798362149,
+              1
+            ],
+            [
+              1798362150,
+              1
+            ],
+            [
+              1798362151,
+              1
+            ],
+            [
+              1798362152,
+              1
+            ],
+            [
+              1798362154,
+              1
+            ],
+            [
+              1798362155,
+              3
+            ],
+            [
+              1798362156,
+              1
+            ],
+            [
+              1798362157,
+              1
+            ],
+            [
+              1798362158,
+              1
+            ],
+            [
+              1798362159,
+              1
+            ],
+            [
+              1798362160,
+              3
+            ],
+            [
+              1798362161,
+              2
+            ],
+            [
+              1798362162,
+              1
+            ],
+            [
+              1798362163,
+              1
+            ],
+            [
+              1798362165,
+              1
+            ],
+            [
+              1798362166,
+              1
+            ],
+            [
+              1798362167,
+              1
+            ],
+            [
+              1798362168,
+              1
+            ],
+            [
+              1798362169,
+              2
+            ],
+            [
+              1798362170,
+              1
+            ],
+            [
+              1798362171,
+              1
+            ],
+            [
+              1798362172,
+              1
+            ],
+            [
+              1798362173,
+              1
+            ],
+            [
+              1798362174,
+              1
+            ],
+            [
+              1798362175,
+              1
+            ],
+            [
+              1798362176,
+              1
+            ],
+            [
+              1798362177,
+              1
+            ],
+            [
+              1798362178,
+              2
+            ],
+            [
+              1798362179,
+              1
+            ],
+            [
+              1798362180,
+              1
+            ],
+            [
+              1798362181,
+              1
+            ],
+            [
+              1798362182,
+              1
+            ],
+            [
+              1798362185,
+              1
+            ],
+            [
+              1798362186,
+              1
+            ],
+            [
+              1798362187,
+              1
+            ],
+            [
+              1798362188,
+              1
+            ],
+            [
+              1798362189,
+              1
+            ],
+            [
+              1798362190,
+              1
+            ],
+            [
+              1798362191,
+              1
+            ],
+            [
+              1798362192,
+              3
+            ],
+            [
+              1798362193,
+              2
+            ],
+            [
+              1798362194,
+              1
+            ],
+            [
+              1798362195,
+              1
+            ],
+            [
+              1798362196,
+              1
+            ],
+            [
+              1798362197,
+              1
+            ],
+            [
+              1798362198,
+              1
+            ],
+            [
+              1798362200,
+              1
+            ],
+            [
+              1798362201,
+              3
+            ],
+            [
+              1798362202,
+              1
+            ],
+            [
+              1798362203,
+              1
+            ],
+            [
+              1798362204,
+              1
+            ],
+            [
+              1798362206,
+              3
+            ],
+            [
+              1798362207,
+              1
+            ],
+            [
+              1798362208,
+              1
+            ],
+            [
+              1798362209,
+              2
+            ],
+            [
+              1798362210,
+              1
+            ],
+            [
+              1798362211,
+              1
+            ],
+            [
+              1798362212,
+              2
+            ],
+            [
+              1798362213,
+              2
+            ],
+            [
+              1798362214,
+              1
+            ],
+            [
+              1798362215,
+              1
+            ],
+            [
+              1798362216,
+              1
+            ],
+            [
+              1798362217,
+              1
+            ],
+            [
+              1798362218,
+              1
+            ],
+            [
+              1798362219,
+              1
+            ],
+            [
+              1798362220,
+              1
+            ],
+            [
+              1798362221,
+              1
+            ],
+            [
+              1798362222,
+              1
+            ],
+            [
+              1798362223,
+              1
+            ],
+            [
+              1798362224,
+              19
+            ],
+            [
+              1798362225,
+              1
+            ],
+            [
+              1798362226,
+              1
+            ],
+            [
+              1798362228,
+              1
+            ],
+            [
+              1798362229,
+              1
+            ],
+            [
+              1798362230,
+              1
+            ],
+            [
+              1798362231,
+              1
+            ],
+            [
+              1798362232,
+              1
+            ],
+            [
+              1798362233,
+              1
+            ],
+            [
+              1798362235,
+              1
+            ],
+            [
+              1798362236,
+              1
+            ],
+            [
+              1798362237,
+              1
+            ],
+            [
+              1798362239,
+              1
+            ],
+            [
+              1798362240,
+              1
+            ],
+            [
+              1798362241,
+              1
+            ],
+            [
+              1798362242,
+              1
+            ],
+            [
+              1798362243,
+              1
+            ],
+            [
+              1798362244,
+              1
+            ],
+            [
+              1798362245,
+              1
+            ],
+            [
+              1798362247,
+              1
+            ],
+            [
+              1798362248,
+              1
+            ],
+            [
+              1798362249,
+              1
+            ],
+            [
+              1798362250,
+              1
+            ],
+            [
+              1798362251,
+              1
+            ],
+            [
+              1798362252,
+              1
+            ],
+            [
+              1798362253,
+              1
+            ],
+            [
+              1798362255,
+              1
+            ],
+            [
+              1798362256,
+              1
+            ],
+            [
+              1798362257,
+              1
+            ],
+            [
+              1798362259,
+              1
+            ],
+            [
+              1798362260,
+              1
+            ],
+            [
+              1798362261,
+              1
+            ],
+            [
+              1798362262,
+              1
+            ],
+            [
+              1798362265,
+              1
+            ]
+          ],
+          "aof-write-pending-fsync": []
+        },
+        "latency-monitor-threshold": "1",
+        "redis_version": "8.0.6",
+        "run_id": "b26e9f62fa1c8cf88013c657a4e7f78b1a43923d",
+        "server_time_usec": 1798362266658844,
+        "waitaof_us": 372503
+      },
+      "before": {
+        "aof_current_size": 18153559,
+        "aof_delayed_fsync": 0,
+        "aof_enabled": 1,
+        "aof_last_write_status": "ok",
+        "aof_pending_bio_fsync": 0,
+        "aof_rewrite_in_progress": 0,
+        "aof_rewrites": 0,
+        "appendfsync": "everysec",
+        "appendonly": "yes",
+        "auto-aof-rewrite-percentage": "0",
+        "history": {
+          "aof-fsync-always": [],
+          "aof-write": [
+            [
+              1798361931,
+              1
+            ],
+            [
+              1798361932,
+              3
+            ],
+            [
+              1798361933,
+              1
+            ],
+            [
+              1798361935,
+              1
+            ],
+            [
+              1798361936,
+              1
+            ],
+            [
+              1798361937,
+              1
+            ],
+            [
+              1798361938,
+              3
+            ],
+            [
+              1798361940,
+              1
+            ],
+            [
+              1798361942,
+              1
+            ],
+            [
+              1798361943,
+              1
+            ],
+            [
+              1798361944,
+              1
+            ],
+            [
+              1798361945,
+              1
+            ],
+            [
+              1798361946,
+              1
+            ],
+            [
+              1798361947,
+              1
+            ],
+            [
+              1798361948,
+              1
+            ],
+            [
+              1798361949,
+              1
+            ],
+            [
+              1798361950,
+              3
+            ],
+            [
+              1798361952,
+              2
+            ],
+            [
+              1798361953,
+              1
+            ],
+            [
+              1798361954,
+              1
+            ],
+            [
+              1798361955,
+              1
+            ],
+            [
+              1798361956,
+              1
+            ],
+            [
+              1798361958,
+              1
+            ],
+            [
+              1798361959,
+              1
+            ],
+            [
+              1798361960,
+              1
+            ],
+            [
+              1798361961,
+              1
+            ],
+            [
+              1798361962,
+              1
+            ],
+            [
+              1798361963,
+              1
+            ],
+            [
+              1798361964,
+              3
+            ],
+            [
+              1798361965,
+              1
+            ],
+            [
+              1798361966,
+              1
+            ],
+            [
+              1798361967,
+              1
+            ],
+            [
+              1798361968,
+              1
+            ],
+            [
+              1798361971,
+              2
+            ],
+            [
+              1798361972,
+              1
+            ],
+            [
+              1798361973,
+              1
+            ],
+            [
+              1798361974,
+              1
+            ],
+            [
+              1798361975,
+              1
+            ],
+            [
+              1798361977,
+              2
+            ],
+            [
+              1798361978,
+              1
+            ],
+            [
+              1798361979,
+              1
+            ],
+            [
+              1798361981,
+              3
+            ],
+            [
+              1798361982,
+              1
+            ],
+            [
+              1798361984,
+              1
+            ],
+            [
+              1798361988,
+              6
+            ],
+            [
+              1798361989,
+              1
+            ],
+            [
+              1798361991,
+              1
+            ],
+            [
+              1798361992,
+              1
+            ],
+            [
+              1798361993,
+              1
+            ],
+            [
+              1798361994,
+              1
+            ]
+          ],
+          "aof-write-active-child": [],
+          "aof-write-alone": [
+            [
+              1798361931,
+              1
+            ],
+            [
+              1798361932,
+              3
+            ],
+            [
+              1798361933,
+              1
+            ],
+            [
+              1798361935,
+              1
+            ],
+            [
+              1798361936,
+              1
+            ],
+            [
+              1798361937,
+              1
+            ],
+            [
+              1798361938,
+              3
+            ],
+            [
+              1798361940,
+              1
+            ],
+            [
+              1798361942,
+              1
+            ],
+            [
+              1798361943,
+              1
+            ],
+            [
+              1798361944,
+              1
+            ],
+            [
+              1798361945,
+              1
+            ],
+            [
+              1798361946,
+              1
+            ],
+            [
+              1798361947,
+              1
+            ],
+            [
+              1798361948,
+              1
+            ],
+            [
+              1798361949,
+              1
+            ],
+            [
+              1798361950,
+              3
+            ],
+            [
+              1798361952,
+              2
+            ],
+            [
+              1798361953,
+              1
+            ],
+            [
+              1798361954,
+              1
+            ],
+            [
+              1798361955,
+              1
+            ],
+            [
+              1798361956,
+              1
+            ],
+            [
+              1798361958,
+              1
+            ],
+            [
+              1798361959,
+              1
+            ],
+            [
+              1798361960,
+              1
+            ],
+            [
+              1798361961,
+              1
+            ],
+            [
+              1798361962,
+              1
+            ],
+            [
+              1798361963,
+              1
+            ],
+            [
+              1798361964,
+              3
+            ],
+            [
+              1798361965,
+              1
+            ],
+            [
+              1798361966,
+              1
+            ],
+            [
+              1798361967,
+              1
+            ],
+            [
+              1798361968,
+              1
+            ],
+            [
+              1798361971,
+              2
+            ],
+            [
+              1798361972,
+              1
+            ],
+            [
+              1798361973,
+              1
+            ],
+            [
+              1798361974,
+              1
+            ],
+            [
+              1798361975,
+              1
+            ],
+            [
+              1798361977,
+              2
+            ],
+            [
+              1798361978,
+              1
+            ],
+            [
+              1798361979,
+              1
+            ],
+            [
+              1798361981,
+              3
+            ],
+            [
+              1798361982,
+              1
+            ],
+            [
+              1798361984,
+              1
+            ],
+            [
+              1798361988,
+              6
+            ],
+            [
+              1798361989,
+              1
+            ],
+            [
+              1798361991,
+              1
+            ],
+            [
+              1798361992,
+              1
+            ],
+            [
+              1798361993,
+              1
+            ],
+            [
+              1798361994,
+              1
+            ]
+          ],
+          "aof-write-pending-fsync": []
+        },
+        "latency-monitor-threshold": "1",
+        "redis_version": "8.0.6",
+        "run_id": "b26e9f62fa1c8cf88013c657a4e7f78b1a43923d",
+        "server_time_usec": 1798361996335025,
+        "waitaof_us": null
+      },
+      "cycle": 4,
+      "end_ms": 616064,
+      "samples": [
+        {
+          "active": 0,
+          "arm": "plain",
+          "at_ms": 346013,
+          "closed": 14304,
+          "fds": 23,
+          "goroutines": 20,
+          "heap_bytes": 1381056,
+          "heap_objects": 3672,
+          "jobs": 6960,
+          "opened": 14304,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 2303,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 450,
+              "WaitDuration": 3570636611
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 6960,
+          "rss_kib": 14572,
+          "sys_ticks": 623,
+          "threads": 9,
+          "tick": 0,
+          "user_ticks": 646,
+          "writes": 6960
+        },
+        {
+          "active": 0,
+          "arm": "detail",
+          "at_ms": 346024,
+          "closed": 14304,
+          "fds": 23,
+          "goroutines": 20,
+          "heap_bytes": 1383864,
+          "heap_objects": 3627,
+          "jobs": 6960,
+          "opened": 14304,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 2287,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 458,
+              "WaitDuration": 4037799406
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 6960,
+          "rss_kib": 14160,
+          "sys_ticks": 650,
+          "threads": 10,
+          "tick": 0,
+          "user_ticks": 773,
+          "writes": 6960
+        },
+        {
+          "active": 0,
+          "arm": "plain",
+          "at_ms": 366008,
+          "closed": 15264,
+          "fds": 43,
+          "goroutines": 32,
+          "heap_bytes": 2991152,
+          "heap_objects": 25887,
+          "jobs": 7440,
+          "opened": 15264,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 2461,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 480,
+              "WaitDuration": 3854877734
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 7440,
+          "rss_kib": 15764,
+          "sys_ticks": 679,
+          "threads": 9,
+          "tick": 20,
+          "user_ticks": 688,
+          "writes": 7440
+        },
+        {
+          "active": 0,
+          "arm": "detail",
+          "at_ms": 366017,
+          "closed": 15264,
+          "fds": 43,
+          "goroutines": 32,
+          "heap_bytes": 1921080,
+          "heap_objects": 9530,
+          "jobs": 7440,
+          "opened": 15264,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 2456,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 495,
+              "WaitDuration": 4470855081
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 7440,
+          "rss_kib": 15728,
+          "sys_ticks": 695,
+          "threads": 10,
+          "tick": 20,
+          "user_ticks": 833,
+          "writes": 7440
+        },
+        {
+          "active": 0,
+          "arm": "plain",
+          "at_ms": 386014,
+          "closed": 16224,
+          "fds": 43,
+          "goroutines": 32,
+          "heap_bytes": 1769680,
+          "heap_objects": 7492,
+          "jobs": 7920,
+          "opened": 16224,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 2622,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 508,
+              "WaitDuration": 4019822609
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 7920,
+          "rss_kib": 15700,
+          "sys_ticks": 708,
+          "threads": 9,
+          "tick": 40,
+          "user_ticks": 730,
+          "writes": 7920
+        },
+        {
+          "active": 0,
+          "arm": "detail",
+          "at_ms": 386021,
+          "closed": 16224,
+          "fds": 43,
+          "goroutines": 33,
+          "heap_bytes": 2292632,
+          "heap_objects": 14855,
+          "jobs": 7920,
+          "opened": 16224,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 2611,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 523,
+              "WaitDuration": 4604721791
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 7920,
+          "rss_kib": 15792,
+          "sys_ticks": 728,
+          "threads": 10,
+          "tick": 40,
+          "user_ticks": 876,
+          "writes": 7920
+        },
+        {
+          "active": 0,
+          "arm": "plain",
+          "at_ms": 406015,
+          "closed": 17184,
+          "fds": 43,
+          "goroutines": 33,
+          "heap_bytes": 2254136,
+          "heap_objects": 14649,
+          "jobs": 8400,
+          "opened": 17184,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 2780,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 535,
+              "WaitDuration": 4291144539
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 8400,
+          "rss_kib": 15884,
+          "sys_ticks": 753,
+          "threads": 9,
+          "tick": 60,
+          "user_ticks": 772,
+          "writes": 8400
+        },
+        {
+          "active": 0,
+          "arm": "detail",
+          "at_ms": 406020,
+          "closed": 17184,
+          "fds": 43,
+          "goroutines": 33,
+          "heap_bytes": 2215048,
+          "heap_objects": 13968,
+          "jobs": 8400,
+          "opened": 17184,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 2762,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 556,
+              "WaitDuration": 4815471522
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 8400,
+          "rss_kib": 15856,
+          "sys_ticks": 761,
+          "threads": 10,
+          "tick": 60,
+          "user_ticks": 919,
+          "writes": 8400
+        },
+        {
+          "active": 0,
+          "arm": "plain",
+          "at_ms": 426011,
+          "closed": 18144,
+          "fds": 43,
+          "goroutines": 33,
+          "heap_bytes": 2959744,
+          "heap_objects": 25298,
+          "jobs": 8880,
+          "opened": 18144,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 2944,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 569,
+              "WaitDuration": 4541252342
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 8880,
+          "rss_kib": 15628,
+          "sys_ticks": 790,
+          "threads": 9,
+          "tick": 80,
+          "user_ticks": 808,
+          "writes": 8880
+        },
+        {
+          "active": 0,
+          "arm": "detail",
+          "at_ms": 426023,
+          "closed": 18144,
+          "fds": 43,
+          "goroutines": 32,
+          "heap_bytes": 2065256,
+          "heap_objects": 12451,
+          "jobs": 8880,
+          "opened": 18144,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 2924,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 600,
+              "WaitDuration": 5031219366
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 8880,
+          "rss_kib": 15724,
+          "sys_ticks": 793,
+          "threads": 10,
+          "tick": 80,
+          "user_ticks": 969,
+          "writes": 8880
+        },
+        {
+          "active": 0,
+          "arm": "plain",
+          "at_ms": 446009,
+          "closed": 19104,
+          "fds": 43,
+          "goroutines": 32,
+          "heap_bytes": 1888720,
+          "heap_objects": 9266,
+          "jobs": 9360,
+          "opened": 19104,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 3115,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 612,
+              "WaitDuration": 4969526117
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 9360,
+          "rss_kib": 15820,
+          "sys_ticks": 850,
+          "threads": 9,
+          "tick": 100,
+          "user_ticks": 866,
+          "writes": 9360
+        },
+        {
+          "active": 0,
+          "arm": "detail",
+          "at_ms": 446015,
+          "closed": 19104,
+          "fds": 43,
+          "goroutines": 32,
+          "heap_bytes": 1934128,
+          "heap_objects": 9535,
+          "jobs": 9360,
+          "opened": 19104,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 3090,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 639,
+              "WaitDuration": 5491305112
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 9360,
+          "rss_kib": 15520,
+          "sys_ticks": 863,
+          "threads": 10,
+          "tick": 100,
+          "user_ticks": 1052,
+          "writes": 9360
+        },
+        {
+          "active": 0,
+          "arm": "plain",
+          "at_ms": 466008,
+          "closed": 20064,
+          "fds": 43,
+          "goroutines": 33,
+          "heap_bytes": 2779680,
+          "heap_objects": 23356,
+          "jobs": 9840,
+          "opened": 20064,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 3268,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 645,
+              "WaitDuration": 5224762608
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 9840,
+          "rss_kib": 15696,
+          "sys_ticks": 883,
+          "threads": 9,
+          "tick": 120,
+          "user_ticks": 900,
+          "writes": 9840
+        },
+        {
+          "active": 0,
+          "arm": "detail",
+          "at_ms": 466014,
+          "closed": 20064,
+          "fds": 43,
+          "goroutines": 32,
+          "heap_bytes": 3597416,
+          "heap_objects": 34565,
+          "jobs": 9840,
+          "opened": 20064,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 3233,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 665,
+              "WaitDuration": 5689362174
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 9840,
+          "rss_kib": 15336,
+          "sys_ticks": 901,
+          "threads": 10,
+          "tick": 120,
+          "user_ticks": 1078,
+          "writes": 9840
+        },
+        {
+          "active": 0,
+          "arm": "plain",
+          "at_ms": 486007,
+          "closed": 21024,
+          "fds": 43,
+          "goroutines": 32,
+          "heap_bytes": 3194096,
+          "heap_objects": 28516,
+          "jobs": 10320,
+          "opened": 21024,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 3413,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 670,
+              "WaitDuration": 5359816343
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 10320,
+          "rss_kib": 15700,
+          "sys_ticks": 917,
+          "threads": 9,
+          "tick": 140,
+          "user_ticks": 926,
+          "writes": 10320
+        },
+        {
+          "active": 0,
+          "arm": "detail",
+          "at_ms": 486014,
+          "closed": 21024,
+          "fds": 43,
+          "goroutines": 32,
+          "heap_bytes": 3111320,
+          "heap_objects": 26922,
+          "jobs": 10320,
+          "opened": 21024,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 3392,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 694,
+              "WaitDuration": 5863540059
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 10320,
+          "rss_kib": 15696,
+          "sys_ticks": 935,
+          "threads": 10,
+          "tick": 140,
+          "user_ticks": 1112,
+          "writes": 10320
+        },
+        {
+          "active": 0,
+          "arm": "plain",
+          "at_ms": 506007,
+          "closed": 21984,
+          "fds": 43,
+          "goroutines": 32,
+          "heap_bytes": 1699216,
+          "heap_objects": 6670,
+          "jobs": 10800,
+          "opened": 21984,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 3571,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 705,
+              "WaitDuration": 5654568294
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 10800,
+          "rss_kib": 15820,
+          "sys_ticks": 957,
+          "threads": 9,
+          "tick": 160,
+          "user_ticks": 969,
+          "writes": 10800
+        },
+        {
+          "active": 0,
+          "arm": "detail",
+          "at_ms": 506016,
+          "closed": 21984,
+          "fds": 43,
+          "goroutines": 33,
+          "heap_bytes": 2898208,
+          "heap_objects": 24562,
+          "jobs": 10800,
+          "opened": 21984,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 3553,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 726,
+              "WaitDuration": 6098338642
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 10800,
+          "rss_kib": 15516,
+          "sys_ticks": 971,
+          "threads": 10,
+          "tick": 160,
+          "user_ticks": 1159,
+          "writes": 10800
+        },
+        {
+          "active": 0,
+          "arm": "plain",
+          "at_ms": 526007,
+          "closed": 22944,
+          "fds": 43,
+          "goroutines": 32,
+          "heap_bytes": 2576768,
+          "heap_objects": 19248,
+          "jobs": 11280,
+          "opened": 22944,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 3726,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 740,
+              "WaitDuration": 5830380481
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 11280,
+          "rss_kib": 15732,
+          "sys_ticks": 983,
+          "threads": 9,
+          "tick": 180,
+          "user_ticks": 998,
+          "writes": 11280
+        },
+        {
+          "active": 0,
+          "arm": "detail",
+          "at_ms": 526013,
+          "closed": 22944,
+          "fds": 43,
+          "goroutines": 32,
+          "heap_bytes": 2632448,
+          "heap_objects": 19184,
+          "jobs": 11280,
+          "opened": 22944,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 3717,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 758,
+              "WaitDuration": 6293130065
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 11280,
+          "rss_kib": 15528,
+          "sys_ticks": 999,
+          "threads": 10,
+          "tick": 180,
+          "user_ticks": 1193,
+          "writes": 11280
+        },
+        {
+          "active": 0,
+          "arm": "plain",
+          "at_ms": 546010,
+          "closed": 23904,
+          "fds": 43,
+          "goroutines": 33,
+          "heap_bytes": 3129072,
+          "heap_objects": 27756,
+          "jobs": 11760,
+          "opened": 23904,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 3882,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 774,
+              "WaitDuration": 6017387679
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 11760,
+          "rss_kib": 16020,
+          "sys_ticks": 1011,
+          "threads": 9,
+          "tick": 200,
+          "user_ticks": 1032,
+          "writes": 11760
+        },
+        {
+          "active": 0,
+          "arm": "detail",
+          "at_ms": 546018,
+          "closed": 23904,
+          "fds": 43,
+          "goroutines": 32,
+          "heap_bytes": 2651344,
+          "heap_objects": 19454,
+          "jobs": 11760,
+          "opened": 23904,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 3866,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 786,
+              "WaitDuration": 6486470257
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 11760,
+          "rss_kib": 15420,
+          "sys_ticks": 1028,
+          "threads": 10,
+          "tick": 200,
+          "user_ticks": 1233,
+          "writes": 11760
+        },
+        {
+          "active": 0,
+          "arm": "plain",
+          "at_ms": 566005,
+          "closed": 24864,
+          "fds": 43,
+          "goroutines": 32,
+          "heap_bytes": 1841232,
+          "heap_objects": 8255,
+          "jobs": 12240,
+          "opened": 24864,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 4046,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 802,
+              "WaitDuration": 6237070550
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 12240,
+          "rss_kib": 15888,
+          "sys_ticks": 1044,
+          "threads": 9,
+          "tick": 220,
+          "user_ticks": 1065,
+          "writes": 12240
+        },
+        {
+          "active": 0,
+          "arm": "detail",
+          "at_ms": 566011,
+          "closed": 24864,
+          "fds": 43,
+          "goroutines": 33,
+          "heap_bytes": 2251472,
+          "heap_objects": 14555,
+          "jobs": 12240,
+          "opened": 24864,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 4016,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 824,
+              "WaitDuration": 6725173076
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 12240,
+          "rss_kib": 15388,
+          "sys_ticks": 1055,
+          "threads": 10,
+          "tick": 220,
+          "user_ticks": 1269,
+          "writes": 12240
+        },
+        {
+          "active": 0,
+          "arm": "plain",
+          "at_ms": 586005,
+          "closed": 25824,
+          "fds": 43,
+          "goroutines": 32,
+          "heap_bytes": 2649192,
+          "heap_objects": 20419,
+          "jobs": 12720,
+          "opened": 25824,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 4209,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 832,
+              "WaitDuration": 6371513227
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 12720,
+          "rss_kib": 15700,
+          "sys_ticks": 1069,
+          "threads": 9,
+          "tick": 240,
+          "user_ticks": 1099,
+          "writes": 12720
+        },
+        {
+          "active": 0,
+          "arm": "detail",
+          "at_ms": 586011,
+          "closed": 25824,
+          "fds": 43,
+          "goroutines": 32,
+          "heap_bytes": 1903088,
+          "heap_objects": 9212,
+          "jobs": 12720,
+          "opened": 25824,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 4169,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 854,
+              "WaitDuration": 6893388374
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 12720,
+          "rss_kib": 15516,
+          "sys_ticks": 1089,
+          "threads": 10,
+          "tick": 240,
+          "user_ticks": 1295,
+          "writes": 12720
+        },
+        {
+          "active": 0,
+          "arm": "plain",
+          "at_ms": 606007,
+          "closed": 26784,
+          "fds": 43,
+          "goroutines": 33,
+          "heap_bytes": 3433400,
+          "heap_objects": 32220,
+          "jobs": 13200,
+          "opened": 26784,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 4362,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 859,
+              "WaitDuration": 6558032567
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 13200,
+          "rss_kib": 15764,
+          "sys_ticks": 1093,
+          "threads": 9,
+          "tick": 260,
+          "user_ticks": 1126,
+          "writes": 13200
+        },
+        {
+          "active": 0,
+          "arm": "detail",
+          "at_ms": 606013,
+          "closed": 26784,
+          "fds": 43,
+          "goroutines": 32,
+          "heap_bytes": 3511144,
+          "heap_objects": 32828,
+          "jobs": 13200,
+          "opened": 26784,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 4315,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 875,
+              "WaitDuration": 6995492367
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 13200,
+          "rss_kib": 15708,
+          "sys_ticks": 1113,
+          "threads": 10,
+          "tick": 260,
+          "user_ticks": 1326,
+          "writes": 13200
+        },
+        {
+          "active": 0,
+          "arm": "plain",
+          "at_ms": 616057,
+          "closed": 27264,
+          "fds": 31,
+          "goroutines": 20,
+          "heap_bytes": 1525288,
+          "heap_objects": 3931,
+          "jobs": 13440,
+          "opened": 27264,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 4435,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 871,
+              "WaitDuration": 6604867072
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 13440,
+          "rss_kib": 15100,
+          "sys_ticks": 1107,
+          "threads": 9,
+          "tick": 270,
+          "user_ticks": 1138,
+          "writes": 13440
+        },
+        {
+          "active": 0,
+          "arm": "detail",
+          "at_ms": 616064,
+          "closed": 27264,
+          "fds": 31,
+          "goroutines": 20,
+          "heap_bytes": 1526288,
+          "heap_objects": 3881,
+          "jobs": 13440,
+          "opened": 27264,
+          "pools": {
+            "0": {
+              "Idle": 2,
+              "InUse": 0,
+              "MaxIdleClosed": 4379,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 0,
+              "OpenConnections": 2,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            },
+            "8": {
+              "Idle": 8,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 8,
+              "WaitCount": 889,
+              "WaitDuration": 7055034612
+            },
+            "9": {
+              "Idle": 1,
+              "InUse": 0,
+              "MaxIdleClosed": 0,
+              "MaxIdleTimeClosed": 0,
+              "MaxLifetimeClosed": 0,
+              "MaxOpenConnections": 8,
+              "OpenConnections": 1,
+              "WaitCount": 0,
+              "WaitDuration": 0
+            }
+          },
+          "receipts": 13440,
+          "rss_kib": 14684,
+          "sys_ticks": 1122,
+          "threads": 10,
+          "tick": 270,
+          "user_ticks": 1343,
+          "writes": 13440
+        }
+      ],
+      "seconds": 270,
+      "start_ms": 345999,
+      "window": "post12",
+      "workers": 12
+    }
+  ]
+}

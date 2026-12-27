@@ -385,7 +385,8 @@ def read_run(folder, smoke, version, names, schedule, ordering, counts, transpor
             ledger.append(account(ids, slots))
         check(next(bs, None) is None and next(rs, None) is None, "unexpected trailing records")
     ledger.append(account(ids, slots))
-    check(ledger == run["ledger"] and len(processes) == (1 if transport else 4)
+    expected_processes = 1+sum(phase == "offline" for _, phase, _, _ in schedule)
+    check(ledger == run["ledger"] and len(processes) == expected_processes
           and ((transport and smoke) or slots == set(range(16, 32))), "ledger or Redis restart")
     expected = {arm: dict(opened=count, closed=count, closed_resources=True, active=0) for arm, count in calls.items()}
     if transport:

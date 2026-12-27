@@ -1,0 +1,41 @@
+--- entry.go.tmpl
++++ entry.go.tmpl
+@@ -369,0 +370 @@
++		out.Headers.Set("X-M45", timing.observations.header())
+--- measure.go.tmpl
++++ measure.go.tmpl
+@@ -16,0 +17 @@
++	observations
+@@ -44,0 +46 @@
++	start := time.Now()
+@@ -45,0 +48,3 @@
++	if t, _ := ctx.Value(traceKey{}).(*trace); t != nil {
++		t.connect += time.Since(start)
++	}
+@@ -88,0 +94,9 @@
++		if (cmd.Name() == "evalsha" || cmd.Name() == "eval") && len(args) > 7 && args[6] == "finish" {
++			if t, _ := ctx.Value(traceKey{}).(*trace); t != nil {
++				t.finishStart = time.Now()
++				err := next(ctx, cmd)
++				t.finishEnd = time.Now()
++				t.finishes++
++				return err
++			}
++		}
+--- probe.go.tmpl
++++ probe.go.tmpl
+@@ -57,0 +58 @@
++		i := t.prepares
+@@ -58,0 +60,7 @@
++		if i < len(t.prepared) {
++			start := time.Now()
++			stmt, err := c.mysqlConn.PrepareContext(ctx, sql)
++			t.prepared[i] = start.Sub(t.start)
++			t.cost[i] = time.Since(start)
++			return stmt, err
++		}
+--- timeline.go.tmpl
++++ timeline.go.tmpl
+@@ -23 +23 @@
+-	if recording == "" {
++	if recording == "" || recording == "headers" {

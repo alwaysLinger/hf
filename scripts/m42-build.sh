@@ -2,8 +2,8 @@
 # Build an independent consumer from the fixed M42 commit using a disposable file proxy.
 set -euo pipefail
 cd -P "$(dirname "$0")/.."
-if [[ $# -lt 1 || $# -gt 2 || ( $# == 2 && ! $2 =~ ^(--baseline|--m43-old|--m43-new|--m43-local|--m44)$ ) || $1 != /* || -e $1 || -L $1 ]]; then
-  echo "usage: bash scripts/m42-build.sh NEW_ABSOLUTE_DIRECTORY [--baseline|--m43-old|--m43-new|--m43-local|--m44]" >&2
+if [[ $# -lt 1 || $# -gt 2 || ( $# == 2 && ! $2 =~ ^(--baseline|--m43-old|--m43-new|--m43-local|--m44|--m45)$ ) || $1 != /* || -e $1 || -L $1 ]]; then
+  echo "usage: bash scripts/m42-build.sh NEW_ABSOLUTE_DIRECTORY [--baseline|--m43-old|--m43-new|--m43-local|--m44|--m45]" >&2
   exit 2
 fi
 out=$(realpath -m -- "$1")
@@ -20,7 +20,10 @@ version=v0.1.0-m42.0
 go version
 candidate=df357ce818b7b8d5dd9e5b176302b0c1b2c936b8
 redis=v9.17.3
-if [[ ${2:-} == --m44 ]]; then
+if [[ ${2:-} == --m45 ]]; then
+  candidate=339ebe819019cee9c9be518d11b87c1e6236a6e0
+  version=v0.1.0-m45.0
+elif [[ ${2:-} == --m44 ]]; then
   candidate=fb22606a9d00a9f6f50f6f23e05e1d0c37bd5803
   version=v0.1.0-m44.0
 elif [[ ${2:-} == --m43-new || ${2:-} == --m43-local ]]; then
@@ -38,14 +41,19 @@ cp src/fixtures/m42/entry.go.tmpl "$work/"
 cp "$work/accepted/src/fixtures/m41/measure.go.tmpl" "$work/"
 cp "$work/accepted/src/queue/partitions.go" "$work/"
 sources=(entry.go.tmpl measure.go.tmpl partitions.go)
-if [[ ${2:-} == --m43-* || ${2:-} == --m44 ]]; then
+if [[ ${2:-} == --m43-* || ${2:-} == --m44 || ${2:-} == --m45 ]]; then
   cp src/fixtures/m43/{probe.go.tmpl,instrument.patch} "$work/"
   patch --batch --forward --fuzz=0 -d "$work" -p0 <"$work/instrument.patch"
   sources+=(probe.go.tmpl instrument.patch)
-  if [[ $2 == --m44 ]]; then
+  if [[ $2 == --m44 || $2 == --m45 ]]; then
     cp src/fixtures/m44/{timeline.go.tmpl,timeline.patch} "$work/"
     patch --batch --forward --fuzz=0 -d "$work" -p0 <"$work/timeline.patch"
     sources+=(timeline.go.tmpl timeline.patch)
+    if [[ $2 == --m45 ]]; then
+      cp src/fixtures/m45/{observe.go.tmpl,observe.patch} "$work/"
+      patch --batch --forward --fuzz=0 -d "$work" -p0 <"$work/observe.patch"
+      sources+=(observe.go.tmpl observe.patch)
+    fi
   elif [[ $2 == --m43-local ]]; then
     cp src/fixtures/m43/transport.patch "$work/"
     patch --batch --forward --fuzz=0 -d "$work" -p0 <"$work/transport.patch"

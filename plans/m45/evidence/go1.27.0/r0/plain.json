@@ -1,0 +1,26 @@
+{
+  "app_sha256": "c28cd5021524861ea856c37091c01d4b9e7ae18dbf94b9081c5300972e588498",
+  "candidate": "339ebe819019cee9c9be518d11b87c1e6236a6e0",
+  "config_sha256": {
+    "config/app.json": "090c7603090a873893618d82c8ee7f2c5010a7c97fa2c1a3736238b2b16f5044",
+    "config/local.json": "137430c25cddef62c26a98f8bce8af9af6f1f1c0cb358e62666ea2ff4d3b0492",
+    "config/prod.json": "4e2e8e9f0e5daa19d72ff73e8c251ab2d6a6fb39dcdf2fa1d148a01f3380057b",
+    "config/production.json": "dffdda6c11c1e3eda28dfdab45bfd23cfd81398e1138b8a06bf1730e4f42e63b",
+    "config/test.json": "7ef2724ebae63a3eb5b35ab4ec5737cee0a43a220d84cd9dc812cccb2d3e3dad"
+  },
+  "go": "go1.27.0",
+  "module": "github.com/hyperf/hyperf-go",
+  "redis": "v9.17.3",
+  "sources": {
+    "entry.go.tmpl": "5748799f600119aee452466ba7da4eac2e043a4b4fd0d2ad19244e5a7534d2a5",
+    "instrument.patch": "4b5e76cc6c2618f23a5ed23fa243ee1df9d85957c3ed999d93f63eaa37bc663f",
+    "measure.go.tmpl": "38b56c97361ea5995c01a5c06831b0897e4d0b9f5341e30fc62a94d5dad81051",
+    "observe.go.tmpl": "5ad07e9879a40e46349f6b14e27d0c731e6b77e64b3cdd1f3dec11a95755a786",
+    "observe.patch": "e120ce652392c20196a756d44af8c55ef1dce4e3e678a4755d5b4dc419f34ee8",
+    "partitions.go": "22fbc383077b6a0964bf0570d9985575a573584abebdc2b846047649ba56bc63",
+    "probe.go.tmpl": "2e89fdccbe72440266365975129667ea95740b91b06026a08d2f53b1cdcabee6",
+    "timeline.go.tmpl": "a75d0ac614caf2016b3da21e01d0d8ef2c6ccb4f623d50d65bfac41c3f68bcb7",
+    "timeline.patch": "2b37f8b341758272c5bb6178fa7b33ed347e9a4cd328a1ce4434febbe4101b82"
+  },
+  "version": "v0.1.0-m45.0"
+}
