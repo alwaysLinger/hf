@@ -31,15 +31,16 @@ type source struct {
 }
 
 type unit struct {
-	fset    *token.FileSet
-	pkg     *types.Package
-	info    types.Info
-	sizes   types.Sizes
-	files   []*source
-	deps    *dependencies
-	exports []*provider
-	specs   map[*types.Var][]hook
-	advice  map[types.Object]*target
+	required map[*ast.ValueSpec]*ast.CallExpr
+	fset     *token.FileSet
+	pkg      *types.Package
+	info     types.Info
+	sizes    types.Sizes
+	files    []*source
+	deps     *dependencies
+	exports  []*provider
+	specs    map[*types.Var][]hook
+	advice   map[types.Object]*target
 }
 
 // Compile replaces only the Go inputs for this single compiler invocation.

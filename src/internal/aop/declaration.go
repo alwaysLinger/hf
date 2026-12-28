@@ -28,7 +28,7 @@ func (u *unit) marker(id *ast.Ident) string {
 		return ""
 	}
 	switch fn.Name() {
-	case "Annotate", "Tag", "Bind", "BindWithContext", "Match", "Exclude", "Before", "Around", "With", "WithFunc", "WithMetaFunc":
+	case "Require", "Annotate", "Tag", "Bind", "BindWithContext", "Match", "Exclude", "Before", "Around", "With", "WithFunc", "WithMetaFunc":
 		return fn.Name()
 	}
 	return ""
@@ -36,6 +36,7 @@ func (u *unit) marker(id *ast.Ident) string {
 
 func (u *unit) declarations(all []*target, targets map[types.Object]*target) error {
 	used := map[*ast.Ident]bool{}
+	u.required = map[*ast.ValueSpec]*ast.CallExpr{}
 	if err := u.definitions(used); err != nil {
 		return err
 	}
@@ -56,6 +57,18 @@ func (u *unit) declarations(all []*target, targets map[types.Object]*target) err
 				}
 				id := callee(call.Fun)
 				bindKind := u.marker(id)
+				required := bindKind == "Require"
+				if required {
+					used[id] = true
+					inner, ok := ast.Unparen(call.Args[0]).(*ast.CallExpr)
+					if !ok || (u.marker(callee(inner.Fun)) != "Bind" && u.marker(callee(inner.Fun)) != "BindWithContext") {
+						return u.errorf(id.Pos(), "Require needs a direct Bind or BindWithContext")
+					}
+					u.required[spec] = inner
+					call = inner
+					id = callee(call.Fun)
+					bindKind = u.marker(id)
+				}
 				if bindKind != "Bind" && bindKind != "BindWithContext" {
 					continue
 				}
@@ -74,8 +87,13 @@ func (u *unit) declarations(all []*target, targets map[types.Object]*target) err
 						return err
 					}
 					if a != nil {
+						if required && a.spec == nil {
+							return u.errorf(id.Pos(), "Require accepts advice only; declare Tag separately")
+						}
+
 						for _, s := range selected {
 							entry := *a
+							entry.required = required
 							entry.patterns = s.patterns
 							entry.excluded = s.excluded
 							entry.requireContext = requireCtx

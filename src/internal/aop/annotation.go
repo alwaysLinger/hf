@@ -10,13 +10,13 @@ import (
 )
 
 type annotation struct {
-	typ                      types.Type
-	spec                     *types.Var
-	value                    *provider
-	mode                     string
-	pos                      token.Pos
-	patterns, excluded       []string
-	requireContext, override bool
+	typ                                types.Type
+	spec                               *types.Var
+	value                              *provider
+	mode                               string
+	pos                                token.Pos
+	patterns, excluded                 []string
+	required, requireContext, override bool
 }
 
 func annotationType(t types.Type) bool {
@@ -130,6 +130,9 @@ func (u *unit) expand(t *target) error {
 		if j < 0 {
 			merged = append(merged, a)
 			continue
+		}
+		if a.required && len(a.patterns) > 0 || merged[j].required && len(merged[j].patterns) > 0 {
+			return u.errorf(a.pos, "cannot override a required annotation")
 		}
 		if len(a.patterns) == 0 {
 			merged[j] = a

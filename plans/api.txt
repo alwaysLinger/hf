@@ -42,6 +42,7 @@ src/aop	func LazyValue[T any](v T) Lazy[T]
 src/aop	func Match(patterns ...string) Binding
 src/aop	func Output[T any](index int, ptr *T) Slot
 src/aop	func Receiver[T any](p Point) (T, bool)
+src/aop	func Require(binding Binding) Binding
 src/aop	func Result[T any](p Point, index int) (T, bool)
 src/aop	func Return[T any](p Point, value T, err error) error
 src/aop	func SetArg[T any](p Point, name string, value T) error

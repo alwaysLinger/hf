@@ -42,3 +42,9 @@ func (Hook) WithMetaFunc(name string, fn any) Hook { return Hook{} }
 
 // Exclude removes targets only from the immediately preceding Match.
 func (Binding) Exclude(patterns ...string) Binding { return Binding{} }
+
+// Require fails at package initialization unless the compiler has validated
+// and woven this binding. Use var _ = aop.Require(aop.Bind(...)).
+func Require(binding Binding) Binding {
+	panic("aop: required binding was not woven; use hf go or hf build")
+}

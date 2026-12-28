@@ -30,6 +30,13 @@ func (u *unit) emit(dir string, args *[]string, targets []target) error {
 				owned = append(owned, p)
 			}
 		}
+		// Disarm only the validated declarations in the temporary compiler input.
+		for spec, inner := range u.required {
+			if spec.Pos() >= src.syntax.Pos() && spec.End() <= src.syntax.End() {
+				spec.Values[0] = inner
+				hasTarget = true
+			}
+		}
 		if !hasTarget && len(owned) == 0 {
 			continue
 		}

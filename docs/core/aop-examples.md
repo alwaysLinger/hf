@@ -981,3 +981,7 @@ hf go test ./modules/catalog
 使用 `hf aop sync [PACKAGE]` 在目标文件末尾生成注释，`hf aop sync --check [PACKAGE]` 只检查是否过期，`hf aop clean [PACKAGE]` 清理。省略包时选择当前目录的 `./...`。仅处理主模块当前构建选中的普通 Go 源文件。请勿手改标记块。快照供阅读，不会令原生 Go 构建执行切面。
 
 也可显式运行 `hf go test --aop-annotate ./...`。开关紧跟 build、run 或 test，在执行之前对 `./...` 同步快照。默认不会回写，内容无变化时保留文件和修改时间。
+
+## 要求指定绑定必须织入
+
+把关键绑定写为 `var _ = aop.Require(aop.Bind(Transfer, aop.Before(Authorize)))`，也可包裹 BindWithContext。仅在代理验证并生成包装代码后，才会从临时编译输入移除保护。普通 `go build` 可以完成编译，但产物运行到该包初始化时会 panic，执行该包的普通测试也会失败。请使用 `hf go test`、`hf go run` 或 `hf build`。没有导入该包的程序不会执行保护。纯元数据 Tag 单独声明，受保护的批量注解不能被覆盖。

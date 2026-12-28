@@ -544,3 +544,40 @@ func main(){v,_:=new(S).Run(context.Background(),3);print(v)}
 		t.Fatal(got)
 	}
 }
+
+func TestAOPRequire(t *testing.T) {
+	if testing.Short() {
+		t.Skip("requires child Go builds")
+	}
+	t.Setenv("GOWORK", "off")
+	t.Setenv("GOFLAGS", "")
+	t.Setenv("GOPROXY", "off")
+	root, err := filepath.Abs("../../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	bin := filepath.Join(t.TempDir(), "hf.exe")
+	runCmd(t, root, "go", "build", "-o", bin, "./src/cmd/hf")
+	dir := t.TempDir()
+	writeTestFile(t, dir, "go.mod", fmt.Sprintf("module example.org/require\ngo 1.26.0\nrequire github.com/hyperf/hf v0.0.0\nreplace github.com/hyperf/hf => %q\n", filepath.ToSlash(root)))
+	writeTestFile(t, dir, "main.go", `package main
+func Trace(){print("woven")}
+func main(){}
+`)
+	writeTestFile(t, dir, "bind.go", `package main
+import a "github.com/hyperf/hf/src/aop"
+var _=a.Require(a.Bind(main,a.Before(Trace)))
+`)
+	writeTestFile(t, dir, "main_test.go", `package main
+import "testing"
+func TestMainCall(t *testing.T){main()}
+`)
+	app := filepath.Join(dir, "app.exe")
+	runCmd(t, dir, "go", "build", "-o", app, ".")
+	runCmdFail(t, dir, app, "required binding")
+	runCmdFail(t, dir, "go", "required binding", "test", "-count=1", ".")
+	if got := runCmd(t, dir, bin, "go", "run", "."); got != "woven" {
+		t.Fatal(got)
+	}
+	runCmd(t, dir, bin, "go", "test", "-count=1", ".")
+}
