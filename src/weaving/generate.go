@@ -44,6 +44,16 @@ type unit struct {
 	name    string
 }
 
+// Only a local wrapper can be repaired by generating the application again.
+// Keep the marker on the private error type so callers need no text matching.
+type staleLocalWrapper string
+
+func (path staleLocalWrapper) Error() string {
+	return string(path) + " is missing or stale, regenerate wrappers"
+}
+
+func (staleLocalWrapper) StaleLocalWrapper() {}
+
 // Generate checks one package, including the proposed wrappers, before writing.
 // With check=true it reports missing or stale output without touching source.
 func Generate(dir string, check bool) error {
@@ -64,7 +74,7 @@ func Generate(dir string, check bool) error {
 		return nil
 	}
 	if check {
-		return fmt.Errorf("%s is missing or stale, regenerate wrappers", path)
+		return staleLocalWrapper(path)
 	}
 
 	tmp, err := os.CreateTemp(dir, ".weave-*.tmp")

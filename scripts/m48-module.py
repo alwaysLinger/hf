@@ -30,6 +30,8 @@ def check_zip(path):
     if not all(name.startswith(prefix) for name in names):
         raise SystemExit("unexpected module path or version")
     files = {name.removeprefix(prefix) for name in names}
+    if any(".git" in name.casefold().split("/") for name in files):
+        raise SystemExit("Git metadata must stay out of the main module")
     if any(name.startswith("plans/") for name in files):
         raise SystemExit("plans must stay out of the main module")
     required = {"go.mod", "go.sum", "LICENSE.hyperf", "src/cmd/hf/main.go", "src/bundle.go",

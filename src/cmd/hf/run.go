@@ -72,13 +72,14 @@ func appFilename() string {
 // Use a separate process for the whole toolchain, including assembly checks
 // and weaving. A cancellation can then stop nested Go commands too. Only
 // the parent owns the temporary directory and starts the built executable.
-func compileApplication(root, dir string, interrupts <-chan os.Signal) (string, error) {
+func compileApplication(root, dir string, interrupts <-chan os.Signal, mode ...string) (string, error) {
 	self, err := os.Executable()
 	if err != nil {
 		return "", err
 	}
 	cmd := exec.Command(self, root)
 	cmd.Args[0] = compilerArg0
+	cmd.Args = append(cmd.Args, mode...)
 	cmd.Dir = dir
 	cmd.Env = append(cmd.Environ(), "GOWORK=off", "GOTOOLCHAIN=local", "GO111MODULE=on",
 		"GOOS="+runtime.GOOS, "GOARCH="+runtime.GOARCH, "GOTMPDIR="+dir, "TMPDIR="+dir, "TEMP="+dir, "TMP="+dir)
@@ -91,13 +92,13 @@ func compileApplication(root, dir string, interrupts <-chan os.Signal) (string, 
 
 // The private compiler starts in an empty scratch directory. Never publish
 // into the source tree, inherit a user -o, or replace an existing binary.
-func compileHere(root string) error {
+func compileHere(root string, mode []string) error {
 	// The whole build group receives cancellation. Stay alive until
 	// os/exec reaps the Go child, even on hosts with no init reaper.
 	interrupts := make(chan os.Signal, 1)
 	signal.Notify(interrupts, os.Interrupt, syscall.SIGTERM)
 	defer signal.Stop(interrupts)
-	err := compileProject(root)
+	err := compileProject(root, mode)
 	select {
 	case sig := <-interrupts:
 		return applicationExit(128 + int(sig.(syscall.Signal)))
@@ -106,7 +107,7 @@ func compileHere(root string) error {
 	}
 }
 
-func compileProject(root string) error {
+func compileProject(root string, mode []string) error {
 	dir, err := os.Getwd()
 	if err != nil {
 		return err
@@ -128,6 +129,12 @@ func compileProject(root string) error {
 	}
 	if err := os.Setenv("GOFLAGS", safe); err != nil {
 		return err
+	}
+	if len(mode) != 0 {
+		if mode[0] != "dev" {
+			return errors.New("unknown temporary build mode")
+		}
+		return compileDev(root, out, mode[1:])
 	}
 	plan, usesAOP, err := checkedBuildPlan(root)
 	if err != nil {

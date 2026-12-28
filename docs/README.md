@@ -4,11 +4,12 @@
 
 ## 快速入门
 
-- [安装与环境要求](quick-start/install.md) · [模块下载范围](quick-start/install.md#模块下载范围)、从源码或固定提交安装、迁移模块路径、校验发行包和回退应用
+- [安装与环境要求](quick-start/install.md) · [模块下载范围](quick-start/install.md#模块下载范围)、从源码或固定提交安装、[隔离验证安装和回滚](quick-start/install.md#隔离验证安装和回滚)、迁移模块路径、校验发行包和回退应用
 - [变更记录](../CHANGELOG.md) · Beta 适用范围和已知限制
 - [创建第一个服务](quick-start/overview.md) · 生成、调用、修改和重启
 - [目录结构](quick-start/structure.md) · 区分业务源码、配置和自动生成的文件
-- [命令行](quick-start/cli.md) · [更新、重装和回滚 hf](quick-start/cli.md#更新-hf)、[命令速查](quick-start/cli.md#命令速查)、[从源码查询应用命令](quick-start/cli.md#从源码查询应用命令)、[从源码运行应用](quick-start/cli.md#从源码运行应用)、[查看部署包帮助](quick-start/cli.md#查看应用帮助)、[查询装配](quick-start/cli.md#查看命令与装配)
+- [命令行](quick-start/cli.md) · [更新、重装和回滚 hf](quick-start/cli.md#更新-hf)、[命令速查](quick-start/cli.md#命令速查)、[从源码查询应用命令](quick-start/cli.md#从源码查询应用命令)、[从源码运行应用](quick-start/cli.md#从源码运行应用)、[开发时自动重启](quick-start/cli.md#开发时自动重启)、[查看部署包帮助](quick-start/cli.md#查看应用帮助)、[查询装配](quick-start/cli.md#查看命令与装配)
+- [环境诊断与 JSON 输出](quick-start/cli.md#环境诊断与-json-输出) · 核对实际工具链、工作区和安装来源，在脚本里处理错误
 - [生成中间件、请求校验、切面和监听器](quick-start/generators.md) · 将四个入口组合为一个 HTTP 接口
 - [应用测试](quick-start/testing.md) · 测试业务逻辑、HTTP 入口和命令
 
@@ -20,6 +21,7 @@
 | --- | --- |
 | 读取配置、按环境覆盖、启动前检查 | [配置与配置提供者](core/config.md) |
 | 注册服务、绑定接口、选择实例生命周期 | [依赖注入](core/di.md) · [组件安装、版本检查与配置发布](core/components.md) |
+| 评估现有项目的变更 | [预览组件变更](core/components.md#预览组件变更) · [评估应用升级](quick-start/install.md#评估应用升级) |
 | 为多个方法添加通用逻辑 | [面向切面编程](core/aop.md) · [编译期 AOP 完整示例与 API 手册](core/aop-examples.md) |
 | 在一次请求内传值、并发执行任务 | [上下文与并行任务](core/context.md) |
 | 让多个监听器依次处理同一事件 | [事件](core/events.md) |

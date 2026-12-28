@@ -99,9 +99,25 @@ go install -trimpath "github.com/hyperf/hf/src/cmd/hf@${version:?set version}"
 
 输出应包含 `framework github.com/hyperf/hf` 和目标版本。固定模块工程没有随附的 `framework/`，首次构建需要能下载依赖。
 
+## 隔离验证安装和回滚
+
+在 Linux 或 macOS 上使用已核对的干净 HF 源码仓库、Python 3.9 以上版本和本机 Go 工具链。临时目录需位于仓库外。脚本会下载缺少的依赖，并为安装创建独立的 `GOBIN`、模块缓存和编译缓存。它只更新临时工具，退出时清理临时项目和程序。报告建议保存在仓库外。
+
+~~~sh
+out=$(mktemp -d)
+python3 -B scripts/cli6_distribution.py > "$out/local.json"
+python3 -B scripts/cli6_distribution.py --remote "$(git rev-parse HEAD)" > "$out/remote.json"
+~~~
+
+本地演练把同一份源码放到文件代理的两个临时版本中。它会从空缓存安装，再移除代理上的目标 ZIP、保留 Go 查询弃用信息所需的版本列表，验证二次安装命中缓存。随后检查同版本强制重装、指定版本更新和离线回滚。为检查恢复流程，第三个测试程序仅在替换后的自检中故意失败。脚本核对当前程序与备份均已恢复，并比对随附运行时项目和固定模块项目的文件摘要，包括后者的 `dist/`。
+
+远端演练要求当前提交已在 GitHub 公开可读。脚本直连 GitHub 解析完整提交号，保留 Go 公共校验和验证，安装解析出的固定版本并执行 `hf update --check`。新提交的校验和可能尚未同步。重试耗尽后请保留失败信息，稍后在同一提交重试。
+
+两份 JSON 分别记录宿主平台、工具链、版本、耗时、文件大小和 SHA-256。主模块 ZIP 需排除 `plans/` 和 Git 工作树的 `.git` 指针文件，压缩后最多 8 MiB，展开后最多 16 MiB。`local-prebuilt` 使用本次生成的临时归档，`cross-build` 只检查目标文件的构建信息，`executed` 为 `false`。这些步骤不会上传程序或创建发行版。
+
 ## 校验发行包
 
-单服务验证环境为 Linux/amd64，Go 1.26.12 或 1.27.0。Linux/arm64、macOS/amd64 和 macOS/arm64 只有交叉构建检查。在可信的 GitHub Pre-release 中核对提交和工具链，下载四个压缩包和 `SHA256SUMS` 到独立目录。下例以旧路径的 Beta 候选为例，在包含四个压缩包和 `SHA256SUMS` 的目录中执行，使用 GNU 工具验证 Linux/amd64 包。
+旧路径 Beta 候选的单服务验证环境为 Linux/amd64，Go 1.26.12 或 1.27.0。该候选的 Linux/arm64、macOS/amd64 和 macOS/arm64 只有交叉构建检查。在可信的 GitHub Pre-release 中核对提交和工具链，下载四个压缩包和 `SHA256SUMS` 到独立目录。下例以旧路径的 Beta 候选为例，在包含四个压缩包和 `SHA256SUMS` 的目录中执行，使用 GNU 工具验证 Linux/amd64 包。
 
 ~~~sh
 sha256sum -c SHA256SUMS
@@ -112,6 +128,26 @@ cat unpacked/BUILD.txt
 ~~~
 
 核对 `BUILD.txt` 中的提交与预期一致。校验清单能检查文件完整性，来源仍需独立确认。发行包的版本应为 `hf v0.1.0-beta.1`。文件名包含 `-preview-` 的包是单独的预览构建。私有模块需要 Git 读取权限。
+
+## 评估应用升级
+
+在消费项目根目录、业务子目录或指定目录执行下列命令。工具查找最近的 `go.mod`，不跨越无关模块。可以在没有 Go 模块代理的环境中执行。
+
+~~~sh
+hf upgrade --plan
+hf upgrade --plan --json .
+~~~
+
+计划只读应用源码。它以当前 `hf` 为比较参照，无需查询远端，也不会替换应用、工具或依赖。JSON 的 `data.target` 表示工具构建版本，本地开发构建可能显示 `devel`。在 `data.framework` 中读取模块路径、声明的版本和来源。
+
+| `kind` | 下一步 |
+| --- | --- |
+| `bundled` | 应用替换到随附的 `./framework`。对照当前工具的运行时源文件和许可文件。`missing` 表示缺少最小运行时的必备文件，`local-only` 表示仅本地存在，`differs` 表示内容不同。差异可能来自历史版本或本地修改。可选组件只比较已有文件，无法推断原始版本和预设 |
+| `pinned` | 核对 `require` 与拟采用的精确版本，另查实际解析的模块图 |
+| `local-replacement` | 本地目录覆盖了版本声明，先单独备份并核实来源及未提交修改 |
+| `module-replacement` | 复核 `replacement` 中的替代模块及版本 |
+
+`legacy: true` 表示 `require`、生效的模块替换目标或随附的 `framework/go.mod` 仍声明旧路径，请先按[模块迁移说明](#从旧模块迁移)核对。新旧模块同时出现在 `require` 中或相同来源的 `replace` 指向不同目标时会报告冲突。精确版本的替换优先于通配替换。计划只分析单模块声明，忽略外部工作区。请在副本中验证目标依赖、重新生成装配并对照升级前后的命令清单和应用测试。
 
 ## 升级和回退
 

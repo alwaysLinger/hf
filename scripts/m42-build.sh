@@ -2,8 +2,8 @@
 # Build an independent consumer from the fixed M42 commit using a disposable file proxy.
 set -euo pipefail
 cd -P "$(dirname "$0")/.."
-if [[ $# -lt 1 || $# -gt 2 || ( $# == 2 && ! $2 =~ ^(--baseline|--m43-old|--m43-new|--m43-local|--m44|--m45|--m46|--m47|--m48)$ ) || $1 != /* || -e $1 || -L $1 ]]; then
-  echo "usage: bash scripts/m42-build.sh NEW_ABSOLUTE_DIRECTORY [--baseline|--m43-old|--m43-new|--m43-local|--m44|--m45|--m46|--m47|--m48]" >&2
+if [[ $# -lt 1 || $# -gt 2 || ( $# == 2 && ! $2 =~ ^(--baseline|--m43-old|--m43-new|--m43-local|--m44|--m45|--m46|--m47|--m48|--m49)$ ) || $1 != /* || -e $1 || -L $1 ]]; then
+  echo "usage: bash scripts/m42-build.sh NEW_ABSOLUTE_DIRECTORY [--baseline|--m43-old|--m43-new|--m43-local|--m44|--m45|--m46|--m47|--m48|--m49]" >&2
   exit 2
 fi
 out=$(realpath -m -- "$1")
@@ -20,7 +20,11 @@ version=v0.1.0-m42.0
 go version
 candidate=df357ce818b7b8d5dd9e5b176302b0c1b2c936b8
 redis=v9.17.3
-if [[ ${2:-} == --m48 ]]; then
+if [[ ${2:-} == --m49 ]]; then
+  module=github.com/hyperf/hf
+  candidate=09b2d8b8db6828e401c9d750ca99815506fd19df
+  version=v0.1.0-m49.0
+elif [[ ${2:-} == --m48 ]]; then
   module=github.com/hyperf/hf
   candidate=9145c0dbd9424ee285bd251b8c8c71e1839eff68
   version=v0.1.0-m48.0
@@ -53,7 +57,7 @@ cp "$work/accepted/src/queue/partitions.go" "$work/"
 sources=(entry.go.tmpl measure.go.tmpl partitions.go)
 # Reuse the original overlays before adapting the isolated copy to the new module.
 stage=${2:-}
-if [[ $stage == --m48 ]]; then stage=--m47; fi
+if [[ $stage == --m48 || $stage == --m49 ]]; then stage=--m47; fi
 if [[ $stage == --m43-* || $stage == --m44 || $stage == --m45 || $stage == --m46 || $stage == --m47 ]]; then
   cp src/fixtures/m43/{probe.go.tmpl,instrument.patch} "$work/"
   patch --batch --forward --fuzz=0 -d "$work" -p0 <"$work/instrument.patch"
@@ -85,7 +89,7 @@ if [[ $stage == --m43-* || $stage == --m44 || $stage == --m45 || $stage == --m46
     sources+=(transport.patch)
   fi
 fi
-if [[ ${2:-} == --m48 ]]; then
+if [[ ${2:-} == --m48 || ${2:-} == --m49 ]]; then
   sed -i 's|"github\.com/hyperf/hyperf-go/src/|"github.com/hyperf/hf/src/|g' "$work"/{entry,probe}.go.tmpl
 fi
 export GOPROXY="file://$work/proxy,file://$(go env GOMODCACHE)/cache/download"

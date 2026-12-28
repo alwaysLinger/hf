@@ -15,12 +15,16 @@ import (
 	"github.com/hyperf/hf/src/internal/compiler"
 )
 
-// buildProject publishes the executable and its checksum together. Config and
-// credentials stay outside the artifact. No application code is run here.
 func buildProject(args []string) error {
+	return projectCommand("build", args, (*projectOutput).build)
+}
+
+// Publish the executable and its checksum together. Config and credentials
+// stay outside the artifact. No application code is run here.
+func (o *projectOutput) build(args []string) error {
 	dir := "."
 	if len(args) > 1 || len(args) == 1 && (args[0] == "" || strings.HasPrefix(args[0], "-")) {
-		return errors.New(usage)
+		return o.invalidArguments(errors.New(usage))
 	}
 	if len(args) == 1 {
 		dir = args[0]
@@ -48,7 +52,7 @@ func buildProject(args []string) error {
 	defer os.RemoveAll(stage)
 	app := filepath.Join(stage, "app")
 	if err := buildExecutable(root, app, plan, usesAOP); err != nil {
-		return err
+		return diagnostic("build_failed", "Could not compile the application.", "Check the application sources and Go build flags.", err)
 	}
 
 	f, err := os.Open(app)
@@ -60,7 +64,8 @@ func buildProject(args []string) error {
 	if err := errors.Join(copyErr, f.Close()); err != nil {
 		return err
 	}
-	sums := fmt.Sprintf("%x  app\n", h.Sum(nil))
+	checksum := fmt.Sprintf("%x", h.Sum(nil))
+	sums := checksum + "  app\n"
 	if err := os.WriteFile(filepath.Join(stage, "SHA256SUMS"), []byte(sums), 0644); err != nil {
 		return err
 	}
@@ -70,8 +75,12 @@ func buildProject(args []string) error {
 	if err := os.Rename(stage, dest); err != nil {
 		return err
 	}
-	fmt.Println(dest)
-	return nil
+	o.data = struct {
+		Dir    string `json:"dir"`
+		SHA256 string `json:"sha256"`
+	}{dest, checksum}
+	_, err = fmt.Fprintln(o.text, dest)
+	return err
 }
 
 func checkBuildDestination(dest string) error {
@@ -82,7 +91,7 @@ func checkBuildDestination(dest string) error {
 	if err != nil {
 		return err
 	}
-	return fmt.Errorf("refusing to overwrite existing %s", dest)
+	return destinationExists(fmt.Errorf("refusing to overwrite existing %s", dest))
 }
 
 // A non-main package would build an archive. Also refuse Go embed patterns
@@ -168,11 +177,11 @@ func checkBuildInputs(root string) (bool, error) {
 func checkedBuildPlan(root string) (*compiler.Plan, bool, error) {
 	plan, err := compiler.Generate(root, true)
 	if err != nil {
-		return nil, false, fmt.Errorf("check assembly before build: %w\nFor stale assembly, run hf generate %q.", err, root)
+		return nil, false, assemblyFailure(fmt.Errorf("check assembly before build: %w\nFor stale assembly, run hf generate %q.", err, root))
 	}
 	usesAOP, err := checkBuildInputs(root)
 	if err != nil {
-		return nil, false, err
+		return nil, false, diagnostic("invalid_build_inputs", "Build input validation failed.", "Check the main package and keep configuration and secrets out of embedded files.", err)
 	}
 	if usesAOP {
 		if err := internalaop.Check(root, []string{"-mod=readonly"}, "."); err != nil {

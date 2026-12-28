@@ -20,18 +20,19 @@ var toolCommands = []toolCommand{
 	{"aop explain", "hf aop explain [PACKAGE] <Type.method|function>"},
 	{"aop preview", "hf aop preview [PACKAGE] <Type.method|function>"},
 	{"aop usages", "hf aop usages [PACKAGE] <advice>"},
-	{"build", "hf build [DIR]"},
-	{"check", "hf check [DIR]"},
+	{"build", "hf build [--json] [DIR]"},
+	{"check", "hf check [--json] [DIR]"},
 	{"component add", "hf component add IMPORT_PATH [DIR]"},
 	{"component check", "hf component check [DIR]"},
-	{"component install", "hf component install IMPORT_PATH@VERSION [DIR]"},
+	{"component install", "hf component install [--dry-run [--json]] IMPORT_PATH@VERSION [DIR]"},
 	{"component list", "hf component list [DIR]"},
 	{"component publish", "hf component publish IMPORT_PATH [DIR]"},
-	{"component remove", "hf component remove IMPORT_PATH [DIR]"},
+	{"component remove", "hf component remove [--dry-run [--json]] IMPORT_PATH [DIR]"},
 	{"describe aspects", "hf describe aspects [--json] [DIR]"},
 	{"describe listeners", "hf describe listeners [--json] [DIR]"},
 	{"describe routes", "hf describe routes [--method METHOD] [--path PREFIX] [--json] [DIR]"},
-	{"doctor", "hf doctor [DIR]"},
+	{"dev", devUsage},
+	{"doctor", "hf doctor [--json] [DIR]\nhf doctor --system [--json]"},
 	{"explain", `hf explain COMMAND|SYMBOL|"METHOD /path"|"rpc METHOD"|"job NAME"|"options PATH" [DIR]`},
 	{"generate", "hf generate [DIR]"},
 	{"go", "hf go <build|run|test> [ARG...]"},
@@ -52,10 +53,11 @@ var toolCommands = []toolCommand{
 	{"make request", "hf make request NAME [DIR]"},
 	{"make rpc", "hf make rpc NAME [DIR]"},
 	{"make service", "hf make service NAME [DIR]"},
-	{"new", "hf new [--preset orders|minimal|service] [--with rpc,orm,cache,queue,schedule,metrics,database,redis,sentry] [--require VERSION] DIR [MODULE]"},
+	{"new", "hf new [--json] [--preset orders|minimal|service] [--with rpc,orm,cache,queue,schedule,metrics,database,redis,sentry] [--require VERSION] DIR [MODULE]"},
 	{"run", "hf run COMMAND [ARG...]"},
 	{"serve", "hf serve [address]"},
 	{"update", updateUsage},
+	{"upgrade", "hf upgrade --plan [--json] [DIR]"},
 	{"version", "hf version"},
 	{"watch", "hf watch DIR -- COMMAND [ARG...]"},
 	{"weave", "hf weave [PACKAGE]"},
@@ -112,6 +114,8 @@ func writeHelp(w io.Writer, args []string) error {
 			text += "\n" + appListUsage
 		case "build":
 			text += "\n\nCheck the assembly and build dist/app and dist/SHA256SUMS. Move an existing dist/ aside first."
+		case "dev":
+			text += "\n\nWatch source and configuration, rebuild and serve HTTP. Optionally select jobs:run, jobs:work, schedule or worker with --with NAME[,NAME...]."
 		case "make api":
 			text += "\n\nGenerate an in-memory notebook API and refresh the assembly."
 		}

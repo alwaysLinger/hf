@@ -18,7 +18,7 @@ func TestToolHelp(t *testing.T) {
 			t.Fatal(err)
 		}
 		got := text.String()
-		if !strings.Contains(got, tool.Usage+"\n") || tool.Name != "build" && strings.Contains(got, "hf build [DIR]") {
+		if !strings.Contains(got, tool.Usage+"\n") || tool.Name != "build" && strings.Contains(got, "hf build [") {
 			t.Errorf("help %s: %q", tool.Name, got)
 		}
 	}
@@ -28,7 +28,7 @@ func TestToolHelp(t *testing.T) {
 			t.Fatal(got)
 		}
 	}
-	if got := discoveryQuery(t, dir, true, "list"); got != usage+"\n" || len(toolCommands) != 39 {
+	if got := discoveryQuery(t, dir, true, "list"); got != usage+"\n" || len(toolCommands) != 41 {
 		t.Fatal("tool inventory changed")
 	}
 	for _, args := range [][]string{

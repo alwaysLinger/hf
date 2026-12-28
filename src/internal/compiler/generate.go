@@ -11,6 +11,9 @@ import (
 	"strings"
 )
 
+// ErrStaleAssembly lets callers suggest regeneration without parsing file names.
+var ErrStaleAssembly = errors.New("generated file missing or stale")
+
 type output struct {
 	path              string
 	original, content []byte
@@ -102,6 +105,9 @@ func Generate(root string, check bool) (plan *Plan, err error) {
 		}
 	}
 	if err = isDir(dest); err != nil {
+		if check && errors.Is(err, os.ErrNotExist) {
+			return nil, fmt.Errorf("%w: %w", err, ErrStaleAssembly)
+		}
 		return nil, err
 	}
 	code, e := stage(filepath.Join(dest, "zz_hyperf.gen.go"))
@@ -183,7 +189,7 @@ func Generate(root string, check bool) (plan *Plan, err error) {
 			continue
 		}
 		if check {
-			return nil, fmt.Errorf("%s: generated file missing or stale", o.path)
+			return nil, fmt.Errorf("%s: %w", o.path, ErrStaleAssembly)
 		}
 		cur, e := stage(o.path)
 		if e != nil {

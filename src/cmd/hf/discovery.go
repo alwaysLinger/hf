@@ -14,45 +14,48 @@ import (
 	"golang.org/x/mod/modfile"
 )
 
-// Discovery alone walks up. Existing commands still use their explicit directory.
 // The nearest Go module owns the search, even if it is not an HF application.
-func discoveryRoot(start string) (string, error) {
+func nearestModule(start string) (string, *modfile.File, error) {
 	dir, err := filepath.Abs(start)
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 	dir, err = filepath.EvalSymlinks(dir)
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 	if info, err := os.Stat(dir); err != nil {
-		return "", err
+		return "", nil, err
 	} else if !info.IsDir() {
-		return "", fmt.Errorf("expected a directory: %s", dir)
+		return "", nil, fmt.Errorf("expected a directory: %s", dir)
 	}
 	for {
 		file := filepath.Join(dir, "go.mod")
 		dep, err := readDependency(file)
 		if err != nil {
-			return "", err
+			return "", nil, err
 		}
 		if dep.exists {
-			return applicationModule(dir, dep.data)
+			mod, err := modfile.Parse(file, dep.data, nil)
+			if err != nil || mod.Module == nil {
+				return "", nil, fmt.Errorf("invalid module file %s", file)
+			}
+			return dir, mod, nil
 		}
 		parent := filepath.Dir(dir)
 		if parent == dir {
-			return "", fmt.Errorf("no HF application found from %s", start)
+			return "", nil, fmt.Errorf("no HF application found from %s", start)
 		}
 		dir = parent
 	}
 }
 
-func applicationModule(dir string, data []byte) (string, error) {
-	file := filepath.Join(dir, "go.mod")
-	mod, err := modfile.Parse(file, data, nil)
-	if err != nil || mod.Module == nil {
-		return "", fmt.Errorf("invalid module file %s", file)
+func discoveryRoot(start string) (string, error) {
+	dir, mod, err := nearestModule(start)
+	if err != nil {
+		return "", err
 	}
+	file := filepath.Join(dir, "go.mod")
 	hf := mod.Module.Mod.Path == bundle.Framework
 	for _, dep := range mod.Require {
 		if dep.Mod.Path == bundle.Framework {
@@ -101,16 +104,25 @@ func discoverApplication(args []string, syntax string) (appHelp, error) {
 // The checker and the weaver both invoke Go. Scope the environment to this
 // synchronous CLI query so neither follows a parent workspace or fetches code.
 func checkDiscovery(root string) (*compiler.Plan, error) {
-	for _, setting := range [][2]string{
-		{"GOWORK", "off"}, {"GOTOOLCHAIN", "local"}, {"GO111MODULE", "on"},
-		// No downloads, even for private dependencies. Existing go.sum
-		// checks still apply, but do not contact a remote checksum server.
-		{"GOPROXY", "off"}, {"GONOPROXY", "none"}, {"GOSUMDB", "off"},
-	} {
+	var plan *compiler.Plan
+	offline := [][2]string{{"GOPROXY", "off"}, {"GONOPROXY", "none"}, {"GOSUMDB", "off"}}
+	err := withQueryGo(root, offline, func() error {
+		var err error
+		plan, err = compiler.Generate(root, true)
+		return err
+	})
+	return plan, err
+}
+
+// Installation previews need access to the user's module proxy. They still
+// isolate the workspace, build flags and toolchain like offline discovery.
+func withQueryGo(root string, settings [][2]string, fn func() error) error {
+	settings = append(settings, [2]string{"GOWORK", "off"}, [2]string{"GOTOOLCHAIN", "local"}, [2]string{"GO111MODULE", "on"})
+	for _, setting := range settings {
 		key, value := setting[0], setting[1]
 		old, set := os.LookupEnv(key)
 		if err := os.Setenv(key, value); err != nil {
-			return nil, err
+			return err
 		}
 		defer func() {
 			if set {
@@ -122,18 +134,18 @@ func checkDiscovery(root string) (*compiler.Plan, error) {
 	}
 	data, err := goOutput(root, "env", "-json", "GOFLAGS", "GOCACHEPROG")
 	if err != nil {
-		return nil, err
+		return err
 	}
 	var env struct{ GOFLAGS, GOCACHEPROG string }
 	if err := json.Unmarshal(data, &env); err != nil {
-		return nil, err
+		return err
 	}
 	if env.GOCACHEPROG != "" {
-		return nil, errors.New("read-only discovery requires the local Go cache; unset GOCACHEPROG")
+		return errors.New("read-only discovery requires the local Go cache; unset GOCACHEPROG")
 	}
 	flags, err := discoveryFlags(env.GOFLAGS)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	if old, set := os.LookupEnv("GOFLAGS"); set {
 		defer os.Setenv("GOFLAGS", old)
@@ -141,9 +153,9 @@ func checkDiscovery(root string) (*compiler.Plan, error) {
 		defer os.Unsetenv("GOFLAGS")
 	}
 	if err := os.Setenv("GOFLAGS", flags); err != nil {
-		return nil, err
+		return err
 	}
-	return compiler.Generate(root, true)
+	return fn()
 }
 
 // Preserve build selection without inheriting output paths, compiler wrappers

@@ -51,7 +51,29 @@ jobs:
           git archive 9626c8916585fb99463e7577362c55c725e91d16 | tar -x -C "$RUNNER_TEMP/base-m19"
           bash scripts/m20-api.sh "$RUNNER_TEMP/base-m19"
       - run: bash scripts/check.sh workspace
-      - run: bash scripts/check.sh core
+      - name: Run bash scripts/check.sh core
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/hf-core.log"
+          trap 'rm -f -- "$log"' EXIT
+          if bash scripts/check.sh core 2>&1 | tee "$log"; then
+            exit 0
+          else
+            status=$?
+          fi
+          # Check annotations remain readable even when the runner log is unavailable.
+          # Only emit Go identifiers and HF package names. Never repeat test output.
+          awk '
+            $1 == "---" && $2 == "FAIL:" && $3 ~ /^Test[A-Za-z0-9_]+$/ {
+              if (!seen[$3]++ && count++ < 8) print "::error title=Core test failed::" $3
+            }
+            $1 == "FAIL" && $2 ~ /^github[.]com\/hyperf\/hf\/[a-zA-Z0-9_./-]+$/ {
+              if (!seen[$2]++ && count++ < 8) print "::error title=Core package failed::" $2
+            }
+            /^WARNING: DATA RACE$/ && !race++ {print "::error title=Core race detector::Data race reported"}
+          ' "$log"
+          exit "$status"
       - name: M36 / upload recovery on a full 64 KiB tmpfs
         run: bash scripts/m36-http.sh tmpfs
       - run: bash scripts/check.sh adapters
@@ -1447,3 +1469,130 @@ jobs:
           GOFLAGS: -race
           GORACE: atexit_sleep_ms=0
         run: bash scripts/m48-soak.sh smoke "$RUNNER_TEMP/m48-smoke"
+
+  m49-recovery:
+    name: M49 / Go ${{ matrix.go }} / two-cycle smoke, observer coverage and P0 checks
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m49-live]'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        go: ['1.26.12', '1.27.0', '1.28.0-rc.1']
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: ${{ matrix.go }}
+          cache: false
+      - name: Verify Go 1.28 RC1
+        if: matrix.go == '1.28.0-rc.1'
+        run: test "$(go env GOVERSION)" = go1.28rc1
+      - name: Check accepted baseline and runtime contracts
+        run: |
+          git merge-base --is-ancestor 09b2d8b8db6828e401c9d750ca99815506fd19df HEAD
+          bash scripts/m43-contracts.sh
+      - name: Exercise P0 paths including uncertain commits and external effects
+        run: |
+          bash scripts/m49-p0.sh core
+          bash scripts/m49-p0.sh live
+      - name: Exercise full upload filesystem, Sentinel failover and lost XACK replies
+        if: matrix.go == '1.26.12'
+        run: |
+          bash scripts/m49-p0.sh tmpfs
+          bash scripts/m49-p0.sh sentinel
+          bash scripts/m49-p0.sh xack
+      - name: Compare the pinned Hyperf validation cases
+        if: matrix.go == '1.27.0'
+        run: |
+          export HYPERF_PHP_HOME="$RUNNER_TEMP/hf-m49"
+          bash src/archive/m2/verify/php-runtime/setup.sh
+          python3 scripts/m35-audit.py --upstream "$HYPERF_PHP_HOME/hyperf"
+          bash scripts/m49-p0.sh php
+      - name: Recheck in-flight GTID sessions on promotion
+        if: matrix.go == '1.27.0'
+        run: |
+          if [[ ! -x /usr/sbin/mysqld || ! -x /usr/bin/mysql ]]; then
+            sudo apt-get update
+            sudo apt-get install -y mysql-server-core-8.0 mysql-client-core-8.0
+          fi
+          bash scripts/m49-p0.sh replica
+      - name: Verify process continuity and Redis recovery over two short cycles
+        env:
+          GOFLAGS: -race
+          GORACE: atexit_sleep_ms=0
+        run: bash scripts/m49-soak.sh smoke "$RUNNER_TEMP/m49-smoke"
+
+  cli3-live:
+    name: CLI-3 / restart, cancellation and Redis stream IDs
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[cli3-live]'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    services:
+      redis:
+        image: redis:8.0
+        ports:
+          - 16379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s --health-timeout=3s --health-retries=12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.26.12'
+          cache: false
+      - name: Exercise the installed tool outside the workspace
+        env:
+          GOWORK: 'off'
+          GOTOOLCHAIN: local
+        run: |
+          go build -mod=readonly -o "$RUNNER_TEMP/hf" ./src/cmd/hf
+          python3 -B scripts/cli3-restart.py "$RUNNER_TEMP/hf"
+          python3 -B scripts/cli3-redis.py "$RUNNER_TEMP/hf" --redis-port 16379
+
+  cli6-distribution:
+    name: CLI-6 / ${{ matrix.os }} / Go ${{ matrix.go }} / native installation and recovery
+    if: github.event_name == 'push' && github.repository == 'hyperf/hf' && contains(github.event.head_commit.message, '[cli6-live]')
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            go: '1.26.12'
+          - os: macos-15-intel
+            go: '1.27.0'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: ${{ matrix.go }}
+          cache: false
+      - name: Reject substituted modules, wrong targets and damaged packages
+        run: python3 -B scripts/cli6-test.py
+      - name: Rehearse local proxy, recovery, offline package and cross-build
+        run: |
+          python3 -B scripts/cli6_distribution.py > "$RUNNER_TEMP/local.json"
+          cat "$RUNNER_TEMP/local.json"
+      - name: Install the exact public GitHub revision with Go checksum verification
+        run: |
+          python3 -B scripts/cli6_distribution.py --remote "$GITHUB_SHA" > "$RUNNER_TEMP/remote.json"
+          cat "$RUNNER_TEMP/remote.json"
+          git diff --exit-code
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: cli6-checks-${{ matrix.os }}
+          path: |
+            ${{ runner.temp }}/local.json
+            ${{ runner.temp }}/remote.json
+          if-no-files-found: error
+          retention-days: 14

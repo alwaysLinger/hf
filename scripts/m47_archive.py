@@ -7,6 +7,7 @@ lets XZ compress shared high bits and repeated zeroes.
 """
 import argparse
 import base64
+from contextlib import contextmanager
 from hashlib import sha256
 from itertools import accumulate, islice
 import json
@@ -45,6 +46,8 @@ MAX_TRIALS = 16
 class Layout:
     """M48 is opt-in. Never pick limits from the untrusted archive itself."""
 
+    run_limit = 1 << 20
+
     def __init__(self, m48):
         self.version = "M48/1" if m48 else "M47/1"
         self.raw = 48 << 20 if m48 else RAW_LIMIT
@@ -63,7 +66,7 @@ def check(condition, reason):
         raise ValueError("trial archive: " + reason)
 
 
-def validate(name, data):
+def validate(name, data, *, run_limit=1 << 20):
     if name.endswith(".csv"):
         end = data.find(b"\n", 0, 8192)
         check(end > 0 and re.fullmatch(rb"[a-z0-9_]+(,[a-z0-9_]+)*\r?", data[:end]), "invalid CSV header")
@@ -71,7 +74,7 @@ def validate(name, data):
         if name in WATCH:
             check(data.removesuffix(b"\r") == WATCH_HEADER, "wrong watch header")
     else:
-        check(len(data) <= 1 << 20, "oversized metadata")
+        check(len(data) <= (run_limit if name == "run.json" else 1 << 20), "oversized metadata")
     check(data and re.fullmatch(rb"[ -~\r\n]+", data), "expected ASCII records in " + name)
     check(not re.search(rb"token|secret|password|credential|private[ _-]?key|authorization|"
                         rb"bearer |gh[pousr]_|github_pat_|user[_-]?input|payload|://|@|\\", data.lower()),
@@ -174,15 +177,16 @@ def read(path, budget):
     return data
 
 
-def encode(folder, target, layout):
+def encode(folder, target, layout, *, selected=False):
     entries, payload = [], bytearray()
     remaining = layout.raw
-    for path in children(folder, len(layout.files)):
+    paths = [folder / name for name in sorted(layout.files)] if selected else children(folder, len(layout.files))
+    for path in paths:
         name = path.name
         check(name in layout.files, "unknown file " + name)
         data = read(path, remaining)
         remaining -= len(data)
-        validate(name, data)
+        validate(name, data, run_limit=layout.run_limit)
         chunks = []
         for kind, block in columns(data, layout, name) if name.endswith(".csv") else [("json", data)]:
             chunks.append((kind, len(block)))
@@ -197,7 +201,7 @@ def encode(folder, target, layout):
     target.write_bytes(text)
 
 
-def decode(path, folder, layout):
+def decode(path, folder, layout, *, merge=False):
     text = read(path, layout.volume)
     binary = base64.b64decode(text.replace(b"\n", b""), validate=True)
     check(armor(binary) == text, "invalid Base64 wrapping")
@@ -215,7 +219,7 @@ def decode(path, folder, layout):
     check((version, trial) == (layout.version, folder.name), "wrong volume or version")
     check(isinstance(entries, list) and 0 < len(entries) <= len(layout.files), "bad manifest")
     pos += 1
-    folder.mkdir()
+    folder.mkdir(exist_ok=merge)
     remaining = layout.raw
     for entry in entries:
         check(isinstance(entry, list) and len(entry) == 3, "malformed file entry")
@@ -236,12 +240,13 @@ def decode(path, folder, layout):
             data = parts[0][1]
         remaining -= len(data)
         check(remaining >= 0 and sha256(data).hexdigest() == digest, "invalid size or digest for " + name)
-        validate(name, data)
+        validate(name, data, run_limit=layout.run_limit)
         (folder / name).write_bytes(data)
     check(pos == len(frame), "unexpected trailing data")
 
 
-def convert(source, dest, unpacking, layout):
+@contextmanager
+def staging(source, dest):
     check(not any(p.is_symlink() for p in (source, dest, *source.parents, *dest.parents)), "symlink")
     source, dest = source.resolve(), dest.resolve()
     check(source.is_dir() and not source.is_relative_to(dest) and not dest.is_relative_to(source),
@@ -251,6 +256,12 @@ def convert(source, dest, unpacking, layout):
     with tempfile.TemporaryDirectory(dir=dest.parent) as temp:
         stage = Path(temp) / "validated"
         stage.mkdir()
+        yield source, stage
+        stage.replace(dest)
+
+
+def convert(source, dest, unpacking, layout):
+    with staging(source, dest) as (source, stage):
         for path in children(source, layout.trials):
             name = path.name.removesuffix(SUFFIX) if unpacking else path.name
             check(re.fullmatch(layout.trial, name), "invalid round")
@@ -260,7 +271,6 @@ def convert(source, dest, unpacking, layout):
             else:
                 check(path.is_dir() and not path.is_symlink(), "invalid trial directory")
                 encode(path, stage / (name + SUFFIX), layout)
-        stage.replace(dest)
 
 
 def pack(source: Path, dest: Path, *, m48=False):

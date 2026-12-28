@@ -91,7 +91,7 @@ go run . jobs:status report-01
 
 三个入口使用独立的 Stream。`jobs:status`、`jobs:stats` 和 `jobs:dead` 只查询第一行的任务。若已经启动消费者，状态却一直不变，先核对进程命令、Redis 实例、前缀及任务声明。每个进程单独启动，运行 HTTP 服务不会自动启动消费者。
 
-用 `./dist/app --help` 核对当前项目包含哪些消费者。查询单个命令的帮助不会投递、确认或重放消息。实际查询 `jobs:stats`、`jobs:dead` 和 `jobs:status ID` 时，请使用与 `jobs:run` 相同的 Redis 配置和前缀。
+开发时可用 [`hf dev --with`](../quick-start/cli.md#开发时自动重启) 同时启动 HTTP 和所选消费者，使用 `hf list --app` 核对应用支持的命令。部署后用 `./dist/app --help` 核对当前项目包含哪些消费者。查询单个命令的帮助不会投递、确认或重放消息。实际查询 `jobs:stats`、`jobs:dead` 和 `jobs:status ID` 时，请使用与 `jobs:run` 相同的 Redis 配置和前缀。
 
 ## 重试和死信重放
 

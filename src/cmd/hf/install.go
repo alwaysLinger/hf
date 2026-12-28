@@ -15,6 +15,11 @@ import (
 	"golang.org/x/mod/module"
 )
 
+var (
+	errReplacedComponent = errors.New("requested component version unavailable or replaced")
+	errFrameworkChange   = errors.New("component would change the application's framework version")
+)
+
 func installTarget(value string) (string, string, error) {
 	id, version, ok := strings.Cut(value, "@")
 	if !ok || version == "" || module.CanonicalVersion(version) != version ||
@@ -148,7 +153,7 @@ func installComponent(root, id, version string) (err error) {
 	}
 	if json.Unmarshal(raw, &pkg) != nil || pkg.Module == nil || pkg.ImportPath != id ||
 		pkg.Module.Version != version || len(pkg.Module.Replace) != 0 {
-		return errors.New("requested component version unavailable or replaced")
+		return errReplacedComponent
 	}
 	for i, name := range names {
 		updated[i], err = readDependency(filepath.Join(work, name))
@@ -163,7 +168,7 @@ func installComponent(root, id, version string) (err error) {
 		}
 	}
 	if selected, err := frameworkPin(updated[0].data); err != nil || selected != pin {
-		return errors.New("component would change the application's framework version")
+		return errFrameworkChange
 	}
 	for i, name := range names {
 		path := filepath.Join(root, name)

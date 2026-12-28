@@ -9,10 +9,12 @@
 | 想做什么 | 命令 | 运行条件 |
 | --- | --- | --- |
 | 查开发工具命令 | `hf list`、`hf list --json`、`hf help build`、`hf help make api` | 只需安装 `hf` |
+| [诊断本机环境](#环境诊断与-json-输出) | `hf doctor --system`、`hf doctor --system --json` | 可在项目外执行 |
 | [从源码查应用命令](#从源码查询应用命令) | `hf list --app [--json] [DIR]`、`hf help --app NAME [DIR]` | 应用源码、本地 Go 工具链、已就绪的依赖和最新装配 |
 | [从源码运行应用](#从源码运行应用) | `hf run COMMAND [ARG...]`、`hf serve [地址]` | 最新装配、本机 Go 工具链和应用所需配置 |
 | 带编译期 AOP 运行与测试 | `hf go run`、`hf go test`、`hf go build` | 使用 `src/aop` 或 `//hyperf:before` / `//hyperf:aspect` 的项目 |
 | 排查编译期 AOP 绑定与生成入口 | `hf aop explain`、`hf aop usages`、`hf aop preview` | 项目源码与 Go 工具链 |
+| [监听保存并重启服务](#开发时自动重启) | `hf dev`、`hf dev --with jobs:run` | 可写的项目源码、本机 Go 工具链，按需启动 Redis |
 | 查部署包有哪些命令 | `./dist/app --help`、`./dist/app --help --json` | 用新版 `hf build` 构建的二进制 |
 | 查部署包中一个命令的用法 | `./dist/app serve -h`、`./dist/app app:info --help` | 业务命令要已注册。传入字面值见[应用帮助](#查看应用帮助) |
 | 查处理函数和源码位置 | `hf describe routes`、`hf describe listeners`、`hf describe aspects` | 应用源码、Go 工具链和最新装配 |
@@ -33,7 +35,7 @@ hf update
 hf version
 ~~~
 
-`hf update` 只替换命令行工具。应用的 `go.mod`、`go.sum`、随附的 `framework/` 和生成代码保持原样。要升级应用，请按[安装手册](install.md)单独处理依赖并验证。
+`hf update` 只替换命令行工具。应用的 `go.mod`、`go.sum`、随附的 `framework/` 和生成代码保持原样。要升级应用，先用 [`hf upgrade --plan`](install.md#评估应用升级) 查看依赖来源和本地差异，再单独处理依赖并验证。
 
 | 命令 | 选择规则 |
 | --- | --- |
@@ -84,6 +86,8 @@ hf version
 | `hf make module catalog` | 新建服务、`GET /catalog` 和 `catalog` 命令 |
 | `hf make service greeting` | 给同一业务方法添加 HTTP、RPC、命令和任务入口 |
 | `hf component install IMPORT_PATH@VERSION` | 安装指定版本并注册外部组件 |
+| `hf component install --dry-run IMPORT_PATH@VERSION` | [预览依赖、文件和命令的变化](../core/components.md#预览组件变更) |
+| `hf component remove --dry-run IMPORT_PATH` | 预览取消注册及保留的配置。两种预览均可加 `--json` |
 | `hf component check` | 检查当前装配与组件声明的框架版本范围 |
 | `hf component publish IMPORT_PATH` | [导出组件配置](../core/components.md)，保留已有文件 |
 | `hf make component welcome` | 创建包含配置、接口绑定、作用域和切面的组件 |
@@ -97,13 +101,48 @@ hf version
 
 `hf make` 会更新装配。手工添加声明后运行 `hf generate .`。可直接修改生成器创建的业务源码。`hf generate .` 维护 `wired/zz_hyperf.gen.go` 和 `wired/manifest.json`。如需单独刷新一个包的 `zz_hyperf_weave.gen.go`，可运行 `hf weave ./modules/orders`，将路径替换为实际使用切面的包。
 
+## 环境诊断与 JSON 输出
+
+在任意目录执行 `hf doctor --system`。它会查询当前目录实际选中的 Go 工具链和工作区，展示正在运行的 `hf` 的位置、构建版本与来源。这个检查无需 HF 项目，也不会装配应用或读取应用配置。
+
+在项目外的空目录中，可以用以下命令连续创建、检查和构建独立应用。
+
+~~~sh
+hf doctor --system --json
+hf new --json --preset minimal demo
+hf check --json demo
+hf doctor --json demo
+hf build --json demo
+~~~
+
+这些命令无需终端。使用 `--json` 时，标准输出只写一个 JSON 对象。进度和诊断使用标准错误，脚本请分开读取两个输出流。成功时退出码为 0，结果包含 `command`、`ok: true` 和 `data`。
+
+| 命令 | `data` 的内容 |
+| --- | --- |
+| `doctor --system` | `hf_path`、`hf_version`、`hf_module`、`hf_source` 和构建工具用的 `hf_go_version`。当前 Go 启动程序为 `go_path`，实际选中的版本和安装根目录为 `go_version`、`go_root`。两者可能来自不同的工具链。 |
+| `new`、`check` | 应用目录 `dir`、声明数 `declarations` 和构造函数数 `constructors` |
+| `doctor` | 同 `check`，另含 `hf_version`、框架版本或来源 `framework`、是否检查了配置文件 `profile_checked`。运行环境检查也必须通过。 |
+| `build` | 发布目录 `dir` 和 `app` 的 `sha256`，可与同目录的 `SHA256SUMS` 核对 |
+
+系统诊断中的 `workspace` 是有效的 `go.work` 路径、显式关闭的 `off` 或未发现工作区的 `none`。`hf_source` 根据工具的 Go 构建信息区分 `module`、`source`、`replacement` 和 `unknown`，无法据此验证发行签名。报告包含本机路径，分享前可先隐去个人目录。
+
+失败时退出码为 1，`ok` 为 `false`，读取 `error.code`、`error.message` 和 `error.hint`。例如再次执行上面的构建命令，现有 `dist/` 保持不变。
+
+~~~json
+{"command":"build","ok":false,"error":{"code":"destination_exists","message":"The destination already exists.","hint":"Choose a new directory or move the previous output aside."}}
+~~~
+
+脚本按错误码分支即可。遇到 `stale_assembly` 时在应用目录执行 `hf generate`。`dependency_unavailable` 需检查依赖版本、模块访问权限和本地替换。`go_unavailable`、`go_incompatible` 和 `invalid_workspace` 分别提示检查 Go 安装、版本要求和工作区。`invalid_configuration` 表示应用配置不合法。JSON 模式的诊断不会附带原始编译器输出、代理凭据或配置值。
+
+`hf list --json`、`hf describe` 的 JSON 查询、`hf inspect` 和 `hf update --check --json` 沿用各自的格式。应用命令自行处理参数和输出。
+
 ## 查看命令与装配
 
 ### 查询工具命令
 
 在任意目录执行 `hf list` 或 `hf list --json` 查看开发工具的命令和用法。JSON 对象中的 `commands` 按名称排序，包含 `name`、`usage`。同一命令的多种用法在一个字符串内分行显示。
 
-只查一个工具命令时，在 `hf help` 后写完整命令名。例如 `hf help build` 显示 `hf build [DIR]`，`hf help make api` 显示 `hf make api NAME [DIR]`。省略 `DIR` 时，构建和生成器默认使用当前目录。查看帮助不会执行构建或生成代码。
+只查一个工具命令时，在 `hf help` 后写完整命令名。例如 `hf help build` 显示 `hf build [--json] [DIR]`，`hf help make api` 显示 `hf make api NAME [DIR]`。省略 `DIR` 时，构建和生成器默认使用当前目录。查看帮助不会执行构建或生成代码。
 
 ### 从源码查询应用命令
 
@@ -143,6 +182,33 @@ hf serve 127.0.0.1:8080
 - 编译使用本机平台，忽略父级 `go.work`，按 Go 设置解析依赖。构建选项沿用[查询命令](#从源码查询应用命令)的限制。临时目录需位于应用之外且允许执行。请只在可信项目中运行，业务命令可能写文件、连接数据库或处理消息。
 - 应用直接接收参数、标准输入和中断信号，保留标准输出、标准错误和退出码。构建失败时诊断写入标准错误。Linux 和 macOS 下，收到中断或终止信号后最多等待 10 秒，再次中断会强制结束。
 - 同名命令用 `hf run list` 显式调用。`hf list` 仍查询开发工具。直接输入 `hf ping` 会报错，工具不会把未知命令转给应用。
+
+### 开发时自动重启
+
+在框架仓库外新建一个应用，进入业务子目录运行以下命令。
+
+~~~sh
+hf new --preset minimal demo example.org/demo
+cd demo/modules/app
+HF_HTTP_ADDR=127.0.0.1:8080 hf dev
+~~~
+
+看到 `LISTEN 127.0.0.1:8080` 后，在另一个终端执行 `curl http://127.0.0.1:8080/healthz`，应返回 `ok`。修改业务代码或项目的 `config/local.json`，保存后工具会重新装配、编译并重启。按 Ctrl+C 停止整组进程。
+
+- 默认只启动 HTTP 服务。使用可写的开发副本，`hf dev` 会更新生成的装配和切面文件。它在项目外编译并清理临时程序，保留已有 `dist/`。只运行一次可以用 [`hf serve`](#从源码运行应用)。
+- 工具按文件内容检查源码、模板、`go.mod`、`go.sum` 和有效配置目录中的 JSON。默认读取应用根目录下的 `config/`，可用 `HF_CONFIG_DIR` 指向其他目录。相对路径从应用根目录解析。环境变量变更需要重新启动工具。
+- 每 150 毫秒扫描一次，最后一次变化后等待 300 毫秒再编译。忽略装配输出、`dist/`、`tmp/`、`temp/`、隐藏目录和 `vendor/`。编译期间再次保存时会丢弃旧的编译结果。
+- 首次构建失败时退出。重建失败后旧版继续服务，标准错误会显示 `previous application still running`。修复并保存即可重试。新程序编译成功后先停止旧进程，再启动新进程，切换期间可能短暂无法连接。启动失败或某个进程意外退出时会停止整组进程并报错。
+
+已有队列项目可先执行 `hf list --app` 核对命令，准备好独立开发用的 Redis。按[消息的投递入口](../services/queue.md)选择匹配的进程，每次只需运行下列一条。
+
+| 命令 | 随 HTTP 一起启动 |
+| --- | --- |
+| `hf dev --with jobs:run` | 消费 `jobs:dispatch` 投递的可靠任务 |
+| `hf dev --with jobs:work` | 消费 `jobs:publish` 投递的普通任务 |
+| `hf dev --with schedule,worker` | 按规则投递定时任务并消费示例任务流，包括 HTTP 投递的任务 |
+
+`--with` 接受以上四个命令名，用逗号分隔，每种只能选一次。工具先验证所选命令都已注册。不会自动执行数据库迁移、重放消息或添加确认参数。队列和调度会产生实际读写，请使用隔离的开发配置。
 
 ### 查询路由、监听器和切面
 

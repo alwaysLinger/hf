@@ -1,0 +1,3956 @@
+{
+  "bounded": null,
+  "build": {
+    "app_sha256": "d7445549a6ed608647011b84b3e703aea61e9d7757a2b5b986b053d2a193a465",
+    "candidate": "09b2d8b8db6828e401c9d750ca99815506fd19df",
+    "config_sha256": {
+      "config/app.json": "090c7603090a873893618d82c8ee7f2c5010a7c97fa2c1a3736238b2b16f5044",
+      "config/local.json": "137430c25cddef62c26a98f8bce8af9af6f1f1c0cb358e62666ea2ff4d3b0492",
+      "config/prod.json": "4e2e8e9f0e5daa19d72ff73e8c251ab2d6a6fb39dcdf2fa1d148a01f3380057b",
+      "config/production.json": "dffdda6c11c1e3eda28dfdab45bfd23cfd81398e1138b8a06bf1730e4f42e63b",
+      "config/test.json": "7ef2724ebae63a3eb5b35ab4ec5737cee0a43a220d84cd9dc812cccb2d3e3dad"
+    },
+    "go": "go1.26.12",
+    "module": "github.com/hyperf/hf",
+    "redis": "v9.17.3",
+    "sources": {
+      "connect.go.tmpl": "1c642bdd01a0e2820eb38ddb6c4a0873cccc6ff393c0ff0dff55193014877571",
+      "connect.patch": "abee49a8ebdfbecdc604215ccf40383f3bfb2cb1cd75403ffcf020ee74b23b9f",
+      "entry.go.tmpl": "21f17762192d070a20b5a25aa751eb0f1feeda3702b1173cae59199c852338b4",
+      "instrument.patch": "4b5e76cc6c2618f23a5ed23fa243ee1df9d85957c3ed999d93f63eaa37bc663f",
+      "measure.go.tmpl": "0dd79fb9af14581e75e1d494b8b0822b40030c4f3bd1f6075aff91045b441c1e",
+      "observe.go.tmpl": "5ad07e9879a40e46349f6b14e27d0c731e6b77e64b3cdd1f3dec11a95755a786",
+      "observe.patch": "e120ce652392c20196a756d44af8c55ef1dce4e3e678a4755d5b4dc419f34ee8",
+      "partitions.go": "22fbc383077b6a0964bf0570d9985575a573584abebdc2b846047649ba56bc63",
+      "probe.go.tmpl": "8cd7a5561bf030974ec5d1315bcc86f0d38f737a261b34c1da0dcd6f056b388f",
+      "profile.patch": "4339fe1f1b9292fab6573dfb473534e0b717f6520f6b1cf0a1b26735edc6fa93",
+      "socket.go.tmpl": "62589bd7ae86d2d065190f2104aeb63234a4899815087d2e5ee73521dfae1d75",
+      "socket.patch": "74fa37a9db89231b581ee4abd9a7f4c705ad58efb66258f5b1f3cde4daa11e68",
+      "timeline.go.tmpl": "a75d0ac614caf2016b3da21e01d0d8ef2c6ccb4f623d50d65bfac41c3f68bcb7",
+      "timeline.patch": "2b37f8b341758272c5bb6178fa7b33ed347e9a4cd328a1ce4434febbe4101b82"
+    },
+    "version": "v0.1.0-m49.0"
+  },
+  "by_trial": {},
+  "calibration": {
+    "detail": {
+      "changes": {
+        "AB": {
+          "after": 42816,
+          "before": 53316,
+          "burst_medians": {
+            "0": {
+              "n": 96,
+              "p50": 275,
+              "p95": 13870,
+              "p99": 96804,
+              "slower": 50
+            },
+            "1": {
+              "n": 96,
+              "p50": 281,
+              "p95": 10661,
+              "p99": 115816,
+              "slower": 53
+            }
+          },
+          "bursts": 192,
+          "delta": -10500,
+          "directions": [
+            {
+              "after": "k1",
+              "before": "k0",
+              "delta_us": 93759
+            },
+            {
+              "after": "k3",
+              "before": "k5",
+              "delta_us": -58146
+            },
+            {
+              "after": "k8",
+              "before": "k7",
+              "delta_us": 3117
+            }
+          ],
+          "exceeded": false,
+          "median": 445,
+          "median_burst": 281,
+          "n": 2112,
+          "slower": 1101,
+          "slower_bursts": 103
+        },
+        "AC": {
+          "after": 72000,
+          "before": 53316,
+          "burst_medians": {
+            "0": {
+              "n": 96,
+              "p50": 6058,
+              "p95": 23207,
+              "p99": 129101,
+              "slower": 71
+            },
+            "1": {
+              "n": 96,
+              "p50": 7062,
+              "p95": 22901,
+              "p99": 58157,
+              "slower": 72
+            }
+          },
+          "bursts": 192,
+          "delta": 18684,
+          "directions": [
+            {
+              "after": "k2",
+              "before": "k0",
+              "delta_us": 4333
+            },
+            {
+              "after": "k4",
+              "before": "k5",
+              "delta_us": -25118
+            },
+            {
+              "after": "k6",
+              "before": "k7",
+              "delta_us": 53385
+            }
+          ],
+          "exceeded": true,
+          "median": 4346,
+          "median_burst": 6532,
+          "n": 2112,
+          "slower": 1468,
+          "slower_bursts": 143
+        },
+        "BC": {
+          "after": 72000,
+          "before": 42816,
+          "burst_medians": {
+            "0": {
+              "n": 96,
+              "p50": 5692,
+              "p95": 23682,
+              "p99": 132239,
+              "slower": 71
+            },
+            "1": {
+              "n": 96,
+              "p50": 5618,
+              "p95": 19869,
+              "p99": 66603,
+              "slower": 70
+            }
+          },
+          "bursts": 192,
+          "delta": 29184,
+          "directions": [
+            {
+              "after": "k2",
+              "before": "k1",
+              "delta_us": -89426
+            },
+            {
+              "after": "k4",
+              "before": "k3",
+              "delta_us": 33028
+            },
+            {
+              "after": "k6",
+              "before": "k8",
+              "delta_us": 50268
+            }
+          ],
+          "exceeded": true,
+          "median": 4066,
+          "median_burst": 5689,
+          "n": 2112,
+          "slower": 1449,
+          "slower_bursts": 141
+        }
+      },
+      "costs": {
+        "A": {
+          "cpu_ns": 2220643,
+          "finish_ns": {
+            "p50": 705828,
+            "p95": 2117541,
+            "p99": 4163350
+          },
+          "job_us": {
+            "p50": 24989,
+            "p95": 37561,
+            "p99": 53316
+          },
+          "n": 2112,
+          "ticks": 469
+        },
+        "B": {
+          "cpu_ns": 2343750,
+          "finish_ns": {
+            "p50": 680610,
+            "p95": 2080841,
+            "p99": 4556007
+          },
+          "job_us": {
+            "p50": 25352,
+            "p95": 36021,
+            "p99": 42816
+          },
+          "n": 2112,
+          "ticks": 495
+        },
+        "C": {
+          "cpu_ns": 2438446,
+          "finish_ns": {
+            "p50": 748101,
+            "p95": 3708844,
+            "p99": 6159572
+          },
+          "job_us": {
+            "p50": 29218,
+            "p95": 46728,
+            "p99": 72000
+          },
+          "n": 2112,
+          "ticks": 515
+        }
+      },
+      "tail": {
+        "A": {
+          "batches": 6,
+          "commit": 0,
+          "n": 22,
+          "redis": 0,
+          "sync": 0,
+          "top_three": 17,
+          "wait": 8
+        },
+        "B": {
+          "batches": 9,
+          "commit": 1,
+          "n": 22,
+          "redis": 0,
+          "sync": 0,
+          "top_three": 16,
+          "wait": 8
+        },
+        "C": {
+          "batches": 3,
+          "commit": 7,
+          "n": 22,
+          "redis": 0,
+          "sync": 8,
+          "top_three": 22,
+          "wait": 4
+        }
+      }
+    },
+    "stock": {
+      "changes": {
+        "AB": {
+          "after": 46532,
+          "before": 41178,
+          "burst_medians": {
+            "0": {
+              "n": 96,
+              "p50": 1262,
+              "p95": 15633,
+              "p99": 21499,
+              "slower": 56
+            },
+            "1": {
+              "n": 96,
+              "p50": 902,
+              "p95": 11434,
+              "p99": 29083,
+              "slower": 50
+            }
+          },
+          "bursts": 192,
+          "delta": 5354,
+          "directions": [
+            {
+              "after": "k1",
+              "before": "k0",
+              "delta_us": -43182
+            },
+            {
+              "after": "k3",
+              "before": "k5",
+              "delta_us": 20084
+            },
+            {
+              "after": "k8",
+              "before": "k7",
+              "delta_us": 6354
+            }
+          ],
+          "exceeded": false,
+          "median": 725,
+          "median_burst": 962,
+          "n": 2112,
+          "slower": 1129,
+          "slower_bursts": 106
+        },
+        "AC": {
+          "after": 55522,
+          "before": 41178,
+          "burst_medians": {
+            "0": {
+              "n": 96,
+              "p50": 6407,
+              "p95": 29155,
+              "p99": 106490,
+              "slower": 66
+            },
+            "1": {
+              "n": 96,
+              "p50": 7586,
+              "p95": 22362,
+              "p99": 124083,
+              "slower": 78
+            }
+          },
+          "bursts": 192,
+          "delta": 14344,
+          "directions": [
+            {
+              "after": "k2",
+              "before": "k0",
+              "delta_us": -36848
+            },
+            {
+              "after": "k4",
+              "before": "k5",
+              "delta_us": 20168
+            },
+            {
+              "after": "k6",
+              "before": "k7",
+              "delta_us": 17843
+            }
+          ],
+          "exceeded": true,
+          "median": 4957,
+          "median_burst": 7030,
+          "n": 2112,
+          "slower": 1512,
+          "slower_bursts": 144
+        },
+        "BC": {
+          "after": 55522,
+          "before": 46532,
+          "burst_medians": {
+            "0": {
+              "n": 96,
+              "p50": 6309,
+              "p95": 27045,
+              "p99": 104034,
+              "slower": 76
+            },
+            "1": {
+              "n": 96,
+              "p50": 6612,
+              "p95": 20154,
+              "p99": 109324,
+              "slower": 75
+            }
+          },
+          "bursts": 192,
+          "delta": 8990,
+          "directions": [
+            {
+              "after": "k2",
+              "before": "k1",
+              "delta_us": 6334
+            },
+            {
+              "after": "k4",
+              "before": "k3",
+              "delta_us": 84
+            },
+            {
+              "after": "k6",
+              "before": "k8",
+              "delta_us": 11489
+            }
+          ],
+          "exceeded": false,
+          "median": 4364,
+          "median_burst": 6340,
+          "n": 2112,
+          "slower": 1438,
+          "slower_bursts": 151
+        }
+      },
+      "costs": {
+        "A": {
+          "cpu_ns": 1931818,
+          "finish_ns": {
+            "p50": 662216,
+            "p95": 2528674,
+            "p99": 5183508
+          },
+          "job_us": {
+            "p50": 24689,
+            "p95": 35134,
+            "p99": 41178
+          },
+          "n": 2112,
+          "ticks": 408
+        },
+        "B": {
+          "cpu_ns": 2064393,
+          "finish_ns": {
+            "p50": 688911,
+            "p95": 2136778,
+            "p99": 3800689
+          },
+          "job_us": {
+            "p50": 24873,
+            "p95": 39008,
+            "p99": 46532
+          },
+          "n": 2112,
+          "ticks": 436
+        },
+        "C": {
+          "cpu_ns": 2097537,
+          "finish_ns": {
+            "p50": 782543,
+            "p95": 3133717,
+            "p99": 5028869
+          },
+          "job_us": {
+            "p50": 29219,
+            "p95": 44060,
+            "p99": 55522
+          },
+          "n": 2112,
+          "ticks": 443
+        }
+      },
+      "tail": {
+        "A": {
+          "batches": 8,
+          "commit": 1,
+          "n": 22,
+          "redis": 0,
+          "sync": 0,
+          "top_three": 17,
+          "wait": 5
+        },
+        "B": {
+          "batches": 7,
+          "commit": 2,
+          "n": 22,
+          "redis": 0,
+          "sync": 0,
+          "top_three": 17,
+          "wait": 4
+        },
+        "C": {
+          "batches": 9,
+          "commit": 0,
+          "n": 22,
+          "redis": 0,
+          "sync": 0,
+          "top_three": 12,
+          "wait": 8
+        }
+      }
+    }
+  },
+  "calibration_coverage": {
+    "ambiguous": 0,
+    "clock": 0,
+    "errors": 0,
+    "missing": 0,
+    "n": 1,
+    "no_frame": 0,
+    "target": true,
+    "valid": 1
+  },
+  "calibration_total": {
+    "bursts": 1152,
+    "committed": 12672,
+    "connected": 8363,
+    "dropped": 0,
+    "errors": 0,
+    "finish": 12672,
+    "http": 50688,
+    "rejected": 0,
+    "reset": 4309,
+    "samples": 11099,
+    "seconds": 576,
+    "socket": 8448,
+    "timeline": 6336
+  },
+  "calibrations": [
+    {
+      "cases": {
+        "detail": {
+          "cpu_ns": 2357954,
+          "finish_ns": {
+            "p50": 680423,
+            "p95": 2095377,
+            "p99": 3344018
+          },
+          "job_us": {
+            "p50": 25094,
+            "p95": 40979,
+            "p99": 54104
+          },
+          "n": 704,
+          "ticks": 166
+        },
+        "stock": {
+          "cpu_ns": 2045454,
+          "finish_ns": {
+            "p50": 650985,
+            "p95": 2786215,
+            "p99": 5266370
+          },
+          "job_us": {
+            "p50": 25405,
+            "p95": 38623,
+            "p99": 87521
+          },
+          "n": 704,
+          "ticks": 144
+        }
+      },
+      "common": [],
+      "finished": "2026-12-28T17:03:34.866561+00:00",
+      "group": "control",
+      "name": "k0",
+      "observed": {
+        "connected": 947,
+        "dropped": 0,
+        "errors": 0,
+        "finish": 1408,
+        "reset": 461,
+        "samples": 0,
+        "socket": 0,
+        "timeline": 704
+      },
+      "over_slot": 0,
+      "peak_late_ms": 55,
+      "probes": {
+        "c300/online": {
+          "clock_width_ns": 1322,
+          "drift": {},
+          "pulses": {
+            "idle": {
+              "max_gap_ns": 23895192,
+              "n": 401,
+              "over5": 1,
+              "p50": 283278,
+              "p95": 1052812,
+              "p99": 2982915,
+              "peak_ns": 7141193
+            },
+            "redis": {
+              "max_gap_ns": 23653597,
+              "n": 400,
+              "over5": 0,
+              "p50": 311779,
+              "p95": 1055115,
+              "p99": 3338800,
+              "peak_ns": 4233238
+            },
+            "wake": {
+              "max_gap_ns": 23682440,
+              "n": 400,
+              "over5": 0,
+              "p50": 85718,
+              "p95": 285562,
+              "p99": 2356865,
+              "peak_ns": 3676981
+            }
+          },
+          "queues": {
+            "inside": 161,
+            "max_gap_ns": 52990179,
+            "max_span_ns": 27766787,
+            "n": 163,
+            "p99_span_ns": 25044826,
+            "peaks": {
+              "app_n": 27,
+              "app_rx": 47967,
+              "app_tx": 2320,
+              "redis_n": 27,
+              "redis_rx": 1506,
+              "redis_tx": 2346
+            }
+          },
+          "signed_residuals": {}
+        },
+        "c300/post12": {
+          "clock_width_ns": 722,
+          "drift": {},
+          "pulses": {
+            "idle": {
+              "max_gap_ns": 34518729,
+              "n": 1195,
+              "over5": 9,
+              "p50": 270188,
+              "p95": 1156464,
+              "p99": 4298121,
+              "peak_ns": 19273741
+            },
+            "redis": {
+              "max_gap_ns": 33114745,
+              "n": 1193,
+              "over5": 11,
+              "p50": 297108,
+              "p95": 1528603,
+              "p99": 4827714,
+              "peak_ns": 22693278
+            },
+            "wake": {
+              "max_gap_ns": 32286310,
+              "n": 1194,
+              "over5": 1,
+              "p50": 82501,
+              "p95": 215250,
+              "p99": 2026376,
+              "peak_ns": 5858717
+            }
+          },
+          "queues": {
+            "inside": 479,
+            "max_gap_ns": 54696560,
+            "max_span_ns": 39846572,
+            "n": 482,
+            "p99_span_ns": 30681468,
+            "peaks": {
+              "app_n": 27,
+              "app_rx": 84615,
+              "app_tx": 2313,
+              "redis_n": 27,
+              "redis_rx": 1749,
+              "redis_tx": 2527
+            }
+          },
+          "signed_residuals": {}
+        },
+        "c300/post4": {
+          "clock_width_ns": 1051,
+          "drift": {},
+          "pulses": {
+            "idle": {
+              "max_gap_ns": 32326541,
+              "n": 399,
+              "over5": 6,
+              "p50": 304158,
+              "p95": 2896028,
+              "p99": 8291913,
+              "peak_ns": 31721209
+            },
+            "redis": {
+              "max_gap_ns": 31858212,
+              "n": 399,
+              "over5": 5,
+              "p50": 351969,
+              "p95": 2125371,
+              "p99": 6676528,
+              "peak_ns": 31834396
+            },
+            "wake": {
+              "max_gap_ns": 32029035,
+              "n": 398,
+              "over5": 3,
+              "p50": 85906,
+              "p95": 424851,
+              "p99": 3907129,
+              "peak_ns": 11941295
+            }
+          },
+          "queues": {
+            "inside": 160,
+            "max_gap_ns": 56511762,
+            "max_span_ns": 33893831,
+            "n": 163,
+            "p99_span_ns": 28073698,
+            "peaks": {
+              "app_n": 27,
+              "app_rx": 26007,
+              "app_tx": 445,
+              "redis_n": 27,
+              "redis_rx": 14,
+              "redis_tx": 1169
+            }
+          },
+          "signed_residuals": {}
+        },
+        "c300/pre12": {
+          "clock_width_ns": 1492,
+          "drift": {},
+          "pulses": {
+            "idle": {
+              "max_gap_ns": 44123516,
+              "n": 1192,
+              "over5": 7,
+              "p50": 307953,
+              "p95": 1861093,
+              "p99": 3719315,
+              "peak_ns": 44095024
+            },
+            "redis": {
+              "max_gap_ns": 43638772,
+              "n": 1192,
+              "over5": 10,
+              "p50": 323226,
+              "p95": 1916674,
+              "p99": 4264023,
+              "peak_ns": 42872172
+            },
+            "wake": {
+              "max_gap_ns": 45568797,
+              "n": 1193,
+              "over5": 2,
+              "p50": 85369,
+              "p95": 306061,
+              "p99": 1769498,
+              "peak_ns": 7430949
+            }
+          },
+          "queues": {
+            "inside": 479,
+            "max_gap_ns": 63301135,
+            "max_span_ns": 43255357,
+            "n": 482,
+            "p99_span_ns": 25376025,
+            "peaks": {
+              "app_n": 27,
+              "app_rx": 84231,
+              "app_tx": 2705,
+              "redis_n": 27,
+              "redis_rx": 1324,
+              "redis_tx": 2801
+            }
+          },
+          "signed_residuals": {}
+        }
+      },
+      "profile": "A",
+      "resources": {
+        "detail": {
+          "bounded": true,
+          "closed": 881,
+          "first": {
+            "fds": 11,
+            "goroutines": 13,
+            "heap_bytes": 424024,
+            "heap_objects": 2791,
+            "rss_kib": 11092,
+            "threads": 7
+          },
+          "growth": 40,
+          "idle_final": 2,
+          "last": {
+            "fds": 24,
+            "goroutines": 13,
+            "heap_bytes": 1470536,
+            "heap_objects": 3683,
+            "rss_kib": 15004,
+            "threads": 9
+          },
+          "n": 10,
+          "peak": {
+            "fds": 36,
+            "goroutines": 26,
+            "heap_bytes": 1905384,
+            "heap_objects": 10286,
+            "rss_kib": 15688,
+            "threads": 9
+          },
+          "peak_open": 2,
+          "ticks": {
+            "sys_ticks": 65,
+            "user_ticks": 101
+          }
+        },
+        "stock": {
+          "bounded": true,
+          "closed": 886,
+          "first": {
+            "fds": 11,
+            "goroutines": 13,
+            "heap_bytes": 433816,
+            "heap_objects": 2809,
+            "rss_kib": 11172,
+            "threads": 7
+          },
+          "growth": 49,
+          "idle_final": 2,
+          "last": {
+            "fds": 24,
+            "goroutines": 13,
+            "heap_bytes": 1470584,
+            "heap_objects": 3698,
+            "rss_kib": 15892,
+            "threads": 9
+          },
+          "n": 10,
+          "peak": {
+            "fds": 36,
+            "goroutines": 25,
+            "heap_bytes": 3012312,
+            "heap_objects": 25957,
+            "rss_kib": 15892,
+            "threads": 9
+          },
+          "peak_open": 2,
+          "ticks": {
+            "sys_ticks": 60,
+            "user_ticks": 84
+          }
+        }
+      },
+      "stalls": [],
+      "started": "2026-12-28T17:02:23.021740+00:00",
+      "total": {
+        "bursts": 128,
+        "committed": 1408,
+        "http": 5632,
+        "rejected": 0,
+        "seconds": 64
+      }
+    },
+    {
+      "cases": {
+        "detail": {
+          "cpu_ns": 2485795,
+          "finish_ns": {
+            "p50": 670910,
+            "p95": 2068969,
+            "p99": 4556007
+          },
+          "job_us": {
+            "p50": 26120,
+            "p95": 37795,
+            "p99": 147863
+          },
+          "n": 704,
+          "ticks": 175
+        },
+        "stock": {
+          "cpu_ns": 2116477,
+          "finish_ns": {
+            "p50": 705455,
+            "p95": 2290523,
+            "p99": 3524604
+          },
+          "job_us": {
+            "p50": 26850,
+            "p95": 38900,
+            "p99": 44339
+          },
+          "n": 704,
+          "ticks": 149
+        }
+      },
+      "common": [],
+      "finished": "2026-12-28T17:05:08.837911+00:00",
+      "group": "control",
+      "name": "k1",
+      "observed": {
+        "connected": 932,
+        "dropped": 0,
+        "errors": 0,
+        "finish": 1408,
+        "reset": 476,
+        "samples": 1769,
+        "socket": 1408,
+        "timeline": 704
+      },
+      "over_slot": 0,
+      "peak_late_ms": 93,
+      "probes": {
+        "c301/online": {
+          "clock_width_ns": 861,
+          "drift": {},
+          "pulses": {
+            "idle": {
+              "max_gap_ns": 26870012,
+              "n": 404,
+              "over5": 3,
+              "p50": 277330,
+              "p95": 1502514,
+              "p99": 4075124,
+              "peak_ns": 14603207
+            },
+            "redis": {
+              "max_gap_ns": 31785640,
+              "n": 404,
+              "over5": 3,
+              "p50": 326771,
+              "p95": 2299639,
+              "p99": 4484011,
+              "peak_ns": 23795690
+            },
+            "wake": {
+              "max_gap_ns": 24176131,
+              "n": 404,
+              "over5": 0,
+              "p50": 82972,
+              "p95": 328743,
+              "p99": 2422239,
+              "peak_ns": 3593312
+            }
+          },
+          "queues": {
+            "inside": 162,
+            "max_gap_ns": 59696067,
+            "max_span_ns": 37326860,
+            "n": 165,
+            "p99_span_ns": 25061002,
+            "peaks": {
+              "app_n": 27,
+              "app_rx": 76837,
+              "app_tx": 1941,
+              "redis_n": 27,
+              "redis_rx": 331,
+              "redis_tx": 1355
+            }
+          },
+          "signed_residuals": {}
+        },
+        "c301/post12": {
+          "clock_width_ns": 1322,
+          "drift": {},
+          "pulses": {
+            "idle": {
+              "max_gap_ns": 45874530,
+              "n": 1191,
+              "over5": 13,
+              "p50": 296798,
+              "p95": 1788117,
+              "p99": 5959319,
+              "peak_ns": 38148643
+            },
+            "redis": {
+              "max_gap_ns": 80433877,
+              "n": 1190,
+              "over5": 11,
+              "p50": 321464,
+              "p95": 1735672,
+              "p99": 4879813,
+              "peak_ns": 78604487
+            },
+            "wake": {
+              "max_gap_ns": 45884376,
+              "n": 1191,
+              "over5": 7,
+              "p50": 82331,
+              "p95": 320062,
+              "p99": 2375858,
+              "peak_ns": 24758400
+            }
+          },
+          "queues": {
+            "inside": 477,
+            "max_gap_ns": 77070291,
+            "max_span_ns": 75809187,
+            "n": 481,
+            "p99_span_ns": 44512355,
+            "peaks": {
+              "app_n": 27,
+              "app_rx": 77708,
+              "app_tx": 2288,
+              "redis_n": 27,
+              "redis_rx": 1257,
+              "redis_tx": 3557
+            }
+          },
+          "signed_residuals": {}
+        },
+        "c301/post4": {
+          "clock_width_ns": 662,
+          "drift": {},
+          "pulses": {
+            "idle": {
+              "max_gap_ns": 23869112,
+              "n": 400,
+              "over5": 2,
+              "p50": 280874,
+              "p95": 1128398,
+              "p99": 2603078,
+              "peak_ns": 20750603
+            },
+            "redis": {
+              "max_gap_ns": 34873548,
+              "n": 400,
+              "over5": 3,
+              "p50": 311589,
+              "p95": 964962,
+              "p99": 4847497,
+              "peak_ns": 34817315
+            },
+            "wake": {
+              "max_gap_ns": 25851424,
+              "n": 400,
+              "over5": 1,
+              "p50": 81161,
+              "p95": 225828,
+              "p99": 2536952,
+              "peak_ns": 5837213
+            }
+          },
+          "queues": {
+            "inside": 161,
+            "max_gap_ns": 55502983,
+            "max_span_ns": 37204458,
+            "n": 164,
+            "p99_span_ns": 18991960,
+            "peaks": {
+              "app_n": 27,
+              "app_rx": 21731,
+              "app_tx": 662,
+              "redis_n": 27,
+              "redis_rx": 405,
+              "redis_tx": 543
+            }
+          },
+          "signed_residuals": {}
+        },
+        "c301/pre12": {
+          "clock_width_ns": 751,
+          "drift": {},
+          "pulses": {
+            "idle": {
+              "max_gap_ns": 24538239,
+              "n": 1195,
+              "over5": 5,
+              "p50": 261255,
+              "p95": 1256201,
+              "p99": 3786815,
+              "peak_ns": 23334214
+            },
+            "redis": {
+              "max_gap_ns": 23914164,
+              "n": 1195,
+              "over5": 6,
+              "p50": 297689,
+              "p95": 1151456,
+              "p99": 3905515,
+              "peak_ns": 19230989
+            },
+            "wake": {
+              "max_gap_ns": 25553985,
+              "n": 1196,
+              "over5": 1,
+              "p50": 79979,
+              "p95": 237739,
+              "p99": 1133990,
+              "peak_ns": 5272310
+            }
+          },
+          "queues": {
+            "inside": 480,
+            "max_gap_ns": 58424860,
+            "max_span_ns": 30848385,
+            "n": 483,
+            "p99_span_ns": 24063366,
+            "peaks": {
+              "app_n": 27,
+              "app_rx": 83607,
+              "app_tx": 2217,
+              "redis_n": 27,
+              "redis_rx": 750,
+              "redis_tx": 3641
+            }
+          },
+          "signed_residuals": {
+            "c301-stock-0-pre12-000013-02": -26035
+          }
+        }
+      },
+      "profile": "B",
+      "resources": {
+        "detail": {
+          "bounded": true,
+          "closed": 867,
+          "first": {
+            "fds": 11,
+            "goroutines": 13,
+            "heap_bytes": 432712,
+            "heap_objects": 2800,
+            "rss_kib": 11164,
+            "threads": 7
+          },
+          "growth": 98,
+          "idle_final": 2,
+          "last": {
+            "fds": 24,
+            "goroutines": 13,
+            "heap_bytes": 1465288,
+            "heap_objects": 3723,
+            "rss_kib": 14376,
+            "threads": 8
+          },
+          "n": 10,
+          "peak": {
+            "fds": 36,
+            "goroutines": 26,
+            "heap_bytes": 2431520,
+            "heap_objects": 17172,
+            "rss_kib": 15744,
+            "threads": 8
+          },
+          "peak_open": 2,
+          "ticks": {
+            "sys_ticks": 57,
+            "user_ticks": 118
+          }
+        },
+        "stock": {
+          "bounded": true,
+          "closed": 891,
+          "first": {
+            "fds": 11,
+            "goroutines": 13,
+            "heap_bytes": 432208,
+            "heap_objects": 2793,
+            "rss_kib": 11184,
+            "threads": 7
+          },
+          "growth": -18,
+          "idle_final": 2,
+          "last": {
+            "fds": 24,
+            "goroutines": 13,
+            "heap_bytes": 1469728,
+            "heap_objects": 3693,
+            "rss_kib": 14488,
+            "threads": 9
+          },
+          "n": 10,
+          "peak": {
+            "fds": 36,
+            "goroutines": 26,
+            "heap_bytes": 3534312,
+            "heap_objects": 33075,
+            "rss_kib": 15768,
+            "threads": 9
+          },
+          "peak_open": 2,
+          "ticks": {
+            "sys_ticks": 63,
+            "user_ticks": 86
+          }
+        }
+      },
+      "stalls": [],
+      "started": "2026-12-28T17:03:55.930155+00:00",
+      "total": {
+        "bursts": 128,
+        "committed": 1408,
+        "http": 5632,
+        "rejected": 0,
+        "seconds": 64
+      }
+    },
+    {
+      "cases": {
+        "detail": {
+          "cpu_ns": 2400568,
+          "finish_ns": {
+            "p50": 716579,
+            "p95": 3992423,
+            "p99": 7395763
+          },
+          "job_us": {
+            "p50": 29472,
+            "p95": 47659,
+            "p99": 58437
+          },
+          "n": 704,
+          "ticks": 169
+        },
+        "stock": {
+          "cpu_ns": 2173295,
+          "finish_ns": {
+            "p50": 776565,
+            "p95": 3140503,
+            "p99": 5401991
+          },
+          "job_us": {
+            "p50": 29321,
+            "p95": 43271,
+            "p99": 50673
+          },
+          "n": 704,
+          "ticks": 153
+        }
+      },
+      "common": [],
+      "finished": "2026-12-28T17:06:42.329074+00:00",
+      "group": "control",
+      "name": "k2",
+      "observed": {
+        "connected": 921,
+        "dropped": 0,
+        "errors": 0,
+        "finish": 1408,
+        "reset": 487,
+        "samples": 1915,
+        "socket": 1408,
+        "timeline": 704
+      },
+      "over_slot": 0,
+      "peak_late_ms": 74,
+      "probes": {
+        "c302/online": {
+          "clock_width_ns": 1552,
+          "drift": {},
+          "observer": {
+            "ambiguous": 0,
+            "cpu_ns": 2155089165,
+            "inside": 374,
+            "max_gap_ns": 187135681,
+            "max_late_ns": 15478575,
+            "max_span_ns": 47108935,
+            "n": 382,
+            "p99_late_ns": 2681687,
+            "p99_span_ns": 28917675
+          },
+          "pulses": {
+            "idle": {
+              "max_gap_ns": 83773555,
+              "n": 396,
+              "over5": 16,
+              "p50": 300503,
+              "p95": 4326929,
+              "p99": 17666688,
+              "peak_ns": 59254363
+            },
+            "redis": {
+              "max_gap_ns": 86162887,
+              "n": 395,
+              "over5": 10,
+              "p50": 357147,
+              "p95": 3848955,
+              "p99": 13216376,
+              "peak_ns": 63978667
+            },
+            "wake": {
+              "max_gap_ns": 67657679,
+              "n": 396,
+              "over5": 4,
+              "p50": 80361,
+              "p95": 699597,
+              "p99": 5289926,
+              "peak_ns": 13316855
+            }
+          },
+          "queues": {
+            "inside": 159,
+            "max_gap_ns": 126159744,
+            "max_span_ns": 125106482,
+            "n": 161,
+            "p99_span_ns": 38598802,
+            "peaks": {
+              "app_n": 27,
+              "app_rx": 84279,
+              "app_tx": 2266,
+              "redis_n": 27,
+              "redis_rx": 295,
+              "redis_tx": 4048
+            }
+          },
+          "signed_residuals": {}
+        },
+        "c302/post12": {
+          "clock_width_ns": 801,
+          "drift": {},
+          "observer": {
+            "ambiguous": 0,
+            "cpu_ns": 6457742218,
+            "inside": 1144,
+            "max_gap_ns": 101797726,
+            "max_late_ns": 45637172,
+            "max_span_ns": 29311394,
+            "n": 1152,
+            "p99_late_ns": 1016420,
+            "p99_span_ns": 17272739
+          },
+          "pulses": {
+            "idle": {
+              "max_gap_ns": 59360949,
+              "n": 1190,
+              "over5": 8,
+              "p50": 262967,
+              "p95": 2060248,
+              "p99": 4512158,
+              "peak_ns": 22998746
+            },
+            "redis": {
+              "max_gap_ns": 59725986,
+              "n": 1192,
+              "over5": 14,
+              "p50": 324588,
+              "p95": 2388550,
+              "p99": 5185872,
+              "peak_ns": 20070254
+            },
+            "wake": {
+              "max_gap_ns": 62252176,
+              "n": 1191,
+              "over5": 2,
+              "p50": 82015,
+              "p95": 280703,
+              "p99": 2478966,
+              "peak_ns": 42246477
+            }
+          },
+          "queues": {
+            "inside": 479,
+            "max_gap_ns": 63264808,
+            "max_span_ns": 37440882,
+            "n": 482,
+            "p99_span_ns": 27554139,
+            "peaks": {
+              "app_n": 27,
+              "app_rx": 84567,
+              "app_tx": 2277,
+              "redis_n": 27,
+              "redis_rx": 1048,
+              "redis_tx": 78615
+            }
+          },
+          "signed_residuals": {}
+        },
+        "c302/post4": {
+          "clock_width_ns": 821,
+          "drift": {},
+          "observer": {
+            "ambiguous": 0,
+            "cpu_ns": 2177424073,
+            "inside": 404,
+            "max_gap_ns": 113085623,
+            "max_late_ns": 8025811,
+            "max_span_ns": 32837121,
+            "n": 414,
+            "p99_late_ns": 2620516,
+            "p99_span_ns": 15726411
+          },
+          "pulses": {
+            "idle": {
+              "max_gap_ns": 31903883,
+              "n": 399,
+              "over5": 8,
+              "p50": 305130,
+              "p95": 2011064,
+              "p99": 10202709,
+              "peak_ns": 31332171
+            },
+            "redis": {
+              "max_gap_ns": 45177724,
+              "n": 397,
+              "over5": 7,
+              "p50": 324185,
+              "p95": 2951289,
+              "p99": 17743664,
+              "peak_ns": 44946714
+            },
+            "wake": {
+              "max_gap_ns": 27101994,
+              "n": 399,
+              "over5": 1,
+              "p50": 83965,
+              "p95": 1101806,
+              "p99": 2765027,
+              "peak_ns": 6700242
+            }
+          },
+          "queues": {
+            "inside": 159,
+            "max_gap_ns": 62272261,
+            "max_span_ns": 51372112,
+            "n": 163,
+            "p99_span_ns": 47127132,
+            "peaks": {
+              "app_n": 27,
+              "app_rx": 20723,
+              "app_tx": 757,
+              "redis_n": 27,
+              "redis_rx": 426,
+              "redis_tx": 1361
+            }
+          },
+          "signed_residuals": {}
+        },
+        "c302/pre12": {
+          "clock_width_ns": 942,
+          "drift": {},
+          "observer": {
+            "ambiguous": 0,
+            "cpu_ns": 6475262504,
+            "inside": 1159,
+            "max_gap_ns": 178484528,
+            "max_late_ns": 3847657,
+            "max_span_ns": 28536540,
+            "n": 1167,
+            "p99_late_ns": 800656,
+            "p99_span_ns": 18018481
+          },
+          "pulses": {
+            "idle": {
+              "max_gap_ns": 25066428,
+              "n": 1194,
+              "over5": 13,
+              "p50": 290859,
+              "p95": 2134743,
+              "p99": 5278374,
+              "peak_ns": 22257022
+            },
+            "redis": {
+              "max_gap_ns": 25945601,
+              "n": 1193,
+              "over5": 20,
+              "p50": 344778,
+              "p95": 2738348,
+              "p99": 5746261,
+              "peak_ns": 17266232
+            },
+            "wake": {
+              "max_gap_ns": 29825042,
+              "n": 1193,
+              "over5": 1,
+              "p50": 83473,
+              "p95": 315978,
+              "p99": 2077294,
+              "peak_ns": 7869185
+            }
+          },
+          "queues": {
+            "inside": 478,
+            "max_gap_ns": 63904444,
+            "max_span_ns": 36836511,
+            "n": 481,
+            "p99_span_ns": 28707735,
+            "peaks": {
+              "app_n": 27,
+              "app_rx": 83607,
+              "app_tx": 3088,
+              "redis_n": 27,
+              "redis_rx": 1517,
+              "redis_tx": 7030
+            }
+          },
+          "signed_residuals": {}
+        }
+      },
+      "profile": "C",
+      "resources": {
+        "detail": {
+          "bounded": true,
+          "closed": 880,
+          "first": {
+            "fds": 11,
+            "goroutines": 13,
+            "heap_bytes": 424320,
+            "heap_objects": 2793,
+            "rss_kib": 11160,
+            "threads": 7
+          },
+          "growth": 95,
+          "idle_final": 2,
+          "last": {
+            "fds": 24,
+            "goroutines": 13,
+            "heap_bytes": 1478408,
+            "heap_objects": 3765,
+            "rss_kib": 14492,
+            "threads": 9
+          },
+          "n": 10,
+          "peak": {
+            "fds": 36,
+            "goroutines": 26,
+            "heap_bytes": 2574016,
+            "heap_objects": 18617,
+            "rss_kib": 15972,
+            "threads": 9
+          },
+          "peak_open": 2,
+          "ticks": {
+            "sys_ticks": 63,
+            "user_ticks": 106
+          }
+        },
+        "stock": {
+          "bounded": true,
+          "closed": 871,
+          "first": {
+            "fds": 11,
+            "goroutines": 13,
+            "heap_bytes": 423760,
+            "heap_objects": 2791,
+            "rss_kib": 11124,
+            "threads": 7
+          },
+          "growth": 23,
+          "idle_final": 2,
+          "last": {
+            "fds": 24,
+            "goroutines": 13,
+            "heap_bytes": 1467408,
+            "heap_objects": 3688,
+            "rss_kib": 14196,
+            "threads": 9
+          },
+          "n": 10,
+          "peak": {
+            "fds": 36,
+            "goroutines": 26,
+            "heap_bytes": 3181184,
+            "heap_objects": 27972,
+            "rss_kib": 15472,
+            "threads": 9
+          },
+          "peak_open": 2,
+          "ticks": {
+            "sys_ticks": 62,
+            "user_ticks": 91
+          }
+        }
+      },
+      "stalls": [],
+      "started": "2026-12-28T17:05:30.314264+00:00",
+      "total": {
+        "bursts": 128,
+        "committed": 1408,
+        "http": 5632,
+        "rejected": 0,
+        "seconds": 64
+      }
+    },
+    {
+      "cases": {
+        "detail": {
+          "cpu_ns": 2400568,
+          "finish_ns": {
+            "p50": 716306,
+            "p95": 2301202,
+            "p99": 5338179
+          },
+          "job_us": {
+            "p50": 25238,
+            "p95": 35430,
+            "p99": 39858
+          },
+          "n": 704,
+          "ticks": 169
+        },
+        "stock": {
+          "cpu_ns": 2159090,
+          "finish_ns": {
+            "p50": 687143,
+            "p95": 2015908,
+            "p99": 4094850
+          },
+          "job_us": {
+            "p50": 24968,
+            "p95": 40330,
+            "p99": 56762
+          },
+          "n": 704,
+          "ticks": 152
+        }
+      },
+      "common": [],
+      "finished": "2026-12-28T17:08:14.558352+00:00",
+      "group": "control",
+      "name": "k3",
+      "observed": {
+        "connected": 936,
+        "dropped": 0,
+        "errors": 0,
+        "finish": 1408,
+        "reset": 472,
+        "samples": 1778,
+        "socket": 1408,
+        "timeline": 704
+      },
+      "over_slot": 0,
+      "peak_late_ms": 54,
+      "probes": {
+        "c303/online": {
+          "clock_width_ns": 752,
+          "drift": {},
+          "pulses": {
+            "idle": {
+              "max_gap_ns": 84242564,
+              "n": 397,
+              "over5": 4,
+              "p50": 265992,
+              "p95": 1815437,
+              "p99": 5596446,
+              "peak_ns": 84214853
+            },
+            "redis": {
+              "max_gap_ns": 86497950,
+              "n": 397,
+              "over5": 4,
+              "p50": 327082,
+              "p95": 1774792,
+              "p99": 5432645,
+              "peak_ns": 86487585
+            },
+            "wake": {
+              "max_gap_ns": 23520752,
+              "n": 401,
+              "over5": 0,
+              "p50": 81775,
+              "p95": 190746,
+              "p99": 1459186,
+              "peak_ns": 3167266
+            }
+          },
+          "queues": {
+            "inside": 158,
+            "max_gap_ns": 112605501,
+            "max_span_ns": 112563499,
+            "n": 162,
+            "p99_span_ns": 35335670,
+            "peaks": {
+              "app_n": 27,
+              "app_rx": 83607,
+              "app_tx": 2297,
+              "redis_n": 27,
+              "redis_rx": 616,
+              "redis_tx": 1263
+            }
+          },
+          "signed_residuals": {}
+        },
+        "c303/post12": {
+          "clock_width_ns": 1132,
+          "drift": {},
+          "pulses": {
+            "idle": {
+              "max_gap_ns": 38499489,
+              "n": 1194,
+              "over5": 4,
+              "p50": 278090,
+              "p95": 1062640,
+              "p99": 4060396,
+              "peak_ns": 20360456
+            },
+            "redis": {
+              "max_gap_ns": 32432574,
+              "n": 1195,
+              "over5": 12,
+              "p50": 300102,
+              "p95": 1641327,
+              "p99": 5025929,
+              "peak_ns": 26136683
+            },
+            "wake": {
+              "max_gap_ns": 40312749,
+              "n": 1194,
+              "over5": 1,
+              "p50": 82537,
+              "p95": 199554,
+              "p99": 1787737,
+              "peak_ns": 6815343
+            }
+          },
+          "queues": {
+            "inside": 478,
+            "max_gap_ns": 72978306,
+            "max_span_ns": 72331483,
+            "n": 482,
+            "p99_span_ns": 23131968,
+            "peaks": {
+              "app_n": 27,
+              "app_rx": 81037,
+              "app_tx": 1491,
+              "redis_n": 27,
+              "redis_rx": 1229,
+              "redis_tx": 5050
+            }
+          },
+          "signed_residuals": {}
+        },
+        "c303/post4": {
+          "clock_width_ns": 951,
+          "drift": {},
+          "pulses": {
+            "idle": {
+              "max_gap_ns": 23819545,
+              "n": 401,
+              "over5": 1,
+              "p50": 254435,
+              "p95": 1098370,
+              "p99": 4016502,
+              "peak_ns": 20013048
+            },
+            "redis": {
+              "max_gap_ns": 23651223,
+              "n": 401,
+              "over5": 1,
+              "p50": 295196,
+              "p95": 918685,
+              "p99": 3751211,
+              "peak_ns": 19977125
+            },
+            "wake": {
+              "max_gap_ns": 42370351,
+              "n": 400,
+              "over5": 1,
+              "p50": 79285,
+              "p95": 150920,
+              "p99": 1268969,
+              "peak_ns": 22364203
+            }
+          },
+          "queues": {
+            "inside": 161,
+            "max_gap_ns": 53919910,
+            "max_span_ns": 42638954,
+            "n": 164,
+            "p99_span_ns": 29226252,
+            "peaks": {
+              "app_n": 27,
+              "app_rx": 16676,
+              "app_tx": 771,
+              "redis_n": 27,
+              "redis_rx": 70,
+              "redis_tx": 629
+            }
+          },
+          "signed_residuals": {}
+        },
+        "c303/pre12": {
+          "clock_width_ns": 841,
+          "drift": {},
+          "pulses": {
+            "idle": {
+              "max_gap_ns": 33358380,
+              "n": 1191,
+              "over5": 25,
+              "p50": 257019,
+              "p95": 2772847,
+              "p99": 11443442,
+              "peak_ns": 33113930
+            },
+            "redis": {
+              "max_gap_ns": 48930976,
+              "n": 1190,
+              "over5": 21,
+              "p50": 317999,
+              "p95": 1993381,
+              "p99": 9619541,
+              "peak_ns": 48594708
+            },
+            "wake": {
+              "max_gap_ns": 29895952,
+              "n": 1191,
+              "over5": 6,
+              "p50": 81573,
+              "p95": 373169,
+              "p99": 3130325,
+              "peak_ns": 9325411
+            }
+          },
+          "queues": {
+            "inside": 479,
+            "max_gap_ns": 57678417,
+            "max_span_ns": 44026359,
+            "n": 481,
+            "p99_span_ns": 31266032,
+            "peaks": {
+              "app_n": 27,
+              "app_rx": 84279,
+              "app_tx": 2072,
+              "redis_n": 27,
+              "redis_rx": 856,
+              "redis_tx": 16850
+            }
+          },
+          "signed_residuals": {}
+        }
+      },
+      "profile": "B",
+      "resources": {
+        "detail": {
+          "bounded": true,
+          "closed": 865,
+          "first": {
+            "fds": 11,
+            "goroutines": 13,
+            "heap_bytes": 432336,
+            "heap_objects": 2795,
+            "rss_kib": 11092,
+            "threads": 7
+          },
+          "growth": 58,
+          "idle_final": 2,
+          "last": {
+            "fds": 24,
+            "goroutines": 13,
+            "heap_bytes": 1458456,
+            "heap_objects": 3718,
+            "rss_kib": 14136,
+            "threads": 8
+          },
+          "n": 10,
+          "peak": {
+            "fds": 36,
+            "goroutines": 25,
+            "heap_bytes": 3435784,
+            "heap_objects": 30653,
+            "rss_kib": 15444,
+            "threads": 8
+          },
+          "peak_open": 2,
+          "ticks": {
+            "sys_ticks": 60,
+            "user_ticks": 109
+          }
+        },
+        "stock": {
+          "bounded": true,
+          "closed": 855,
+          "first": {
+            "fds": 11,
+            "goroutines": 13,
+            "heap_bytes": 424176,
+            "heap_objects": 2792,
+            "rss_kib": 11180,
+            "threads": 7
+          },
+          "growth": -186,
+          "idle_final": 2,
+          "last": {
+            "fds": 24,
+            "goroutines": 13,
+            "heap_bytes": 1464768,
+            "heap_objects": 3662,
+            "rss_kib": 13992,
+            "threads": 8
+          },
+          "n": 10,
+          "peak": {
+            "fds": 36,
+            "goroutines": 26,
+            "heap_bytes": 3472048,
+            "heap_objects": 32467,
+            "rss_kib": 15620,
+            "threads": 8
+          },
+          "peak_open": 2,
+          "ticks": {
+            "sys_ticks": 62,
+            "user_ticks": 90
+          }
+        }
+      },
+      "stalls": [],
+      "started": "2026-12-28T17:07:02.933511+00:00",
+      "total": {
+        "bursts": 128,
+        "committed": 1408,
+        "http": 5632,
+        "rejected": 0,
+        "seconds": 64
+      }
+    },
+    {
+      "cases": {
+        "detail": {
+          "cpu_ns": 2386363,
+          "finish_ns": {
+            "p50": 745959,
+            "p95": 3228294,
+            "p99": 6714814
+          },
+          "job_us": {
+            "p50": 27982,
+            "p95": 44416,
+            "p99": 72886
+          },
+          "n": 704,
+          "ticks": 168
+        },
+        "stock": {
+          "cpu_ns": 2059659,
+          "finish_ns": {
+            "p50": 726951,
+            "p95": 2993882,
+            "p99": 4812183
+          },
+          "job_us": {
+            "p50": 28505,
+            "p95": 44910,
+            "p99": 56846
+          },
+          "n": 704,
+          "ticks": 145
+        }
+      },
+      "common": [],
+      "finished": "2026-12-28T17:09:54.086705+00:00",
+      "group": "control",
+      "name": "k4",
+      "observed": {
+        "connected": 904,
+        "dropped": 0,
+        "errors": 0,
+        "finish": 1408,
+        "reset": 504,
+        "samples": 1963,
+        "socket": 1408,
+        "timeline": 704
+      },
+      "over_slot": 0,
+      "peak_late_ms": 63,
+      "probes": {
+        "c304/online": {
+          "clock_width_ns": 2033,
+          "drift": {},
+          "observer": {
+            "ambiguous": 26,
+            "cpu_ns": 2176616087,
+            "inside": 395,
+            "max_gap_ns": 98067164,
+            "max_late_ns": 4388419,
+            "max_span_ns": 57703524,
+            "n": 405,
+            "p99_late_ns": 1409505,
+            "p99_span_ns": 13734123
+          },
+          "pulses": {
+            "idle": {
+              "max_gap_ns": 43297382,
+              "n": 398,
+              "over5": 13,
+              "p50": 313482,
+              "p95": 2938719,
+              "p99": 10277195,
+              "peak_ns": 41956086
+            },
+            "redis": {
+              "max_gap_ns": 50532450,
+              "n": 396,
+              "over5": 11,
+              "p50": 343638,
+              "p95": 3296977,
+              "p99": 10010127,
+              "peak_ns": 50453784
+            },
+            "wake": {
+              "max_gap_ns": 25571240,
+              "n": 399,
+              "over5": 1,
+              "p50": 85979,
+              "p95": 713553,
+              "p99": 3460240,
+              "peak_ns": 5209647
+            }
+          },
+          "queues": {
+            "inside": 159,
+            "max_gap_ns": 109096793,
+            "max_span_ns": 107584345,
+            "n": 162,
+            "p99_span_ns": 60087045,
+            "peaks": {
+              "app_n": 27,
+              "app_rx": 83943,
+              "app_tx": 2140,
+              "redis_n": 27,
+              "redis_rx": 1163,
+              "redis_tx": 1612
+            }
+          },
+          "signed_residuals": {}
+        },
+        "c304/post12": {
+          "clock_width_ns": 591,
+          "drift": {},
+          "observer": {
+            "ambiguous": 63,
+            "cpu_ns": 6472923496,
+            "inside": 1171,
+            "max_gap_ns": 116496012,
+            "max_late_ns": 4370719,
+            "max_span_ns": 22419296,
+            "n": 1181,
+            "p99_late_ns": 1229298,
+            "p99_span_ns": 13716746
+          },
+          "pulses": {
+            "idle": {
+              "max_gap_ns": 32256148,
+              "n": 1193,
+              "over5": 7,
+              "p50": 261255,
+              "p95": 1881642,
+              "p99": 4694046,
+              "peak_ns": 31858402
+            },
+            "redis": {
+              "max_gap_ns": 42407636,
+              "n": 1193,
+              "over5": 11,
+              "p50": 332400,
+              "p95": 1967153,
+              "p99": 4912718,
+              "peak_ns": 42426453
+            },
+            "wake": {
+              "max_gap_ns": 24389713,
+              "n": 1194,
+              "over5": 0,
+              "p50": 82934,
+              "p95": 320281,
+              "p99": 2221509,
+              "peak_ns": 4373288
+            }
+          },
+          "queues": {
+            "inside": 479,
+            "max_gap_ns": 54660860,
+            "max_span_ns": 31724976,
+            "n": 483,
+            "p99_span_ns": 25994232,
+            "peaks": {
+              "app_n": 43,
+              "app_rx": 82874,
+              "app_tx": 1986,
+              "redis_n": 27,
+              "redis_rx": 725,
+              "redis_tx": 3813
+            }
+          },
+          "signed_residuals": {}
+        },
+        "c304/post4": {
+          "clock_width_ns": 1222,
+          "drift": {},
+          "observer": {
+            "ambiguous": 18,
+            "cpu_ns": 2031069378,
+            "inside": 430,
+            "max_gap_ns": 234128631,
+            "max_late_ns": 3524391,
+            "max_span_ns": 27687720,
+            "n": 440,
+            "p99_late_ns": 1322937,
+            "p99_span_ns": 10185174
+          },
+          "pulses": {
+            "idle": {
+              "max_gap_ns": 27774700,
+              "n": 400,
+              "over5": 4,
+              "p50": 246092,
+              "p95": 1695308,
+              "p99": 4092700,
+              "peak_ns": 11308698
+            },
+            "redis": {
+              "max_gap_ns": 35532447,
+              "n": 400,
+              "over5": 5,
+              "p50": 307503,
+              "p95": 1914060,
+              "p99": 5621531,
+              "peak_ns": 11036823
+            },
+            "wake": {
+              "max_gap_ns": 26968420,
+              "n": 401,
+              "over5": 1,
+              "p50": 79621,
+              "p95": 179503,
+              "p99": 1692783,
+              "peak_ns": 6958135
+            }
+          },
+          "queues": {
+            "inside": 160,
+            "max_gap_ns": 54772945,
+            "max_span_ns": 22742886,
+            "n": 164,
+            "p99_span_ns": 20595371,
+            "peaks": {
+              "app_n": 31,
+              "app_rx": 21403,
+              "app_tx": 887,
+              "redis_n": 27,
+              "redis_rx": 431,
+              "redis_tx": 1668
+            }
+          },
+          "signed_residuals": {}
+        },
+        "c304/pre12": {
+          "clock_width_ns": 1413,
+          "drift": {},
+          "observer": {
+            "ambiguous": 69,
+            "cpu_ns": 6245705519,
+            "inside": 1252,
+            "max_gap_ns": 112986447,
+            "max_late_ns": 2932750,
+            "max_span_ns": 30513793,
+            "n": 1259,
+            "p99_late_ns": 608426,
+            "p99_span_ns": 10360567
+          },
+          "pulses": {
+            "idle": {
+              "max_gap_ns": 34862002,
+              "n": 1197,
+              "over5": 8,
+              "p50": 264670,
+              "p95": 1955039,
+              "p99": 4278621,
+              "peak_ns": 26484774
+            },
+            "redis": {
+              "max_gap_ns": 34445398,
+              "n": 1195,
+              "over5": 12,
+              "p50": 311558,
+              "p95": 2002068,
+              "p99": 5000842,
+              "peak_ns": 25266148
+            },
+            "wake": {
+              "max_gap_ns": 39056997,
+              "n": 1195,
+              "over5": 4,
+              "p50": 81738,
+              "p95": 287478,
+              "p99": 2933284,
+              "peak_ns": 19053332
+            }
+          },
+          "queues": {
+            "inside": 480,
+            "max_gap_ns": 67230984,
+            "max_span_ns": 45660146,
+            "n": 483,
+            "p99_span_ns": 26037034,
+            "peaks": {
+              "app_n": 43,
+              "app_rx": 85985,
+              "app_tx": 1831,
+              "redis_n": 27,
+              "redis_rx": 597,
+              "redis_tx": 4131
+            }
+          },
+          "signed_residuals": {}
+        }
+      },
+      "profile": "C",
+      "resources": {
+        "detail": {
+          "bounded": true,
+          "closed": 860,
+          "first": {
+            "fds": 11,
+            "goroutines": 13,
+            "heap_bytes": 423480,
+            "heap_objects": 2787,
+            "rss_kib": 11160,
+            "threads": 7
+          },
+          "growth": -6,
+          "idle_final": 2,
+          "last": {
+            "fds": 24,
+            "goroutines": 13,
+            "heap_bytes": 1466704,
+            "heap_objects": 3675,
+            "rss_kib": 14384,
+            "threads": 8
+          },
+          "n": 10,
+          "peak": {
+            "fds": 36,
+            "goroutines": 25,
+            "heap_bytes": 2610272,
+            "heap_objects": 19993,
+            "rss_kib": 15536,
+            "threads": 8
+          },
+          "peak_open": 2,
+          "ticks": {
+            "sys_ticks": 56,
+            "user_ticks": 112
+          }
+        },
+        "stock": {
+          "bounded": true,
+          "closed": 864,
+          "first": {
+            "fds": 11,
+            "goroutines": 13,
+            "heap_bytes": 433640,
+            "heap_objects": 2810,
+            "rss_kib": 11204,
+            "threads": 7
+          },
+          "growth": -41,
+          "idle_final": 2,
+          "last": {
+            "fds": 24,
+            "goroutines": 13,
+            "heap_bytes": 1472232,
+            "heap_objects": 3683,
+            "rss_kib": 14596,
+            "threads": 9
+          },
+          "n": 10,
+          "peak": {
+            "fds": 36,
+            "goroutines": 26,
+            "heap_bytes": 3507896,
+            "heap_objects": 33092,
+            "rss_kib": 15684,
+            "threads": 9
+          },
+          "peak_open": 2,
+          "ticks": {
+            "sys_ticks": 60,
+            "user_ticks": 85
+          }
+        }
+      },
+      "stalls": [],
+      "started": "2026-12-28T17:08:42.252610+00:00",
+      "total": {
+        "bursts": 128,
+        "committed": 1408,
+        "http": 5632,
+        "rejected": 0,
+        "seconds": 64
+      }
+    },
+    {
+      "cases": {
+        "detail": {
+          "cpu_ns": 2286931,
+          "finish_ns": {
+            "p50": 746059,
+            "p95": 2298778,
+            "p99": 3840317
+          },
+          "job_us": {
+            "p50": 26275,
+            "p95": 38199,
+            "p99": 98004
+          },
+          "n": 704,
+          "ticks": 161
+        },
+        "stock": {
+          "cpu_ns": 1875000,
+          "finish_ns": {
+            "p50": 662216,
+            "p95": 2097701,
+            "p99": 4362638
+          },
+          "job_us": {
+            "p50": 24971,
+            "p95": 34354,
+            "p99": 36678
+          },
+          "n": 704,
+          "ticks": 132
+        }
+      },
+      "common": [],
+      "finished": "2026-12-28T17:11:32.610666+00:00",
+      "group": "control",
+      "name": "k5",
+      "observed": {
+        "connected": 947,
+        "dropped": 0,
+        "errors": 0,
+        "finish": 1408,
+        "reset": 461,
+        "samples": 0,
+        "socket": 0,
+        "timeline": 704
+      },
+      "over_slot": 0,
+      "peak_late_ms": 41,
+      "probes": {
+        "c305/online": {
+          "clock_width_ns": 1062,
+          "drift": {},
+          "pulses": {
+            "idle": {
+              "max_gap_ns": 23204838,
+              "n": 401,
+              "over5": 1,
+              "p50": 296057,
+              "p95": 1394186,
+              "p99": 2868058,
+              "peak_ns": 6783648
+            },
+            "redis": {
+              "max_gap_ns": 22685668,
+              "n": 401,
+              "over5": 1,
+              "p50": 305530,
+              "p95": 1305754,
+              "p99": 3842933,
+              "peak_ns": 6404431
+            },
+            "wake": {
+              "max_gap_ns": 23407419,
+              "n": 401,
+              "over5": 0,
+              "p50": 87043,
+              "p95": 169014,
+              "p99": 682921,
+              "peak_ns": 3395461
+            }
+          },
+          "queues": {
+            "inside": 161,
+            "max_gap_ns": 54698440,
+            "max_span_ns": 25322038,
+            "n": 164,
+            "p99_span_ns": 22233857,
+            "peaks": {
+              "app_n": 27,
+              "app_rx": 62026,
+              "app_tx": 1817,
+              "redis_n": 27,
+              "redis_rx": 566,
+              "redis_tx": 1409
+            }
+          },
+          "signed_residuals": {}
+        },
+        "c305/post12": {
+          "clock_width_ns": 1392,
+          "drift": {},
+          "pulses": {
+            "idle": {
+              "max_gap_ns": 39122121,
+              "n": 1194,
+              "over5": 6,
+              "p50": 280714,
+              "p95": 1029166,
+              "p99": 3818346,
+              "peak_ns": 26199942
+            },
+            "redis": {
+              "max_gap_ns": 43851368,
+              "n": 1195,
+              "over5": 6,
+              "p50": 322074,
+              "p95": 1368367,
+              "p99": 3968217,
+              "peak_ns": 43833162
+            },
+            "wake": {
+              "max_gap_ns": 25252921,
+              "n": 1196,
+              "over5": 0,
+              "p50": 82361,
+              "p95": 192493,
+              "p99": 917623,
+              "peak_ns": 4848683
+            }
+          },
+          "queues": {
+            "inside": 480,
+            "max_gap_ns": 55006281,
+            "max_span_ns": 35772486,
+            "n": 483,
+            "p99_span_ns": 26189520,
+            "peaks": {
+              "app_n": 29,
+              "app_rx": 94481,
+              "app_tx": 2437,
+              "redis_n": 27,
+              "redis_rx": 1655,
+              "redis_tx": 2509
+            }
+          },
+          "signed_residuals": {}
+        },
+        "c305/post4": {
+          "clock_width_ns": 851,
+          "drift": {},
+          "pulses": {
+            "idle": {
+              "max_gap_ns": 22076355,
+              "n": 401,
+              "over5": 1,
+              "p50": 227004,
+              "p95": 583791,
+              "p99": 1886530,
+              "peak_ns": 6273363
+            },
+            "redis": {
+              "max_gap_ns": 21962956,
+              "n": 401,
+              "over5": 2,
+              "p50": 296977,
+              "p95": 750376,
+              "p99": 2347976,
+              "peak_ns": 6207227
+            },
+            "wake": {
+              "max_gap_ns": 22346722,
+              "n": 401,
+              "over5": 0,
+              "p50": 81820,
+              "p95": 163376,
+              "p99": 945479,
+              "peak_ns": 2149612
+            }
+          },
+          "queues": {
+            "inside": 161,
+            "max_gap_ns": 50691611,
+            "max_span_ns": 21451004,
+            "n": 164,
+            "p99_span_ns": 19899701,
+            "peaks": {
+              "app_n": 27,
+              "app_rx": 23510,
+              "app_tx": 526,
+              "redis_n": 27,
+              "redis_rx": 516,
+              "redis_tx": 463
+            }
+          },
+          "signed_residuals": {}
+        },
+        "c305/pre12": {
+          "clock_width_ns": 13791,
+          "drift": {},
+          "pulses": {
+            "idle": {
+              "max_gap_ns": 28438914,
+              "n": 1194,
+              "over5": 9,
+              "p50": 282997,
+              "p95": 1389067,
+              "p99": 4274407,
+              "peak_ns": 17976243
+            },
+            "redis": {
+              "max_gap_ns": 37220231,
+              "n": 1194,
+              "over5": 12,
+              "p50": 320833,
+              "p95": 1524737,
+              "p99": 5183337,
+              "peak_ns": 37035279
+            },
+            "wake": {
+              "max_gap_ns": 34692592,
+              "n": 1194,
+              "over5": 2,
+              "p50": 83955,
+              "p95": 236303,
+              "p99": 1345107,
+              "peak_ns": 14276480
+            }
+          },
+          "queues": {
+            "inside": 479,
+            "max_gap_ns": 61395204,
+            "max_span_ns": 51818914,
+            "n": 482,
+            "p99_span_ns": 28320171,
+            "peaks": {
+              "app_n": 27,
+              "app_rx": 83832,
+              "app_tx": 2369,
+              "redis_n": 27,
+              "redis_rx": 2115,
+              "redis_tx": 2895
+            }
+          },
+          "signed_residuals": {}
+        }
+      },
+      "profile": "A",
+      "resources": {
+        "detail": {
+          "bounded": true,
+          "closed": 873,
+          "first": {
+            "fds": 11,
+            "goroutines": 13,
+            "heap_bytes": 431976,
+            "heap_objects": 2791,
+            "rss_kib": 11120,
+            "threads": 7
+          },
+          "growth": 154,
+          "idle_final": 2,
+          "last": {
+            "fds": 24,
+            "goroutines": 13,
+            "heap_bytes": 1472320,
+            "heap_objects": 3739,
+            "rss_kib": 15400,
+            "threads": 8
+          },
+          "n": 10,
+          "peak": {
+            "fds": 36,
+            "goroutines": 25,
+            "heap_bytes": 2426792,
+            "heap_objects": 16888,
+            "rss_kib": 15540,
+            "threads": 8
+          },
+          "peak_open": 2,
+          "ticks": {
+            "sys_ticks": 62,
+            "user_ticks": 99
+          }
+        },
+        "stock": {
+          "bounded": true,
+          "closed": 841,
+          "first": {
+            "fds": 11,
+            "goroutines": 13,
+            "heap_bytes": 432336,
+            "heap_objects": 2791,
+            "rss_kib": 11136,
+            "threads": 7
+          },
+          "growth": 17,
+          "idle_final": 2,
+          "last": {
+            "fds": 24,
+            "goroutines": 13,
+            "heap_bytes": 1467400,
+            "heap_objects": 3687,
+            "rss_kib": 15692,
+            "threads": 8
+          },
+          "n": 10,
+          "peak": {
+            "fds": 36,
+            "goroutines": 26,
+            "heap_bytes": 3099976,
+            "heap_objects": 26881,
+            "rss_kib": 15692,
+            "threads": 8
+          },
+          "peak_open": 2,
+          "ticks": {
+            "sys_ticks": 61,
+            "user_ticks": 71
+          }
+        }
+      },
+      "stalls": [],
+      "started": "2026-12-28T17:10:21.092241+00:00",
+      "total": {
+        "bursts": 128,
+        "committed": 1408,
+        "http": 5632,
+        "rejected": 0,
+        "seconds": 64
+      }
+    },
+    {
+      "cases": {
+        "detail": {
+          "cpu_ns": 2528409,
+          "finish_ns": {
+            "p50": 771567,
+            "p95": 3778876,
+            "p99": 5080398
+          },
+          "job_us": {
+            "p50": 30398,
+            "p95": 47983,
+            "p99": 90602
+          },
+          "n": 704,
+          "ticks": 178
+        },
+        "stock": {
+          "cpu_ns": 2059659,
+          "finish_ns": {
+            "p50": 839017,
+            "p95": 3323325,
+            "p99": 4959124
+          },
+          "job_us": {
+            "p50": 29910,
+            "p95": 45066,
+            "p99": 55522
+          },
+          "n": 704,
+          "ticks": 145
+        }
+      },
+      "common": [],
+      "finished": "2026-12-28T17:13:04.482520+00:00",
+      "group": "control",
+      "name": "k6",
+      "observed": {
+        "connected": 909,
+        "dropped": 0,
+        "errors": 0,
+        "finish": 1408,
+        "reset": 499,
+        "samples": 2022,
+        "socket": 1408,
+        "timeline": 704
+      },
+      "over_slot": 0,
+      "peak_late_ms": 53,
+      "probes": {
+        "c306/online": {
+          "clock_width_ns": 752,
+          "drift": {},
+          "observer": {
+            "ambiguous": 0,
+            "cpu_ns": 2209465164,
+            "inside": 391,
+            "max_gap_ns": 94166085,
+            "max_late_ns": 3592584,
+            "max_span_ns": 28812595,
+            "n": 403,
+            "p99_late_ns": 750426,
+            "p99_span_ns": 16673093
+          },
+          "pulses": {
+            "idle": {
+              "max_gap_ns": 27823632,
+              "n": 400,
+              "over5": 5,
+              "p50": 261426,
+              "p95": 2110070,
+              "p99": 5045447,
+              "peak_ns": 19240370
+            },
+            "redis": {
+              "max_gap_ns": 25578347,
+              "n": 400,
+              "over5": 5,
+              "p50": 334984,
+              "p95": 3196711,
+              "p99": 5033649,
+              "peak_ns": 18204769
+            },
+            "wake": {
+              "max_gap_ns": 31724887,
+              "n": 399,
+              "over5": 3,
+              "p50": 83107,
+              "p95": 613800,
+              "p99": 4888700,
+              "peak_ns": 11693882
+            }
+          },
+          "queues": {
+            "inside": 160,
+            "max_gap_ns": 77517617,
+            "max_span_ns": 60017736,
+            "n": 163,
+            "p99_span_ns": 33598988,
+            "peaks": {
+              "app_n": 27,
+              "app_rx": 80845,
+              "app_tx": 2158,
+              "redis_n": 27,
+              "redis_rx": 1177,
+              "redis_tx": 6887
+            }
+          },
+          "signed_residuals": {}
+        },
+        "c306/post12": {
+          "clock_width_ns": 813,
+          "drift": {},
+          "observer": {
+            "ambiguous": 0,
+            "cpu_ns": 6686128245,
+            "inside": 1162,
+            "max_gap_ns": 130463006,
+            "max_late_ns": 8228519,
+            "max_span_ns": 30222324,
+            "n": 1173,
+            "p99_late_ns": 1142213,
+            "p99_span_ns": 18708378
+          },
+          "pulses": {
+            "idle": {
+              "max_gap_ns": 30035160,
+              "n": 1193,
+              "over5": 13,
+              "p50": 280443,
+              "p95": 2788339,
+              "p99": 5232922,
+              "peak_ns": 22176063
+            },
+            "redis": {
+              "max_gap_ns": 33942331,
+              "n": 1193,
+              "over5": 11,
+              "p50": 329535,
+              "p95": 2466354,
+              "p99": 4873141,
+              "peak_ns": 23338070
+            },
+            "wake": {
+              "max_gap_ns": 29797201,
+              "n": 1190,
+              "over5": 2,
+              "p50": 82545,
+              "p95": 607835,
+              "p99": 3600645,
+              "peak_ns": 7286130
+            }
+          },
+          "queues": {
+            "inside": 479,
+            "max_gap_ns": 57772669,
+            "max_span_ns": 30778754,
+            "n": 482,
+            "p99_span_ns": 27370873,
+            "peaks": {
+              "app_n": 27,
+              "app_rx": 84087,
+              "app_tx": 2394,
+              "redis_n": 27,
+              "redis_rx": 1632,
+              "redis_tx": 6092
+            }
+          },
+          "signed_residuals": {}
+        },
+        "c306/post4": {
+          "clock_width_ns": 782,
+          "drift": {},
+          "observer": {
+            "ambiguous": 0,
+            "cpu_ns": 2252219525,
+            "inside": 411,
+            "max_gap_ns": 110806558,
+            "max_late_ns": 9072946,
+            "max_span_ns": 19472658,
+            "n": 422,
+            "p99_late_ns": 699951,
+            "p99_span_ns": 12827982
+          },
+          "pulses": {
+            "idle": {
+              "max_gap_ns": 23977964,
+              "n": 401,
+              "over5": 4,
+              "p50": 254295,
+              "p95": 1430939,
+              "p99": 3935229,
+              "peak_ns": 13701721
+            },
+            "redis": {
+              "max_gap_ns": 26544880,
+              "n": 401,
+              "over5": 6,
+              "p50": 319270,
+              "p95": 1989592,
+              "p99": 5856532,
+              "peak_ns": 26529278
+            },
+            "wake": {
+              "max_gap_ns": 24269217,
+              "n": 400,
+              "over5": 0,
+              "p50": 81595,
+              "p95": 635291,
+              "p99": 2873665,
+              "peak_ns": 3951358
+            }
+          },
+          "queues": {
+            "inside": 160,
+            "max_gap_ns": 59133773,
+            "max_span_ns": 33129289,
+            "n": 164,
+            "p99_span_ns": 19651101,
+            "peaks": {
+              "app_n": 27,
+              "app_rx": 27024,
+              "app_tx": 765,
+              "redis_n": 27,
+              "redis_rx": 0,
+              "redis_tx": 1264
+            }
+          },
+          "signed_residuals": {}
+        },
+        "c306/pre12": {
+          "clock_width_ns": 1262,
+          "drift": {},
+          "observer": {
+            "ambiguous": 0,
+            "cpu_ns": 6438544066,
+            "inside": 1148,
+            "max_gap_ns": 128838988,
+            "max_late_ns": 3236047,
+            "max_span_ns": 28986245,
+            "n": 1154,
+            "p99_late_ns": 589421,
+            "p99_span_ns": 18371850
+          },
+          "pulses": {
+            "idle": {
+              "max_gap_ns": 24099540,
+              "n": 1195,
+              "over5": 9,
+              "p50": 261816,
+              "p95": 1715231,
+              "p99": 3968998,
+              "peak_ns": 9673987
+            },
+            "redis": {
+              "max_gap_ns": 23976133,
+              "n": 1194,
+              "over5": 8,
+              "p50": 310738,
+              "p95": 2305463,
+              "p99": 4055516,
+              "peak_ns": 8080846
+            },
+            "wake": {
+              "max_gap_ns": 25122661,
+              "n": 1194,
+              "over5": 1,
+              "p50": 82419,
+              "p95": 351203,
+              "p99": 1739678,
+              "peak_ns": 5116302
+            }
+          },
+          "queues": {
+            "inside": 480,
+            "max_gap_ns": 54094147,
+            "max_span_ns": 37023570,
+            "n": 482,
+            "p99_span_ns": 28408768,
+            "peaks": {
+              "app_n": 27,
+              "app_rx": 84087,
+              "app_tx": 2812,
+              "redis_n": 27,
+              "redis_rx": 1922,
+              "redis_tx": 4851
+            }
+          },
+          "signed_residuals": {}
+        }
+      },
+      "profile": "C",
+      "resources": {
+        "detail": {
+          "bounded": true,
+          "closed": 884,
+          "first": {
+            "fds": 11,
+            "goroutines": 13,
+            "heap_bytes": 433632,
+            "heap_objects": 2804,
+            "rss_kib": 11120,
+            "threads": 7
+          },
+          "growth": 61,
+          "idle_final": 2,
+          "last": {
+            "fds": 24,
+            "goroutines": 13,
+            "heap_bytes": 1472424,
+            "heap_objects": 3704,
+            "rss_kib": 14624,
+            "threads": 9
+          },
+          "n": 10,
+          "peak": {
+            "fds": 36,
+            "goroutines": 26,
+            "heap_bytes": 3171632,
+            "heap_objects": 27353,
+            "rss_kib": 15712,
+            "threads": 9
+          },
+          "peak_open": 2,
+          "ticks": {
+            "sys_ticks": 60,
+            "user_ticks": 118
+          }
+        },
+        "stock": {
+          "bounded": true,
+          "closed": 871,
+          "first": {
+            "fds": 11,
+            "goroutines": 13,
+            "heap_bytes": 423664,
+            "heap_objects": 2788,
+            "rss_kib": 11152,
+            "threads": 7
+          },
+          "growth": 59,
+          "idle_final": 2,
+          "last": {
+            "fds": 24,
+            "goroutines": 13,
+            "heap_bytes": 1474568,
+            "heap_objects": 3713,
+            "rss_kib": 14384,
+            "threads": 9
+          },
+          "n": 10,
+          "peak": {
+            "fds": 36,
+            "goroutines": 25,
+            "heap_bytes": 3529256,
+            "heap_objects": 33054,
+            "rss_kib": 15500,
+            "threads": 9
+          },
+          "peak_open": 2,
+          "ticks": {
+            "sys_ticks": 61,
+            "user_ticks": 84
+          }
+        }
+      },
+      "stalls": [
+        {
+          "arm": "detail",
+          "bounds": {
+            "after": [
+              1089021,
+              1141021
+            ],
+            "before": [
+              19933922,
+              19985922
+            ],
+            "server": [
+              46000,
+              50000
+            ]
+          },
+          "cap": 0,
+          "execute_ns": 48000,
+          "finish_ns": 21122943,
+          "frames": {
+            "ambiguous": 0,
+            "missing": 0,
+            "valid": 2
+          },
+          "id": "c306-detail-0-pre12-000000-04",
+          "interval": [
+            1798477913312840078,
+            1798477913333963021
+          ],
+          "largest": "before",
+          "observer": {
+            "inside": 2,
+            "late_ns": 104061,
+            "max_blind_ns": 14904000,
+            "max_gap_ns": 6167462,
+            "n": 2,
+            "rx": 0,
+            "tx": 0
+          },
+          "phase": "pre12",
+          "probes": {
+            "idle": 1807012,
+            "redis": 505665,
+            "wake": 81759
+          },
+          "pulse_counts": {
+            "idle": {
+              "inside": 1,
+              "n": 1
+            },
+            "redis": {
+              "inside": 1,
+              "n": 1
+            },
+            "wake": {
+              "inside": 1,
+              "n": 1
+            }
+          },
+          "quality": "valid",
+          "queues": {
+            "app_rx": 30903,
+            "app_tx": 0,
+            "inside": 0,
+            "n": 1,
+            "redis_rx": 0,
+            "redis_tx": 811
+          },
+          "remainder_ns": 1091021,
+          "slot": 23,
+          "socket": {
+            "after5": 2,
+            "dropped": 0,
+            "errors": 0,
+            "first": [
+              19813684,
+              19815286,
+              263,
+              0
+            ],
+            "intervals_ns": {
+              "read": 1146770,
+              "returned": 29704,
+              "to_read": 132845,
+              "to_write": 19806974,
+              "write": 6650
+            },
+            "last": [
+              20886564,
+              20888668,
+              0,
+              12
+            ],
+            "later": 1,
+            "later_rx": 12,
+            "later_tx": 0,
+            "max_gap_ns": 19813684,
+            "n": 2,
+            "port": 35288,
+            "rx": 12,
+            "sides": {
+              "after": {
+                "n": 1,
+                "rx": 12,
+                "tx": 0
+              },
+              "before": {
+                "n": 1,
+                "rx": 0,
+                "tx": 263
+              }
+            },
+            "tx": 263
+          },
+          "tick": 0,
+          "to_monitor_ns": 19983922,
+          "uncertain": false
+        }
+      ],
+      "started": "2026-12-28T17:11:52.741446+00:00",
+      "total": {
+        "bursts": 128,
+        "committed": 1408,
+        "http": 5632,
+        "rejected": 0,
+        "seconds": 64
+      }
+    },
+    {
+      "cases": {
+        "detail": {
+          "cpu_ns": 2017045,
+          "finish_ns": {
+            "p50": 681745,
+            "p95": 1900869,
+            "p99": 4862363
+          },
+          "job_us": {
+            "p50": 23748,
+            "p95": 32990,
+            "p99": 37217
+          },
+          "n": 704,
+          "ticks": 142
+        },
+        "stock": {
+          "cpu_ns": 1875000,
+          "finish_ns": {
+            "p50": 687573,
+            "p95": 2837308,
+            "p99": 5410947
+          },
+          "job_us": {
+            "p50": 23925,
+            "p95": 34012,
+            "p99": 37679
+          },
+          "n": 704,
+          "ticks": 132
+        }
+      },
+      "common": [],
+      "finished": "2026-12-28T17:14:36.395362+00:00",
+      "group": "control",
+      "name": "k7",
+      "observed": {
+        "connected": 938,
+        "dropped": 0,
+        "errors": 0,
+        "finish": 1408,
+        "reset": 470,
+        "samples": 0,
+        "socket": 0,
+        "timeline": 704
+      },
+      "over_slot": 0,
+      "peak_late_ms": 81,
+      "probes": {
+        "c307/online": {
+          "clock_width_ns": 691,
+          "drift": {},
+          "pulses": {
+            "idle": {
+              "max_gap_ns": 23790557,
+              "n": 401,
+              "over5": 0,
+              "p50": 236118,
+              "p95": 1098408,
+              "p99": 2939336,
+              "peak_ns": 3722563
+            },
+            "redis": {
+              "max_gap_ns": 25564358,
+              "n": 401,
+              "over5": 0,
+              "p50": 311730,
+              "p95": 1434462,
+              "p99": 3921273,
+              "peak_ns": 4368924
+            },
+            "wake": {
+              "max_gap_ns": 23819850,
+              "n": 402,
+              "over5": 0,
+              "p50": 79572,
+              "p95": 196724,
+              "p99": 577212,
+              "peak_ns": 3814432
+            }
+          },
+          "queues": {
+            "inside": 161,
+            "max_gap_ns": 51375282,
+            "max_span_ns": 28210471,
+            "n": 164,
+            "p99_span_ns": 25857550,
+            "peaks": {
+              "app_n": 27,
+              "app_rx": 76362,
+              "app_tx": 2764,
+              "redis_n": 27,
+              "redis_rx": 1155,
+              "redis_tx": 2058
+            }
+          },
+          "signed_residuals": {}
+        },
+        "c307/post12": {
+          "clock_width_ns": 1102,
+          "drift": {},
+          "pulses": {
+            "idle": {
+              "max_gap_ns": 31049588,
+              "n": 1193,
+              "over5": 10,
+              "p50": 257799,
+              "p95": 975086,
+              "p99": 3076080,
+              "peak_ns": 19104617
+            },
+            "redis": {
+              "max_gap_ns": 27106620,
+              "n": 1195,
+              "over5": 11,
+              "p50": 308264,
+              "p95": 1367564,
+              "p99": 4901442,
+              "peak_ns": 23021879
+            },
+            "wake": {
+              "max_gap_ns": 33960187,
+              "n": 1193,
+              "over5": 4,
+              "p50": 81131,
+              "p95": 198123,
+              "p99": 2535277,
+              "peak_ns": 10049651
+            }
+          },
+          "queues": {
+            "inside": 480,
+            "max_gap_ns": 60348472,
+            "max_span_ns": 58131645,
+            "n": 482,
+            "p99_span_ns": 22655811,
+            "peaks": {
+              "app_n": 27,
+              "app_rx": 86652,
+              "app_tx": 2205,
+              "redis_n": 27,
+              "redis_rx": 1273,
+              "redis_tx": 34245
+            }
+          },
+          "signed_residuals": {}
+        },
+        "c307/post4": {
+          "clock_width_ns": 1102,
+          "drift": {},
+          "pulses": {
+            "idle": {
+              "max_gap_ns": 24589007,
+              "n": 401,
+              "over5": 4,
+              "p50": 260634,
+              "p95": 1588841,
+              "p99": 4995948,
+              "peak_ns": 16157578
+            },
+            "redis": {
+              "max_gap_ns": 23663473,
+              "n": 401,
+              "over5": 2,
+              "p50": 305450,
+              "p95": 1045149,
+              "p99": 2304585,
+              "peak_ns": 13898040
+            },
+            "wake": {
+              "max_gap_ns": 23558146,
+              "n": 401,
+              "over5": 0,
+              "p50": 81711,
+              "p95": 144623,
+              "p99": 516649,
+              "peak_ns": 3338705
+            }
+          },
+          "queues": {
+            "inside": 161,
+            "max_gap_ns": 63399353,
+            "max_span_ns": 27092564,
+            "n": 163,
+            "p99_span_ns": 18832113,
+            "peaks": {
+              "app_n": 27,
+              "app_rx": 21779,
+              "app_tx": 445,
+              "redis_n": 27,
+              "redis_rx": 242,
+              "redis_tx": 655
+            }
+          },
+          "signed_residuals": {}
+        },
+        "c307/pre12": {
+          "clock_width_ns": 1161,
+          "drift": {},
+          "pulses": {
+            "idle": {
+              "max_gap_ns": 29482637,
+              "n": 1196,
+              "over5": 3,
+              "p50": 259572,
+              "p95": 897801,
+              "p99": 3608373,
+              "peak_ns": 12283112
+            },
+            "redis": {
+              "max_gap_ns": 23912509,
+              "n": 1196,
+              "over5": 5,
+              "p50": 328534,
+              "p95": 1159698,
+              "p99": 3603908,
+              "peak_ns": 20863588
+            },
+            "wake": {
+              "max_gap_ns": 23816763,
+              "n": 1196,
+              "over5": 0,
+              "p50": 84008,
+              "p95": 165540,
+              "p99": 773076,
+              "peak_ns": 3809272
+            }
+          },
+          "queues": {
+            "inside": 480,
+            "max_gap_ns": 55459059,
+            "max_span_ns": 31850494,
+            "n": 483,
+            "p99_span_ns": 22689902,
+            "peaks": {
+              "app_n": 27,
+              "app_rx": 85164,
+              "app_tx": 2306,
+              "redis_n": 27,
+              "redis_rx": 1303,
+              "redis_tx": 111201
+            }
+          },
+          "signed_residuals": {}
+        }
+      },
+      "profile": "A",
+      "resources": {
+        "detail": {
+          "bounded": true,
+          "closed": 837,
+          "first": {
+            "fds": 11,
+            "goroutines": 13,
+            "heap_bytes": 432424,
+            "heap_objects": 2796,
+            "rss_kib": 11124,
+            "threads": 7
+          },
+          "growth": 44,
+          "idle_final": 2,
+          "last": {
+            "fds": 24,
+            "goroutines": 13,
+            "heap_bytes": 1475232,
+            "heap_objects": 3735,
+            "rss_kib": 15192,
+            "threads": 9
+          },
+          "n": 10,
+          "peak": {
+            "fds": 36,
+            "goroutines": 26,
+            "heap_bytes": 3511112,
+            "heap_objects": 32101,
+            "rss_kib": 15796,
+            "threads": 9
+          },
+          "peak_open": 2,
+          "ticks": {
+            "sys_ticks": 63,
+            "user_ticks": 79
+          }
+        },
+        "stock": {
+          "bounded": true,
+          "closed": 841,
+          "first": {
+            "fds": 11,
+            "goroutines": 13,
+            "heap_bytes": 432000,
+            "heap_objects": 2790,
+            "rss_kib": 11132,
+            "threads": 7
+          },
+          "growth": 29,
+          "idle_final": 2,
+          "last": {
+            "fds": 24,
+            "goroutines": 13,
+            "heap_bytes": 1466600,
+            "heap_objects": 3656,
+            "rss_kib": 14452,
+            "threads": 9
+          },
+          "n": 10,
+          "peak": {
+            "fds": 36,
+            "goroutines": 26,
+            "heap_bytes": 3476704,
+            "heap_objects": 32126,
+            "rss_kib": 15836,
+            "threads": 9
+          },
+          "peak_open": 2,
+          "ticks": {
+            "sys_ticks": 55,
+            "user_ticks": 77
+          }
+        }
+      },
+      "stalls": [],
+      "started": "2026-12-28T17:13:24.622800+00:00",
+      "total": {
+        "bursts": 128,
+        "committed": 1408,
+        "http": 5632,
+        "rejected": 0,
+        "seconds": 64
+      }
+    },
+    {
+      "cases": {
+        "detail": {
+          "cpu_ns": 2144886,
+          "finish_ns": {
+            "p50": 673783,
+            "p95": 1704110,
+            "p99": 2629293
+          },
+          "job_us": {
+            "p50": 24741,
+            "p95": 34337,
+            "p99": 40334
+          },
+          "n": 704,
+          "ticks": 151
+        },
+        "stock": {
+          "cpu_ns": 1917613,
+          "finish_ns": {
+            "p50": 673392,
+            "p95": 2060887,
+            "p99": 3800689
+          },
+          "job_us": {
+            "p50": 22867,
+            "p95": 32919,
+            "p99": 44033
+          },
+          "n": 704,
+          "ticks": 135
+        }
+      },
+      "common": [],
+      "finished": "2026-12-28T17:16:07.439330+00:00",
+      "group": "control",
+      "name": "k8",
+      "observed": {
+        "connected": 929,
+        "dropped": 0,
+        "errors": 0,
+        "finish": 1408,
+        "reset": 479,
+        "samples": 1652,
+        "socket": 1408,
+        "timeline": 704
+      },
+      "over_slot": 0,
+      "peak_late_ms": 47,
+      "probes": {
+        "c308/online": {
+          "clock_width_ns": 1131,
+          "drift": {},
+          "pulses": {
+            "idle": {
+              "max_gap_ns": 28368366,
+              "n": 400,
+              "over5": 1,
+              "p50": 301254,
+              "p95": 1458224,
+              "p99": 2968183,
+              "peak_ns": 10517039
+            },
+            "redis": {
+              "max_gap_ns": 23909426,
+              "n": 400,
+              "over5": 1,
+              "p50": 328754,
+              "p95": 1415485,
+              "p99": 3941577,
+              "peak_ns": 7027523
+            },
+            "wake": {
+              "max_gap_ns": 25254107,
+              "n": 399,
+              "over5": 1,
+              "p50": 84038,
+              "p95": 391001,
+              "p99": 3660429,
+              "peak_ns": 5247367
+            }
+          },
+          "queues": {
+            "inside": 161,
+            "max_gap_ns": 54867460,
+            "max_span_ns": 28567969,
+            "n": 163,
+            "p99_span_ns": 24620864,
+            "peaks": {
+              "app_n": 27,
+              "app_rx": 78767,
+              "app_tx": 2707,
+              "redis_n": 27,
+              "redis_rx": 1063,
+              "redis_tx": 1586
+            }
+          },
+          "signed_residuals": {}
+        },
+        "c308/post12": {
+          "clock_width_ns": 1212,
+          "drift": {},
+          "pulses": {
+            "idle": {
+              "max_gap_ns": 27899027,
+              "n": 1195,
+              "over5": 5,
+              "p50": 271850,
+              "p95": 1285433,
+              "p99": 4182863,
+              "peak_ns": 18628161
+            },
+            "redis": {
+              "max_gap_ns": 26708867,
+              "n": 1195,
+              "over5": 7,
+              "p50": 313941,
+              "p95": 1522132,
+              "p99": 3586224,
+              "peak_ns": 14112118
+            },
+            "wake": {
+              "max_gap_ns": 28932279,
+              "n": 1196,
+              "over5": 1,
+              "p50": 80641,
+              "p95": 170534,
+              "p99": 1066595,
+              "peak_ns": 8390211
+            }
+          },
+          "queues": {
+            "inside": 479,
+            "max_gap_ns": 68209153,
+            "max_span_ns": 34816321,
+            "n": 482,
+            "p99_span_ns": 25807257,
+            "peaks": {
+              "app_n": 27,
+              "app_rx": 77874,
+              "app_tx": 2729,
+              "redis_n": 27,
+              "redis_rx": 1791,
+              "redis_tx": 8123
+            }
+          },
+          "signed_residuals": {}
+        },
+        "c308/post4": {
+          "clock_width_ns": 1231,
+          "drift": {},
+          "pulses": {
+            "idle": {
+              "max_gap_ns": 28163431,
+              "n": 400,
+              "over5": 4,
+              "p50": 271380,
+              "p95": 1001196,
+              "p99": 4014866,
+              "peak_ns": 15626597
+            },
+            "redis": {
+              "max_gap_ns": 28373555,
+              "n": 400,
+              "over5": 3,
+              "p50": 266303,
+              "p95": 1029016,
+              "p99": 3584101,
+              "peak_ns": 16277276
+            },
+            "wake": {
+              "max_gap_ns": 24514594,
+              "n": 401,
+              "over5": 0,
+              "p50": 81690,
+              "p95": 145614,
+              "p99": 481105,
+              "peak_ns": 2015161
+            }
+          },
+          "queues": {
+            "inside": 161,
+            "max_gap_ns": 52896646,
+            "max_span_ns": 32653247,
+            "n": 164,
+            "p99_span_ns": 23499818,
+            "peaks": {
+              "app_n": 27,
+              "app_rx": 18122,
+              "app_tx": 498,
+              "redis_n": 27,
+              "redis_rx": 28,
+              "redis_tx": 2765
+            }
+          },
+          "signed_residuals": {}
+        },
+        "c308/pre12": {
+          "clock_width_ns": 912,
+          "drift": {},
+          "pulses": {
+            "idle": {
+              "max_gap_ns": 25260575,
+              "n": 1196,
+              "over5": 3,
+              "p50": 253114,
+              "p95": 1013374,
+              "p99": 3237192,
+              "peak_ns": 14299246
+            },
+            "redis": {
+              "max_gap_ns": 23601035,
+              "n": 1196,
+              "over5": 5,
+              "p50": 288716,
+              "p95": 1095875,
+              "p99": 3990309,
+              "peak_ns": 13873250
+            },
+            "wake": {
+              "max_gap_ns": 27026080,
+              "n": 1196,
+              "over5": 1,
+              "p50": 82382,
+              "p95": 181728,
+              "p99": 1157806,
+              "peak_ns": 6973502
+            }
+          },
+          "queues": {
+            "inside": 480,
+            "max_gap_ns": 53390389,
+            "max_span_ns": 33113787,
+            "n": 483,
+            "p99_span_ns": 21609279,
+            "peaks": {
+              "app_n": 27,
+              "app_rx": 83607,
+              "app_tx": 2429,
+              "redis_n": 27,
+              "redis_rx": 1102,
+              "redis_tx": 2642
+            }
+          },
+          "signed_residuals": {}
+        }
+      },
+      "profile": "B",
+      "resources": {
+        "detail": {
+          "bounded": true,
+          "closed": 889,
+          "first": {
+            "fds": 11,
+            "goroutines": 13,
+            "heap_bytes": 424056,
+            "heap_objects": 2791,
+            "rss_kib": 11156,
+            "threads": 7
+          },
+          "growth": 70,
+          "idle_final": 2,
+          "last": {
+            "fds": 24,
+            "goroutines": 13,
+            "heap_bytes": 1477664,
+            "heap_objects": 3777,
+            "rss_kib": 14168,
+            "threads": 9
+          },
+          "n": 10,
+          "peak": {
+            "fds": 36,
+            "goroutines": 26,
+            "heap_bytes": 2426624,
+            "heap_objects": 17209,
+            "rss_kib": 15448,
+            "threads": 9
+          },
+          "peak_open": 2,
+          "ticks": {
+            "sys_ticks": 62,
+            "user_ticks": 89
+          }
+        },
+        "stock": {
+          "bounded": true,
+          "closed": 829,
+          "first": {
+            "fds": 11,
+            "goroutines": 13,
+            "heap_bytes": 423808,
+            "heap_objects": 2790,
+            "rss_kib": 11112,
+            "threads": 7
+          },
+          "growth": 98,
+          "idle_final": 2,
+          "last": {
+            "fds": 24,
+            "goroutines": 13,
+            "heap_bytes": 1474112,
+            "heap_objects": 3720,
+            "rss_kib": 15100,
+            "threads": 9
+          },
+          "n": 10,
+          "peak": {
+            "fds": 36,
+            "goroutines": 26,
+            "heap_bytes": 3068704,
+            "heap_objects": 26572,
+            "rss_kib": 15672,
+            "threads": 9
+          },
+          "peak_open": 2,
+          "ticks": {
+            "sys_ticks": 63,
+            "user_ticks": 72
+          }
+        }
+      },
+      "stalls": [],
+      "started": "2026-12-28T17:14:55.863314+00:00",
+      "total": {
+        "bursts": 128,
+        "committed": 1408,
+        "http": 5632,
+        "rejected": 0,
+        "seconds": 64
+      }
+    }
+  ],
+  "candidate": "09b2d8b8db6828e401c9d750ca99815506fd19df",
+  "checks": {
+    "pairs": [],
+    "repeat_required": false,
+    "repeated": []
+  },
+  "coverage": {
+    "ambiguous": 0,
+    "clock": 0,
+    "errors": 0,
+    "missing": 0,
+    "n": 0,
+    "no_frame": 0,
+    "target": null,
+    "valid": 0
+  },
+  "go": "go1.26.12",
+  "hardware": {
+    "clock_ticks": 100,
+    "disk": {
+      "dev": "254:0",
+      "queue/logical_block_size": "4096",
+      "queue/physical_block_size": "4096",
+      "queue/rotational": "1",
+      "queue/scheduler": "[none]",
+      "queue/write_cache": "write back",
+      "size": "134217728"
+    },
+    "gomaxprocs": 2,
+    "images": [
+      "sha256:0f40c58db35a399d5d076e17bbd2adf116136b24a9842dec69fd2b04d9d2e748",
+      "sha256:994adeefa38bc359cbefd77d5f8c627127be0956aede064efec828f35c60e942"
+    ],
+    "limits": {
+      "cpu.max": "400000 100000",
+      "cpuset.cpus.effective": "0-4",
+      "memory.max": "34359738368"
+    },
+    "mysql": [
+      "8.4.13",
+      "1",
+      "1",
+      "1",
+      "4096"
+    ],
+    "platform": "Linux/x86_64",
+    "redis_version": "8.0.6"
+  },
+  "interference": true,
+  "mode": "initial",
+  "protocol": "ddb8a9650e5f97f5810788e1694aec3f0018a73ebf332cbbc39f352c2c999173",
+  "recheck": null,
+  "sha256": {
+    "k0/bursts.csv": "d52bba4d9957464f2a4ed00db7a0b4e2a4b33610a2aa5521ba81ebefdb3d9124",
+    "k0/c300/online-queues.csv": "b63da9467cb657cc902b753aeef55c690f8b81da453f1c8887552c3d588571fe",
+    "k0/c300/online.csv": "2043904c04b9c71f245b77c87058645c8aced45ae291880464cec8fa8b78ecee",
+    "k0/c300/post12-queues.csv": "8a260e59659c114ef8cdbd54ff747af71ab5effee5f824810a1c4201db9087bc",
+    "k0/c300/post12.csv": "19827dfada09c15a8d3ba553a76783fe73bdcad31718aa7aec203d429e8ca2f5",
+    "k0/c300/post4-queues.csv": "9c18cb78698792981aaea2ec4b145367e7c75c8666e71ccd1060725ca23db201",
+    "k0/c300/post4.csv": "e21d694efa992c23248de09d4ab350bffba91923d3acbfe0d928a6826536d0e9",
+    "k0/c300/pre12-queues.csv": "563e8dcb5e837b4f864b58aee4e6ab962a3450b3e5fce5baa3ebf1e77f9c61e6",
+    "k0/c300/pre12.csv": "c308fa6d1a64f77ea6fa9185d85c7eb2e0852d4ce3ae0b15765ac349663675d1",
+    "k0/clocks.json": "d8bafd64aade3f0cc8b5a7d46fd2d88b77d73d37bd461d1d6b5903b92ddefa29",
+    "k0/detail.json": "edc0a8d139e15021f9d7bd565cea002095f885a93bb2bd226aa1b3e75080ea51",
+    "k0/events.csv": "13d5d824454e1ec16c98b0e9ce30fe2cbe6deb5262d308aa1c68bba1484eb5bd",
+    "k0/latency.csv": "388ae6c36c887a101b1700b022b89324141bd37c97ae54b8e9d2319ee6b5c4e2",
+    "k0/run.json": "106e814d474ebccd84da13bbceff15b012fbb280a9c14f203afa4155d924f459",
+    "k0/samples.csv": "d9f2a4b343ffcfc4d6fefc11ad28c155508c0d677caf57fb5ea29f9fcdd5aede",
+    "k0/stock.json": "edc0a8d139e15021f9d7bd565cea002095f885a93bb2bd226aa1b3e75080ea51",
+    "k0/timeline.csv": "cbeeac60502db74a0f229bdfea5eeb50f034ddbaede0ad422385db3144ce6d04",
+    "k1/bursts.csv": "9ce0a3c09930150698b18eedc38740bea47ff991a21bce54367ffec666826d63",
+    "k1/c301/online-queues.csv": "3bb316ea1617b43d571a796eab6678765151e3ab93e3c4a4c5a49dff33235366",
+    "k1/c301/online.csv": "4ef15232210517a640a096601fc7393aed30b2e3aaea4ad9a9be3b7cfe0f0af3",
+    "k1/c301/post12-queues.csv": "7cd29d7b6b9d7a8807f829db5c735e6d01e8ee5ce68607ea5e13d10409c56cad",
+    "k1/c301/post12.csv": "51e7db405b3307026383f9dd699664739465a59f0a4182c907e21a9728cfc72e",
+    "k1/c301/post4-queues.csv": "3e0989cd33e4fe2e2a520a22ef6a221874dc3e169f86dcdbcf22a9aa7031c6f5",
+    "k1/c301/post4.csv": "2e1a7b113296b2b80f17cb7d25e8057ac8d942ec647e4e65ced90b6a67a0e692",
+    "k1/c301/pre12-queues.csv": "d1b840927519add32ba504a71d0a1bacbe860a48d4d6819bb1cee7022b9268fe",
+    "k1/c301/pre12.csv": "2d3129b3ee9b8c2f0aecc70d241c13b12c28e119c3364aa513e7f8b240faa021",
+    "k1/clocks.json": "3f1038e58e5f326a35a6c8777dd0fb15ad3c207ddcce6f8020d6c139ae55b223",
+    "k1/detail.json": "edc0a8d139e15021f9d7bd565cea002095f885a93bb2bd226aa1b3e75080ea51",
+    "k1/events.csv": "e1a7a3995cfca7597911c0869f423ac66338e8f024941d2e0c37d4e98e7dc0a9",
+    "k1/latency.csv": "9d825e42973544e2c50c50b7f8f65935b40a05178209f82a1b90187070cc2589",
+    "k1/run.json": "783470479cb5d7e80561124ed59af7a203f1dc454b1fc7065d88946873f90428",
+    "k1/samples.csv": "651e7429bfd36d499476fb02d93acd4ff36e57e31465eaf14074599a9a91f11b",
+    "k1/stock.json": "edc0a8d139e15021f9d7bd565cea002095f885a93bb2bd226aa1b3e75080ea51",
+    "k1/timeline.csv": "5808888a61f2fd4a5dcbc984b6595b2bea28f2925ebf4c1940d7145643f47532",
+    "k2/bursts.csv": "ca633ee1e303ec10fd64f8f1d0def763c461a7977b09ec677ea1de9c618425d8",
+    "k2/c302/online-queues.csv": "3de4138a2146908619e9a355f79aff1108e299538330caf195b8d35ad605a55e",
+    "k2/c302/online-watch.csv": "578058f71a522fc95b4c94a04e944c15dd0a1fc744fb07b0f26367aa880ed58a",
+    "k2/c302/online.csv": "9cb1c589a00f2c92828af298f1d59d746934d5943310840beec1524b768dfa01",
+    "k2/c302/post12-queues.csv": "3a02ec64a692a364caf4144043f5c44307d695e83145a47b8f7c1f490f22c9f1",
+    "k2/c302/post12-watch.csv": "9fc43cd528b0c3bc57abe66a93c9c10c9c1b0b42d4b276df266b46fb0d6ba5d1",
+    "k2/c302/post12.csv": "bbb81754f750f1edad5e2393fdd6803e2b39dd7b518d8ffdccf976e33862f6cd",
+    "k2/c302/post4-queues.csv": "7c52d254dc66ded0e8ed4064fb563747765a9518fc108204894fbd7fa9b6d690",
+    "k2/c302/post4-watch.csv": "59d46d18f93613e50867da7c7473180f093cd32e3d0ef2da6d4779ff70a477a1",
+    "k2/c302/post4.csv": "72636c06c37a1e8b96b3a99f5de769cb8339b8473cec9908534d909d79f4ab7c",
+    "k2/c302/pre12-queues.csv": "747d3c33a7a9bf46319f5b64aa6c37e6a65499c613dfd908f0201c83971a5ef1",
+    "k2/c302/pre12-watch.csv": "be9eb0f44ceb3ec11abc16fc3378043a3adf4f2d51fc290df238f40d9c8d8b0a",
+    "k2/c302/pre12.csv": "d3e6035ea1b461a38d2e299c927167f27636834cb9f5c682b640f6ac9be1321e",
+    "k2/clocks.json": "c126dd28661beb51ab5c31642e2ad7ffdec906729854331c4af2779b4c8df77c",
+    "k2/detail.json": "edc0a8d139e15021f9d7bd565cea002095f885a93bb2bd226aa1b3e75080ea51",
+    "k2/events.csv": "870dba9e00f8489164bf638c1a9a526fdedc72de822a4e4c6f798cf6d3ac6192",
+    "k2/latency.csv": "79e842cf9e468d77e21bb8d3f57e17ac2aa53bbace0d732a637eda9d9ed1f763",
+    "k2/run.json": "3a111c761a513f6f2bb737b69c4e06df69c63d7614f13205c9339bf4012649d8",
+    "k2/samples.csv": "f9ca19be8ea0e969e91526e2cd5c20511b391aeb6c45e14f56c0cfdbf44b6c97",
+    "k2/stock.json": "edc0a8d139e15021f9d7bd565cea002095f885a93bb2bd226aa1b3e75080ea51",
+    "k2/timeline.csv": "e5e70f2ca979a411ada314cbedc46fa9b1a40880d4946d107e8feb1ae880dc32",
+    "k3/bursts.csv": "ef5ccf79ee6b9e5349c3801fc45be402a10284be95f3d1fc67b0eacbb569fefa",
+    "k3/c303/online-queues.csv": "4e8ed1e63c599e95bc7f5867cb25adb12e74af0310376301748e0e1a445517a3",
+    "k3/c303/online.csv": "13270222c6fef351f8df7fba1dfe96a8ed7b2eedb096aa23c7ee7c10ffeff808",
+    "k3/c303/post12-queues.csv": "e4a0ab0ad2a66041e8dee15dfe0c48e81c009a4a17ba16f698a56707f2dcc463",
+    "k3/c303/post12.csv": "36af33ad92a9000ac6445bdcadce7f5bf4e1b8c84b2bbda845d681dca13a2eda",
+    "k3/c303/post4-queues.csv": "f8660fb47ad3998ded0ddaff3cdf574a8a5b607600be019d2dbadbde1f744055",
+    "k3/c303/post4.csv": "39179f06b7c94b03f3e67506a73b5cb209878aeb9e19aa3e8b3260b8bcbaf9df",
+    "k3/c303/pre12-queues.csv": "33511988b1e113b5e905ffbf64c1db75812817c83cca8700aa92235360a56c6a",
+    "k3/c303/pre12.csv": "b10db7a88bf8a57fdc863cff4faa78d250920edfd40649333015ea02ed17b894",
+    "k3/clocks.json": "0e59c0c083106c0b784cc9b717aebfec79e4e42268c7c4dc2cef12844f9ef53e",
+    "k3/detail.json": "edc0a8d139e15021f9d7bd565cea002095f885a93bb2bd226aa1b3e75080ea51",
+    "k3/events.csv": "1a2d4bdf56ddd9f512a1d3eaed5569d3b583293267090b3425b23240fb7c8c1f",
+    "k3/latency.csv": "cdd288625cea1aa1b8ae862bb6be93b38696f7716ad457bf81537529ba34b5e5",
+    "k3/run.json": "481d3588fb84c1fac0dbbf156f58ec89e3570fa34b718be0f6f2b471366243b6",
+    "k3/samples.csv": "d9f2a4b343ffcfc4d6fefc11ad28c155508c0d677caf57fb5ea29f9fcdd5aede",
+    "k3/stock.json": "edc0a8d139e15021f9d7bd565cea002095f885a93bb2bd226aa1b3e75080ea51",
+    "k3/timeline.csv": "a3bbe936f121f66f626b7301be3496d55ca1d507cc7b7332fdd420788b97dc05",
+    "k4/bursts.csv": "9d0aeedf1e01311aebd0f9230428390d816e9892a5603d1277c1d99848523639",
+    "k4/c304/online-queues.csv": "860897ebff00bdeca5cf1e184e5f57944e1ab1e074047220bbb1bc902525081e",
+    "k4/c304/online-watch.csv": "bb122373d1282a2fab4aee3f720994265231678e43b1f9ba76866327e7fced30",
+    "k4/c304/online.csv": "3fb257e98c8717029740a114ea605f804ed9b47964ec09709e42254d3eb4f37e",
+    "k4/c304/post12-queues.csv": "ee84d339d37dc86c5730189c7dd8089d0742270ce48b7161fbdf0ee2b7c2c4f4",
+    "k4/c304/post12-watch.csv": "661217c2bdc72094a0474b5c4f457262aadca304be413bf5660e0a158b012657",
+    "k4/c304/post12.csv": "f3ef0d0ad14699631f255c02ce2f864ea2a3d819de16d55d43bd24cb55f99adf",
+    "k4/c304/post4-queues.csv": "3ee9bd239e301b5b6ca4ba25d60f26e1b22b31650f3545034110790d7fa624d6",
+    "k4/c304/post4-watch.csv": "1125d574bd6f867b564b9fa58f9aa7eacb530169d62e53b267256262f02e1b80",
+    "k4/c304/post4.csv": "4354b2f24920908077475719082593602d737018e4ea7925615442b2209efd39",
+    "k4/c304/pre12-queues.csv": "66948f0148a2a851f5c3b4b7a16f8594116a3f6852aa5841b31fd7849fbe20fa",
+    "k4/c304/pre12-watch.csv": "31ef1d713d3ddda5625bd39bcd8ea6c6b0b297011522a1272b7dcf6ab484ba8b",
+    "k4/c304/pre12.csv": "2475ebaf2bded0aa6ce3ceac6862677b8ccadf640527c701bcc2e9b930cbf6a0",
+    "k4/clocks.json": "a9f006c8e554d3a5c601e8e9d08bd987174f16a407f775429c99a1334ebd5d78",
+    "k4/detail.json": "edc0a8d139e15021f9d7bd565cea002095f885a93bb2bd226aa1b3e75080ea51",
+    "k4/events.csv": "bfe7b1eff4eee0d2dc14e5e5bc428a0af679b1cd5202a2f60e242541a6d3cb95",
+    "k4/latency.csv": "ab3c458862826ee18743dc1ac6ac05cb43e9d377643e63bd0f77713ff09e02a4",
+    "k4/run.json": "ac3d085b7754b3eabd839de80bebe110bf28d54c0d5662e089b0336f2bd611fc",
+    "k4/samples.csv": "d9f2a4b343ffcfc4d6fefc11ad28c155508c0d677caf57fb5ea29f9fcdd5aede",
+    "k4/stock.json": "edc0a8d139e15021f9d7bd565cea002095f885a93bb2bd226aa1b3e75080ea51",
+    "k4/timeline.csv": "822cc266b65d305e7310e100aec90fdc5df95f0bebabf864233148f44dad1743",
+    "k5/bursts.csv": "354f4dcfde3ed7115477f67164b71f36994b6fd6cf8e6edb9965ed57e2b20cf5",
+    "k5/c305/online-queues.csv": "d2c04628b2f8168b99877f3a042e0690df50346d733d26721d90f8f922db7b12",
+    "k5/c305/online.csv": "d0195c8e6222eba8ed4ce3ce015e391e0db1aa677d1579dc6e80a645f9c88900",
+    "k5/c305/post12-queues.csv": "47123714b539ce9802a53bb95015177e7d9355a15530599141e509204664e825",
+    "k5/c305/post12.csv": "42fe360eb355ecbb2488a4b150d53fe171e978c162d487207bf3bcfb84778f28",
+    "k5/c305/post4-queues.csv": "d55225397dc5b25cfe94fbf223ac33322158a5097ed61b5122c42453a6e9874a",
+    "k5/c305/post4.csv": "05acbc17c5ca455860bb577bc722d63da69811de9fcbcbdb34032c2d823fa0d8",
+    "k5/c305/pre12-queues.csv": "2a622f978c0e0ea758b787a5048b6dbdeaaebbe5d06bea6128a4045c4fb092d9",
+    "k5/c305/pre12.csv": "a9780a09d10df48f4b713de63a84c846aa1793748ca960aafc18fbcc9bab5ada",
+    "k5/clocks.json": "81b0656303f5fcc3ead501e0945c9f18706ca2c96f7c10a7f0b14a0ca7ab36a5",
+    "k5/detail.json": "edc0a8d139e15021f9d7bd565cea002095f885a93bb2bd226aa1b3e75080ea51",
+    "k5/events.csv": "e22c5bb9c95dd36f1b9c82f26a6a647982f8363bf660b3c27eafad5b6c041e87",
+    "k5/latency.csv": "207b84e9b7217c418b2129a918cb09226acc6e7e41e9958f269d9839b3409dcb",
+    "k5/run.json": "4680619d419843654b2a783df723b568e18d14c50111a72367e19177821db50c",
+    "k5/samples.csv": "d9f2a4b343ffcfc4d6fefc11ad28c155508c0d677caf57fb5ea29f9fcdd5aede",
+    "k5/stock.json": "edc0a8d139e15021f9d7bd565cea002095f885a93bb2bd226aa1b3e75080ea51",
+    "k5/timeline.csv": "1b476413b675c779e832b42269d9860c0028d7d6db9a830e41402d031bfafbcc",
+    "k6/bursts.csv": "b48ec99e33942b6571c16d0484df1349b6d2bd44ea4eb829ad4c22e5f9083009",
+    "k6/c306/online-queues.csv": "47d223b64c7763212a52016ed5b97847751b48f20bc2662a135d33c5742797dc",
+    "k6/c306/online-watch.csv": "49e0b77441257a6e3201fb0f5e887c752de679cbab08e7a3f869b57f73039262",
+    "k6/c306/online.csv": "22c408e81201fd6e9a70315a81a94969f8d1c9e305152e3002f795e6a5c92753",
+    "k6/c306/post12-queues.csv": "c0e561504ba26029364481c502f552912bfa07dafdf05667665fbd19fd7f4b5b",
+    "k6/c306/post12-watch.csv": "7b6c99bf96ab53731bc7a8af9aa330687c17e518c9a9ecabe177ea0e1cbd675c",
+    "k6/c306/post12.csv": "521122926bcc0b94883c7e9e91871f0837c26846a07b9419921ac930f71e73a4",
+    "k6/c306/post4-queues.csv": "6a76fdd9524aa922864263981b3f5c5f60c73ca14b5f3710b162715971afce2b",
+    "k6/c306/post4-watch.csv": "f7a0e22157147d8087c63752e6b9bb710af84a1d9cf0b3eaefbce397bad2f26d",
+    "k6/c306/post4.csv": "a75b595e62cedf14d1d91c3ac4151a90b225ee35b4c60d57862fd9b248da95f2",
+    "k6/c306/pre12-queues.csv": "13b8474c876baa5aa5c7e3d2467848b95c70f970c34cdc488dc58cf4666b61cc",
+    "k6/c306/pre12-watch.csv": "886082ef1f1fd4825968dff69323f20e9df89dedbed5a39ec45eea94429fe986",
+    "k6/c306/pre12.csv": "6aa4eb93cd02f55dc48998e07b201026efccdb84cdaa2e7b7901842df1faaa7b",
+    "k6/clocks.json": "9e185e61260a9241586db5cebd8b9eeb198338b49a38bec20146de1949cc77cf",
+    "k6/detail.json": "edc0a8d139e15021f9d7bd565cea002095f885a93bb2bd226aa1b3e75080ea51",
+    "k6/events.csv": "af3ca21445401c2ba0dae3e993319c9c6732b93b90065b4e6e5d7544523aa706",
+    "k6/latency.csv": "384078c395b55be5223e9df913b90f18cb09befce37c55caf8551701c2825082",
+    "k6/run.json": "0cf331aef8364e1b7ed71e0ad3312e5a4c899b354d89ed658621e5a88f8cdc28",
+    "k6/samples.csv": "de3fdc310ca5e5bae43dceb0addd6fd13df1d70a194fb39b27d716fa0e7d2d0b",
+    "k6/stock.json": "edc0a8d139e15021f9d7bd565cea002095f885a93bb2bd226aa1b3e75080ea51",
+    "k6/timeline.csv": "4987cfa91455e05f3a2181ab857659330969f58655fda2b9ff9ea936c0f290c5",
+    "k7/bursts.csv": "f1372f352d6f5396b5dab7778cea06b87d20fb34121ceaf93fe5d5ee1fe16ebf",
+    "k7/c307/online-queues.csv": "87444569229a5edbe83b610748750de8013844f961bf20849de9ee38128a8b2f",
+    "k7/c307/online.csv": "6b17e9e3fceae218fd4f3ed3b395e368e82ead6e4406bff7c43c8f16fb547c18",
+    "k7/c307/post12-queues.csv": "4bf299a84ba959ad54ecf66cf9216547decb237c835284c5f1a157349e922ef6",
+    "k7/c307/post12.csv": "dc664b4e0fe907b413b276379d1ccf946ccb1e5ec4234356a8f25753fb37d1ca",
+    "k7/c307/post4-queues.csv": "d75ba88ee319f5ba8dc3928154d22109b8fb183a144c148558b7f1e5c6dac6cd",
+    "k7/c307/post4.csv": "b51673c4f15452d79eff17a28a144e4bd2cb50e95360c5fd4c392a2964258710",
+    "k7/c307/pre12-queues.csv": "584411db7861618f3493c5311203a9f6916b5f5b89248a662482f3688f27ccf7",
+    "k7/c307/pre12.csv": "c16b26408da9295250e4ae7ec59d8929f8277ffbdc6b61573ee5b5b57bac15d6",
+    "k7/clocks.json": "64a7bfb0d555a3d509501895230f25df1ac33b76baf24785958ef96eb1452ce9",
+    "k7/detail.json": "edc0a8d139e15021f9d7bd565cea002095f885a93bb2bd226aa1b3e75080ea51",
+    "k7/events.csv": "71b427f93c0e8b967eda81301fa4349cd61549f4d5087387af9d98a8ba390d79",
+    "k7/latency.csv": "fcc583c96c0b0a41ba863a79059611181ff3d8a00ed0d4828986da5c71ca5012",
+    "k7/run.json": "7b48aba15872da5741a00310ca24ad739c72e94e087df47a5755918f68bf6d2b",
+    "k7/samples.csv": "d9f2a4b343ffcfc4d6fefc11ad28c155508c0d677caf57fb5ea29f9fcdd5aede",
+    "k7/stock.json": "edc0a8d139e15021f9d7bd565cea002095f885a93bb2bd226aa1b3e75080ea51",
+    "k7/timeline.csv": "5a1e1b5e7863a6c5ebe57c7635f95358dcf4694decd9f319eb99a9165c98ffc1",
+    "k8/bursts.csv": "094f6c29b8d10f1f132990185104de3d0d89d5308de55f3cb407bdf9d88189ba",
+    "k8/c308/online-queues.csv": "d2d23a912e73f9f06fcee6938334e9e8dad886904d722579697e91b00196cfab",
+    "k8/c308/online.csv": "e21b8d0d6d788b7cededa31d60f4cc76b43af006fb1e91a61226ed5bc68dbd2d",
+    "k8/c308/post12-queues.csv": "60a08a936e9441a57f419dfb0bca1039a1eb686657b9e94a6015e1adf0d6fce4",
+    "k8/c308/post12.csv": "b5ec0b248b2bc318aa27b5f3bb017406d4bb6badf4dee1b329a1e897a0dc27b4",
+    "k8/c308/post4-queues.csv": "129aa32efe17a5e0422d9af1d1fb1cdb9d653cf974c7fde07b3896090e5a5c03",
+    "k8/c308/post4.csv": "ed2869b1e057a3d5987bbd6c8f25341b6cce85399185a7fcadec776a9bedf31a",
+    "k8/c308/pre12-queues.csv": "6e21061ccef65af2388ef552327a10c9378abb85e7147c83ae941c00903a7be0",
+    "k8/c308/pre12.csv": "f143f3baebea8788ed705f8bdd4bafcbd2fa498b5d774346e264b4cd052024af",
+    "k8/clocks.json": "a0b40228044de1467053b58da8b80e798bec78cff74e51fbc18794e6edbba857",
+    "k8/detail.json": "edc0a8d139e15021f9d7bd565cea002095f885a93bb2bd226aa1b3e75080ea51",
+    "k8/events.csv": "b5b3ce175457c92ffeb4e6142ccce6c73de5fa62e24b71df7ac63c82f55b2f27",
+    "k8/latency.csv": "b34e180ff5cbd788b390d703c5167693e08c78e7f7a5d9aa2b8a947b2a662b13",
+    "k8/run.json": "0d157f40bf431618282465b0761c249e83c9ead97f4ff30fbcc13dce3becaf81",
+    "k8/samples.csv": "d9f2a4b343ffcfc4d6fefc11ad28c155508c0d677caf57fb5ea29f9fcdd5aede",
+    "k8/stock.json": "edc0a8d139e15021f9d7bd565cea002095f885a93bb2bd226aa1b3e75080ea51",
+    "k8/timeline.csv": "16bcbc4c483b3d0362c3778235dc2a67d6f7bd124901a3f6841db2255a5b1d09"
+  },
+  "total": {},
+  "trials": []
+}
