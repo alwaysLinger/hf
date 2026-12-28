@@ -34,6 +34,11 @@ func (m *moduleInfo) version() string {
 type ComponentInfo struct {
 	Version, Framework, Min, Before string
 	Mount, Template                 string
+	// ImportedBy records the first marked parent of a transitive component.
+	// Explicit registrations have no parent, even when also reached indirectly.
+	ImportedBy string
+	// Replacement identifies a module proxy replacement, never a filesystem path.
+	Replacement string
 }
 
 func metadata(pkg *types.Package, name string) (string, error) {
@@ -75,6 +80,17 @@ func describeComponent(pkg *types.Package, version, framework, mount string) (Co
 	return info, nil
 }
 
+// ComponentVersionError contains only validated module versions, so callers
+// can report a conflict without forwarding build output or template values.
+type ComponentVersionError struct{ Framework, Min, Before string }
+
+func (e *ComponentVersionError) Error() string {
+	if e.Framework == "" {
+		return "component requires a verifiable framework version; use a pinned module"
+	}
+	return fmt.Sprintf("incompatible framework %s (min=%s before=%s)", e.Framework, e.Min, e.Before)
+}
+
 func (i ComponentInfo) checkVersion() error {
 	if i.Min == "" && i.Before == "" {
 		return nil
@@ -88,11 +104,11 @@ func (i ComponentInfo) checkVersion() error {
 		return errors.New("empty framework version range")
 	}
 	if !semver.IsValid(i.Framework) {
-		return errors.New("component requires a verifiable framework version; use a pinned module")
+		return &ComponentVersionError{"", i.Min, i.Before}
 	}
 	if (i.Min != "" && semver.Compare(i.Framework, i.Min) < 0) ||
 		(i.Before != "" && semver.Compare(i.Framework, i.Before) >= 0) {
-		return fmt.Errorf("incompatible framework %s (min=%s before=%s)", i.Framework, i.Min, i.Before)
+		return &ComponentVersionError{i.Framework, i.Min, i.Before}
 	}
 	return nil
 }

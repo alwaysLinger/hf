@@ -371,6 +371,14 @@ func scan(root string) (*Plan, error) {
 			if err != nil {
 				return nil, fmt.Errorf("%s: component %s: %w", origin, u.ImportPath, err)
 			}
+			// Local origins are modules/.../file.go:line. Other origins use
+			// import-path/file.go:line and identify the first marked parent.
+			if !strings.HasPrefix(origin, "modules/") {
+				info.ImportedBy = filepath.ToSlash(filepath.Dir(origin))
+			}
+			if u.Module != nil && u.Module.Replace != nil && u.Module.Replace.Version != "" {
+				info.Replacement = u.Module.Replace.Path + "@" + u.Module.Replace.Version
+			}
 			plan.Catalog[u.ImportPath] = info
 			if checkWeave {
 				if err := weaving.CheckComponent(root, u.Dir, u.GoFiles); err != nil {

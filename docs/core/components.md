@@ -55,6 +55,30 @@ go run . component:welcome 42
 
 需要更改业务行为时修改 `entry.go`。修改绑定、配置声明或切面后执行 `hf generate .` 和 `hf check .`。
 
+## 预览组件变更
+
+先在消费项目中运行 `hf check .` 确认装配有效。把下列占位路径和版本换成可下载的真实组件。安装预览用于尚未注册的组件，移除预览用于已由工具注册的组件。
+
+~~~sh
+hf component install --dry-run example.org/addons/audit@v1.2.3
+hf component remove --dry-run --json example.org/addons/audit
+~~~
+
+预览从当前目录或末尾的 `DIR` 向上查找到最近的 Go 模块。工具把应用复制到私有临时目录，在副本上执行同一套安装或移除逻辑并复查装配。原项目和部署产物保持不变。正常安装和移除仍需在项目根目录运行或指定根目录。预览不锁定依赖，实际执行前请复核版本和本地修改。
+
+- `file` 列出内容发生变化的相对路径。`module` 列出 `go.mod` 中的版本变化，包括新增的间接依赖。
+- `component` 列出注册变化与保留项。传递依赖的 `via` 是首次发现它的上级组件。共享组件在移除一个入口后可能仍被使用。带版本的替换会显示实际模块路径和版本。`unknown` 表示无法证实组件版本。
+- `command` 列出新增、移除或帮助信息变化的应用命令。不会执行命令、启动服务或输出配置值。
+- `config` 列出保留的 `config/components/*.json`。与发布模板字节不同会提示 `differs`，仅调整格式也可能触发提示。移除组件不会删除这些文件或执行 `go mod tidy`。
+
+给预览加 `--json` 可读取 `data.framework`、`data.target`、`data.changes` 和 `data.notes`。失败时检查非零退出状态和 `error.code`、`error.hint`。例如 `component_version_conflict` 表示目标版本不可用、存在替换、可能改变框架版本或无法满足声明的版本范围。`modified_registration` 表示移除会影响本地改动。工具不会把失败当作无变化。
+
+预览按单模块模式执行 Go 命令，可访问模块代理并更新外部缓存。临时目录和 Go 缓存应在项目外。指向项目外的相对 `replace` 在副本中可能指错目录，预览会拒绝这种布局。先在独立副本中调整替换路径再验证。
+
+私有副本排除根目录的 `.git/`、`dist/`、`config/`、`secrets/`，也排除项目内 `HF_CONFIG_DIR`、`HF_SECRETS_DIR` 指定的目录及各层的 `.env`、`.env.*`。已发布的组件配置在原目录只读比对。其他普通文件会复制以支持 `go:embed` 等构建输入，请将私密文件放入排除目录，不要嵌入运行时配置。避免使用符号链接和特殊文件。
+
+按 Ctrl+C 中断时，工具会等待当前子命令退出并清理副本。若收到 `preview_cleanup` 或进程被强制终止，请检查系统临时目录中本次留下的 `hf-preview-*`。
+
 ## 安装带版本的第三方组件
 
 应用已经通过 Go 模块固定框架版本时，在应用根目录执行下列命令。请把示例路径和版本换成你信任且能通过 Go 模块代理下载的组件。

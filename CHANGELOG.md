@@ -4,11 +4,12 @@
 
 以下功能需要使用当前主线源码，未包含在 `v0.1.0-beta.1` 候选包内。
 
+- [组件安装和移除](docs/core/components.md#预览组件变更)新增 `--dry-run`，在临时副本核对依赖、文件、命令和配置。[`hf upgrade --plan`](docs/quick-start/install.md#评估应用升级) 识别框架来源并提示升级注意事项。两种预览支持 JSON，保留原应用。
 - [`hf doctor --system`](docs/quick-start/cli.md#环境诊断与-json-输出) 可在项目外检查当前 Go 工具链、工作区和工具来源。`doctor`、`check`、`new`、`build` 支持 `--json`，失败时提供错误码和修复建议。
 - [`hf dev`](docs/quick-start/cli.md#开发时自动重启) 在源码或配置变更后重新编译并重启服务。重建失败时保留旧服务。默认只启动 HTTP，可通过 `--with` 选择队列消费者和调度进程。
 - [`hf run` 和 `hf serve`](docs/quick-start/cli.md#从源码运行应用) 可在业务子目录执行应用命令或启动 HTTP 服务，保留部署目录和校验文件。
 - [主模块压缩包](docs/quick-start/install.md#模块下载范围)排除仓库研发记录，减少安装和更新时的模块下载量及缓存占用。应用依赖和最低 Go 版本保持不变。
-- [`hf list --app` 和 `hf help --app`](docs/quick-start/cli.md#从源码查询应用命令) 可从项目子目录或指定目录查询应用命令，无需构建部署包。用 `hf help build`、`hf help make api` 查看工具命令的用法。原有 `hf list` 和 `hf list --json` 输出保持不变。
+- [`hf list --app` 和 `hf help --app`](docs/quick-start/cli.md#从源码查询应用命令) 可从项目子目录或指定目录查询应用命令，无需构建部署包。用 `hf help build`、`hf help make api` 查看工具命令的用法。
 - 新增 [`hf list` 和 `hf describe`](docs/quick-start/cli.md#查看命令与装配)、[四个代码生成器](docs/quick-start/generators.md)以及应用的 JSON 帮助和静态路由查询。已注册的同名路由查询命令优先。
 - 新建调度项目可使用 [`schedule:list`](docs/services/scheduler.md)。应用可[按需注册迁移命令](docs/data/migrations.md#注册迁移命令)，提供只读状态、显式升级和单步回退。
 - [`hf build` 生成的应用](docs/quick-start/cli.md#查看应用帮助)支持顶层、`serve` 和业务命令的 `--help` 与 `-h`。原先单独接收帮助参数的命令可用 `app ping -- --help` 显式透传。

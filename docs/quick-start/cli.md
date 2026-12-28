@@ -33,7 +33,7 @@ hf update
 hf version
 ~~~
 
-`hf update` 只替换命令行工具。应用的 `go.mod`、`go.sum`、随附的 `framework/` 和生成代码保持原样。要升级应用，请按[安装手册](install.md)单独处理依赖并验证。
+`hf update` 只替换命令行工具。应用的 `go.mod`、`go.sum`、随附的 `framework/` 和生成代码保持原样。要升级应用，先用 [`hf upgrade --plan`](install.md#评估应用升级) 查看依赖来源和本地差异，再单独处理依赖并验证。
 
 | 命令 | 选择规则 |
 | --- | --- |
@@ -84,6 +84,8 @@ hf version
 | `hf make module catalog` | 新建服务、`GET /catalog` 和 `catalog` 命令 |
 | `hf make service greeting` | 给同一业务方法添加 HTTP、RPC、命令和任务入口 |
 | `hf component install IMPORT_PATH@VERSION` | 安装指定版本并注册外部组件 |
+| `hf component install --dry-run IMPORT_PATH@VERSION` | [预览依赖、文件和命令的变化](../core/components.md#预览组件变更) |
+| `hf component remove --dry-run IMPORT_PATH` | 预览取消注册及保留的配置。两种预览均可加 `--json` |
 | `hf component check` | 检查当前装配与组件声明的框架版本范围 |
 | `hf component publish IMPORT_PATH` | [导出组件配置](../core/components.md)，保留已有文件 |
 | `hf make component welcome` | 创建包含配置、接口绑定、作用域和切面的组件 |

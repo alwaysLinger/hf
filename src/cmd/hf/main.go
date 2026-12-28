@@ -47,6 +47,8 @@ func run(args []string) error {
 		return nil
 	case "update":
 		return update(args[1:])
+	case "upgrade":
+		return preview("upgrade", args[1:])
 	case "run":
 		return runApplication(args[1:])
 	case "dev":
