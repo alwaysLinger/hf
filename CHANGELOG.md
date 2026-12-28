@@ -14,6 +14,7 @@
 - 新建调度项目可使用 [`schedule:list`](docs/services/scheduler.md)。应用可[按需注册迁移命令](docs/data/migrations.md#注册迁移命令)，提供只读状态、显式升级和单步回退。
 - [`hf build` 生成的应用](docs/quick-start/cli.md#查看应用帮助)支持顶层、`serve` 和业务命令的 `--help` 与 `-h`。原先单独接收帮助参数的命令可用 `app ping -- --help` 显式透传。
 - [`hf update`](docs/quick-start/cli.md#更新-hf) 支持检查版本、按主线或正式版更新、指定版本、`--force` 同版本重装和离线回滚。终端显示下载量、编译包数和逐项校验进度，已有应用的依赖与生成代码保持不变。
+- 新增 [安装和回滚演练](docs/quick-start/install.md#隔离验证安装和回滚)，可在 Linux 和 macOS 上分别核对本地代理安装、工具自检失败恢复及远端固定版本安装，输出 JSON 报告。
 - Go 模块从 `github.com/hyperf/hyperf-go` 迁到 `github.com/hyperf/hf`，命令仍为 `hf`。已有应用需同步更新 import、模块依赖和随附运行时，详见[迁移说明](docs/quick-start/install.md#从旧模块迁移)。
 - [Redis 客户端](docs/data/cache.md#配置-redis)升级到 go-redis v9.17.3，修复反复拒绝连接后已完成的拨号请求在连接池中累积的问题。已有应用需检查其模块依赖并重新构建。
 - [队列按键分区](docs/services/queue.md#按键分区处理同步任务)新增可选的 `queue.NewPartitions` 和 `Do`，让使用独立流和驱动的同步任务可以并发处理。补充 Redis 已执行 XACK 但客户端未收到回执时的对账与重放说明。

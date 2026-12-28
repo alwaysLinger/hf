@@ -1499,3 +1499,44 @@ jobs:
           go build -mod=readonly -o "$RUNNER_TEMP/hf" ./src/cmd/hf
           python3 -B scripts/cli3-restart.py "$RUNNER_TEMP/hf"
           python3 -B scripts/cli3-redis.py "$RUNNER_TEMP/hf" --redis-port 16379
+
+  cli6-distribution:
+    name: CLI-6 / ${{ matrix.os }} / Go ${{ matrix.go }} / native installation and recovery
+    if: github.event_name == 'push' && github.repository == 'hyperf/hf' && contains(github.event.head_commit.message, '[cli6-live]')
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            go: '1.26.12'
+          - os: macos-15
+            go: '1.27.0'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: ${{ matrix.go }}
+          cache: false
+      - name: Reject substituted modules, wrong targets and damaged packages
+        run: python3 -B scripts/cli6-test.py
+      - name: Rehearse local proxy, recovery, offline package and cross-build
+        run: |
+          python3 -B scripts/cli6_distribution.py > "$RUNNER_TEMP/local.json"
+          cat "$RUNNER_TEMP/local.json"
+      - name: Install the exact public GitHub revision with Go checksum verification
+        run: |
+          python3 -B scripts/cli6_distribution.py --remote "$GITHUB_SHA" > "$RUNNER_TEMP/remote.json"
+          cat "$RUNNER_TEMP/remote.json"
+          git diff --exit-code
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: cli6-checks-${{ matrix.os }}
+          path: |
+            ${{ runner.temp }}/local.json
+            ${{ runner.temp }}/remote.json
+          if-no-files-found: error
+          retention-days: 14

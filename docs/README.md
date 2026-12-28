@@ -4,7 +4,7 @@
 
 ## 快速入门
 
-- [安装与环境要求](quick-start/install.md) · [模块下载范围](quick-start/install.md#模块下载范围)、从源码或固定提交安装、迁移模块路径、校验发行包和回退应用
+- [安装与环境要求](quick-start/install.md) · [模块下载范围](quick-start/install.md#模块下载范围)、从源码或固定提交安装、[隔离验证安装和回滚](quick-start/install.md#隔离验证安装和回滚)、迁移模块路径、校验发行包和回退应用
 - [变更记录](../CHANGELOG.md) · Beta 适用范围和已知限制
 - [创建第一个服务](quick-start/overview.md) · 生成、调用、修改和重启
 - [目录结构](quick-start/structure.md) · 区分业务源码、配置和自动生成的文件

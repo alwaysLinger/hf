@@ -99,9 +99,25 @@ go install -trimpath "github.com/hyperf/hf/src/cmd/hf@${version:?set version}"
 
 输出应包含 `framework github.com/hyperf/hf` 和目标版本。固定模块工程没有随附的 `framework/`，首次构建需要能下载依赖。
 
+## 隔离验证安装和回滚
+
+在 Linux 或 macOS 上使用已核对的干净 HF 源码仓库、Python 3.9 以上版本和本机 Go 工具链。临时目录需位于仓库外。脚本会下载缺少的依赖，并为安装创建独立的 `GOBIN`、模块缓存和编译缓存。它只更新临时工具，退出时清理临时项目和程序。报告建议保存在仓库外。
+
+~~~sh
+out=$(mktemp -d)
+python3 -B scripts/cli6_distribution.py > "$out/local.json"
+python3 -B scripts/cli6_distribution.py --remote "$(git rev-parse HEAD)" > "$out/remote.json"
+~~~
+
+本地演练把同一份源码放到文件代理的两个临时版本中。它会从空缓存安装，再移除代理上的目标 ZIP、保留 Go 查询弃用信息所需的版本列表，验证二次安装命中缓存。随后检查同版本强制重装、指定版本更新和离线回滚。为检查恢复流程，第三个测试程序仅在替换后的自检中故意失败。脚本核对当前程序与备份均已恢复，并比对随附运行时项目和固定模块项目的文件摘要，包括后者的 `dist/`。
+
+远端演练要求当前提交已在 GitHub 公开可读。脚本直连 GitHub 解析完整提交号，保留 Go 公共校验和验证，安装解析出的固定版本并执行 `hf update --check`。新提交的校验和可能尚未同步。重试耗尽后请保留失败信息，稍后在同一提交重试。
+
+两份 JSON 分别记录宿主平台、工具链、版本、耗时、文件大小和 SHA-256。主模块 ZIP 需排除 `plans/`，压缩后最多 8 MiB，展开后最多 16 MiB。`local-prebuilt` 使用本次生成的临时归档，`cross-build` 只检查目标文件的构建信息，`executed` 为 `false`。这些步骤不会上传程序或创建发行版。
+
 ## 校验发行包
 
-单服务验证环境为 Linux/amd64，Go 1.26.12 或 1.27.0。Linux/arm64、macOS/amd64 和 macOS/arm64 只有交叉构建检查。在可信的 GitHub Pre-release 中核对提交和工具链，下载四个压缩包和 `SHA256SUMS` 到独立目录。下例以旧路径的 Beta 候选为例，在包含四个压缩包和 `SHA256SUMS` 的目录中执行，使用 GNU 工具验证 Linux/amd64 包。
+旧路径 Beta 候选的单服务验证环境为 Linux/amd64，Go 1.26.12 或 1.27.0。该候选的 Linux/arm64、macOS/amd64 和 macOS/arm64 只有交叉构建检查。在可信的 GitHub Pre-release 中核对提交和工具链，下载四个压缩包和 `SHA256SUMS` 到独立目录。下例以旧路径的 Beta 候选为例，在包含四个压缩包和 `SHA256SUMS` 的目录中执行，使用 GNU 工具验证 Linux/amd64 包。
 
 ~~~sh
 sha256sum -c SHA256SUMS
