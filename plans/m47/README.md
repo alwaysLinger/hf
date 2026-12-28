@@ -121,6 +121,26 @@ GOFLAGS=-race bash scripts/m47-soak.sh smoke "$out/$(go env GOVERSION)-smoke"
 - Go 1.26.12、1.27.0 分别完整通过 `bash scripts/check.sh`，含 9 模块工作区、核心、适配器、归档、生成应用和固定模块安装。[本地模块代理](../../src/internal/modproxy/main.go)验证合成包，解压后约 484 MiB，其中约 481 MiB 来自 plans。距离 Go 500 MiB 上限约 16 MiB，后续增加大体积记录前需重新核算。验证使用临时目录，没有发布产物。
 - Go 1.28rc1 分别通过 `bash scripts/check.sh workspace`、`core`、`adapters`、`release`。RC1 只用于兼容性回归，正式性能比较仍采用上述两个稳定版。
 
+### 包含原始记录的主线安装
+
+在 Linux/amd64 的独立目录中，用 Go 1.26.12 将已安装的 `50a93ca` 更新到[首份完整记录](https://github.com/hyperf/hf/commit/69c8d8330e2557240b07c57ff57355ef7cbd1bcf)。交互终端显示 HF 包 171.8 MiB、编译 19 个包和 4/4 项校验通过。同版本 `--force` 重装命中缓存，编译计数为 0，安装后自检通过。包数和耗时受本地缓存影响。
+
+该版本的 Go 模块压缩包为 180,143,849 字节，归档内文件总计 507,656,225 字节，距解压上限余 16,631,775 字节。可在工作区外按顺序复算这三个数值。
+
+~~~sh
+go mod download -json github.com/hyperf/hf@v0.0.0-20261228084917-69c8d8330e25 | python3 -c '
+import json, os, sys, zipfile
+path = json.load(sys.stdin)["Zip"]
+with zipfile.ZipFile(path) as archive:
+    size = sum(f.file_size for f in archive.infolist())
+    print(os.path.getsize(path), size, 500 * 1024**2 - size)
+'
+~~~
+
+### 远端核对
+
+[首轮运行](https://github.com/hyperf/hf/actions/runs/52260053097)在 `69c8d83` 上通过 27 项，另有 22 项未选中。[M47 的 RC1 专项](https://github.com/hyperf/hf/actions/runs/52260053097/job/161611433179)在检出仓库时达到 30 分钟上限并取消，尚未运行校准和负载，首轮验收不完整。补录安装实测后在新提交上重新核对全套任务。
+
 交付提交用 `[m20-live] [m41-live] [m42-live] [m43-live] [m44-live] [m45-live] [m46-live] [m47-live]` 选择[工作流](../../.github/workflows/ci.yml)。按同一提交在 [Actions](https://github.com/hyperf/hf/actions/workflows/ci.yml) 核对 28 个任务，包括三版常规回归、归档、数据服务、GTID、PHP 对照，以及 M41 至 M47 各三版专项。未触发的任务不计入通过数。
 
 后续建议先重复校准 Go 1.26.12 的采样开销，将进程预热与前窗分开，并围绕最长 171.665 ms 的缺测区间对照独立采样与主机调度记录。保留现有池参数和全量窗口作为对照。
