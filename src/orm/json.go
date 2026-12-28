@@ -4,7 +4,7 @@ import (
 	"database/sql/driver"
 	"errors"
 
-	"github.com/hyperf/hyperf-go/src/serializer"
+	"github.com/hyperf/hf/src/serializer"
 )
 
 // JSON binds a typed JSON document through database/sql. Valid is false

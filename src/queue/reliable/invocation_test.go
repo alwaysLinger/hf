@@ -4,10 +4,10 @@ import (
 	"context"
 	"testing"
 
-	"github.com/hyperf/hyperf-go/src/contextx"
-	"github.com/hyperf/hyperf-go/src/di"
-	"github.com/hyperf/hyperf-go/src/invocation"
-	"github.com/hyperf/hyperf-go/src/queue"
+	"github.com/hyperf/hf/src/contextx"
+	"github.com/hyperf/hf/src/di"
+	"github.com/hyperf/hf/src/invocation"
+	"github.com/hyperf/hf/src/queue"
 )
 
 func TestM17InvocationReliable(t *testing.T) {

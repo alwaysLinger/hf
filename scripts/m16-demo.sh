@@ -10,7 +10,7 @@ unset HF_API_READER HF_API_WRITER
 work=$(mktemp -d)
 trap 'chmod -R u+w "$work"; rm -rf -- "$work"' EXIT
 version=$(cat VERSION)
-module=github.com/hyperf/hyperf-go
+module=github.com/hyperf/hf
 go build -mod=readonly -o "$work/hf" ./src/cmd/hf
 go build -mod=readonly -o "$work/stage" ./src/internal/modproxy
 go list -deps -mod=readonly ./src/starter/... >/dev/null

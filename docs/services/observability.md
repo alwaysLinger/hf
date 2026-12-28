@@ -67,8 +67,8 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/hyperf/hyperf-go/src/telemetry"
-	"github.com/hyperf/hyperf-go/src/web"
+	"github.com/hyperf/hf/src/telemetry"
+	"github.com/hyperf/hf/src/web"
 )
 
 //hyperf:route GET /preview

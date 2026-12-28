@@ -1,4 +1,4 @@
-module github.com/hyperf/hyperf-go/src/labs/scheduler
+module github.com/hyperf/hf/src/labs/scheduler
 
 go 1.26.0
 

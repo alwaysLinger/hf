@@ -4,7 +4,7 @@ package example
 
 import (
 	context "context"
-	aspect "github.com/hyperf/hyperf-go/src/aspect"
+	aspect "github.com/hyperf/hf/src/aspect"
 )
 
 func (target *Target) Step(ctx context.Context, input *Call) (string, error) {

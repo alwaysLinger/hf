@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/hyperf/hyperf-go/src/swagger"
+	"github.com/hyperf/hf/src/swagger"
 )
 
 //hyperf:command openapi

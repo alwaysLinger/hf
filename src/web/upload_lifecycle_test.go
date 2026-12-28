@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperf/hyperf-go/src/application"
-	"github.com/hyperf/hyperf-go/src/di"
-	"github.com/hyperf/hyperf-go/src/event"
+	"github.com/hyperf/hf/src/application"
+	"github.com/hyperf/hf/src/di"
+	"github.com/hyperf/hf/src/event"
 )
 
 func TestM21InterruptedUpload(t *testing.T) {

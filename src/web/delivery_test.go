@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hyperf/hyperf-go/src/di"
-	"github.com/hyperf/hyperf-go/src/event"
+	"github.com/hyperf/hf/src/di"
+	"github.com/hyperf/hf/src/event"
 )
 
 type countingRecorder struct {

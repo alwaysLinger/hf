@@ -12,16 +12,16 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/hyperf/hyperf-go/src/config"
-	"github.com/hyperf/hyperf-go/src/queue"
-	"github.com/hyperf/hyperf-go/src/queue/redisstream"
-	"github.com/hyperf/hyperf-go/src/queue/reliable"
+	"github.com/hyperf/hf/src/config"
+	"github.com/hyperf/hf/src/queue"
+	"github.com/hyperf/hf/src/queue/redisstream"
+	"github.com/hyperf/hf/src/queue/reliable"
 [[if .ORM]]
-	"github.com/hyperf/hyperf-go/src/starter/catalog"
+	"github.com/hyperf/hf/src/starter/catalog"
 [[end]]
-	"github.com/hyperf/hyperf-go/src/starter/tasks"
-	"github.com/hyperf/hyperf-go/src/telemetry"
-	"github.com/hyperf/hyperf-go/src/web"
+	"github.com/hyperf/hf/src/starter/tasks"
+	"github.com/hyperf/hf/src/telemetry"
+	"github.com/hyperf/hf/src/web"
 	"github.com/redis/go-redis/v9"
 )
 

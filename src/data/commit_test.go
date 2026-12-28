@@ -14,8 +14,8 @@ import (
 	"time"
 
 	"github.com/go-sql-driver/mysql"
-	"github.com/hyperf/hyperf-go/src/data"
-	"github.com/hyperf/hyperf-go/src/database"
+	"github.com/hyperf/hf/src/data"
+	"github.com/hyperf/hf/src/database"
 )
 
 // This driver exercises database/sql's bad-connection handling without a

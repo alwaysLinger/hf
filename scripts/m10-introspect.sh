@@ -10,7 +10,7 @@ cleanup() {
     rm -rf -- "$work"
 }
 trap cleanup EXIT
-module=github.com/hyperf/hyperf-go
+module=github.com/hyperf/hf
 version=$(cat VERSION)
 go mod download golang.org/x/mod github.com/go-sql-driver/mysql filippo.io/edwards25519
 go run ./src/internal/modproxy . "$work/proxy" "$version"

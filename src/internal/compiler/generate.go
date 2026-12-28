@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/hyperf/hyperf-go/src/weaving"
+	"github.com/hyperf/hf/src/weaving"
 	"os"
 	"path/filepath"
 	"strings"

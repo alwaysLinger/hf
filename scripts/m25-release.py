@@ -6,7 +6,6 @@ import json
 import os
 from pathlib import Path
 import re
-import shutil
 import subprocess
 import tarfile
 import tempfile
@@ -14,7 +13,8 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = (ROOT / "VERSION").read_text().strip()
 NOTES = ROOT / "plans/m25/release-notes.md"
-MODULE = "github.com/hyperf/hyperf-go"
+MODULE = "github.com/hyperf/hf"
+ORIGINAL_MODULE = "github.com/hyperf/hyperf-go"
 ENV = {k: v for k, v in os.environ.items() if not k.startswith(("HF_", "HYPERF_"))}
 ENV.update(GOWORK="off", GOTOOLCHAIN="local")
 TARGETS = {f"hf-{VERSION}-{osname}-{arch}.tar.gz": (osname, arch)
@@ -36,11 +36,18 @@ def matrix(stage):
         return list(csv.reader(source))
 
 
+def release_notes():
+    # M26 compares the archived notes byte-for-byte against the original
+    # candidate. Only render the renamed module for freshly staged archives.
+    return NOTES.read_bytes().replace(ORIGINAL_MODULE.encode(), MODULE.encode())
+
+
 def check():
     require(re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+-beta\.[1-9][0-9]*", VERSION), "expected numbered Beta")
     for path in (NOTES, ROOT / "CHANGELOG.md", ROOT / "docs/quick-start/install.md", ROOT / "README.md"):
         require(VERSION in path.read_text(), f"version mismatch in {path.name}")
-    require(f"{MODULE}/src/cmd/hf@{VERSION}" in NOTES.read_text(), "missing exact install command")
+    require(f"{ORIGINAL_MODULE}/src/cmd/hf@{VERSION}" in NOTES.read_text(), "original install command mismatch")
+    require(f"{MODULE}/src/cmd/hf@{VERSION}".encode() in release_notes(), "missing exact install command")
     old, new = matrix(24), matrix(25)
     require(len(old) == len(new) == 109, "expected 108 components")
     count = 0
@@ -69,7 +76,7 @@ def inspect(folder, sha, go, work):
     require({p.name for p in folder.iterdir()} == set(TARGETS) | {"SHA256SUMS", "RELEASE.md", "candidate.json"},
             "unexpected distribution contents")
     require(all(p.is_file() and not p.is_symlink() for p in folder.iterdir()), "expected regular files")
-    require((folder / "RELEASE.md").read_bytes() == NOTES.read_bytes(), "release text mismatch")
+    require((folder / "RELEASE.md").read_bytes() == release_notes(), "release text mismatch")
     sums = checksums(folder)
     require((folder / "SHA256SUMS").read_text() == sums, "archive checksum mismatch")
     metadata = manifest(sha, go, sums)
@@ -130,7 +137,7 @@ def main():
             run("go", "mod", "download")
             subprocess.run(["bash", "scripts/m7-dist.sh", str(out), "beta"], cwd=ROOT,
                            env=dict(ENV, GITHUB_SHA=sha), check=True)
-            shutil.copyfile(NOTES, out / "RELEASE.md")
+            (out / "RELEASE.md").write_bytes(release_notes())
             sums = (out / "SHA256SUMS").read_text()
             (out / "candidate.json").write_text(json.dumps(manifest(sha, go, sums), sort_keys=True, indent=2) + "\n")
         inspect(out, sha, go, Path(tmp))

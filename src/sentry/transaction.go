@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/hyperf/hyperf-go/src/telemetry"
+	"github.com/hyperf/hf/src/telemetry"
 )
 
 // These fields follow the same allowlist as the generic envelope encoder.

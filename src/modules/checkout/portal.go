@@ -12,13 +12,13 @@ import (
 	"time"
 
 	gql "github.com/graphql-go/graphql"
-	"github.com/hyperf/hyperf-go/src/constants"
-	"github.com/hyperf/hyperf-go/src/data"
-	"github.com/hyperf/hyperf-go/src/filesystem"
-	"github.com/hyperf/hyperf-go/src/graphql"
-	"github.com/hyperf/hyperf-go/src/translation"
-	"github.com/hyperf/hyperf-go/src/view"
-	"github.com/hyperf/hyperf-go/src/web"
+	"github.com/hyperf/hf/src/constants"
+	"github.com/hyperf/hf/src/data"
+	"github.com/hyperf/hf/src/filesystem"
+	"github.com/hyperf/hf/src/graphql"
+	"github.com/hyperf/hf/src/translation"
+	"github.com/hyperf/hf/src/view"
+	"github.com/hyperf/hf/src/web"
 )
 
 type Portal struct {

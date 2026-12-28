@@ -4,8 +4,8 @@ package sentry
 import (
 	"errors"
 
-	"github.com/hyperf/hyperf-go/src/sentry"
-	"github.com/hyperf/hyperf-go/src/telemetry"
+	"github.com/hyperf/hf/src/sentry"
+	"github.com/hyperf/hf/src/telemetry"
 )
 
 // HFConfigTemplate contains public, editable settings only.

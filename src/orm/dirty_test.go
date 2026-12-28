@@ -12,8 +12,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/hyperf/hyperf-go/src/data"
-	"github.com/hyperf/hyperf-go/src/orm"
+	"github.com/hyperf/hf/src/data"
+	"github.com/hyperf/hf/src/orm"
 )
 
 func TestDirty(t *testing.T) {

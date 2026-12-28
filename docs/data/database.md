@@ -40,7 +40,7 @@ import (
     "fmt"
 
     "example.com/inventory/models"
-    "github.com/hyperf/hyperf-go/src/database"
+    "github.com/hyperf/hf/src/database"
 )
 
 //hyperf:command products:list
@@ -104,7 +104,7 @@ import (
     "database/sql"
 
     "example.com/inventory/models"
-    "github.com/hyperf/hyperf-go/src/data"
+    "github.com/hyperf/hf/src/data"
 )
 
 func insertProduct(ctx context.Context, db *sql.DB, p models.Product) data.Outcome {

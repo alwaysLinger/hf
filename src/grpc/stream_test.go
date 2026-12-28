@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	hf "github.com/hyperf/hyperf-go/src/grpc"
+	hf "github.com/hyperf/hf/src/grpc"
 	g "google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"

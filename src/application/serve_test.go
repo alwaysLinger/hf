@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperf/hyperf-go/src/application"
+	"github.com/hyperf/hf/src/application"
 )
 
 var (

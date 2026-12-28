@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperf/hyperf-go/src/data"
-	es "github.com/hyperf/hyperf-go/src/elasticsearch"
+	"github.com/hyperf/hf/src/data"
+	es "github.com/hyperf/hf/src/elasticsearch"
 )
 
 type sink func(context.Context, string, []es.Document) ([]es.Result, error)

@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"reflect"
 
-	"github.com/hyperf/hyperf-go/src/data"
+	"github.com/hyperf/hf/src/data"
 )
 
 // Save writes dirty columns through the model's events. The locked row after

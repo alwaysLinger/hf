@@ -1,5 +1,7 @@
 # 阶段产物
 
+当前仓库为 [hyperf/hf](https://github.com/hyperf/hf)，模块路径为 `github.com/hyperf/hf`。历史记录使用各自提交中声明的模块名。已有应用可参考[模块迁移说明](../docs/quick-start/install.md#从旧模块迁移)。
+
 阶段计划、评估、差异、复测说明和原始记录按阶段归档。开发者请从[开发手册](../docs/README.md)开始。
 
 [后续研发路线](ROADMAP.md) · [当前公开 API 快照](api.txt) · [项目演进与验证流程](project-history.md) · [前期评估](history/assessment.md) · [旧文档目录](history/README.md) · [M35 完整性复审](m35/README.md)

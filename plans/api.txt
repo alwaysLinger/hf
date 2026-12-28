@@ -1,4 +1,4 @@
-src	const Framework untyped string = "github.com/hyperf/hyperf-go"
+src	const Framework untyped string = "github.com/hyperf/hf"
 src	field ProjectOptions.Preset string
 src	field ProjectOptions.Version string
 src	field ProjectOptions.With []string

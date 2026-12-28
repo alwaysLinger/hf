@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperf/hyperf-go/src/queue"
+	"github.com/hyperf/hf/src/queue"
 	js "github.com/nats-io/nats.go"
 )
 

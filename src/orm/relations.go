@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/hyperf/hyperf-go/src/database"
+	"github.com/hyperf/hf/src/database"
 )
 
 // Loader fetches all related rows for the supplied unique keys.

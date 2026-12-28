@@ -6,7 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/hyperf/hyperf-go/src/telemetry"
+	"github.com/hyperf/hf/src/telemetry"
 )
 
 func TestReportFailures(t *testing.T) {

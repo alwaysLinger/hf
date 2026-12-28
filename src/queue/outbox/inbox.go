@@ -9,7 +9,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/hyperf/hyperf-go/src/queue"
+	"github.com/hyperf/hf/src/queue"
 )
 
 // InboxSchema is the MySQL receipt table for messages from external producers.

@@ -1,4 +1,4 @@
-module github.com/hyperf/hyperf-go/src/labs/nsq
+module github.com/hyperf/hf/src/labs/nsq
 
 go 1.26.12
 

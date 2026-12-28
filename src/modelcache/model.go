@@ -6,10 +6,10 @@ import (
 	"errors"
 	"time"
 
-	"github.com/hyperf/hyperf-go/src/cache"
-	"github.com/hyperf/hyperf-go/src/database"
-	"github.com/hyperf/hyperf-go/src/orm"
-	"github.com/hyperf/hyperf-go/src/serializer"
+	"github.com/hyperf/hf/src/cache"
+	"github.com/hyperf/hf/src/database"
+	"github.com/hyperf/hf/src/orm"
+	"github.com/hyperf/hf/src/serializer"
 )
 
 // Model requires a lossless JSON representation for fields used by readers.

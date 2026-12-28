@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	bundle "github.com/hyperf/hyperf-go/src"
+	bundle "github.com/hyperf/hf/src"
 )
 
 func TestRPCScaffold(t *testing.T) {
@@ -65,7 +65,7 @@ func TestRPCScaffold(t *testing.T) {
 	must(os.WriteFile(entry, []byte(`package custom
 import (
 	"net/http"
-	"github.com/hyperf/hyperf-go/src/web"
+	"github.com/hyperf/hf/src/web"
 )
 //hyperf:route POST /rpc
 func Existing(*http.Request)(web.Response,error){return web.Text(200,""),nil}
@@ -77,7 +77,7 @@ func Existing(*http.Request)(web.Response,error){return web.Text(200,""),nil}
 	must(os.WriteFile(entry, []byte(`package custom
 import (
 	"time"
-	"github.com/hyperf/hyperf-go/src/rpc"
+	"github.com/hyperf/hf/src/rpc"
 )
 //hyperf:provide
 func Custom() (*rpc.Server,error) { return rpc.NewServer(time.Second,nil) }

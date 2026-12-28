@@ -15,6 +15,8 @@ cp src/fixtures/{m41/measure,m42/entry,m43/probe,m44/timeline,m45/observe,m46/co
 for patch in src/fixtures/{m43/instrument,m44/timeline,m45/observe,m46/connect}.patch; do
   patch --batch --forward --fuzz=0 -d "$work" -p0 <"$patch"
 done
+# Pinned workloads retain their original imports. Only rebase the local test copies.
+sed -i 's|"github\.com/hyperf/hyperf-go/src/|"github.com/hyperf/hf/src/|g' "$work"/{entry,probe}.go.tmpl
 for src in "$work"/*.go.tmpl; do mv "$src" "${src%.tmpl}"; done
 mysql=$(docker run -d -p 127.0.0.1::3306 -e MYSQL_RANDOM_ROOT_PASSWORD=yes \
   -e MYSQL_DATABASE=m3test -e MYSQL_USER=m3 -e MYSQL_PASSWORD=m3test mysql:8.4)

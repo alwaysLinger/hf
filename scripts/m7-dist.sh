@@ -29,7 +29,7 @@ for f in LICENSE PATENTS; do
     cp "$mod/$f" "$work/licenses/x-mod-$f"
     cp "$goroot/$f" "$work/licenses/Go-$f"
 done
-printf 'hf %s %s\nGo toolchain: %s\nSource: https://github.com/hyperf/hyperf-go\nCommit: %s\n' \
+printf 'hf %s %s\nGo toolchain: %s\nSource: https://github.com/hyperf/hf\nCommit: %s\n' \
   "$version" "$kind" "$(go env GOVERSION)" "${GITHUB_SHA:-local}" > "$work/BUILD.txt"
 for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64; do
     os=${target%/*}

@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperf/hyperf-go/src/telemetry"
+	"github.com/hyperf/hf/src/telemetry"
 )
 
 func TestHyperfTyped(t *testing.T) {

@@ -49,7 +49,7 @@ import (
 	"errors"
 	"log/slog"
 
-	"github.com/hyperf/hyperf-go/src/queue"
+	"github.com/hyperf/hf/src/queue"
 )
 
 type Report struct {

@@ -11,7 +11,9 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 LOCK = json.loads((ROOT / "plans/m26/candidate.json").read_text())
 CANDIDATE = LOCK["candidate"]
-REPO = "hyperf/hyperf-go"
+REPO = "hyperf/hf"
+# The original candidate predates the module rename. Its manifest is immutable.
+CANDIDATE_MODULE = "github.com/hyperf/hyperf-go"
 
 
 def require(condition, message):
@@ -32,11 +34,12 @@ def check():
         require(b[:-2] == a, f"matrix mismatch at {i+1}")
         if i:
             require(b[-2:] == ["沿用 M25", "独立应用验收，未逐组件复测"], a[0])
-    require(CANDIDATE["module"] == "github.com/" + REPO and CANDIDATE["prerelease"] is True and
+    require(CANDIDATE["module"] == CANDIDATE_MODULE and CANDIDATE["prerelease"] is True and
             CANDIDATE["toolchain"] == "go1.27.0", "unexpected distribution")
     version = CANDIDATE["version"]
     script = (ROOT / "scripts/m26-consumer.sh").read_text().splitlines()
-    require("commit=" + CANDIDATE["commit"] in script and "tag=" + version in script,
+    require("repo=github.com/" + REPO in script and "module=" + CANDIDATE_MODULE in script and
+            "commit=" + CANDIDATE["commit"] in script and "tag=" + version in script,
             "consumer revision mismatch")
     require(set(CANDIDATE["checksums"]) == {f"hf-{version}-{system}-{arch}.tar.gz"
             for system in ("linux", "darwin") for arch in ("amd64", "arm64")}, "expected four archives")

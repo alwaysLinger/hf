@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperf/hyperf-go/src/governance"
-	"github.com/hyperf/hyperf-go/src/telemetry"
+	"github.com/hyperf/hf/src/governance"
+	"github.com/hyperf/hf/src/telemetry"
 )
 
 type lookup struct {

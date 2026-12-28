@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperf/hyperf-go/src/discovery"
-	"github.com/hyperf/hyperf-go/src/governance"
-	"github.com/hyperf/hyperf-go/src/telemetry"
+	"github.com/hyperf/hf/src/discovery"
+	"github.com/hyperf/hf/src/governance"
+	"github.com/hyperf/hf/src/telemetry"
 )
 
 func TestPoolFailover(t *testing.T) {

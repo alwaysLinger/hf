@@ -11,7 +11,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/hyperf/hyperf-go/src/queue"
+	"github.com/hyperf/hf/src/queue"
 )
 
 // Schema is the MySQL DDL. Apply through a migration before accepting work.

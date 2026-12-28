@@ -9,7 +9,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/hyperf/hyperf-go/src/data"
+	"github.com/hyperf/hf/src/data"
 )
 
 func TestM22PartialPHP(t *testing.T) {

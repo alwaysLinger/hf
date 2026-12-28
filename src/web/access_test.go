@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hyperf/hyperf-go/src/event"
+	"github.com/hyperf/hf/src/event"
 )
 
 func TestAccessBearerAndScopes(t *testing.T) {

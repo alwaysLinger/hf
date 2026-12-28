@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/hyperf/hyperf-go/src/telemetry"
+	"github.com/hyperf/hf/src/telemetry"
 )
 
 type key struct{}

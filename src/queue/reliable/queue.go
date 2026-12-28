@@ -14,7 +14,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/hyperf/hyperf-go/src/queue"
+	"github.com/hyperf/hf/src/queue"
 	"github.com/redis/go-redis/v9"
 )
 

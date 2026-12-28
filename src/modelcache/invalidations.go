@@ -8,8 +8,8 @@ import (
 	"regexp"
 	"strconv"
 
-	"github.com/hyperf/hyperf-go/src/data"
-	"github.com/hyperf/hyperf-go/src/database"
+	"github.com/hyperf/hf/src/data"
+	"github.com/hyperf/hf/src/database"
 )
 
 // Invalidations records cache keys alongside MySQL or PostgreSQL writes. A table belongs to

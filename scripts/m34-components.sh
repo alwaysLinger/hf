@@ -24,7 +24,7 @@ case "${1:-core}" in
   live) ;;
   *) echo 'usage: m34-components.sh core|live' >&2; exit 2 ;;
 esac
-module=github.com/hyperf/hyperf-go
+module=github.com/hyperf/hf
 version=v0.1.0-beta.7
 go build -mod=readonly -o "$work/hf" ./src/cmd/hf
 go build -mod=readonly -o "$work/stage" ./src/internal/modproxy

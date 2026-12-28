@@ -6,8 +6,8 @@ import(
  "time"
 
  "github.com/redis/go-redis/v9"
- "github.com/hyperf/hyperf-go/src/config"
- [[if .Cache]]"github.com/hyperf/hyperf-go/src/cache"[[end]]
+ "github.com/hyperf/hf/src/config"
+ [[if .Cache]]"github.com/hyperf/hf/src/cache"[[end]]
 )
 
 //hyperf:provide
@@ -23,13 +23,13 @@ package app
 [[if .Cache]]
 import (
  "github.com/redis/go-redis/v9"
- "github.com/hyperf/hyperf-go/src/config"
- "github.com/hyperf/hyperf-go/src/cache"
+ "github.com/hyperf/hf/src/config"
+ "github.com/hyperf/hf/src/cache"
 )
 [[end]]
 [[if or (not .Queue) .RedisOnly .Cache]]
 //hyperf:component
-import _ "github.com/hyperf/hyperf-go/src/components/redis"
+import _ "github.com/hyperf/hf/src/components/redis"
 [[else]]
 // The queue component imports the shared Redis provider.
 [[end]]

@@ -2,8 +2,8 @@ package main
 
 import (
 	"fmt"
-	"github.com/hyperf/hyperf-go/src/kernel"
-	"github.com/hyperf/hyperf-go/src/wired"
+	"github.com/hyperf/hf/src/kernel"
+	"github.com/hyperf/hf/src/wired"
 	"os"
 )
 

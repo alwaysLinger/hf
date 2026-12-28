@@ -14,8 +14,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/hyperf/hyperf-go/src/application"
-	"github.com/hyperf/hyperf-go/src/di"
+	"github.com/hyperf/hf/src/application"
+	"github.com/hyperf/hf/src/di"
 )
 
 var started = time.Now()

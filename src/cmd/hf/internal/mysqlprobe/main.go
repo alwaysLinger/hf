@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/go-sql-driver/mysql"
-	"github.com/hyperf/hyperf-go/src/cmd/hf/internal/mysqlmeta"
+	"github.com/hyperf/hf/src/cmd/hf/internal/mysqlmeta"
 )
 
 // Use the actual PRIMARY constraint. COLUMN_KEY can show PRI for a unique

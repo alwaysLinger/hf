@@ -2,6 +2,8 @@
 # Fetch the exact remote revision in isolation and exercise a standalone application.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd -P)
+# Keep the module declared by the pinned commit. Fetch it from the renamed repository.
+repo=github.com/hyperf/hf
 module=github.com/hyperf/hyperf-go
 commit=427945e166552b2499e9e1eb25f88aced9f6989b
 tag=v0.1.0-beta.1
@@ -23,12 +25,15 @@ export GOPRIVATE="$module" GONOPROXY="$module" GONOSUMDB="$module"
 export GIT_TERMINAL_PROMPT=0
 unset HF_HTTP_ADDR HF_HTTP_MAX_JSON_BYTES HF_SHUTDOWN_GRACE HF_ORDER_DIR
 go version
+# This mapping is process-local and does not modify the caller's Git configuration.
+export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="url.https://$repo.insteadOf"
+export GIT_CONFIG_VALUE_0="https://$module"
 # Scope the runner credential to this download. No credentials in Git URLs or files.
 if [[ -n ${M26_READ_TOKEN:-} ]]; then
     auth=$(printf 'x-access-token:%s' "$M26_READ_TOKEN" | base64 -w0)
     echo "::add-mask::$auth"
-    export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
-    export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
+    export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_1="http.https://$repo.extraheader"
+    export GIT_CONFIG_VALUE_1="AUTHORIZATION: basic $auth"
     unset M26_READ_TOKEN auth
 fi
 go mod download -json "$module@$ref" > source.json || {
@@ -53,7 +58,7 @@ PY
 [[ $(go list -m -f '{{.Version}}' "$module@$ref") == "$version" ]]
 echo "M26 remote $module $version commit=$commit"
 go install -trimpath "$module/src/cmd/hf@$version"
-unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0
+unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GIT_CONFIG_KEY_1 GIT_CONFIG_VALUE_1
 hf=$GOBIN/hf
 "$hf" version | grep -F "hf $version "
 "$hf" new --require "$version" shop example.org/shop

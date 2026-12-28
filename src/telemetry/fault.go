@@ -8,7 +8,7 @@ import (
 	"runtime"
 	"slices"
 
-	"github.com/hyperf/hyperf-go/src/queue"
+	"github.com/hyperf/hf/src/queue"
 )
 
 // Fault is a projection of an operation failure without the original error,

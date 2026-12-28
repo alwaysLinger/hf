@@ -3,7 +3,7 @@ package web
 import (
 	"context"
 	"errors"
-	"github.com/hyperf/hyperf-go/src/event"
+	"github.com/hyperf/hf/src/event"
 	"net/http"
 	"net/http/httptest"
 	"strings"

@@ -4,7 +4,7 @@ package checkout
 
 import (
 	context "context"
-	aspect "github.com/hyperf/hyperf-go/src/aspect"
+	aspect "github.com/hyperf/hf/src/aspect"
 )
 
 func (target *Service) Submit(ctx context.Context, input *Request) (*Result, error) {

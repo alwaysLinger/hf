@@ -25,7 +25,7 @@ import (
 //go:embed components/*/*.go sentry/*.go
 var sources embed.FS
 
-const Framework = "github.com/hyperf/hyperf-go"
+const Framework = "github.com/hyperf/hf"
 
 // Create initializes an offline project with a relocatable runtime.
 func Create(root, module string) error {

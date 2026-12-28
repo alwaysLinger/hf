@@ -8,7 +8,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/hyperf/hyperf-go/src/data"
+	"github.com/hyperf/hf/src/data"
 )
 
 // Tracked holds the local edit history of one row. Use Model.Track to create

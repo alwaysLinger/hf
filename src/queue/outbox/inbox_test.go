@@ -11,9 +11,9 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/hyperf/hyperf-go/src/data"
-	"github.com/hyperf/hyperf-go/src/queue"
-	"github.com/hyperf/hyperf-go/src/queue/outbox"
+	"github.com/hyperf/hf/src/data"
+	"github.com/hyperf/hf/src/queue"
+	"github.com/hyperf/hf/src/queue/outbox"
 )
 
 func TestInboxInputs(t *testing.T) {

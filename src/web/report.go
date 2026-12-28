@@ -4,7 +4,7 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/hyperf/hyperf-go/src/telemetry"
+	"github.com/hyperf/hf/src/telemetry"
 )
 
 // ReportFailures observes escaping panics and handler errors except HTTP 4xx.

@@ -66,8 +66,8 @@ import (
 	"time"
 	_ "time/tzdata"
 
-	"github.com/hyperf/hyperf-go/src/config"
-	"github.com/hyperf/hyperf-go/src/schedule"
+	"github.com/hyperf/hf/src/config"
+	"github.com/hyperf/hf/src/schedule"
 	"github.com/redis/go-redis/v9"
 )
 

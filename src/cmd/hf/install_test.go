@@ -11,7 +11,7 @@ import (
 func TestComponentPin(t *testing.T) {
 	for _, spec := range []string{
 		"example.org/a", "example.org/a@latest", "example.org/a@main", "example.org/a@v1.2",
-		"./local@v1.0.0", "example.org/...@v1.0.0", "github.com/hyperf/hyperf-go@v1.0.0",
+		"./local@v1.0.0", "example.org/...@v1.0.0", "github.com/hyperf/hf@v1.0.0",
 		"example.org/a@v1.0.0@other", "-flag@v1.0.0",
 	} {
 		if _, _, err := installTarget(spec); err == nil {

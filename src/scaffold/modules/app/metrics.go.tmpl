@@ -3,15 +3,15 @@ package app
 import(
  "net/http"
  [[if .Sentry]]
- component "github.com/hyperf/hyperf-go/src/components/sentry"
- "github.com/hyperf/hyperf-go/src/sentry"
+ component "github.com/hyperf/hf/src/components/sentry"
+ "github.com/hyperf/hf/src/sentry"
  [[else]]
  "log/slog"
  "os"
  [[end]]
 
- "github.com/hyperf/hyperf-go/src/telemetry"
- "github.com/hyperf/hyperf-go/src/web"
+ "github.com/hyperf/hf/src/telemetry"
+ "github.com/hyperf/hf/src/web"
 )
 
 [[if .Sentry]]

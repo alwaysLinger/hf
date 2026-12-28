@@ -6,7 +6,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/hyperf/hyperf-go/src/weaving/example"
+	"github.com/hyperf/hf/src/weaving/example"
 )
 
 func want(prefix string, failure bool) observation {

@@ -10,10 +10,10 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/hyperf/hyperf-go/src/queue"
-	"github.com/hyperf/hyperf-go/src/queue/redisstream"
-	"github.com/hyperf/hyperf-go/src/queue/reliable"
-	"github.com/hyperf/hyperf-go/src/telemetry"
+	"github.com/hyperf/hf/src/queue"
+	"github.com/hyperf/hf/src/queue/redisstream"
+	"github.com/hyperf/hf/src/queue/reliable"
+	"github.com/hyperf/hf/src/telemetry"
 	"github.com/redis/go-redis/v9"
 )
 

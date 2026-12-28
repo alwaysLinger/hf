@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperf/hyperf-go/src/data"
-	"github.com/hyperf/hyperf-go/src/database"
-	"github.com/hyperf/hyperf-go/src/orm"
+	"github.com/hyperf/hf/src/data"
+	"github.com/hyperf/hf/src/database"
+	"github.com/hyperf/hf/src/orm"
 	_ "github.com/lib/pq"
 	_ "github.com/mattn/go-sqlite3"
 )

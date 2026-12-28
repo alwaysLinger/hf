@@ -28,9 +28,9 @@ import (
     "testing"
 
     "example.org/observe/wired"
-    "github.com/hyperf/hyperf-go/src/configcenter"
-    "github.com/hyperf/hyperf-go/src/logger"
-    "github.com/hyperf/hyperf-go/src/telemetry"
+    "github.com/hyperf/hf/src/configcenter"
+    "github.com/hyperf/hf/src/logger"
+    "github.com/hyperf/hf/src/telemetry"
 )
 
 func TestM14Offline(t *testing.T) {
@@ -144,7 +144,7 @@ GO
 ../hf check .
 go list -mod=readonly -deps -test -f '{{if and .Module (not .Module.Main)}}{{.Module.Path}}{{end}}' ./... |
     sort -u > ../dependencies
-[[ "$(cat ../dependencies)" == "github.com/hyperf/hyperf-go" ]]
+[[ "$(cat ../dependencies)" == "github.com/hyperf/hf" ]]
 go vet -mod=readonly ./...
 go test -race -mod=readonly -count=1 -v -run '^TestM14Offline$' . | tee ../result
 grep -q '^--- PASS: TestM14Offline ' ../result

@@ -35,7 +35,7 @@ import (
     "time"
 
     "example.com/inventory/migrations"
-    "github.com/hyperf/hyperf-go/src/database"
+    "github.com/hyperf/hf/src/database"
 )
 
 func productPlan() []database.Migration {

@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/hyperf/hyperf-go/src/schedule"
+	"github.com/hyperf/hf/src/schedule"
 )
 
 const everySecond = "* * * * * *"

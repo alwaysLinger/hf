@@ -1,4 +1,4 @@
-module github.com/hyperf/hyperf-go/src/labs/nats
+module github.com/hyperf/hf/src/labs/nats
 
 go 1.26.12
 

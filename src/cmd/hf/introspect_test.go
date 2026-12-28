@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hyperf/hyperf-go/src/cmd/hf/internal/mysqlmeta"
+	"github.com/hyperf/hf/src/cmd/hf/internal/mysqlmeta"
 )
 
 func TestIntrospectMapping(t *testing.T) {

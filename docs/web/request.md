@@ -22,8 +22,8 @@ package app
 import (
     "net/http"
 
-    "github.com/hyperf/hyperf-go/src/validation"
-    "github.com/hyperf/hyperf-go/src/web"
+    "github.com/hyperf/hf/src/validation"
+    "github.com/hyperf/hf/src/web"
 )
 
 type PreviewInput struct {
@@ -106,7 +106,7 @@ package app
 import (
     "net/http"
 
-    "github.com/hyperf/hyperf-go/src/web"
+    "github.com/hyperf/hf/src/web"
 )
 
 //hyperf:provide

@@ -18,7 +18,10 @@ import (
 	"strings"
 )
 
-const module = "github.com/hyperf/hyperf-go"
+const module = "github.com/hyperf/hf"
+
+// Each archived checkout is inspected under its own module path.
+var frameworkModules = []string{module, "github.com/hyperf/hyperf-go", "github.com/huangdijia/hyperf-go"}
 
 type unit struct{ ImportPath, Name, Export string }
 
@@ -116,6 +119,9 @@ func inspect(root string) (*surface, error) {
 		return nil, fmt.Errorf("read module: %w", err)
 	}
 	api := &surface{modulePath: strings.TrimSpace(string(name))}
+	if !slices.Contains(frameworkModules, api.modulePath) {
+		return nil, fmt.Errorf("unexpected framework module %q", api.modulePath)
+	}
 	cmd := exec.Command("go", "list", "-mod=readonly", "-deps", "-export", "-json=ImportPath,Name,Export", "./src/...")
 	cmd.Dir = root
 	cmd.Env = append(os.Environ(), "GOWORK=off", "GOOS=linux", "GOARCH=amd64", "CGO_ENABLED=0")
@@ -131,6 +137,13 @@ func inspect(root string) (*surface, error) {
 		var u unit
 		if err = dec.Decode(&u); err != nil {
 			return nil, err
+		}
+		// A dependency on the other identity would otherwise be filtered out
+		// by public(), silently omitting part of the framework from inspection.
+		for _, path := range frameworkModules {
+			if path != api.modulePath && (u.ImportPath == path || strings.HasPrefix(u.ImportPath, path+"/")) {
+				return nil, fmt.Errorf("module %s mixes framework paths via %s", api.modulePath, u.ImportPath)
+			}
 		}
 		exports[u.ImportPath] = u.Export
 		if public(u, api.modulePath+"/src") {
@@ -175,9 +188,6 @@ func run() error {
 		before, err := inspect(*base)
 		if err != nil {
 			return fmt.Errorf("inspect baseline: %w", err)
-		}
-		if api.modulePath != module {
-			return fmt.Errorf("unexpected target module %s", api.modulePath)
 		}
 		if err := compatible(before, api); err != nil {
 			return err

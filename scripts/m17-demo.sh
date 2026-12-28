@@ -23,7 +23,7 @@ test -f modules/hfjobs/entry.go
 [[ $(go run -mod=readonly . service:greeting world) == command:greeting:world ]]
 # Move an existing service out of the host, with no copies of the framework.
 mv modules/service_greeting ../greeting
-printf 'module example.org/greeting\n\ngo 1.26.0\n\nrequire github.com/hyperf/hyperf-go v0.0.0\n' >../greeting/go.mod
+printf 'module example.org/greeting\n\ngo 1.26.0\n\nrequire github.com/hyperf/hf v0.0.0\n' >../greeting/go.mod
 ../hf generate
 go mod edit -require=example.org/greeting@v0.0.0 -replace=example.org/greeting=../greeting
 ../hf component add example.org/greeting

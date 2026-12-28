@@ -11,12 +11,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hyperf/hyperf-go/src/application"
-	"github.com/hyperf/hyperf-go/src/data"
-	"github.com/hyperf/hyperf-go/src/discovery"
-	"github.com/hyperf/hyperf-go/src/governance"
-	"github.com/hyperf/hyperf-go/src/rpc"
-	"github.com/hyperf/hyperf-go/src/telemetry"
+	"github.com/hyperf/hf/src/application"
+	"github.com/hyperf/hf/src/data"
+	"github.com/hyperf/hf/src/discovery"
+	"github.com/hyperf/hf/src/governance"
+	"github.com/hyperf/hf/src/rpc"
+	"github.com/hyperf/hf/src/telemetry"
 )
 
 const summaryMethod = "/order/summary"

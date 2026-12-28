@@ -6,7 +6,7 @@ import (
 	"math"
 	"time"
 
-	"github.com/hyperf/hyperf-go/src/telemetry"
+	"github.com/hyperf/hf/src/telemetry"
 )
 
 func attr(value string) object {

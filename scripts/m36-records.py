@@ -90,7 +90,7 @@ if args.offline:
         if event["Action"] == "skip":
             skipped.add((event["Package"], event.get("Test")))
         if event["Action"] == "pass" and "Test" in event:
-            package = event["Package"].removeprefix("github.com/hyperf/hyperf-go/src/")
+            package = event["Package"].removeprefix("github.com/hyperf/hf/src/")
             passed.add(package + ":" + event["Test"])
     if skipped:
         raise SystemExit(f"M36: unexpected skips: {skipped}")

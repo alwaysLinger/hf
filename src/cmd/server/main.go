@@ -13,7 +13,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/hyperf/hyperf-go/src/example"
+	"github.com/hyperf/hf/src/example"
 )
 
 func run() error {

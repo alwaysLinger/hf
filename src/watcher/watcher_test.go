@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperf/hyperf-go/src/process"
+	"github.com/hyperf/hf/src/process"
 )
 
 func TestChild(t *testing.T) {

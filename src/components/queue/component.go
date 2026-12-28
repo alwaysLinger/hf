@@ -6,14 +6,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hyperf/hyperf-go/src/config"
-	"github.com/hyperf/hyperf-go/src/queue"
-	"github.com/hyperf/hyperf-go/src/queue/redisstream"
+	"github.com/hyperf/hf/src/config"
+	"github.com/hyperf/hf/src/queue"
+	"github.com/hyperf/hf/src/queue/redisstream"
 	"github.com/redis/go-redis/v9"
 )
 
 //hyperf:component
-import _ "github.com/hyperf/hyperf-go/src/components/redis"
+import _ "github.com/hyperf/hf/src/components/redis"
 
 // HFConfigTemplate contains public, editable settings only.
 const HFConfigTemplate = `{"group":"registry","idle":"30s"}`

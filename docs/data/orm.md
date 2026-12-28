@@ -18,8 +18,8 @@ import (
     "time"
 
     "example.com/inventory/models"
-    "github.com/hyperf/hyperf-go/src/data"
-    "github.com/hyperf/hyperf-go/src/orm"
+    "github.com/hyperf/hf/src/data"
+    "github.com/hyperf/hf/src/orm"
 )
 
 func productModel() (orm.Model[models.Product, uint64], error) {
@@ -81,7 +81,7 @@ import (
     "database/sql"
 
     "example.com/inventory/models"
-    "github.com/hyperf/hyperf-go/src/data"
+    "github.com/hyperf/hf/src/data"
 )
 
 func renameProduct(ctx context.Context, db *sql.DB, before models.Product, title string) data.Outcome {
@@ -123,8 +123,8 @@ import (
     "context"
 
     "example.com/inventory/models"
-    "github.com/hyperf/hyperf-go/src/database"
-    "github.com/hyperf/hyperf-go/src/orm"
+    "github.com/hyperf/hf/src/database"
+    "github.com/hyperf/hf/src/orm"
 )
 
 func byCategory(ctx context.Context, db database.Executor, ids []uint64) (map[uint64][]models.Product, error) {

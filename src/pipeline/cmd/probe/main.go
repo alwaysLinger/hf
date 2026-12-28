@@ -8,7 +8,7 @@ import (
 	"log"
 	"os"
 
-	"github.com/hyperf/hyperf-go/src/pipeline"
+	"github.com/hyperf/hf/src/pipeline"
 )
 
 func observe(name string) map[string]any {

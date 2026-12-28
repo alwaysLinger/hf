@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -29,9 +30,9 @@ func TestM17APICompatibility(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	write("go.mod", "module github.com/hyperf/hyperf-go\n\ngo 1.26.0\n")
+	write("go.mod", "module "+module+"\n\ngo 1.26.0\n")
 	write("client/main.go", `package main
-import "github.com/hyperf/hyperf-go/src/catalog"
+import "github.com/hyperf/hf/src/catalog"
 type reader struct{}
 func (reader) Read() {}
 var _ catalog.Store = reader{}
@@ -114,18 +115,74 @@ const Name = "catalog"
 }
 
 func TestModuleMoveOnlyAllowsFrameworkIdentity(t *testing.T) {
-	before := &surface{modulePath: "example.org/old", lines: []string{frameworkLine("example.org/old"), "src\tfunc Start()"}}
-	after := &surface{modulePath: module, lines: []string{frameworkLine(module), "src\tfunc Start()"}}
+	for _, path := range []string{"github.com/huangdijia/hyperf-go", "github.com/hyperf/hyperf-go"} {
+		before := &surface{modulePath: path, lines: []string{frameworkLine(path), "src\tfunc Start()"}}
+		after := &surface{modulePath: module, lines: []string{frameworkLine(module), "src\tfunc Start()"}}
+		if err := compatible(before, after); err != nil {
+			t.Fatal(err)
+		}
+		for _, lines := range [][]string{
+			{frameworkLine("example.org/unrelated"), "src\tfunc Start()"},
+			{frameworkLine(path), "src\tfunc Start()"},
+			{frameworkLine(module), "src\tfunc Start(int)"},
+			{"src\tfunc Start()"},
+		} {
+			after.lines = lines
+			if compatible(before, after) == nil {
+				t.Fatalf("accepted changed declarations: %v", lines)
+			}
+		}
+	}
+}
+
+func TestInspectModuleMove(t *testing.T) {
+	t.Setenv("GOTOOLCHAIN", "local")
+	t.Setenv("GOPROXY", "off")
+	t.Setenv("GONOPROXY", "none")
+	const previous = "github.com/hyperf/hyperf-go"
+	makeModule := func(path, source, extra string) string {
+		t.Helper()
+		root := t.TempDir()
+		if err := os.Mkdir(filepath.Join(root, "src"), 0755); err != nil {
+			t.Fatal(err)
+		}
+		for file, body := range map[string]string{
+			"go.mod":     "module " + path + "\n\ngo 1.26.0\n" + extra,
+			"src/api.go": "package bundle\n" + source,
+		} {
+			if err := os.WriteFile(filepath.Join(root, file), []byte(body), 0644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return root
+	}
+	inspectModule := func(path string) *surface {
+		t.Helper()
+		api, err := inspect(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return api
+	}
+	const source = "type Seal interface { seal() }\nconst Framework = "
+	archive := makeModule(previous, source+strconv.Quote(previous), "")
+	before := inspectModule(archive)
+	after := inspectModule(makeModule(module, source+strconv.Quote(module), ""))
 	if err := compatible(before, after); err != nil {
 		t.Fatal(err)
 	}
-	for _, lines := range [][]string{
-		{frameworkLine("example.org/unrelated"), "src\tfunc Start()"},
-		{frameworkLine(module), "src\tfunc Start(int)"},
+	if bytes.Equal(before.snapshot(), after.snapshot()) {
+		t.Fatal("archived snapshot lost its original module identity")
+	}
+	mixed := makeModule(module, "import _ "+strconv.Quote(previous+"/src")+"\nconst Current = true",
+		"require "+previous+" v0.0.0\nreplace "+previous+" => "+strconv.Quote(filepath.ToSlash(archive))+"\n")
+	for path, want := range map[string]string{
+		mixed: "mixes framework paths",
+		makeModule(module, "const private = true", ""):        "no public packages",
+		makeModule(module+"-other", "const Other = true", ""): "unexpected framework module",
 	} {
-		after.lines = lines
-		if compatible(before, after) == nil {
-			t.Fatalf("accepted changed declarations: %v", lines)
+		if _, err := inspect(path); err == nil || !strings.Contains(err.Error(), want) {
+			t.Fatalf("expected %q, got %v", want, err)
 		}
 	}
 }

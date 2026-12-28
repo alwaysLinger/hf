@@ -34,7 +34,7 @@ case "${1:-core}" in
         trap 'rm -rf -- "$work"' EXIT
         cp src/labs/dialects/{dialects_test.go,go.mod,go.sum} "$work/"
         cd "$work"
-        go mod edit -replace="github.com/hyperf/hyperf-go=$root" -require=github.com/microsoft/go-mssqldb@v1.9.3
+        go mod edit -replace="github.com/hyperf/hf=$root" -require=github.com/microsoft/go-mssqldb@v1.9.3
         printf 'package dialects\nimport _ "github.com/microsoft/go-mssqldb"\n' > driver_test.go
         M9_MSSQL=1 go test -mod=mod -race -timeout=150s -count=1 -v -run '^TestSQLServer$' .
         go mod verify

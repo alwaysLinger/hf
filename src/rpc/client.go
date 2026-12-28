@@ -10,9 +10,9 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/hyperf/hyperf-go/src/discovery"
-	"github.com/hyperf/hyperf-go/src/governance"
-	"github.com/hyperf/hyperf-go/src/telemetry"
+	"github.com/hyperf/hf/src/discovery"
+	"github.com/hyperf/hf/src/governance"
+	"github.com/hyperf/hf/src/telemetry"
 )
 
 var ErrProtocol = errors.New("rpc: invalid or mismatched reply")

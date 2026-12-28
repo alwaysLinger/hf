@@ -12,7 +12,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/hyperf/hyperf-go/src/data"
+	"github.com/hyperf/hf/src/data"
 )
 
 // Database borrows the caller's pool. The caller retains responsibility for Close.

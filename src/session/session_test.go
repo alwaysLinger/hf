@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperf/hyperf-go/src/web"
+	"github.com/hyperf/hf/src/web"
 	"github.com/redis/go-redis/v9"
 )
 

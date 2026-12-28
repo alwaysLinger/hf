@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperf/hyperf-go/src/discovery"
+	"github.com/hyperf/hf/src/discovery"
 )
 
 func TestLiveEtcdRouting(t *testing.T) {

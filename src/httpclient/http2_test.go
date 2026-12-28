@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperf/hyperf-go/src/httpclient"
+	"github.com/hyperf/hf/src/httpclient"
 )
 
 func require(t *testing.T, err error) {

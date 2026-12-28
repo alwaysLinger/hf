@@ -15,14 +15,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperf/hyperf-go/src/data"
-	"github.com/hyperf/hyperf-go/src/discovery"
-	"github.com/hyperf/hyperf-go/src/queue"
-	"github.com/hyperf/hyperf-go/src/queue/redisstream"
-	"github.com/hyperf/hyperf-go/src/rpc"
-	"github.com/hyperf/hyperf-go/src/telemetry"
-	"github.com/hyperf/hyperf-go/src/telemetry/otel"
-	"github.com/hyperf/hyperf-go/src/telemetry/otlp"
+	"github.com/hyperf/hf/src/data"
+	"github.com/hyperf/hf/src/discovery"
+	"github.com/hyperf/hf/src/queue"
+	"github.com/hyperf/hf/src/queue/redisstream"
+	"github.com/hyperf/hf/src/rpc"
+	"github.com/hyperf/hf/src/telemetry"
+	"github.com/hyperf/hf/src/telemetry/otel"
+	"github.com/hyperf/hf/src/telemetry/otlp"
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 )
 

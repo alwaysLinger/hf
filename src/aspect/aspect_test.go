@@ -6,7 +6,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/hyperf/hyperf-go/src/aspect"
+	"github.com/hyperf/hf/src/aspect"
 )
 
 type intMethod = aspect.Method[int, int]

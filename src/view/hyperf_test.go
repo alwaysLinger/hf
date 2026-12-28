@@ -8,11 +8,11 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/hyperf/hyperf-go/src/carbon"
-	"github.com/hyperf/hyperf-go/src/constants"
-	"github.com/hyperf/hyperf-go/src/rpn"
-	"github.com/hyperf/hyperf-go/src/translation"
-	"github.com/hyperf/hyperf-go/src/viewengine"
+	"github.com/hyperf/hf/src/carbon"
+	"github.com/hyperf/hf/src/constants"
+	"github.com/hyperf/hf/src/rpn"
+	"github.com/hyperf/hf/src/translation"
+	"github.com/hyperf/hf/src/viewengine"
 )
 
 func TestHyperfPresentation(t *testing.T) {

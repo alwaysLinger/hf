@@ -65,7 +65,7 @@ package status
 import (
     "net/http"
 
-    "github.com/hyperf/hyperf-go/src/web"
+    "github.com/hyperf/hf/src/web"
 )
 
 //hyperf:route GET /status/{name}

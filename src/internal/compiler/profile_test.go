@@ -40,8 +40,8 @@ func TestM16CompilerProfile(t *testing.T) {
 
 go 1.26.0
 
-require github.com/hyperf/hyperf-go v0.0.0
-replace github.com/hyperf/hyperf-go => %q
+require github.com/hyperf/hf v0.0.0
+replace github.com/hyperf/hf => %q
 `, framework))
 	const primary = "modules/app/defaults.go"
 	const first = `package app

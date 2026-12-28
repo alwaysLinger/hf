@@ -9,11 +9,11 @@ import(
  "time"
 
  [[if .Legacy]]"github.com/go-sql-driver/mysql"[[end]]
- [[if .Cache]]"github.com/hyperf/hyperf-go/src/cache"[[end]]
- [[if .Legacy]]"github.com/hyperf/hyperf-go/src/config"[[end]]
- "github.com/hyperf/hyperf-go/src/starter/catalog"
- "github.com/hyperf/hyperf-go/src/telemetry"
- "github.com/hyperf/hyperf-go/src/web"
+ [[if .Cache]]"github.com/hyperf/hf/src/cache"[[end]]
+ [[if .Legacy]]"github.com/hyperf/hf/src/config"[[end]]
+ "github.com/hyperf/hf/src/starter/catalog"
+ "github.com/hyperf/hf/src/telemetry"
+ "github.com/hyperf/hf/src/web"
 )
 
 [[if .Legacy]]

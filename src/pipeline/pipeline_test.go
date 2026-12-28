@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/hyperf/hyperf-go/src/pipeline"
+	"github.com/hyperf/hf/src/pipeline"
 )
 
 func TestOrderAndMultipleNext(t *testing.T) {

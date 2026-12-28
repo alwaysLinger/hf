@@ -11,7 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/hyperf/hyperf-go/src/internal/compiler"
+	"github.com/hyperf/hf/src/internal/compiler"
 	"golang.org/x/mod/module"
 )
 

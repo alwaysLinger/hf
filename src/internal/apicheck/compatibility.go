@@ -60,7 +60,9 @@ func (s *surface) add(pkg *types.Package) {
 			var methods []string
 			for i := 0; i < def.NumMethods(); i++ {
 				method := def.Method(i)
-				methods = append(methods, method.Id()+strings.TrimPrefix(types.TypeString(method.Type(), func(p *types.Package) string {
+				// Private method IDs contain the full import path of their owner.
+				id := strings.TrimPrefix(method.Id(), s.modulePath+"/")
+				methods = append(methods, id+strings.TrimPrefix(types.TypeString(method.Type(), func(p *types.Package) string {
 					return strings.TrimPrefix(p.Path(), s.modulePath+"/")
 				}), "func"))
 			}
@@ -75,6 +77,13 @@ func frameworkLine(path string) string {
 }
 
 func compatible(before, after *surface) error {
+	if after.modulePath != module || !slices.Contains(frameworkModules, before.modulePath) {
+		return fmt.Errorf("unexpected framework comparison %s -> %s", before.modulePath, after.modulePath)
+	}
+	if before.modulePath != after.modulePath && (!slices.Contains(before.lines, frameworkLine(before.modulePath)) ||
+		!slices.Contains(after.lines, frameworkLine(after.modulePath))) {
+		return fmt.Errorf("module move requires matching Framework constants")
+	}
 	current := make(map[string]bool, len(after.lines))
 	for _, line := range after.lines {
 		current[line] = true

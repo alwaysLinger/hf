@@ -9,9 +9,9 @@ import (
 	"os"
 	"testing"
 
-	"github.com/hyperf/hyperf-go/src/event"
-	"github.com/hyperf/hyperf-go/src/telemetry"
-	"github.com/hyperf/hyperf-go/src/web"
+	"github.com/hyperf/hf/src/event"
+	"github.com/hyperf/hf/src/telemetry"
+	"github.com/hyperf/hf/src/web"
 )
 
 func TestLiveSentryRelay(t *testing.T) {
@@ -35,7 +35,7 @@ func TestLiveSentryRelay(t *testing.T) {
 	signals := integration.Signals
 	cause := errors.New("do-not-forward")
 	client.SetDiagnostics(Diagnostics{
-		InAppPrefixes: []string{"github.com/hyperf/hyperf-go/src/sentry"},
+		InAppPrefixes: []string{"github.com/hyperf/hf/src/sentry"},
 		Summary: func(err error) string {
 			if errors.Is(err, cause) {
 				return "order declined"

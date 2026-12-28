@@ -14,10 +14,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperf/hyperf-go/src/data"
-	"github.com/hyperf/hyperf-go/src/queue"
-	"github.com/hyperf/hyperf-go/src/queue/redisstream"
-	"github.com/hyperf/hyperf-go/src/queue/reliable"
+	"github.com/hyperf/hf/src/data"
+	"github.com/hyperf/hf/src/queue"
+	"github.com/hyperf/hf/src/queue/redisstream"
+	"github.com/hyperf/hf/src/queue/reliable"
 	"github.com/redis/go-redis/v9"
 )
 

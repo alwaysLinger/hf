@@ -36,7 +36,7 @@ case "${1:-core}" in
 esac
 go build -mod=readonly -o "$work/hf" ./src/cmd/hf
 go list -mod=readonly -deps ./src/components/... ./src/starter/... >/dev/null
-module=github.com/hyperf/hyperf-go
+module=github.com/hyperf/hf
 version=$(cat VERSION)
 args=()
 if [[ -z "${M33_LIVE:-}" ]]; then

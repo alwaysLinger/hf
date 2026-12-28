@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperf/hyperf-go/src/data"
-	"github.com/hyperf/hyperf-go/src/database"
+	"github.com/hyperf/hf/src/data"
+	"github.com/hyperf/hf/src/database"
 )
 
 const pgLab = "host=127.0.0.1 port=15432 dbname=postgres user=labadmin sslmode=disable connect_timeout=4"

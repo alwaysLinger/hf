@@ -74,7 +74,7 @@ def check_binary(binary, expected):
             deps.add(tuple(parts[1:]))
         if parts[:1] == ["=>"]:
             raise SystemExit("Unexpected dependency replacement in the hf binary")
-    if executable != "github.com/hyperf/hyperf-go/src/cmd/hf" or deps != set(expected):
+    if executable != "github.com/hyperf/hf/src/cmd/hf" or deps != set(expected):
         raise SystemExit("Unexpected hf binary or module build info differs from the inventory")
 
 

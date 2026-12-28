@@ -6,7 +6,7 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/hyperf/hyperf-go/src/data"
+	"github.com/hyperf/hf/src/data"
 )
 
 // Dirty returns the sorted column names modified since original. Keep the

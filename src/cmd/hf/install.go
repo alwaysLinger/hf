@@ -9,8 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	bundle "github.com/hyperf/hyperf-go/src"
-	"github.com/hyperf/hyperf-go/src/internal/compiler"
+	bundle "github.com/hyperf/hf/src"
+	"github.com/hyperf/hf/src/internal/compiler"
 	"golang.org/x/mod/modfile"
 	"golang.org/x/mod/module"
 )

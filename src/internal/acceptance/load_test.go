@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperf/hyperf-go/src/application"
-	"github.com/hyperf/hyperf-go/src/contextx"
-	"github.com/hyperf/hyperf-go/src/kernel"
+	"github.com/hyperf/hf/src/application"
+	"github.com/hyperf/hf/src/contextx"
+	"github.com/hyperf/hf/src/kernel"
 )
 
 func verifyRelease(t *testing.T, m *monitor, hooks int) {

@@ -15,8 +15,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperf/hyperf-go/src/event"
-	"github.com/hyperf/hyperf-go/src/validation"
+	"github.com/hyperf/hf/src/event"
+	"github.com/hyperf/hf/src/validation"
 )
 
 // Keep the form fields as text. A typed int field would convert "7" before

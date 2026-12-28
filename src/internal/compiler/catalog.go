@@ -6,7 +6,7 @@ import (
 	"go/constant"
 	"go/types"
 
-	"github.com/hyperf/hyperf-go/src/config"
+	"github.com/hyperf/hf/src/config"
 	"golang.org/x/mod/module"
 	"golang.org/x/mod/semver"
 )

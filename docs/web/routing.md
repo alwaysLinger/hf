@@ -22,7 +22,7 @@ import (
     "net/http"
     "strconv"
 
-    "github.com/hyperf/hyperf-go/src/web"
+    "github.com/hyperf/hf/src/web"
 )
 
 //hyperf:route GET /products/{id}
@@ -56,7 +56,7 @@ import (
     "net/http"
     "net/url"
 
-    "github.com/hyperf/hyperf-go/src/web"
+    "github.com/hyperf/hf/src/web"
 )
 
 //hyperf:provide

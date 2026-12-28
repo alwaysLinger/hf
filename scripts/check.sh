@@ -32,6 +32,14 @@ members = {pathlib.Path(m["DiskPath"]) for m in go["Use"]}
 expected = {pathlib.Path(".")} | {p.parent for p in pathlib.Path("src").rglob("go.mod") if "archive" not in p.parts and "vendor" not in p.parts}
 if expected != members:
     raise SystemExit(f"go.work membership drift: {members ^ expected}")
+framework = "github.com/hyperf/hf"
+modules = {d/"go.mod": "/".join((framework, *d.parts)) for d in members}
+modules[pathlib.Path("src/runtime.mod")] = framework
+for path, expected_path in sorted(modules.items()):
+    spec = json.loads(subprocess.check_output(["go", "mod", "edit", "-json", path]))
+    actual = spec["Module"]["Path"]
+    if actual != expected_path:
+        raise SystemExit(f"{path}: expected {expected_path}, found {actual}")
 packages = ["./..." if d == pathlib.Path(".") else "./"+str(d)+"/..." for d in sorted(members)]
 print(f"Checking {len(members)} workspace modules", flush=True)
 subprocess.run(["go","test","-race","-count=1",*packages],check=True)

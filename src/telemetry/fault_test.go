@@ -9,7 +9,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/hyperf/hyperf-go/src/queue"
+	"github.com/hyperf/hf/src/queue"
 )
 
 func TestGuardSignals(t *testing.T) {

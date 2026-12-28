@@ -3,7 +3,7 @@ package queue_test
 import (
 	"context"
 	"errors"
-	"github.com/hyperf/hyperf-go/src/queue"
+	"github.com/hyperf/hf/src/queue"
 	"testing"
 	"time"
 )

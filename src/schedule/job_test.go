@@ -12,8 +12,8 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/hyperf/hyperf-go/src/dag"
-	"github.com/hyperf/hyperf-go/src/schedule"
+	"github.com/hyperf/hf/src/dag"
+	"github.com/hyperf/hf/src/schedule"
 	"github.com/redis/go-redis/v9"
 )
 

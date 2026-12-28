@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	bundle "github.com/hyperf/hyperf-go/src"
+	bundle "github.com/hyperf/hf/src"
 )
 
 func TestInvalidScaffold(t *testing.T) {

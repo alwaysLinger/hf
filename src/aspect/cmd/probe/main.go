@@ -7,8 +7,8 @@ import (
 	"errors"
 	"os"
 
-	"github.com/hyperf/hyperf-go/src/aspect"
-	"github.com/hyperf/hyperf-go/src/di"
+	"github.com/hyperf/hf/src/aspect"
+	"github.com/hyperf/hf/src/di"
 )
 
 type call struct {

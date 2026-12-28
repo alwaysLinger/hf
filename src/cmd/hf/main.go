@@ -10,10 +10,10 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/hyperf/hyperf-go/src/internal/compiler"
-	"github.com/hyperf/hyperf-go/src/process"
-	"github.com/hyperf/hyperf-go/src/watcher"
-	"github.com/hyperf/hyperf-go/src/weaving"
+	"github.com/hyperf/hf/src/internal/compiler"
+	"github.com/hyperf/hf/src/process"
+	"github.com/hyperf/hf/src/watcher"
+	"github.com/hyperf/hf/src/weaving"
 )
 
 const usage = `hf new [--preset orders|minimal|service] [--with rpc,orm,cache,queue,schedule,metrics,database,redis,sentry] [--require VERSION] DIR [MODULE]

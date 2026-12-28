@@ -14,9 +14,9 @@ import (
 
 	"github.com/redis/go-redis/v9"
 
-	"github.com/hyperf/hyperf-go/src/cache"
-	"github.com/hyperf/hyperf-go/src/di"
-	"github.com/hyperf/hyperf-go/src/wired"
+	"github.com/hyperf/hf/src/cache"
+	"github.com/hyperf/hf/src/di"
+	"github.com/hyperf/hf/src/wired"
 )
 
 func TestLiveProducts(t *testing.T) {

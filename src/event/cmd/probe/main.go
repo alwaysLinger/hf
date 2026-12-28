@@ -7,7 +7,7 @@ import (
 	"errors"
 	"os"
 
-	"github.com/hyperf/hyperf-go/src/event"
+	"github.com/hyperf/hf/src/event"
 )
 
 type change struct {

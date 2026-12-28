@@ -12,7 +12,7 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/hyperf/hyperf-go/src/dag"
+	"github.com/hyperf/hf/src/dag"
 )
 
 func noop(context.Context) error { return nil }

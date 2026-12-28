@@ -11,7 +11,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 BASE = "69ce35bc3a96dcc13091e70d55a6eb10bc637702"
 M24 = "e2ba5cc30caf9436ee5c855b5087d266edef239b"
-MODULE = "github.com/hyperf/hyperf-go"
+MODULE = "github.com/hyperf/hf"
 ENV = {k: v for k, v in os.environ.items() if not re.match(r"^(M\d+[A-Z]?_|HF_|HYPERF_|OTEL_)", k)}
 ENV.update(GOWORK="off", GOTOOLCHAIN="local", GORACE="atexit_sleep_ms=0", PYTHONDONTWRITEBYTECODE="1")
 
@@ -125,7 +125,7 @@ def soak(out):
 
 def upgrade(out, base, stage):
     run(out / "api.log", ["go", "run", "./src/internal/apicheck", "-base-root", str(base),
-                          "-check", "plans/m34/api.txt"])
+                          "-check", "plans/api.txt"])
     log = run(out / "install.log", ["bash", "scripts/m7-release.sh"],
               HF_UPGRADE_SOURCE=str(base), HF_UPGRADE_FROM=stage)
     for proof in ("installed from local proxy", f"{stage} pinned application passed",

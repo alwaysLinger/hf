@@ -30,9 +30,9 @@ import (
 	"context"
 	"strings"
 
-	"github.com/hyperf/hyperf-go/src/contextx"
-	"github.com/hyperf/hyperf-go/src/di"
-	"github.com/hyperf/hyperf-go/src/invocation"
+	"github.com/hyperf/hf/src/contextx"
+	"github.com/hyperf/hf/src/di"
+	"github.com/hyperf/hf/src/invocation"
 )
 
 //hyperf:provide scoped

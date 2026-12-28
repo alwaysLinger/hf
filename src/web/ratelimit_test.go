@@ -12,7 +12,7 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/hyperf/hyperf-go/src/event"
+	"github.com/hyperf/hf/src/event"
 )
 
 func TestRateLimitRefillCapacityAndSharing(t *testing.T) {

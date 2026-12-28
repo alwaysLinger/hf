@@ -18,7 +18,7 @@ import (
 	"time"
 
 	wire "github.com/gorilla/websocket"
-	ws "github.com/hyperf/hyperf-go/src/websocket"
+	ws "github.com/hyperf/hf/src/websocket"
 )
 
 func TestPortalDisabled(t *testing.T) {

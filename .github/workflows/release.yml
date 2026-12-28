@@ -22,13 +22,13 @@ permissions:
   actions: read
 
 concurrency:
-  group: hyperf-go-release-v0.1.0-beta.1
+  group: hf-release-v0.1.0-beta.1
   cancel-in-progress: false
 
 jobs:
   verify:
     name: M26 / Go ${{ matrix.go }} / private GitHub module and standalone app
-    if: github.repository == 'hyperf/hyperf-go' && github.ref == 'refs/heads/main'
+    if: github.repository == 'hyperf/hf' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -96,8 +96,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          test "$(gh api repos/hyperf/hyperf-go --jq .visibility)" = private
-          test "$(gh api repos/hyperf/hyperf-go/git/ref/tags/v0.1.0-beta.1 --jq .object.sha)" = 427945e166552b2499e9e1eb25f88aced9f6989b
+          test "$(gh api repos/hyperf/hf --jq .visibility)" = private
+          test "$(gh api repos/hyperf/hf/git/ref/tags/v0.1.0-beta.1 --jq .object.sha)" = 427945e166552b2499e9e1eb25f88aced9f6989b
       - name: Install from GitHub by exact tag with a fresh module cache
         run: bash scripts/m26-consumer.sh tag
         env:
@@ -121,7 +121,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          repo=repos/hyperf/hyperf-go
+          repo=repos/hyperf/hf
           tag=v0.1.0-beta.1
           sha=427945e166552b2499e9e1eb25f88aced9f6989b
           check_target() {

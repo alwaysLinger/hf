@@ -10,6 +10,11 @@ import re
 from m41_persistence import validate
 
 ROOT = Path(__file__).resolve().parents[1]
+# Only the two archived builds predate the module rename.
+LEGACY_BUILDS = {
+    "go1.26.12": "1ddfb43c90878ba5a9a040c97bfc6dcd2a0a58d4fdcc6b6329ad51541b21c759",
+    "go1.27.0": "224e445fe05cd1eb11e71a56daba9c2cbc3dcad5ba7394933048fba05a6a5233",
+}
 MODES = ("serial", "partitioned")
 HTTP = ("echo", "db", "cache", "job")
 SPANS = ("wait", "inbox", "commit", "ack")
@@ -33,10 +38,16 @@ def deployment(path, smoke):
     version = build["go"]
     check((smoke or path.name == version) and re.fullmatch(r"go1\.\d+(?:\.\d+|rc\d+)", version),
           "wrong toolchain")
-    sources = {name: digest(ROOT / "src/fixtures/m41" / name) for name in ("entry.go.tmpl", "measure.go.tmpl")}
-    sources["partitions.go"] = digest(ROOT / "src/queue/partitions.go")
-    check(build["sources"] == sources and build["module"] == "github.com/hyperf/hyperf-go"
-          and build["version"] == "v0.1.0-m41.0", "unexpected sources")
+    fixture = ROOT / "src/fixtures/m41"
+    entry = (fixture / "entry.go.tmpl").read_bytes()
+    if build["module"] == "github.com/hyperf/hyperf-go":
+        check(not smoke and digest(path / "build.json") == LEGACY_BUILDS.get(version), "unexpected legacy build")
+    else:
+        check(build["module"] == "github.com/hyperf/hf", "wrong module")
+        entry = entry.replace(b'"github.com/hyperf/hyperf-go/src/', b'"github.com/hyperf/hf/src/')
+    sources = {"entry.go.tmpl": sha256(entry).hexdigest(), "measure.go.tmpl": digest(fixture / "measure.go.tmpl"),
+               "partitions.go": digest(ROOT / "src/queue/partitions.go")}
+    check(build["sources"] == sources and build["version"] == "v0.1.0-m41.0", "unexpected sources")
     files = {f"config/{name}.json" for name in ("app", "local", "prod", "production", "test")}
     check(set(build["config_sha256"]) == files and all(re.fullmatch("[0-9a-f]{64}", v) for v in
           [build["app_sha256"], *build["config_sha256"].values()]), "invalid deployment")

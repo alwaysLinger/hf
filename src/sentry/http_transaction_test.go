@@ -11,9 +11,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/hyperf/hyperf-go/src/event"
-	"github.com/hyperf/hyperf-go/src/telemetry"
-	"github.com/hyperf/hyperf-go/src/web"
+	"github.com/hyperf/hf/src/event"
+	"github.com/hyperf/hf/src/telemetry"
+	"github.com/hyperf/hf/src/web"
 )
 
 func TestSentryHTTPTransaction(t *testing.T) {

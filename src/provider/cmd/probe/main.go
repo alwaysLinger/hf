@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"os"
 
-	"github.com/hyperf/hyperf-go/src/provider"
+	"github.com/hyperf/hf/src/provider"
 )
 
 type config = map[string]any

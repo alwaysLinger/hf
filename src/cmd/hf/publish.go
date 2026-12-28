@@ -8,8 +8,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/hyperf/hyperf-go/src/config"
-	"github.com/hyperf/hyperf-go/src/internal/compiler"
+	"github.com/hyperf/hf/src/config"
+	"github.com/hyperf/hf/src/internal/compiler"
 )
 
 func reportComponents(plan *compiler.Plan) error {

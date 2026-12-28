@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperf/hyperf-go/src/web"
+	"github.com/hyperf/hf/src/web"
 )
 
 // A shared Done channel wakes all waiters, including later subscribers.

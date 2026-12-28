@@ -10,8 +10,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/hyperf/hyperf-go/src/di"
-	"github.com/hyperf/hyperf-go/src/event"
+	"github.com/hyperf/hf/src/di"
+	"github.com/hyperf/hf/src/event"
 )
 
 // Each next runs the suffix again. Only the result returned by the outer

@@ -5,7 +5,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/hyperf/hyperf-go/src/config"
+	"github.com/hyperf/hf/src/config"
 )
 
 func check(t *testing.T, got, want any) {

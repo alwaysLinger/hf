@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperf/hyperf-go/src/cache"
-	"github.com/hyperf/hyperf-go/src/event"
+	"github.com/hyperf/hf/src/cache"
+	"github.com/hyperf/hf/src/event"
 	"github.com/redis/go-redis/v9"
 )
 

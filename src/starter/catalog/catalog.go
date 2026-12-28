@@ -13,10 +13,10 @@ import (
 	"unicode/utf8"
 
 	"github.com/go-sql-driver/mysql"
-	"github.com/hyperf/hyperf-go/src/data"
-	"github.com/hyperf/hyperf-go/src/database"
-	"github.com/hyperf/hyperf-go/src/orm"
-	"github.com/hyperf/hyperf-go/src/telemetry"
+	"github.com/hyperf/hf/src/data"
+	"github.com/hyperf/hf/src/database"
+	"github.com/hyperf/hf/src/orm"
+	"github.com/hyperf/hf/src/telemetry"
 )
 
 var (

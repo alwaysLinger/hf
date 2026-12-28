@@ -26,7 +26,7 @@ case "${1:-core}" in
         cp app/wired/manifest.json before
         if ./hf make api desk app >existing.log 2>&1; then exit 1; fi
         if ./hf make api second app >duplicate.log 2>&1; then exit 1; fi
-        grep -Fq 'duplicate binding *github.com/hyperf/hyperf-go/src/web.Router' duplicate.log
+        grep -Fq 'duplicate binding *github.com/hyperf/hf/src/web.Router' duplicate.log
         [[ ! -e app/modules/second ]]
         cmp before app/wired/manifest.json
         echo "duplicate API provider rolled back; original manifest retained"

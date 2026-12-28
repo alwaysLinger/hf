@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperf/hyperf-go/src/data"
-	"github.com/hyperf/hyperf-go/src/queue"
-	"github.com/hyperf/hyperf-go/src/queue/outbox"
+	"github.com/hyperf/hf/src/data"
+	"github.com/hyperf/hf/src/queue"
+	"github.com/hyperf/hf/src/queue/outbox"
 	amqp "github.com/rabbitmq/amqp091-go"
 )
 

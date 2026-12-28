@@ -9,10 +9,10 @@ import (
 
 	"github.com/redis/go-redis/v9"
 
-	"github.com/hyperf/hyperf-go/src/cache"
-	"github.com/hyperf/hyperf-go/src/data"
-	"github.com/hyperf/hyperf-go/src/database"
-	"github.com/hyperf/hyperf-go/src/modelcache"
+	"github.com/hyperf/hf/src/cache"
+	"github.com/hyperf/hf/src/data"
+	"github.com/hyperf/hf/src/database"
+	"github.com/hyperf/hf/src/modelcache"
 )
 
 type entry struct{ ID, Title string }

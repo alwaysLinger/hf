@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hyperf/hyperf-go/src/process"
+	"github.com/hyperf/hf/src/process"
 )
 
 type Config struct {

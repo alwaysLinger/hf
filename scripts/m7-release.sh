@@ -10,7 +10,7 @@ cleanup() {
 trap cleanup EXIT
 export GOWORK=off GOTOOLCHAIN=local GORACE=atexit_sleep_ms=0
 unset HF_HTTP_ADDR HF_HTTP_MAX_JSON_BYTES HF_SHUTDOWN_GRACE HF_ORDER_DIR
-module=github.com/hyperf/hyperf-go
+module=github.com/hyperf/hf
 version=$(cat VERSION)
 go version
 go mod download golang.org/x/mod github.com/graphql-go/graphql
@@ -47,7 +47,7 @@ package main
 import (
     "context"
     "testing"
-    "github.com/hyperf/hyperf-go/src/graphql"
+    "github.com/hyperf/hf/src/graphql"
 )
 
 func TestOptionalExtension(t *testing.T) {

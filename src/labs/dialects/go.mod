@@ -1,9 +1,9 @@
-module github.com/hyperf/hyperf-go/src/labs/dialects
+module github.com/hyperf/hf/src/labs/dialects
 
 go 1.26.0
 
 require (
-	github.com/hyperf/hyperf-go v0.0.0
+	github.com/hyperf/hf v0.0.0
 	github.com/lib/pq v1.10.9
 	github.com/mattn/go-sqlite3 v1.14.32
 )
@@ -16,4 +16,4 @@ require (
 	github.com/redis/go-redis/v9 v9.17.3 // indirect
 )
 
-replace github.com/hyperf/hyperf-go => ../../..
+replace github.com/hyperf/hf => ../../..

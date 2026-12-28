@@ -12,8 +12,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hyperf/hyperf-go/src/event"
-	"github.com/hyperf/hyperf-go/src/web"
+	"github.com/hyperf/hf/src/event"
+	"github.com/hyperf/hf/src/web"
 )
 
 type diagnosticError struct{}
@@ -70,7 +70,7 @@ func TestSentryDiagnostics(t *testing.T) {
 			calls := 0
 			if tc.name != "default" {
 				i.Client.SetDiagnostics(Diagnostics{
-					InAppPrefixes: []string{"github.com/hyperf/hyperf-go/src/sentry"},
+					InAppPrefixes: []string{"github.com/hyperf/hf/src/sentry"},
 					Summary: func(err error) string {
 						calls++
 						var named *diagnosticError

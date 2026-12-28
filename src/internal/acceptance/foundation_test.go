@@ -6,10 +6,10 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/hyperf/hyperf-go/src/logger"
-	"github.com/hyperf/hyperf-go/src/macroable"
-	"github.com/hyperf/hyperf-go/src/serializer"
-	"github.com/hyperf/hyperf-go/src/stringable"
+	"github.com/hyperf/hf/src/logger"
+	"github.com/hyperf/hf/src/macroable"
+	"github.com/hyperf/hf/src/serializer"
+	"github.com/hyperf/hf/src/stringable"
 )
 
 func TestFoundationReference(t *testing.T) {

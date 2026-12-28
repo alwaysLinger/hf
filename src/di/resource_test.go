@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/hyperf/hyperf-go/src/di"
+	"github.com/hyperf/hf/src/di"
 )
 
 func TestM17Resource(t *testing.T) {

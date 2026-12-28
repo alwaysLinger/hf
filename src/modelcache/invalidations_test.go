@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperf/hyperf-go/src/cache"
-	"github.com/hyperf/hyperf-go/src/data"
-	"github.com/hyperf/hyperf-go/src/database"
+	"github.com/hyperf/hf/src/cache"
+	"github.com/hyperf/hf/src/data"
+	"github.com/hyperf/hf/src/database"
 )
 
 func TestInvalidationBounds(t *testing.T) {

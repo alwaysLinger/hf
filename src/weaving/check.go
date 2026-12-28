@@ -18,7 +18,7 @@ import (
 	"strings"
 )
 
-const aspectPath = "github.com/hyperf/hyperf-go/src/aspect"
+const aspectPath = "github.com/hyperf/hf/src/aspect"
 
 func goList(dir string, args ...string) ([]byte, error) {
 	cmd := exec.Command("go", append([]string{"list"}, args...)...)

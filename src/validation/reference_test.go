@@ -10,8 +10,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/hyperf/hyperf-go/src/resource"
-	"github.com/hyperf/hyperf-go/src/validation"
+	"github.com/hyperf/hf/src/resource"
+	"github.com/hyperf/hf/src/validation"
 )
 
 func TestHyperfValidationResource(t *testing.T) {

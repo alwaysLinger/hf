@@ -15,12 +15,14 @@ cleanup() {
 }
 trap cleanup EXIT
 export GOWORK=off GOTOOLCHAIN=local
-module=github.com/hyperf/hyperf-go
+module=github.com/hyperf/hf
 version=v0.1.0-m41.0
 go version
 go mod download
 go run -mod=readonly ./src/internal/modproxy . "$work/proxy" "$version"
-cp src/fixtures/m41/*.go.tmpl "$work/"
+# Preserve the archived inputs. Record the hash of the actual import-rebased copy.
+sed 's|"github\.com/hyperf/hyperf-go/src/|"github.com/hyperf/hf/src/|g' src/fixtures/m41/entry.go.tmpl >"$work/entry.go.tmpl"
+cp src/fixtures/m41/measure.go.tmpl "$work/"
 cp src/queue/partitions.go "$work/"
 export GOPROXY="file://$work/proxy,file://$(go env GOMODCACHE)/cache/download"
 export GONOPROXY=none GONOSUMDB="$module" GOMODCACHE="$work/cache" GOBIN="$work/bin"

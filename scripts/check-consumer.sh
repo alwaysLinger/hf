@@ -7,7 +7,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 export GOWORK=off GOTOOLCHAIN=local
 cd "$tmp"
-module=github.com/hyperf/hyperf-go
+module=github.com/hyperf/hf
 go mod init example.org/consumer
 go mod edit -go=1.26.0 -require="$module@v0.0.0" -replace="$module=$root"
 cat > consumer_test.go <<'GO'
@@ -19,32 +19,32 @@ import (
     "encoding/json"
     "net/http/httptest"
     "time"
-    "github.com/hyperf/hyperf-go/src/graphql"
-    "github.com/hyperf/hyperf-go/src/websocket"
-    "github.com/hyperf/hyperf-go/src/socketio"
-    "github.com/hyperf/hyperf-go/src/scout"
-    "github.com/hyperf/hyperf-go/src/elasticsearch"
-    "github.com/hyperf/hyperf-go/src/viewengine"
+    "github.com/hyperf/hf/src/graphql"
+    "github.com/hyperf/hf/src/websocket"
+    "github.com/hyperf/hf/src/socketio"
+    "github.com/hyperf/hf/src/scout"
+    "github.com/hyperf/hf/src/elasticsearch"
+    "github.com/hyperf/hf/src/viewengine"
     "net/http"
-    "github.com/hyperf/hyperf-go/src/discovery"
-    "github.com/hyperf/hyperf-go/src/governance"
-    "github.com/hyperf/hyperf-go/src/grpc"
-    "github.com/hyperf/hyperf-go/src/rpc"
-    "github.com/hyperf/hyperf-go/src/telemetry"
+    "github.com/hyperf/hf/src/discovery"
+    "github.com/hyperf/hf/src/governance"
+    "github.com/hyperf/hf/src/grpc"
+    "github.com/hyperf/hf/src/rpc"
+    "github.com/hyperf/hf/src/telemetry"
     "testing"
 
-    "github.com/hyperf/hyperf-go/src/dag"
-    "github.com/hyperf/hyperf-go/src/memory"
-    "github.com/hyperf/hyperf-go/src/process"
-    "github.com/hyperf/hyperf-go/src/queue"
-    "github.com/hyperf/hyperf-go/src/queue/kafka"
-    "github.com/hyperf/hyperf-go/src/queue/nats"
-    "github.com/hyperf/hyperf-go/src/queue/nsq"
-    "github.com/hyperf/hyperf-go/src/queue/outbox"
-    "github.com/hyperf/hyperf-go/src/queue/rabbit"
-    "github.com/hyperf/hyperf-go/src/queue/redisstream"
-    "github.com/hyperf/hyperf-go/src/schedule"
-    "github.com/hyperf/hyperf-go/src/task"
+    "github.com/hyperf/hf/src/dag"
+    "github.com/hyperf/hf/src/memory"
+    "github.com/hyperf/hf/src/process"
+    "github.com/hyperf/hf/src/queue"
+    "github.com/hyperf/hf/src/queue/kafka"
+    "github.com/hyperf/hf/src/queue/nats"
+    "github.com/hyperf/hf/src/queue/nsq"
+    "github.com/hyperf/hf/src/queue/outbox"
+    "github.com/hyperf/hf/src/queue/rabbit"
+    "github.com/hyperf/hf/src/queue/redisstream"
+    "github.com/hyperf/hf/src/schedule"
+    "github.com/hyperf/hf/src/task"
 )
 
 var (
@@ -130,7 +130,11 @@ func TestConsumer(t *testing.T) {
 GO
 # Resolve the consumer's own module graph, then require read-only builds.
 go list -mod=mod -deps -test -f '{{.ImportPath}}' ./... > imports.txt
-if grep -E '^github\.com/hyperf/hyperf-go/src/(archive|labs)(/|$)' imports.txt; then
+if grep -E '^github\.com/hyperf/hyperf-go(/|$)' imports.txt; then
+    echo "Unexpected dependency on the former module" >&2
+    exit 1
+fi
+if grep -E '^github\.com/hyperf/hf/src/(archive|labs)(/|$)' imports.txt; then
     echo "Unexpected dependency on a lab or archive" >&2
     exit 1
 fi

@@ -15,8 +15,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hyperf/hyperf-go/src/event"
-	"github.com/hyperf/hyperf-go/src/validation"
+	"github.com/hyperf/hf/src/event"
+	"github.com/hyperf/hf/src/validation"
 )
 
 func namedResponse(r *http.Request) (Response, error) {

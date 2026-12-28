@@ -13,8 +13,8 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/hyperf/hyperf-go/src/di"
-	"github.com/hyperf/hyperf-go/src/event"
+	"github.com/hyperf/hf/src/di"
+	"github.com/hyperf/hf/src/event"
 )
 
 func TestM36UploadDiskFull(t *testing.T) {

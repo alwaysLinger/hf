@@ -74,7 +74,7 @@ def run():
             # Historical logs keep the import path used at the time of the run.
             legacy = "github.com/huangdijia/hyperf-go/"
             if package.startswith(legacy):
-                package = "github.com/hyperf/hyperf-go/" + package[len(legacy):]
+                package = "github.com/hyperf/hf/" + package[len(legacy):]
             expected[package, test] = action
         if set(expected) != {key for group in groups.values() for key in group}:
             raise SystemExit("wrong set of M19 tests")

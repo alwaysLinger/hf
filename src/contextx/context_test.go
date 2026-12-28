@@ -6,7 +6,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/hyperf/hyperf-go/src/contextx"
+	"github.com/hyperf/hf/src/contextx"
 )
 
 func check(t *testing.T, err error) {

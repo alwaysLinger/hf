@@ -2,7 +2,7 @@ package async
 
 import (
 	"context"
-	"github.com/hyperf/hyperf-go/src/data"
+	"github.com/hyperf/hf/src/data"
 	"github.com/redis/go-redis/v9"
 	"os"
 	"testing"
