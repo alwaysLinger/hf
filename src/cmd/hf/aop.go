@@ -3,6 +3,7 @@ package main
 import (
 	"crypto/sha256"
 	"errors"
+	"flag"
 	"fmt"
 	"io"
 	"os"
@@ -15,6 +16,28 @@ import (
 )
 
 func runAOPInspect(args []string) error {
+	if len(args) > 0 && args[0] == "gen" {
+		fs := flag.NewFlagSet("hf aop gen", flag.ContinueOnError)
+		kind := fs.String("kind", "point", "before, guard, around or point")
+		name := fs.String("name", "", "advice function name")
+		dry := fs.Bool("dry-run", false, "preview without writing")
+		if err := fs.Parse(args[1:]); err != nil {
+			return err
+		}
+		if fs.NArg() < 1 || fs.NArg() > 2 {
+			return errors.New(genUsage)
+		}
+		pattern := "."
+		if fs.NArg() == 2 {
+			pattern = fs.Arg(0)
+		}
+		out, err := internalaop.Generate(pattern, fs.Arg(fs.NArg()-1), *kind, *name, *dry)
+		if err != nil {
+			return err
+		}
+		_, err = os.Stdout.WriteString(out)
+		return err
+	}
 	const inspectUsage = "usage: hf aop <explain|preview|usages> [PACKAGE] <target|advice>"
 	if len(args) < 2 || len(args) > 3 {
 		return errors.New(inspectUsage)

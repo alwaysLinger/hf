@@ -509,3 +509,38 @@ func main(){x,_:=GetA();print(x);y,_:=GetB();print(y)}
 		t.Fatal(got)
 	}
 }
+
+func TestAOPGen(t *testing.T) {
+	if testing.Short() {
+		t.Skip("requires child Go builds")
+	}
+	t.Setenv("GOWORK", "off")
+	t.Setenv("GOFLAGS", "")
+	t.Setenv("GOPROXY", "off")
+	root, err := filepath.Abs("../../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	bin := filepath.Join(t.TempDir(), "hf.exe")
+	runCmd(t, root, "go", "build", "-o", bin, "./src/cmd/hf")
+	dir := t.TempDir()
+	writeTestFile(t, dir, "go.mod", fmt.Sprintf("module example.org/generate\ngo 1.26.0\nrequire github.com/hyperf/hf v0.0.0\nreplace github.com/hyperf/hf => %q\n", filepath.ToSlash(root)))
+	writeTestFile(t, dir, "main.go", `package main
+import "context"
+type S struct{}
+func (*S) Run(ctx context.Context,n int)(int,error){return n,nil}
+func main(){v,_:=new(S).Run(context.Background(),3);print(v)}
+`)
+	for _, kind := range []string{"point", "guard", "before", "around"} {
+		args := []string{"aop", "gen", "--kind", kind, "S.Run"}
+		out := runCmd(t, dir, bin, "aop", "gen", "--dry-run", "--kind", kind, "S.Run")
+		if !strings.Contains(out, ".Bind(") {
+			t.Fatal(out)
+		}
+		runCmd(t, dir, bin, args...)
+		runCmdFail(t, dir, bin, "exists", args...)
+	}
+	if got := runCmd(t, dir, bin, "go", "run", "."); got != "3" {
+		t.Fatal(got)
+	}
+}

@@ -963,3 +963,15 @@ var _ = aop.Bind(GetOne, Policy.With(Audit{Name:"detail"}), aop.Tag(Public{}))
 显式绑定覆盖同类型的批量默认值，同级重复报错。Tag 只提供元数据。直接参数可用 Audit 或 `aop.Lazy[Audit]`，参数名不可遮蔽业务参数。With 在包初始化时求值，WithFunc 和 WithMetaFunc 在读取时求值，多次读取可能重复调用提供者。Annotation 返回浅拷贝，未绑定或过期时第二个返回值为 false。
 
 定义变量只用于静态绑定，不可重新赋值或取地址。跨包使用时，将导出的 Policy、注解类型及其切面函数放在同一个主模块的组件包中，切面函数可以私有。用 `hf aop usages Audit` 查看命中目标。
+
+## 从业务签名生成切面
+
+在模块内选择一个包和一个函数或方法。默认生成 Point 切面，支持 before、guard、around、point。Guard 要求目标有末尾 error。命令先校验绑定，再创建独立的 `aop_<名称>_hook.go`，不会覆盖已有文件。
+
+~~~sh
+hf aop gen --dry-run --kind around --name Audit ./modules/catalog Reader.ReadOne
+hf aop gen --kind around --name Audit ./modules/catalog Reader.ReadOne
+hf go test ./modules/catalog
+~~~
+
+模板使用显式 Bind。包参数省略时使用当前包。请对业务源码中的普通方法使用该命令，避免直接编辑生成物。

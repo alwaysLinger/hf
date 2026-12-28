@@ -16,8 +16,11 @@ type toolCommand struct {
 
 // Keep help and the machine-readable list on the same inventory. Variations
 // of a command share one entry, even when their arguments differ.
+const genUsage = "hf aop gen [--kind before|guard|around|point] [--name NAME] [--dry-run] [PACKAGE] TARGET"
+
 var toolCommands = []toolCommand{
 	{"aop explain", "hf aop explain [PACKAGE] <Type.method|function>"},
+	{"aop gen", genUsage},
 	{"aop preview", "hf aop preview [PACKAGE] <Type.method|function>"},
 	{"aop usages", "hf aop usages [PACKAGE] <advice>"},
 	{"build", "hf build [--json] [DIR]"},
