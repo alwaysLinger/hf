@@ -87,3 +87,38 @@ func SetResult[T any](p Point, index int, value T) error {
 	p.c.written[index] = true
 	return nil
 }
+
+// Value reads the single business result.
+func Value[T any](p Point) (T, bool) { return Result[T](p, 0) }
+
+// SetValue writes the single business result.
+func SetValue[T any](p Point, value T) error { return SetResult(p, 0, value) }
+
+// Error returns the most recent downstream or explicitly set error.
+func Error(p Point) error {
+	if !p.live() {
+		return ErrExpired
+	}
+	return p.c.downErr
+}
+
+// SetError overrides the pending error. A non-nil advice return takes precedence.
+func SetError(p Point, err error) error {
+	if !p.live() {
+		return ErrExpired
+	}
+	p.c.downErr = err
+	p.c.override = true
+	return nil
+}
+
+// ClearError clears the pending error without marking missing results complete.
+func ClearError(p Point) error { return SetError(p, nil) }
+
+// Return supplies the single result and trailing error without calling Proceed.
+func Return[T any](p Point, value T, err error) error {
+	if e := SetValue(p, value); e != nil {
+		return e
+	}
+	return SetError(p, err)
+}

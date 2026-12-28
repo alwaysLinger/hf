@@ -63,10 +63,29 @@ func (u *unit) pointUse(target *types.Signature, h *hook, id *ast.Ident, stack [
 	fn := callee(call.Fun)
 	obj, ok := u.info.Uses[fn].(*types.Func)
 	args := u.info.Instances[fn].TypeArgs
-	if !ok || obj.Pkg() == nil || obj.Pkg().Path() != RuntimePath || args.Len() != 1 {
+	if !ok || obj.Pkg() == nil || obj.Pkg().Path() != RuntimePath {
 		return fmt.Errorf("use Point directly, pass the extracted value to helpers")
 	}
+	switch obj.Name() {
+	case "SetError", "ClearError", "Error", "Return":
+		if !hasError(target) {
+			return fmt.Errorf("%s requires last result to be error", obj.Name())
+		}
+		if obj.Name() != "Return" {
+			return nil
+		}
+	}
+	if args.Len() != 1 {
+		return fmt.Errorf("unsupported Point accessor")
+	}
 	typ := args.At(0)
+	switch obj.Name() {
+	case "Value", "SetValue", "Return":
+		if businessResults(target) != 1 {
+			return fmt.Errorf("%s requires one business result", obj.Name())
+		}
+		return h.bindAccess(target, "Result", typ, constant.MakeInt64(0))
+	}
 	if obj.Name() == "Receiver" {
 		if !slices.ContainsFunc(h.receivers, func(prev types.Type) bool { return types.Identical(prev, typ) }) {
 			h.receivers = append(h.receivers, typ)

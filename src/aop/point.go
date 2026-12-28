@@ -54,6 +54,7 @@ type call struct {
 	gate     Gate
 	written  []bool
 	downErr  error
+	override bool
 }
 
 func (p Point) Meta() Meta {
@@ -89,6 +90,7 @@ func (p Point) Proceed() error {
 	} else {
 		err = p.c.next()
 	}
+	p.c.override = false
 	p.c.downErr = err
 	return err
 }
@@ -106,6 +108,7 @@ func (p Point) ProceedContext(ctx context.Context) error {
 		return ErrNextCalled
 	}
 	err := p.c.nextCtx(ctx)
+	p.c.override = false
 	p.c.downErr = err
 	return err
 }
@@ -122,6 +125,9 @@ func runCall(c *call, run func() error) error {
 	}()
 	if err := run(); err != nil {
 		return err
+	}
+	if c.override && c.downErr != nil {
+		return c.downErr
 	}
 	for i, set := range c.written {
 		if !set {

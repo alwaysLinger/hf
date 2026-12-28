@@ -143,3 +143,15 @@ var _ = a.Bind(GetAll,a.Before(Other))
 		t.Fatal(err)
 	}
 }
+
+func TestResultControls(t *testing.T) {
+	cfg := importConfig(t)
+	for _, tc := range []struct{ use, want string }{{"a.ClearError(p)", "last result"}, {"a.SetValue(p,1)", "got int"}, {"go a.Error(p)", "synchronous"}} {
+		badSource(t, cfg, `package sample
+import a "github.com/hyperf/hf/src/aop"
+func Wrap(p a.Point){`+tc.use+`}
+//hyperf:aspect Wrap
+func Run()string{return ""}
+`, tc.want)
+	}
+}

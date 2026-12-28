@@ -196,3 +196,36 @@ func TestLazy(t *testing.T) {
 		t.Fatalf("LazyOf: a=%d b=%d calls=%d", a, b, calls)
 	}
 }
+
+func TestErrorControl(t *testing.T) {
+	var v int
+	var saved aop.Point
+	failed := errors.New("downstream")
+	run := func(fn func(aop.Point)) error {
+		return aop.InvokeVoid(aop.Meta{}, nil, []bool{false}, fn, func() error { return failed }, aop.Output(0, &v))
+	}
+	if err := run(func(p aop.Point) {
+		saved = p
+		_ = p.Proceed()
+		if aop.Error(p) != failed {
+			t.Fatal("lost error")
+		}
+		_ = aop.ClearError(p)
+	}); !errors.Is(err, aop.ErrMissingResult) {
+		t.Fatal(err)
+	}
+	if aop.Error(saved) != aop.ErrExpired || aop.ClearError(saved) != aop.ErrExpired {
+		t.Fatal("expired")
+	}
+	if err := run(func(p aop.Point) {
+		_ = aop.Return(p, 7, nil)
+		if x, ok := aop.Value[int](p); !ok || x != 7 {
+			t.Fatal(x)
+		}
+	}); err != nil || v != 7 {
+		t.Fatal(err)
+	}
+	if err := run(func(p aop.Point) { _ = aop.SetError(p, failed) }); err != failed {
+		t.Fatal(err)
+	}
+}

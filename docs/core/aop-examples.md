@@ -931,3 +931,9 @@ hf aop preview ./modules/greeter Service.Pure
 ## 排除批量匹配的目标
 
 `aop.Bind(aop.Match("Service.Get*").Exclude("Service.GetHealth"), aop.Before(Log))` 在校验切面签名前排除 GetHealth。每个排除模式都必须命中该规则的目标，且至少保留一个目标。独立 Bind 仍然生效。用 `hf aop explain` 或 `hf aop usages` 查看保留目标的 exclude 列表和绑定位置。
+
+## Point 单值和错误控制
+
+仅有一个业务结果时可用 `aop.Value[T](p)` 和 `aop.SetValue(p, v)`。有末尾 error 时，`aop.Error(p)` 读取当前错误，`aop.SetError(p, err)` 覆盖错误，`aop.ClearError(p)` 清错。对 `(T, error)`，可用 `return aop.Return(p, v, err)` 直接结束切面。无返回值切面应在调用后自行 return。
+
+Proceed 会更新当前错误，覆盖此前的设置。切面显式返回非 nil 错误时以该错误为准。否则显式设置的错误生效。成功结束仍需写齐业务结果，清错不会跳过该检查。多值场景继续使用 Result 和 SetResult。

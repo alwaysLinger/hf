@@ -24,6 +24,8 @@ src/aop	func Around[F any](fn F, priority ...int) Hook
 src/aop	func Before[F any](fn F, priority ...int) Hook
 src/aop	func BindWithContext[T any](target T, hooks ...Hook) Binding
 src/aop	func Bind[T any](target T, hooks ...Hook) Binding
+src/aop	func ClearError(p Point) error
+src/aop	func Error(p Point) error
 src/aop	func Input[T any](name string, ptr *T) Slot
 src/aop	func Invoke(meta Meta, recv any, written []bool, advice func(Point) error, next func() error, slots ...Slot) error
 src/aop	func InvokeContext(ctx context.Context, meta Meta, recv any, written []bool, advice Advice, next Next, slots ...Slot) error
@@ -35,8 +37,12 @@ src/aop	func Match(patterns ...string) Binding
 src/aop	func Output[T any](index int, ptr *T) Slot
 src/aop	func Receiver[T any](p Point) (T, bool)
 src/aop	func Result[T any](p Point, index int) (T, bool)
+src/aop	func Return[T any](p Point, value T, err error) error
 src/aop	func SetArg[T any](p Point, name string, value T) error
+src/aop	func SetError(p Point, err error) error
 src/aop	func SetResult[T any](p Point, index int, value T) error
+src/aop	func SetValue[T any](p Point, value T) error
+src/aop	func Value[T any](p Point) (T, bool)
 src/aop	type Advice func(context.Context, Point) error
 src/aop	type Binding struct
 src/aop	type Gate struct
