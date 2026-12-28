@@ -9,6 +9,8 @@
 | 想做什么 | 命令 | 运行条件 |
 | --- | --- | --- |
 | 查开发工具命令 | `hf list`、`hf list --json` | 只需安装 `hf` |
+| 带编译期 AOP 运行与测试 | `hf go run`、`hf go test`、`hf go build` | 使用 `src/aop` 或 `//hyperf:before` / `//hyperf:aspect` 的项目 |
+| 排查编译期 AOP 绑定与生成入口 | `hf aop explain`、`hf aop usages`、`hf aop preview` | 项目源码与 Go 工具链 |
 | 查当前应用有哪些命令 | `./dist/app --help`、`./dist/app --help --json` | 用新版 `hf build` 构建的二进制 |
 | 查一个命令的用法 | `./dist/app serve -h`、`./dist/app app:info --help` | 业务命令要已注册。传入字面值见[应用帮助](#查看应用帮助) |
 | 查处理函数和源码位置 | `hf describe routes`、`hf describe listeners`、`hf describe aspects` | 应用源码、Go 工具链和最新装配 |

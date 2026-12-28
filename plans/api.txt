@@ -6,6 +6,51 @@ src	func Create(root string, module string) error
 src	func CreateProject(root string, name string, opts ProjectOptions) error
 src	func CreateVersion(root string, name string, version string) error
 src	type ProjectOptions struct
+src/aop	field Meta.Method string
+src/aop	field Meta.Package string
+src/aop	field Meta.Receiver string
+src/aop	func (*Gate).Close()
+src/aop	func (*Gate).Enter() bool
+src/aop	func (Hook).With(name string, value any) Hook
+src/aop	func (Hook).WithFunc(name string, fn any) Hook
+src/aop	func (Hook).WithMetaFunc(name string, fn any) Hook
+src/aop	func (Lazy[T]).Get() T
+src/aop	func (Point).Meta() Meta
+src/aop	func (Point).Proceed() error
+src/aop	func (Point).ProceedContext(ctx context.Context) error
+src/aop	func Arg[T any](p Point, name string) (T, bool)
+src/aop	func Around[F any](fn F, priority ...int) Hook
+src/aop	func Before[F any](fn F, priority ...int) Hook
+src/aop	func BindWithContext[T any](target T, hooks ...Hook) Binding
+src/aop	func Bind[T any](target T, hooks ...Hook) Binding
+src/aop	func Input[T any](name string, ptr *T) Slot
+src/aop	func Invoke(meta Meta, recv any, written []bool, advice func(Point) error, next func() error, slots ...Slot) error
+src/aop	func InvokeContext(ctx context.Context, meta Meta, recv any, written []bool, advice Advice, next Next, slots ...Slot) error
+src/aop	func InvokeContextVoid(ctx context.Context, meta Meta, recv any, written []bool, advice func(context.Context, Point), next Next, slots ...Slot) error
+src/aop	func InvokeVoid(meta Meta, recv any, written []bool, advice func(Point), next func() error, slots ...Slot) error
+src/aop	func LazyOf[T any](fn func() T) Lazy[T]
+src/aop	func LazyValue[T any](v T) Lazy[T]
+src/aop	func Match(patterns ...string) Binding
+src/aop	func Output[T any](index int, ptr *T) Slot
+src/aop	func Receiver[T any](p Point) (T, bool)
+src/aop	func Result[T any](p Point, index int) (T, bool)
+src/aop	func SetArg[T any](p Point, name string, value T) error
+src/aop	func SetResult[T any](p Point, index int, value T) error
+src/aop	type Advice func(context.Context, Point) error
+src/aop	type Binding struct
+src/aop	type Gate struct
+src/aop	type Hook struct
+src/aop	type Lazy[T any] struct
+src/aop	type Meta struct
+src/aop	type Next func(context.Context) error
+src/aop	type Point struct
+src/aop	type Slot struct
+src/aop	var ErrBinding error
+src/aop	var ErrExpired error
+src/aop	var ErrMissingResult error
+src/aop	var ErrNextCalled error
+src/aop	var ErrNoContext error
+src/aop	var ErrStarted error
 src/application	func Serve(ctx context.Context, ln net.Listener, handler net/http.Handler, closeApp func() error, grace time.Duration) (err error)
 src/application	type Drainer interface{Drain(context.Context) error}
 src/aspect	field Rule.Advice Around[In, Out]

@@ -15,7 +15,7 @@ import (
 	"golang.org/x/mod/semver"
 )
 
-//go:embed runtime.mod LICENSE.hyperf application/*.go aspect/*.go config/*.go contextx/*.go invocation/*.go di/*.go event/*.go kernel/*.go provider/*.go web/*.go pipeline/*.go all:templates
+//go:embed runtime.mod LICENSE.hyperf application/*.go aop/*.go aspect/*.go config/*.go contextx/*.go invocation/*.go di/*.go event/*.go kernel/*.go provider/*.go web/*.go pipeline/*.go all:templates
 //go:embed governance/*.go telemetry/*.go protocol/*.go rpc/*.go discovery/*.go configcenter/*.go httpclient/*.go
 //go:embed queue/*.go dag/*.go task/*.go process/*.go
 //go:embed collection/*.go snowflake/*.go

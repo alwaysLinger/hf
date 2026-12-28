@@ -107,3 +107,12 @@ go run . catalog:read private
 使用 `rules` 或显式链上的 `once` 时，每次调用都重新建立切面链，每一层最多委托一次。第二次调用 `next` 会得到输出类型的零值和 `aspect.ErrNextCalled`，即使第一次调用失败或触发 panic 也不会恢复次数。不要保存 `next` 留给下一次请求。
 
 省略显式链的 `once` 时允许多次委托，应先确认业务操作可安全重复。需要手动装配时，可选用 `aspect.Bind` 绑定固定顺序的切面，或用 `aspect.BindRules` 在装配时为一个方法匹配规则。调用方须通过返回的函数进入切面链，直接调用原函数会跳过切面。
+
+## 编译期无侵入织入（`src/aop`）
+
+除上述落盘生成 `zz_hyperf_weave.gen.go` 的 `//hyperf:weave` 外，HF 还提供基于 Go `-toolexec` 的编译期织入包 `github.com/hyperf/hf/src/aop`：业务方法无需拆成公私有两套、不落盘生成文件、支持任意参数与返回值列表（不强制 `context.Context` 或 `error`）。完整 API、Hyperf 对照示例、编译后等价代码与 CLI 参数见[编译期 AOP 完整示例与 API 手册](aop-examples.md)。
+
+- **声明方式**：支持注释指令 `//hyperf:before <Advice>`、`//hyperf:aspect <Advice>`（与 `//hyperf:route`、`//hyperf:command`、`//hyperf:provide` 共存），也支持原生 Go 声明 `var _ = aop.Bind(target, hooks...)`、`aop.BindWithContext(...)` 与包内批量匹配 `aop.Match("*Service.Get*")`。
+- **切面形态**：支持强类型 `Before` / `Guard` / `Around`（`next func() (...)` 或 `next func(context.Context) (...)`）以及编译期校验的通用 `aop.Point`（4 种签名组合、`Proceed()` / `ProceedContext(ctx)`、`Arg` / `SetArg` / `Result` / `SetResult` / `Receiver`）。
+- **静态与动态参数**：支持 `.With(name, constVal)`、`.WithFunc(name, func() T)`、`.WithMetaFunc(name, func(aop.Meta) T)` 与按需延迟求值类型 `aop.Lazy[T]`，全部在织入构建期做强类型校验。
+- **构建与排查**：开发测试使用 `hf go run` / `hf go test` / `hf go build`；生产发布运行 `hf build` 时会自动校验并织入；使用 `hf check .` / `hf doctor .` 进行静态校验，使用 `hf aop explain`、`hf aop usages`、`hf aop preview` 查询绑定关系与预览生成入口。原生 `go test` / `go run` 不会触发编译期织入。

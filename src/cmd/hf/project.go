@@ -95,6 +95,11 @@ func doctor(dir string) error {
 	if err != nil {
 		return fmt.Errorf("assembly: %w", err)
 	}
+	if used, err := checkAOP(dir); err != nil {
+		return fmt.Errorf("aop: %w", err)
+	} else if used {
+		fmt.Println("aop OK")
+	}
 	var values map[string]any
 	if plan.UsesProfile() {
 		path := os.Getenv("HF_CONFIG_DIR")

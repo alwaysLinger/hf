@@ -16,6 +16,9 @@ type toolCommand struct {
 // Keep help and the machine-readable list on the same inventory. Variations
 // of a command share one entry, even when their arguments differ.
 var toolCommands = []toolCommand{
+	{"aop explain", "hf aop explain [PACKAGE] <Type.method|function>"},
+	{"aop preview", "hf aop preview [PACKAGE] <Type.method|function>"},
+	{"aop usages", "hf aop usages [PACKAGE] <advice>"},
 	{"build", "hf build [DIR]"},
 	{"check", "hf check [DIR]"},
 	{"component add", "hf component add IMPORT_PATH [DIR]"},
@@ -30,6 +33,7 @@ var toolCommands = []toolCommand{
 	{"doctor", "hf doctor [DIR]"},
 	{"explain", `hf explain COMMAND|SYMBOL|"METHOD /path"|"rpc METHOD"|"job NAME"|"options PATH" [DIR]`},
 	{"generate", "hf generate [DIR]"},
+	{"go", "hf go <build|run|test> [ARG...]"},
 	{"help", "hf help"},
 	{"inspect", "hf inspect [DIR]"},
 	{"list", "hf list [--json]"},

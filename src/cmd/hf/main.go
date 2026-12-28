@@ -31,6 +31,12 @@ func run(args []string) error {
 		return nil
 	}
 	switch args[0] {
+	case "aop-tool":
+		return runAOPTool(args[1:])
+	case "aop":
+		return runAOPInspect(args[1:])
+	case "go":
+		return runAOPGo(args[1:])
 	case "list":
 		return listTools(os.Stdout, args[1:])
 	case "describe":
@@ -100,6 +106,11 @@ func run(args []string) error {
 	if err != nil {
 		return err
 	}
+	if args[0] == "check" {
+		if _, err := checkAOP(dir); err != nil {
+			return err
+		}
+	}
 	if args[0] == "inspect" {
 		e := json.NewEncoder(os.Stdout)
 		e.SetIndent("", "  ")
@@ -110,6 +121,9 @@ func run(args []string) error {
 }
 func main() {
 	if err := run(os.Args[1:]); err != nil {
+		if codeErr, ok := errors.AsType[exitCodeError](err); ok {
+			os.Exit(codeErr.code)
+		}
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}

@@ -20,7 +20,7 @@
 | --- | --- |
 | 读取配置、按环境覆盖、启动前检查 | [配置与配置提供者](core/config.md) |
 | 注册服务、绑定接口、选择实例生命周期 | [依赖注入](core/di.md) · [组件安装、版本检查与配置发布](core/components.md) |
-| 为多个方法添加通用逻辑 | [面向切面编程](core/aop.md) |
+| 为多个方法添加通用逻辑 | [面向切面编程](core/aop.md) · [编译期 AOP 完整示例与 API 手册](core/aop-examples.md) |
 | 在一次请求内传值、并发执行任务 | [上下文与并行任务](core/context.md) |
 | 让多个监听器依次处理同一事件 | [事件](core/events.md) |
 | 初始化资源、处理启动失败和停机 | [应用生命周期](core/lifecycle.md) |
