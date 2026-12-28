@@ -59,5 +59,6 @@
 | M44 | [108 组件矩阵](m44/Hyperf_Go_M44_108组件迁移进度.csv) · [逐消息尾延迟复核](m44/README.md) · [原批次复算](m44/history.md) · [调用和调度对照](m44/results.md) |
 | M45 | [108 组件矩阵](m45/Hyperf_Go_M45_108组件迁移进度.csv) · [Redis 恢复独立复测](m45/README.md) · [历史慢请求](m45/history.md) · [实测与服务端计时](m45/results.md) |
 | M46 | [108 组件矩阵](m46/Hyperf_Go_M46_108组件迁移进度.csv) · [MySQL 建连与 Redis 传输](m46/README.md) · [建连历史复算](m46/history.md) · [空闲连接对照](m46/results.md) |
+| M47 | [108 组件矩阵](m47/Hyperf_Go_M47_108组件迁移进度.csv) · [默认池交错复测](m47/README.md) · [观测校准与队列覆盖](m47/results.md) |
 
 历史清单按复测目录的原始布局记录相对路径。执行 `make verify` 会在临时目录组合分散在源码、文档和产物中的文件，再执行对应清单校验。R2 仅保留汇总和原始数据摘要，省略 90 份逐请求压缩表。

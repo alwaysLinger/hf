@@ -157,7 +157,7 @@ def socket_boundaries():
     for shift in (0, 1):
         bounds = {"before": (350-shift, MS), "after": (3*MS-shift, 5*MS)}
         call = dict(interval=(0, 21*MS), finish_ns=21*MS, bounds=bounds)
-        lib["classify"](call, [], dict(stats))
+        lib["classify"](call, [], dict(stats), {})
         sides = call["socket"]["sides"]
         expected = ((17, 8) if not shift else (None, None))
         if (sides["before"]["tx"], sides["after"]["rx"]) != expected:
@@ -229,6 +229,44 @@ def calibration_pairs():
             raise AssertionError(("calibration pairs", values))
 
 
+def replay_boundaries():
+    # The observation just touching a call from outside does not overlap.
+    # A reading ending exactly at its right edge is fully contained.
+    call = dict(interval=(100, 100+21*MS), finish_ns=21*MS, bounds=None)
+    end = call["interval"][1]
+    pulses = dict(redis=[(80, 20), (100, 50), (end-30, 30), (end, 10)],
+                  idle=[(90, 20), (end-1, 30)], wake=[])
+    for offset in (-1, 0):
+        sample = 5*MS+offset
+        socket = dict(samples=[(1, 2, 0, 0), (sample, sample+10, 0, 0)])
+        lib["classify"](call, [], socket, pulses)
+        if call["pulse_counts"] != dict(redis=dict(n=2, inside=2), idle=dict(n=2, inside=0),
+                                         wake=dict(n=0, inside=0)):
+            raise AssertionError(("pulse overlap", call))
+        if (socket["later"], socket["after5"]) != (1, int(offset == 0)):
+            raise AssertionError(("follow-up coverage", socket))
+
+    # With 100 rows p99 is the second highest value. Removing a duration
+    # changes which ID supplies it, and 'other' must leave finish intact.
+    empty = dict.fromkeys(("wait", "inbox", "connect", "begin", "body", "commit", "finish", "ack", "rest"), 0)
+    parts = [dict(empty, job=100, wait=50), dict(empty, job=90, rest=30, finish=25),
+             dict(empty, job=80)] + [dict(empty, job=10)]*97
+    reduced = lib["without"](parts)
+    if (reduced["wait"], reduced["finish"], reduced["other"]) != (80, 80, 85):
+        raise AssertionError(("re-ranked p99", reduced))
+
+    def review(target=True, interference=False, **changes):
+        control = dict(group="control", exceeded=False, alerts=[])
+        control.update(changes)
+        return lib["review"](False, True, interference, target, dict(errors=0, dropped=0), [control])
+
+    if (review(), review(None), review(False), review(exceeded=True), review(alerts=[0])) != (
+            "within protocol", "coverage unknown", "hold", "hold", "hold"):
+        raise AssertionError("control or coverage review")
+    if review(None, interference=True) != "hold":
+        raise AssertionError("missing slow calls must not hide interference")
+
+
 def decision_boundaries(folder):
     for version, reference in (("go1.26.12", 1), ("go1.27.0", 0)):
         for i, expected in enumerate([False, True, True, False]):
@@ -260,9 +298,13 @@ def decision_boundaries(folder):
     for skew in (MS-2000, MS-1999):
         call = dict(interval=(0, 21*MS+skew), finish_ns=21*MS, bounds=None)
         socket = dict(samples=[(MS+100, MS+200, 0, 0)])
-        lib["classify"](call, [(100, 200, 1, 8, 0, 1, 0, 9)], socket)
-        if (call["queues"]["inside"], socket["sides"], socket["later"]) != (int(skew == MS-2000), {}, 0):
+        lib["classify"](call, [(100, 200, 1, 8, 0, 1, 0, 9)], socket, {"redis": [(100, 100)]})
+        aligned = skew == MS-2000
+        if ((call["queues"] is not None, call["pulse_counts"] is not None, socket["sides"], socket["later"])
+                != (aligned, aligned, {}, 0)):
             raise AssertionError(("clock margin", skew, call))
+        if aligned and (call["queues"]["inside"], call["pulse_counts"]["redis"]["inside"]) != (1, 1):
+            raise AssertionError(("clock margin coverage", call))
 
     # No natural slow calls means no coverage verdict. An exact 30 ms event
     # stays in the first bucket, and a queue overlap need not be contained.
@@ -271,17 +313,37 @@ def decision_boundaries(folder):
         raise AssertionError(("coverage without slow calls", empty))
     for hits in (8, 9):
         stalls = [dict(finish_ns=30*MS+int(i == 9), largest="unknown", queues=dict(n=1, inside=0),
-                       socket=dict(n=int(i < hits), later=0)) for i in range(10)]
+                       socket=dict(n=int(i < hits)+int(i < 2), later=int(i < 2), after5=int(i == 0),
+                                   max_gap_ns=(i+1)*MS)) for i in range(10)]
+        stalls[-1]["queues"] = None
         stats = lib["coverage"]([dict(stalls=stalls)])
         total = stats["all"]
         if (stats["to30"]["n"], stats["over30"]["n"], total["target"], total["port_inside"],
-                total["port_overlap"]) != (9, 1, hits == 9, 0, 10):
+                total["port_overlap"], total["unaligned"], total["repeated_sample"], total["after5"],
+                total["max_gap_ns"]) != (9, 1, hits == 9, 0, 9, 1, 2, 1, 10*MS):
             raise AssertionError(("coverage threshold", stats))
+
+
+def check_slice():
+    def batch(tick, job, sync):
+        return dict(tick=tick, rows=[dict(job_us=job)], bin_max_ps=sync, redo_max_ps=sync)
+    batches = [batch(89, 3, 20*10**9+1), batch(90, 50_000, 20*10**9),
+               batch(149, 50_001, 20*10**9+1), batch(150, 4, 0)]
+    stats = lib["exploratory"](batches, batches)
+    if (stats["buckets"], stats["remaining"], stats["p99_us"], stats["inside"], stats["outside"]) != (
+            [0, 0, 1, 1, 1, 1, 0, 0, 0], 2, 4,
+            dict(n=2, slow=1, sync=1, both=1), dict(n=2, slow=0, sync=1, both=0)):
+        raise AssertionError(("exploratory tick and sync boundaries", stats))
 
 
 def check_totals(report):
     if report["mode"] != "smoke" or report["review"] != "smoke only":
         raise AssertionError("expected smoke results")
+    for trial in report["trials"]:
+        for case in trial["cases"].values():
+            for phase in lib["PHASES"]:
+                if "without_ns" not in case["windows"][phase]:
+                    raise AssertionError(("missing per-round re-ranking", trial["name"], phase))
     for key, expected in (("calibration_total", (2560, 640, 0, 32, 64, 640, 320, 320)),
                           ("total", (2560, 544, 192, 32, 64, 544, 272, 544))):
         counts = report[key]
@@ -301,7 +363,9 @@ def main(source):
         tests = cases(folder)
         for test in tests:
             reject(folder, *test)
+        check_slice()
         calibration_pairs()
+        replay_boundaries()
         decision_boundaries(folder)
         n = socket_boundaries()
         if lib["report"](folder, True) != baseline:

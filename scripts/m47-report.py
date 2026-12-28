@@ -102,10 +102,20 @@ def profile(arm, row, event, timeline):
     row["parts"].update({"timeline_"+k: v for k, v in timing["split"](row).items()})
 
 
-def classify(call, trace, socket):
+def pulse_counts(series, start, end):
+    # Use the same open overlap test as M45's peak calculation. The entire
+    # sampled interval, including both endpoints, must fit to count as inside.
+    spans = [(t, t+length) for t, length in series if t < end and t+length > start]
+    return dict(n=len(spans), inside=sum(start <= a and b <= end for a, b in spans))
+
+
+def classify(call, trace, socket, pulses):
     start, end = call["interval"]
     margin = abs(end-start-call["finish_ns"])+2000
-    call["queues"] = queues.overlap(trace if margin <= MS else [], start, end)
+    call["queues"] = call["pulse_counts"] = None
+    if margin <= MS:
+        call["queues"] = queues.overlap(trace, start, end)
+        call["pulse_counts"] = {k: pulse_counts(seq, start, end) for k, seq in pulses.items()}
     if not socket:
         return
     samples = socket.pop("samples")
@@ -131,7 +141,8 @@ def classify(call, trace, socket):
 def collect(path, windows, arms, anchors, enabled):
     check(list(anchors) == [w["window"] for w in windows if w["window"] != "offline"],
           "online clock inventory")
-    counts, metrics, traces, sockets = Counter(), {}, {}, {}
+    counts, metrics = Counter(), {}
+    slow, common = [], []
     with ((path/"events.csv").open(newline="") as events, (path/"timeline.csv").open(newline="") as timeline,
           (path/"samples.csv").open(newline="") as samples):
         reader, hooks, series = [csv.reader(s, strict=True) for s in (events, timeline, samples)]
@@ -144,11 +155,12 @@ def collect(path, windows, arms, anchors, enabled):
                 continue
             stamps = anchors[phase]
             origins, pulses, stats = old["probes"](path/(phase+".csv"), w, stamps)
-            traces[phase], q = queues.read(path/(phase+"-queues.csv"), stamps[0][1], stamps[1][1])
+            trace, q = queues.read(path/(phase+"-queues.csv"), stamps[0][1], stamps[1][1])
             check(all(s["n"] >= w["seconds"]*10 for s in stats.values()) and q["inside"] >= w["seconds"]*4,
                   "insufficient sampling")
             metrics[phase] = dict(pulses=stats, queues=q, clock_width_ns=origins[1]-origins[0],
                                   signed_residuals={}, drift={})
+            sockets = {}
             groups = [(b, a) for a in ARMS for b in arms[n, phase, a, 0]]
             for burst, arm in sorted(groups, key=lambda x: (x[0]["tick"], x[0]["position"])):
                 for i, row in enumerate(burst["rows"]):
@@ -172,10 +184,13 @@ def collect(path, windows, arms, anchors, enabled):
                         metrics[phase]["signed_residuals"][mid] = row["parts"]["remainder"]
                     if abs(row["skew"])+2000 > MS:
                         metrics[phase]["drift"][mid] = row["skew"]
+            # Classify before discarding the pulse series for this window.
+            calls, overlaps = old["stalls"]({key: bs for key, bs in arms.items() if key[1] == phase})
+            for call in calls:
+                classify(call, trace, sockets[call["id"]] if enabled else None, pulses)
+            slow.extend(calls)
+            common.extend(overlaps)
         check(all(next(s, None) is None for s in (reader, hooks, series)), "extra events")
-    slow, common = old["stalls"](arms)
-    for call in slow:
-        classify(call, traces[call["phase"]], sockets[call["id"]] if enabled else None)
     return counts, metrics, slow, common
 
 
@@ -223,16 +238,44 @@ def tail_batches(stages):
                 batches=dict(Counter(f"{r[2]}/{r[3]}" for r in ranked)))
 
 
-def pooled(batches):
+def without(parts):
     # The same request supplies both the total and the subtracted duration.
     # Re-rank after subtraction. Neither this nor a burst association is causal.
+    reduced = {key: quantiles([p["job"]-p[key] for p in parts])["p99"]
+               for key in ("wait", "inbox", "connect", "begin", "body", "commit", "finish", "ack", "rest")}
+    reduced["other"] = quantiles([p["job"]-p["rest"]+p["finish"] for p in parts])["p99"]
+    return reduced
+
+
+def window(batches):
+    stats = old["window"](batches)
+    stats["without_ns"] = without([r["parts"] for b in batches for r in b["rows"]])
+    return stats
+
+
+def exploratory(batches, tail):
+    # Identified after inspection. Never used by the protocol decision.
+    # Count tail IDs individually, but host events just once per batch.
+    def inside(b):
+        return 90 <= b["tick"] < 150
+    def describe(selected):
+        sync = [max(b["bin_max_ps"], b["redo_max_ps"]) > 20*10**9 for b in selected]
+        slow = [max(r["job_us"] for r in b["rows"]) > 50_000 for b in selected]
+        return dict(n=len(selected), slow=sum(slow), sync=sum(sync),
+                    both=sum(a and b for a, b in zip(sync, slow, strict=True)))
+    keep = [b for b in batches if not inside(b)]
+    jobs = [r["job_us"] for b in keep for r in b["rows"]]
+    counts = Counter(b["tick"]//30 for b in tail)
+    return dict(buckets=[counts[i] for i in range(9)], remaining=len(jobs),
+                p99_us=quantiles(jobs)["p99"], inside=describe([b for b in batches if inside(b)]),
+                outside=describe(keep))
+
+
+def pooled(batches):
     items = [(r["parts"], r["id"], b) for b in batches for r in b["rows"]]
     items.sort(key=lambda item: (item[0]["job"], item[1]), reverse=True)
     tail = items[:(len(items)+99)//100]
     parts = [p for p, _, _ in items]
-    without = {key: quantiles([p["job"]-p[key] for p in parts])["p99"]
-               for key in ("wait", "inbox", "connect", "begin", "body", "commit", "finish", "ack", "rest")}
-    without["other"] = quantiles([p["job"]-p["rest"]+p["finish"] for p in parts])["p99"]
     tail_batches = {id(b): b for _, _, b in tail}.values()
     def host(bs):
         return dict(n=len(bs), throttled=sum(b["throttled_us"] > 0 for b in bs),
@@ -240,8 +283,9 @@ def pooled(batches):
                     **{k: quantiles([b[k] for b in bs]) for k in ("bin_max_ps", "redo_max_ps", "cpu_us")})
     return dict(n=len(parts), job_us=quantiles([p["job"]//1000 for p in parts]),
                 finish_ns=quantiles([p["finish"] for p in parts]), connected=sum(p["connect"] > 0 for p in parts),
-                without_ns=without, tail=len(tail), mean_ns=old["means"]([p for p, _, _ in tail]),
-                batches=host(batches), tail_batches=host(tail_batches))
+                without_ns=without(parts), tail=len(tail), mean_ns=old["means"]([p for p, _, _ in tail]),
+                batches=host(batches), tail_batches=host(tail_batches),
+                exploratory=exploratory(batches, [b for _, _, b in tail]))
 
 
 def combine(trials, groups):
@@ -261,14 +305,27 @@ def combine(trials, groups):
 def coverage(trials):
     calls = [s for t in trials for s in t["stalls"]]
     def summarize(rows):
-        matched = sum(s["socket"]["n"] > 0 for s in rows)
-        return dict(n=len(rows), port_overlap=sum(s["queues"]["n"] > 0 for s in rows),
-                    port_inside=sum(s["queues"]["inside"] > 0 for s in rows),
-                    socket_inside=matched, repeated_sample=sum(s["socket"]["later"] > 0 for s in rows),
+        ports = [s["queues"] for s in rows if s["queues"] is not None]
+        sockets = [s["socket"] for s in rows]
+        matched = sum(s["n"] > 0 for s in sockets)
+        return dict(n=len(rows), unaligned=len(rows)-len(ports),
+                    port_overlap=sum(q["n"] > 0 for q in ports), port_inside=sum(q["inside"] > 0 for q in ports),
+                    socket_inside=matched, repeated_sample=sum(s["later"] > 0 for s in sockets),
+                    after5=sum(s["after5"] > 0 for s in sockets),
+                    max_gap_ns=max((s["max_gap_ns"] for s in sockets), default=None),
                     largest=dict(Counter(s["largest"] for s in rows)),
                     target=10*matched >= 9*len(rows) if rows else None)
     return dict(all=summarize(calls), to30=summarize([s for s in calls if s["finish_ns"] <= 30*MS]),
                 over30=summarize([s for s in calls if s["finish_ns"] > 30*MS]))
+
+
+def review(smoke, bounded, interference, target, totals, combined):
+    if smoke:
+        return "smoke only"
+    if (not bounded or interference or target is False or totals["errors"] or totals["dropped"]
+            or any(c["exceeded"] or c["alerts"] for c in combined)):
+        return "hold"
+    return "coverage unknown" if target is None else "within protocol"
 
 
 def layout(version, smoke, name):
@@ -342,7 +399,7 @@ def report(folder, smoke):
                 cases[arm]["tail"] = tail_batches(stages)
             else:
                 pair = [stages[p] for p in PHASES]
-                cases[arm] = dict(windows={p: old["window"](bs) for p, bs in stages.items()},
+                cases[arm] = dict(windows={p: window(bs) for p, bs in stages.items()},
                                   **old["compare"](*pair, 20))
                 for phase in PHASES:
                     groups[group, arm, phase].extend(stages[phase])
@@ -361,13 +418,11 @@ def report(folder, smoke):
     interference = any(s["contrast"]["exceeded"] for s in baseline.values())
     bounded = all(r["bounded"] for t in trials for r in t["resources"].values())
     cov = coverage(trials)
-    hold = (not bounded or interference or cov["all"]["target"] is False or totals["errors"] or totals["dropped"]
-            or any(c["group"] == "outage" and (c["exceeded"] or c["alerts"]) for c in combined))
     return dict(go=v, candidate=BASE, protocol=PLAN, mode="smoke" if smoke else "full", total=dict(totals),
                 hardware=hardware, calibration_total=dict(controls_total), calibration=baseline,
                 interference=interference, calibrations=calibrations, combined=combined, profiles=profiles,
                 bounded=bounded, coverage=cov, trials=trials, sha256=hashes,
-                review="smoke only" if smoke else "hold" if hold else "within protocol")
+                review=review(smoke, bounded, interference, cov["all"]["target"], totals, combined))
 
 
 if __name__ == "__main__":
