@@ -78,6 +78,8 @@ func parseAOPGoArgs(command string, args []string) (aopGoArgs, error) {
 		key, value, hasValue := strings.Cut(strings.TrimPrefix(arg, "-"), "=")
 		key = strings.TrimPrefix(key, "-")
 		switch key {
+		case "overlay":
+			return aopGoArgs{}, errors.New("hf go: -overlay is unsupported for AOP analysis")
 		case "toolexec":
 			return aopGoArgs{}, errors.New("conflicting -toolexec flag")
 		case "tags", "mod", "modfile":
@@ -92,7 +94,7 @@ func parseAOPGoArgs(command string, args []string) (aopGoArgs, error) {
 		case "race", "asan", "msan":
 			parsed.selection = append(parsed.selection, arg)
 		case "exec", "gcflags", "ldflags", "asmflags", "p", "o", "pgo", "buildmode", "compiler", "pkgdir",
-			"overlay", "gccgoflags", "covermode", "coverpkg", "vet", "C":
+			"gccgoflags", "covermode", "coverpkg", "vet", "C":
 			if !hasValue {
 				i++
 			}
@@ -108,6 +110,9 @@ func goflagsHasToolexec(dir string) (bool, error) {
 	}
 	for _, flag := range strings.Fields(string(raw)) {
 		trimmed := strings.TrimLeft(flag, "'\"-")
+		if trimmed == "overlay" || strings.HasPrefix(trimmed, "overlay=") {
+			return false, errors.New("hf go: GOFLAGS -overlay is unsupported for AOP analysis")
+		}
 		if trimmed == "toolexec" || strings.HasPrefix(trimmed, "toolexec=") {
 			return true, nil
 		}

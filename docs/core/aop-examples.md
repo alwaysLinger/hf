@@ -833,13 +833,13 @@ func TestPointAdviceDirectly(t *testing.T) {
 
 ### 11.1 `hf go <build|run|test> [ARG...]`（开发与测试入口）
 
-自动挂载 `-toolexec` 编译代理，其他所有参数与原生 `go` 命令完全一致：
+自动挂载 `-toolexec` 编译代理，常用参数沿用原生 `go` 命令的写法：
 
 ~~~sh
 # 运行带 AOP 织入的应用或命令
 hf go run . demo:greet "  alice  "
 
-# 运行带 AOP 织入的单元测试（支持 -race、-cover、-tags、-count、-run 等全部标准参数）
+# 运行带 AOP 织入的单元测试（支持 -race、-cover、-tags、-count、-run 等标准参数）
 hf go test -race -count=1 ./...
 hf go test -tags=integration ./modules/orders
 
@@ -856,6 +856,7 @@ hf go build -o ./bin/app .
 
 **注意事项**：
 - **不要与裸 `go` 混用预期**：原生 `go run` / `go test` / `go build` 不会触发编译期织入，源码保持原始行为；需要执行切面时请使用 `hf go` 或 `hf build`。
+- **源码覆盖限制**　为保证跨包切面分析和编译读取同一份源码，`hf go` 拒绝命令行或 `GOFLAGS` 中的 `-overlay`。请在独立工作目录中直接修改源码再构建。
 - **`-toolexec` 冲突保护**：若命令行或 `GOFLAGS` 中已经指定了 `-toolexec`，`hf go` 会直接报错拒绝，避免静默覆盖。
 - **热缓存友好**：`-V=full` 仅对代理二进制、本模块前缀相关替换指令及嵌套 `go.mod` 边界做摘要；平时 `go get` 增删无关第三方依赖或改 `go.mod` 注释不会触发标准库或未改包重编。
 

@@ -14,6 +14,7 @@ import (
 type provider struct {
 	file *source
 	call *ast.CallExpr
+	spec *ast.ValueSpec
 	expr ast.Expr
 	name string
 }
@@ -67,6 +68,11 @@ func (u *unit) declarations(all []*target, targets map[types.Object]*target) err
 					h, err := u.hookExpr(file, expr, used)
 					if err != nil {
 						return u.errorf(expr.Pos(), "%v", err)
+					}
+					for _, opt := range h.options {
+						if opt.prov != nil {
+							opt.prov.spec = spec
+						}
 					}
 					h.requireContext = requireCtx
 					for _, s := range selected {

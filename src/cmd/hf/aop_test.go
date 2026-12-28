@@ -390,3 +390,64 @@ func TestParseAOPGoArgs(t *testing.T) {
 		t.Fatal("expected conflicting -toolexec error")
 	}
 }
+
+func TestAOPCompilerInputs(t *testing.T) {
+	if testing.Short() {
+		t.Skip("requires child Go builds")
+	}
+	t.Setenv("GOWORK", "off")
+	t.Setenv("GOFLAGS", "")
+	t.Setenv("GOPROXY", "off")
+	root, err := filepath.Abs("../../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	bin := filepath.Join(t.TempDir(), "hf.exe")
+	runCmd(t, root, "go", "build", "-o", bin, "./src/cmd/hf")
+	dir := t.TempDir()
+	writeTestFile(t, dir, "go.mod", fmt.Sprintf("module example.org/inputs\ngo 1.26.0\nrequire github.com/hyperf/hf v0.0.0\nreplace github.com/hyperf/hf => %q\n", filepath.ToSlash(root)))
+	t.Run("initializer order", func(t *testing.T) {
+		writeTestFile(t, dir, "main.go", `package main
+import "github.com/hyperf/hf/src/aop"
+func record(s string) func() string { print(s); return func() string { return s } }
+var (
+ _ = aop.Bind(Target,aop.Before(Log).WithFunc("tag",record("A")))
+ _ = record("B")
+)
+func Log(tag string){print(tag)}
+func Target(){}
+func main(){Target()}
+`)
+		if got := runCmd(t, dir, bin, "go", "run", "."); strings.TrimSpace(got) != "ABA" {
+			t.Fatalf("initialization and advice: %q", got)
+		}
+	})
+	t.Run("overlay", func(t *testing.T) {
+		writeTestFile(t, dir, "overlay.json", `{"Replace":{}}`)
+		runCmdFail(t, dir, bin, "-overlay", "go", "build", "-overlay=overlay.json", ".")
+		t.Setenv("GOFLAGS", "-overlay=overlay.json")
+		runCmdFail(t, dir, bin, "-overlay", "go", "build", ".")
+	})
+	t.Run("cgo only", func(t *testing.T) {
+		if strings.TrimSpace(runCmd(t, dir, "go", "env", "CGO_ENABLED")) != "1" {
+			t.Skip("cgo disabled")
+		}
+		sub := filepath.Join(dir, "sub")
+		if err := os.Mkdir(sub, 0755); err != nil {
+			t.Fatal(err)
+		}
+		writeTestFile(t, sub, "main.go", `package main
+import "C"
+func Log(){print("woven")}
+//hyperf:before Log
+func Target(){print(C.int(3))}
+func main(){Target()}
+`)
+		for _, flags := range [][]string{nil, {"-trimpath"}} {
+			args := append(append([]string{"go", "run"}, flags...), "./sub")
+			if got := runCmd(t, dir, bin, args...); strings.TrimSpace(got) != "woven3" {
+				t.Errorf("%v: %q", args, got)
+			}
+		}
+	})
+}

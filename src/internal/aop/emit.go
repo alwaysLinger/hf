@@ -33,17 +33,28 @@ func (u *unit) emit(dir string, args *[]string, targets []target) error {
 		if !hasTarget && len(owned) == 0 {
 			continue
 		}
+		// Insert providers immediately before their Bind, including inside
+		// grouped var declarations. Appending them to the file reorders
+		// side effects relative to unrelated initializers.
+		before := make(map[ast.Spec][]ast.Spec)
 		for _, p := range owned {
 			p.call.Args[1] = ast.NewIdent(p.name)
-			src.syntax.Decls = append(src.syntax.Decls, &ast.GenDecl{
-				Tok: token.VAR,
-				Specs: []ast.Spec{
-					&ast.ValueSpec{
-						Names:  []*ast.Ident{ast.NewIdent(p.name)},
-						Values: []ast.Expr{p.expr},
-					},
-				},
+			before[p.spec] = append(before[p.spec], &ast.ValueSpec{
+				Names:  []*ast.Ident{ast.NewIdent(p.name)},
+				Values: []ast.Expr{p.expr},
 			})
+		}
+		for _, decl := range src.syntax.Decls {
+			gen, ok := decl.(*ast.GenDecl)
+			if !ok || gen.Tok != token.VAR || len(before) == 0 {
+				continue
+			}
+			for i, spec := range slices.Backward(gen.Specs) {
+				if vars := before[spec]; len(vars) > 0 {
+					gen.Specs = slices.Insert(gen.Specs, i, vars...)
+					delete(before, spec)
+				}
+			}
 		}
 		var b bytes.Buffer
 		cfg := printer.Config{Mode: printer.SourcePos, Tabwidth: 8}
