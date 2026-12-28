@@ -243,6 +243,18 @@ var consumerTemplate string
 //go:embed command.go.tmpl
 var commandTemplate string
 
+//go:embed middleware.go.tmpl
+var middlewareTemplate string
+
+//go:embed listener.go.tmpl
+var listenerTemplate string
+
+//go:embed request.go.tmpl
+var requestTemplate string
+
+//go:embed aspect.go.tmpl
+var aspectTemplate string
+
 //go:embed registry.go.tmpl
 var registryTemplate string
 
@@ -296,6 +308,14 @@ func makeModule(args []string) error {
 		pkg, tmpl, note = kind+"_"+name, consumerTemplate, "consume:"+name+" MESSAGE"
 	case "command":
 		pkg, tmpl, note = kind+"_"+name, commandTemplate, name+" TEXT"
+	case "middleware":
+		pkg, tmpl, note = kind+"_"+name, middlewareTemplate, "attach Wrap to a web.Route"
+	case "listener":
+		pkg, tmpl, note = kind+"_"+name, listenerTemplate, "Handle subscribes to *Event"
+	case "request":
+		pkg, tmpl, note = kind+"_"+name, requestTemplate, "call Bind with a request and an authorization policy"
+	case "aspect":
+		pkg, tmpl, note = kind+"_"+name, aspectTemplate, "Service.Process wraps the private method with Normalize"
 	default:
 		return errors.New(usage)
 	}

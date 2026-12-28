@@ -2,9 +2,12 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"strings"
 
 	"github.com/hyperf/hf/src/config"
+	"github.com/hyperf/hf/src/schedule"
 	"github.com/hyperf/hf/src/starter/tasks"
 )
 
@@ -25,4 +28,28 @@ func Schedule(ctx context.Context, args []string, jobs *tasks.Tasks, cfg *config
 		return loopResult(ctx, err, "schedule dispatch failed")
 	}
 	return id, nil
+}
+
+//hyperf:command schedule:list
+//hf:summary List the configured starter schedule without dispatching a task.
+//hf:usage schedule:list [--json]
+//hf:example schedule:list --json
+func ListSchedule(ctx context.Context, args []string, cfg *config.Repository) (string, error) {
+	if len(args) > 1 || len(args) == 1 && args[0] != "--json" {
+		return "", errors.New("usage: schedule:list [--json]")
+	}
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
+	rule, _ := cfg.Get("schedule.rule", nil).(string)
+	spec := schedule.Config{Name: "tick", Zone: "UTC", Rule: rule}
+	if _, err := schedule.New(spec, func(context.Context) error { return nil }); err != nil {
+		return "", errors.New("invalid schedule rule")
+	}
+	rule = strings.Join(strings.Fields(rule), " ")
+	if len(args) == 0 {
+		return spec.Name + " " + spec.Zone + " " + rule, nil
+	}
+	data, err := json.Marshal([]map[string]string{{"name": spec.Name, "zone": spec.Zone, "rule": rule}})
+	return string(data), err
 }

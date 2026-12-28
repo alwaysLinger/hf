@@ -290,6 +290,7 @@ src/database	field PoolOptions.MaxIdle int
 src/database	field PoolOptions.MaxOpen int
 src/database	func (*Database).Migrate(ctx context.Context, history string, plan []Migration) error
 src/database	func (*Database).MigrateFor(ctx context.Context, dialect Dialect, history string, plan []Migration) error
+src/database	func (*Database).MigrationCommand(ctx context.Context, dialect Dialect, history string, plan []Migration, command string, args []string) (string, error)
 src/database	func (*Database).Rollback(ctx context.Context, history string, plan []Migration) error
 src/database	func (*Database).RollbackFor(ctx context.Context, dialect Dialect, history string, plan []Migration) error
 src/database	func (*Database).Within(ctx context.Context, fn func(*data.Scope) error) data.Outcome

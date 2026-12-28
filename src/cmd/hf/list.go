@@ -1,0 +1,77 @@
+package main
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"strings"
+)
+
+type toolCommand struct {
+	Name  string `json:"name"`
+	Usage string `json:"usage"`
+}
+
+// Keep help and the machine-readable list on the same inventory. Variations
+// of a command share one entry, even when their arguments differ.
+var toolCommands = []toolCommand{
+	{"build", "hf build [DIR]"},
+	{"check", "hf check [DIR]"},
+	{"component add", "hf component add IMPORT_PATH [DIR]"},
+	{"component check", "hf component check [DIR]"},
+	{"component install", "hf component install IMPORT_PATH@VERSION [DIR]"},
+	{"component list", "hf component list [DIR]"},
+	{"component publish", "hf component publish IMPORT_PATH [DIR]"},
+	{"component remove", "hf component remove IMPORT_PATH [DIR]"},
+	{"describe aspects", "hf describe aspects [--json] [DIR]"},
+	{"describe listeners", "hf describe listeners [--json] [DIR]"},
+	{"describe routes", "hf describe routes [--method METHOD] [--path PREFIX] [--json] [DIR]"},
+	{"doctor", "hf doctor [DIR]"},
+	{"explain", `hf explain COMMAND|SYMBOL|"METHOD /path"|"rpc METHOD"|"job NAME"|"options PATH" [DIR]`},
+	{"generate", "hf generate [DIR]"},
+	{"help", "hf help"},
+	{"inspect", "hf inspect [DIR]"},
+	{"list", "hf list [--json]"},
+	{"make api", "hf make api NAME [DIR]"},
+	{"make aspect", "hf make aspect NAME [DIR]"},
+	{"make command", "hf make command NAME [DIR]"},
+	{"make component", "hf make component NAME [DIR]"},
+	{"make consumer", "hf make consumer NAME [DIR]"},
+	{"make job", "hf make job NAME [DIR]"},
+	{"make listener", "hf make listener NAME [DIR]"},
+	{"make middleware", "hf make middleware NAME [DIR]"},
+	{"make migration", "hf make migration VERSION TABLE KEY:TYPE,COLUMN:TYPE,... [DIR]\nhf make migration --from-db VERSION TABLE [DIR]"},
+	{"make model", "hf make model NAME TABLE KEY:TYPE,COLUMN:TYPE,... [DIR]\nhf make model --from-db NAME TABLE [--bool=COLUMN,...] [DIR]"},
+	{"make module", "hf make module NAME [DIR]"},
+	{"make request", "hf make request NAME [DIR]"},
+	{"make rpc", "hf make rpc NAME [DIR]"},
+	{"make service", "hf make service NAME [DIR]"},
+	{"new", "hf new [--preset orders|minimal|service] [--with rpc,orm,cache,queue,schedule,metrics,database,redis,sentry] [--require VERSION] DIR [MODULE]"},
+	{"update", updateUsage},
+	{"version", "hf version"},
+	{"watch", "hf watch DIR -- COMMAND [ARG...]"},
+	{"weave", "hf weave [PACKAGE]"},
+	{"weave-check", "hf weave-check [PACKAGE]"},
+}
+
+var usage = func() string {
+	lines := make([]string, 0, len(toolCommands))
+	for _, cmd := range toolCommands {
+		lines = append(lines, cmd.Usage)
+	}
+	return strings.Join(lines, "\n")
+}()
+
+func listTools(w io.Writer, args []string) error {
+	if len(args) == 0 {
+		_, err := fmt.Fprintln(w, usage)
+		return err
+	}
+	if len(args) != 1 || args[0] != "--json" {
+		return errors.New("usage: hf list [--json]")
+	}
+	return json.NewEncoder(w).Encode(struct {
+		Commands []toolCommand `json:"commands"`
+	}{toolCommands})
+}

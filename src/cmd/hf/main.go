@@ -16,31 +16,6 @@ import (
 	"github.com/hyperf/hf/src/weaving"
 )
 
-const usage = `hf new [--preset orders|minimal|service] [--with rpc,orm,cache,queue,schedule,metrics,database,redis,sentry] [--require VERSION] DIR [MODULE]
-hf build [DIR]
-hf make module NAME [DIR]
-hf make service NAME [DIR]
-hf make component NAME [DIR]
-hf component add|remove IMPORT_PATH [DIR]
-hf component install IMPORT_PATH@VERSION [DIR]
-hf component list|check [DIR]
-hf component publish IMPORT_PATH [DIR]
-hf explain COMMAND|SYMBOL|"METHOD /path"|"rpc METHOD"|"job NAME"|"options PATH" [DIR]
-hf make api NAME [DIR]
-hf make rpc NAME [DIR]
-hf make job NAME [DIR]
-hf make consumer NAME [DIR]
-hf make command NAME [DIR]
-hf make model NAME TABLE KEY:TYPE,COLUMN:TYPE,... [DIR]
-hf make model --from-db NAME TABLE [--bool=COLUMN,...] [DIR]
-hf make migration VERSION TABLE KEY:TYPE,COLUMN:TYPE,... [DIR]
-hf make migration --from-db VERSION TABLE [DIR]
-hf generate [DIR] | hf check [DIR] | hf inspect [DIR] | hf doctor [DIR]
-hf weave [PACKAGE] | hf weave-check [PACKAGE]
-hf watch DIR -- COMMAND [ARG...]
-` + updateUsage + `
-hf version`
-
 func run(args []string) error {
 	// A DSN supplied for introspection must never propagate to Go, project
 	// commands, or the application launched by watch. The probe uses stdin.
@@ -56,6 +31,10 @@ func run(args []string) error {
 		return nil
 	}
 	switch args[0] {
+	case "list":
+		return listTools(os.Stdout, args[1:])
+	case "describe":
+		return describe(args[1:])
 	case "version", "--version":
 		if len(args) != 1 {
 			return errors.New(usage)

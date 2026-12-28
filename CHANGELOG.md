@@ -4,6 +4,8 @@
 
 以下功能需要使用当前主线源码，未包含在 `v0.1.0-beta.1` 候选包内。
 
+- 新增 [`hf list` 和 `hf describe`](docs/quick-start/cli.md#查看命令与装配)、[四个代码生成器](docs/quick-start/generators.md)以及应用的 JSON 帮助和静态路由查询。已注册的同名路由查询命令优先。
+- 新建调度项目可使用 [`schedule:list`](docs/services/scheduler.md)。应用可[按需注册迁移命令](docs/data/migrations.md#注册迁移命令)，提供只读状态、显式升级和单步回退。
 - [`hf build` 生成的应用](docs/quick-start/cli.md#查看应用帮助)支持顶层、`serve` 和业务命令的 `--help` 与 `-h`。原先单独接收帮助参数的命令可用 `app ping -- --help` 显式透传。
 - [`hf update`](docs/quick-start/cli.md#更新-hf) 支持检查版本、按主线或正式版更新、指定版本、`--force` 同版本重装和离线回滚。终端显示下载量、编译包数和逐项校验进度，已有应用的依赖与生成代码保持不变。
 - Go 模块从 `github.com/hyperf/hyperf-go` 迁到 `github.com/hyperf/hf`，命令仍为 `hf`。已有应用需同步更新 import、模块依赖和随附运行时，详见[迁移说明](docs/quick-start/install.md#从旧模块迁移)。

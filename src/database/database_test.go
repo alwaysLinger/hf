@@ -164,6 +164,16 @@ func TestLiveMySQL(t *testing.T) {
 	first := Migration{1, "CREATE TABLE " + table + " (id BIGINT PRIMARY KEY, label VARCHAR(96) NOT NULL) ENGINE=InnoDB", "DROP TABLE " + table}
 	second := Migration{2, "ALTER TABLE " + table + " ADD active INT NOT NULL DEFAULT 0", "ALTER TABLE " + table + " DROP COLUMN active"}
 	plan := []Migration{first, second}
+	migrationCommand := func(name string, args ...string) (string, error) {
+		return d.MigrationCommand(ctx, MySQL, history, plan, name, args)
+	}
+	if _, err := migrationCommand("migrate:status"); !errors.Is(err, errHistoryNotFound) {
+		t.Fatalf("expected missing history: %v", err)
+	}
+	var count int
+	if err := d.QueryRowContext(ctx, "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name=?", history).Scan(&count); err != nil || count != 0 {
+		t.Fatalf("status created a table: count=%d err=%v", count, err)
+	}
 	// Two callers must serialize and execute both DDL statements only once.
 	both := make(chan error, 2)
 	for range 2 {
@@ -187,6 +197,20 @@ func TestLiveMySQL(t *testing.T) {
 		t.Fatal("reapply", err)
 	}
 	t.Log("MySQL concurrent migrations serialized, incomplete and altered history rejected, single rollback and reapply passed")
+
+	if _, err := migrationCommand("migrate:rollback", "--confirm"); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := migrationCommand("migrate:status"); err != nil || got != "1 applied\n2 pending" {
+		t.Fatalf("single rollback: %q %v", got, err)
+	}
+	if _, err := migrationCommand("migrate", "--confirm"); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := migrationCommand("migrate:status"); err != nil || got != "1 applied\n2 applied" {
+		t.Fatalf("command reapply: %q %v", got, err)
+	}
+	t.Log("migration commands verified read-only status, single rollback and reapply")
 
 	r, err := NewRepository(mapping(table))
 	if err != nil {

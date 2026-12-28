@@ -29,6 +29,8 @@ export GONOPROXY=none GOPROXY=off
   mv tiny/dist deployed
   cd deployed
   sha256sum -c SHA256SUMS
+  HF_ENV=missing ./app --help --json | python3 -c 'import json,sys; assert [c["name"] for c in json.load(sys.stdin)["commands"]] == ["serve","app:info","app:preflight","describe:routes"]'
+  HF_ENV=missing ./app describe:routes | grep -Fx "GET /healthz"
   export HF_CONFIG_DIR=../tiny/config
   [[ $(./app app:info) == "name=app-local env=local features=http" ]]
   [[ $(HF_ENV=prod HF_CFG__APP__NAME=store ./app app:info) == "name=store env=prod features=http" ]]
@@ -56,7 +58,17 @@ for selection in rpc,metrics orm cache queue schedule; do
       orm) [[ ! -e framework/src/cache && ! -e modules/app/redis.go ]] ;;
       cache) [[ -e framework/src/cache && -e modules/app/orm.go && ! -e modules/app/queue.go ]] ;;
       queue) [[ ! -e framework/src/schedule && ! -e modules/app/orm.go ]] ;;
-      schedule) [[ -e modules/app/queue.go && -e modules/app/schedule.go ]] ;;
+      schedule)
+        [[ -e modules/app/queue.go && -e modules/app/schedule.go ]]
+        ../hf build .
+        [[ $(HF_CFG__REDIS__ADDR=127.0.0.1:1 ./dist/app schedule:list) == "tick UTC 0 * * * * *" ]]
+        HF_CFG__SCHEDULE__RULE='*/15 * * * * *' ./dist/app schedule:list --json |
+          python3 -c 'import json,sys; assert json.load(sys.stdin) == [{"name":"tick","zone":"UTC","rule":"*/15 * * * * *"}]'
+        if HF_CFG__SCHEDULE__RULE=invalid ./dist/app schedule:list >fail 2>&1; then exit 1; fi
+        grep -F "invalid schedule rule" fail
+        if ./dist/app schedule:list --once >fail 2>&1; then exit 1; fi
+        grep -F "usage: schedule:list" fail
+        ;;
     esac
     ../hf check .
     go test -mod=readonly -race -count=1 ./...

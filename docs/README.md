@@ -8,7 +8,8 @@
 - [变更记录](../CHANGELOG.md) · Beta 适用范围和已知限制
 - [创建第一个服务](quick-start/overview.md) · 生成、调用、修改和重启
 - [目录结构](quick-start/structure.md) · 区分业务源码、配置和自动生成的文件
-- [命令行](quick-start/cli.md) · [更新、重装和回滚 hf](quick-start/cli.md#更新-hf)、[查看应用帮助](quick-start/cli.md#查看应用帮助)、选择应用骨架、添加模块、检查依赖
+- [命令行](quick-start/cli.md) · [更新、重装和回滚 hf](quick-start/cli.md#更新-hf)、[查看应用帮助](quick-start/cli.md#查看应用帮助)、[查询装配](quick-start/cli.md#查看命令与装配)、选择应用骨架、检查依赖
+- [生成中间件、请求校验、切面和监听器](quick-start/generators.md) · 将四个入口组合为一个 HTTP 接口
 - [应用测试](quick-start/testing.md) · 测试业务逻辑、HTTP 入口和命令
 
 ## 核心组件
@@ -36,7 +37,7 @@
 
 - [数据库、游标分页、事务结果与 GTID 切换](data/database.md) · [同步任务的连接预算](data/database.md#为同步任务设置连接预算)
 - [模型与 ORM、部分保存和事务回滚](data/orm.md)
-- [数据库迁移与 MySQL 表结构反向生成](data/migrations.md)
+- [数据库迁移与 MySQL 表结构反向生成](data/migrations.md) · [注册迁移命令](data/migrations.md#注册迁移命令)
 - [缓存、失效补偿期间的读取与租约](data/cache.md) · [Redis 客户端配置与升级](data/cache.md#配置-redis)
 
 ## 异步任务与微服务

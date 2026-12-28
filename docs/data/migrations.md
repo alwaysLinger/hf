@@ -22,9 +22,11 @@ hf make migration 1 products id:uint64,category_id:uint64,title:string,deleted_a
 
 适用于由可信团队维护的 InnoDB 基表。保留 SHOW CREATE TABLE 返回的列、默认值及索引，移除当前自增计数。视图、分区、自定义存储选项以及包含分号或特殊注释的定义可能被拒绝。检查列注释、默认值、外键依赖和回退语句，避免将敏感信息写入源码。先在空库复核，不要把建表迁移直接应用到已有同名表的库。
 
-## 添加一个升级命令
+## 注册迁移命令
 
-在 `modules/app/schema.go` 中加入以下代码。版本 1 建表，版本 2 添加分类索引。示例只公开升级命令，回退入口由部署方单独管理。
+使用包含 `database.MigrationCommand` 的应用运行时。已有项目先按[安装说明](../quick-start/install.md)升级框架依赖或随附运行时。只更新 `hf` 工具不会更新项目依赖。
+
+在 `modules/app/schema.go` 中加入以下代码。应用显式绑定连接池、数据库方言、历史表和完整计划。版本 1 建表，版本 2 添加分类索引。根据需要选择三个命令，若不允许命令行回退，可省略 `RollbackProducts` 和它的声明。没有注册的项目不会出现这些命令。
 
 ~~~go
 package app
@@ -51,33 +53,70 @@ func productPlan() []database.Migration {
     }
 }
 
-//hyperf:command products:migrate
-func MigrateProducts(ctx context.Context, _ []string, pool *sql.DB) (string, error) {
+func productMigration(ctx context.Context, pool *sql.DB, name string, args []string) (string, error) {
     db, err := database.New(pool)
     if err != nil {
         return "", err
     }
     ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
     defer cancel()
-    if err := db.Migrate(ctx, "products_history", productPlan()); err != nil {
-        return "", err
-    }
-    return "products ready", nil
+    return db.MigrationCommand(ctx, database.MySQL, "products_history", productPlan(), name, args)
+}
+
+//hyperf:command migrate:status
+//hf:summary Show applied and pending product migrations without writing.
+//hf:usage migrate:status
+func ProductMigrationStatus(ctx context.Context, args []string, pool *sql.DB) (string, error) {
+    return productMigration(ctx, pool, "migrate:status", args)
+}
+
+//hyperf:command migrate
+//hf:summary Apply all pending product migrations.
+//hf:usage migrate --confirm
+func MigrateProducts(ctx context.Context, args []string, pool *sql.DB) (string, error) {
+    return productMigration(ctx, pool, "migrate", args)
+}
+
+//hyperf:command migrate:rollback
+//hf:summary Revert only the most recently applied product migration.
+//hf:usage migrate:rollback --confirm
+func RollbackProducts(ctx context.Context, args []string, pool *sql.DB) (string, error) {
+    return productMigration(ctx, pool, "migrate:rollback", args)
 }
 ~~~
 
-在开发库执行升级。首次会创建历史表、商品表和索引。原计划再运行时会跳过已完成的步骤。
+在项目根目录执行下列命令。若已有 `dist/`，构建前先移走并保留原产物。
 
 ~~~bash
 hf generate .
-go run . products:migrate
+hf build .
+./dist/app migrate:status --help
+./dist/app migrate:status
 ~~~
 
-看到 `products ready` 后，可以在 MySQL 中检查 `SELECT version, state FROM products_history ORDER BY version`。应有两行，状态均为 `applied`。以后增加版本 3 时保留前两项，只在 `productPlan` 末尾追加。与手写版本并用时，自行确保生成文件的版本号也不重复。
+帮助无需连接数据库。实际查询只读取历史表及其可见性，不建表，也不申请迁移写锁。首次使用空库时，历史表尚不存在，查询返回非零，提示 `migration history table not found or not visible`。若已有部署，请先核对数据库、表名和权限。连接或查询失败、历史脏标记和摘要不符也会返回非零，均不能按未执行处理。
+
+确认指向用于演示的空库后，显式执行升级。所有环境的写操作都需要唯一参数 `--confirm`。它只代表操作确认，数据库用户仍须有相应权限。
+
+~~~bash
+./dist/app migrate --confirm
+./dist/app migrate:status
+~~~
+
+首次升级会创建历史表、商品表和索引。成功时输出 `migrate complete`，状态查询依次显示 `1 applied` 和 `2 applied`。原计划再运行时跳过已完成的步骤。状态只反映查询时刻的历史记录。后续增加版本 3 时保留前两项，只在 `productPlan` 末尾追加。与手写版本并用时，自行确保生成文件的版本号也不重复。
 
 ## 单步回退与错误恢复
 
-回退前先核对目标数据库、备份和依赖该结构的应用版本。使用同一历史表和**完整原计划**调用 `db.Rollback(ctx, "products_history", productPlan())`。每次只撤销最后一条。此例第一次回退仅删除索引，第二次会返回 `database.ErrIrreversible`，商品表仍保留。历史为空时回退无操作。
+回退前先核对目标数据库、备份和依赖该结构的应用版本。仅在演示库中试验以下命令。
+
+~~~bash
+./dist/app migrate:rollback --confirm
+./dist/app migrate:status
+~~~
+
+首次回退后显示 `1 applied` 和 `2 pending`。重新执行 `./dist/app migrate --confirm` 可恢复索引。遇到超时、断连或提交结果不确定时，先核实数据库状态，避免直接重试回退导致误撤上一版本。
+
+回退命令使用同一历史表和**完整原计划**调用 `db.Rollback(ctx, "products_history", productPlan())`。每次只撤销最后一条。此例第一次回退仅删除索引，第二次会返回 `database.ErrIrreversible`，商品表仍保留。历史为空时回退无操作。
 
 可以用 `errors.Is` 识别以下错误。
 

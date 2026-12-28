@@ -72,6 +72,31 @@ func exerciseMigrations(t *testing.T, dialect database.Dialect, driver, dsn, ver
 			t.Fatalf("expected %d history entries, got %d", want, n)
 		}
 	}
+	// Query status with writes disabled by the engine, even before the
+	// application has created its history table.
+	readDSN := dsn + " default_transaction_read_only=on"
+	if dialect == database.SQLite {
+		readDSN = dsn + "&_query_only=on"
+	}
+	readPool, err := sql.Open(driver, readDSN)
+	check(t, err)
+	defer readPool.Close()
+	reader, err := database.New(readPool)
+	check(t, err)
+	status := func() (string, error) {
+		return reader.MigrationCommand(ctx, dialect, history, plan, "migrate:status", nil)
+	}
+	assertStatus := func(want string) {
+		t.Helper()
+		got, err := status()
+		check(t, err)
+		if got != want {
+			t.Fatalf("migrate:status = %q, want %q", got, want)
+		}
+	}
+	if got, err := status(); got != "" || err == nil || !strings.Contains(err.Error(), "history table not found") {
+		t.Fatalf("migrate:status on missing history: %q %v", got, err)
+	}
 	// Failed bootstrap must roll back history creation and the first DDL.
 	invalid := slices.Clone(plan)
 	invalid[1].Up = plan[0].Up
@@ -99,6 +124,23 @@ func exerciseMigrations(t *testing.T, dialect database.Dialect, driver, dsn, ver
 	exec("UPDATE " + items + " SET label='深圳' WHERE id=1")
 	t.Log("bootstrap and suffix failures rolled back DDL and history; ordered retry and repeated apply passed")
 
+	assertStatus("1 applied\n4 applied\n7 applied")
+	for _, command := range []string{"migrate", "migrate:rollback"} {
+		if _, err := db.MigrationCommand(ctx, dialect, history, plan, command, nil); err == nil {
+			t.Fatalf("%s did not require confirmation", command)
+		}
+	}
+	count(3)
+	_, err = db.MigrationCommand(ctx, dialect, history, plan, "migrate:rollback", []string{"--confirm"})
+	check(t, err)
+	count(2)
+	assertStatus("1 applied\n4 applied\n7 pending")
+	_, err = db.MigrationCommand(ctx, dialect, history, plan, "migrate", []string{"--confirm"})
+	check(t, err)
+	count(3)
+	assertStatus("1 applied\n4 applied\n7 applied")
+	t.Log("read-only migrate:status, confirmed single rollback and reapply passed")
+
 	migrationContention(t, ctx, db, dialect, history, plan)
 	// A competing transaction has finished. The same plan can now proceed.
 	check(t, up(plan))
@@ -115,6 +157,9 @@ func exerciseMigrations(t *testing.T, dialect database.Dialect, driver, dsn, ver
 		}
 	}
 	exec("UPDATE " + history + " SET state='up' WHERE version=1")
+	if got, err := status(); got != "" || !errors.Is(err, database.ErrDirty) {
+		t.Fatalf("migrate:status on dirty history: %q %v", got, err)
+	}
 	if err := down(); !errors.Is(err, database.ErrDirty) {
 		t.Fatal("dirty history", err)
 	}

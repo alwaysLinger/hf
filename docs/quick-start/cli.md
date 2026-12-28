@@ -70,11 +70,31 @@ hf version
 | `hf make component welcome` | 创建包含配置、接口绑定、作用域和切面的组件 |
 | `hf make api users` | 创建 HTTP API |
 | `hf make command ping` | 创建自定义命令 |
+| `hf make middleware note`、`hf make request note` | 创建中间件及请求校验函数，在处理器中显式使用 |
+| `hf make listener note`、`hf make aspect note` | 创建事件与监听器、示例服务与切面，见[组合示例](generators.md) |
 | `hf make rpc echo` | 注册 RPC 方法 |
 | `hf make job notify`、`hf make consumer inbox` | 生成任务与消费入口 |
 | `hf make model`、`hf make migration` | 根据表结构生成模型或迁移，见[模型](../data/orm.md)和[迁移](../data/migrations.md) |
 
 `hf make` 会更新装配。手工添加声明后运行 `hf generate .`。可直接修改生成器创建的业务源码。`hf generate .` 维护 `wired/zz_hyperf.gen.go` 和 `wired/manifest.json`。如需单独刷新一个包的 `zz_hyperf_weave.gen.go`，可运行 `hf weave ./modules/orders`，将路径替换为实际使用切面的包。
+
+## 查看命令与装配
+
+在任意目录执行 `hf list` 或 `hf list --json` 查看开发工具的全部命令和用法。JSON 对象中的 `commands` 按名称排序，包含 `name`、`usage`。同一命令的多种用法在一个字符串内分行显示。
+
+在项目根目录中查询已声明的入口。下列命令按当前 Go 构建条件校验装配，不启动应用，也不执行构造函数。装配过期时先用 `hf generate .` 刷新。可在选项之后传入项目目录。
+
+~~~sh
+hf describe routes
+hf describe routes --method GET --path /healthz --json
+hf describe listeners --json
+hf describe aspects --json
+~~~
+
+- 路由按路径和方法排序，列出处理函数与相对源码位置。`--method` 忽略大小写，`--path /users` 可匹配 `/users` 和 `/users/{id}`，不会匹配 `/users2`。
+- 监听器按匹配到的事件类型展开，再按优先级从高到低排列，同优先级保留注册顺序。
+- 切面按声明顺序列出织入目标和规则，具体方法的最终调用顺序还要核对生成的包装代码。
+- 三种查询均支持 `--json`，无匹配时返回空数组。需要查看完整装配或某个入口的依赖链时，用 `hf inspect` 或 `hf explain`。
 
 ## 查找问题
 
@@ -119,6 +139,20 @@ hf build .
 
 当业务命令只有一个参数 `--help` 或 `-h` 时，应用显示帮助。要让命令接收这个参数本身，在前面加一个 `--`。最后一条命令输出 `ping: --help`，也可以用 `./dist/app ping -- -h` 得到 `ping: -h`。其他组合原样交给业务命令，例如 `ping hello --help` 会收到两个参数，仍须满足该命令的参数要求。
 
+### 部署环境的只读查询
+
+~~~sh
+./dist/app --help --json
+./dist/app describe:routes
+./dist/app describe:routes --json
+~~~
+
+第一条返回 `commands` 数组所在的 JSON 对象。`serve` 在首位，其余按名称排序，元素包含 `name`、`usage` 和可选的 `summary`、`example`。后两条只显示构建时声明的 HTTP 方法和路径。JSON 格式为对象数组，例如最小应用会列出 `GET /healthz` 和 `GET /readyz`。两端都不枚举运行时通过路由器手工注册的路径。查询不依赖源码和外部服务。
+
+若业务已经注册 `describe:routes`，该命令仍由业务实现，参数、行为与运行条件以业务为准。`help`、`list` 和 `start` 等名称也可继续用作业务命令。启用了调度的新版模板提供[调度清单](../services/scheduler.md)，队列项目保留[按 ID 查询和重放](../services/queue.md)。[迁移命令](../data/migrations.md#注册迁移命令)需在应用中显式注册。
+
+### 编写命令帮助
+
 自定义命令可以在同一个声明注释块里添加下列三行。三项均可省略，每项最多写一次，用法和示例以命令名开头。没有用法时显示 `ping [ARG...]`。帮助会编入可执行文件，请勿写入密钥或私有配置。
 
 ~~~go
@@ -129,5 +163,7 @@ hf build .
 ~~~
 
 已有项目可直接用新版工具重新构建，工具不会改写 `main.go`。修改声明后先运行 `hf generate .`。构建前请移走已有的 `dist/`。帮助在进入 `main` 前输出，无需应用配置、数据库或 Redis，也不会监听端口。Go 的包初始化仍会执行，避免在包级变量或 `init` 中连接外部服务。
+
+若提示 `unknown command "--help"`，请通过 `hf version` 和 `type -a hf` 核对构建工具，再用更新后的工具重新构建。`hf update --force` 会重装解析到的版本。遇到代理延迟时，参照[直连说明](install.md#直接从-github-安装)检查版本。
 
 该功能只随 `hf build` 编入，`go run .`、直接 `go build` 和 `hf --help` 保持原有行为。构建使用临时 Go overlay，项目根目录若有同名的 `000_hf_app_help.go` 或在 `GOFLAGS` 中另设 `-overlay`，构建会报错并保留原文件。

@@ -18,7 +18,7 @@ go run . catalog:migrate
 - `POST /rpc` accepts JSON-RPC 2.0 methods `/app/ping` with `{}`[[if .ORM]] and `/catalog/find` with `{"id":"7"}`[[end]].[[end]][[if .Redis]]
 - Configure `HF_CFG__REDIS__ADDR`, optional `HF_CFG__REDIS__PASSWORD` and an isolated `HF_CFG__REDIS__PREFIX` (1–64 alphanumeric, underscore or dash).[[end]][[if .Queue]]
 - Start `go run . worker` separately. `POST /jobs/demo` with `{"value":"go"}`, then poll `GET /jobs/demo`.[[if .ORM]] `POST /items/7/jobs` schedules the stored name as `item-7`.[[end]][[end]][[if .Schedule]]
-- Run `go run . schedule` for UTC cron or `go run . schedule --once` to queue the current second immediately.[[end]][[if .Metrics]]
+- Inspect `go run . schedule:list` without dispatching. Run `go run . schedule` for UTC cron or `go run . schedule --once` to queue the current second immediately.[[end]][[if .Metrics]]
 - `GET /metrics` exposes the HTTP process's counters. [[if not .Sentry]]Each process logs spans to stderr.[[end]][[end]][[if .Sentry]]
 - Sentry is off by default. Configure `HF_CFG__SENTRY__DSN`, `HF_CFG__SENTRY__ENVIRONMENT`, `HF_CFG__SENTRY__RELEASE` and `HF_CFG__SENTRY__ENABLED=true` at runtime. Mount a trusted CA bundle for HTTPS in minimal images.[[end]]
 

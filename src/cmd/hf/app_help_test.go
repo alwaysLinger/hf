@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -141,9 +142,84 @@ func Hello(context.Context, []string) (string, error) { panic("unexpected comman
 			}
 		}
 	}
+	for _, args := range [][]string{{"--help", "--json"}, {"-h", "--json"}} {
+		out, diag, code := invoke(true, args...)
+		var info struct {
+			Commands []struct{ Name, Summary, Usage, Example string }
+		}
+		if code != 0 || diag != "" || json.Unmarshal([]byte(out), &info) != nil {
+			t.Fatalf("%v: %d %q %q", args, code, out, diag)
+		}
+		var names []string
+		for _, c := range info.Commands {
+			names = append(names, c.Name)
+			if c.Usage == "" || c.Name == "ping" && c.Usage != "ping [ARG...]" {
+				t.Fatalf("%+v", c)
+			}
+		}
+		if strings.Join(names, ",") != "serve,app:info,app:preflight,describe:routes,hello,help,ping" || strings.Contains(out, "Private note") {
+			t.Fatalf("help JSON: %q", out)
+		}
+	}
+	for _, tc := range []struct {
+		args   []string
+		want   string
+		status int
+	}{
+		{[]string{"describe:routes"}, "GET /healthz\nGET /readyz\n", 0},
+		{[]string{"describe:routes", "--json"}, `[{"method":"GET","path":"/healthz"},{"method":"GET","path":"/readyz"}]` + "\n", 0},
+		{[]string{"describe:routes", "--bad"}, "", 1},
+	} {
+		out, diag, code := invoke(true, tc.args...)
+		if out != tc.want || code != tc.status || (diag == "") != (code == 0) {
+			t.Fatalf("%v: %d %q %q", tc.args, code, out, diag)
+		}
+	}
+	if out, diag, code := invoke(true, "describe:routes", "-h"); code != 0 || diag != "" || !strings.Contains(out, "describe:routes [--json]") {
+		t.Fatalf("route help: %d %q %q", code, out, diag)
+	}
 	for _, args := range [][]string{nil, {"serve"}, {"ping", "ordinary"}} {
 		if out, diag, code := invoke(true, args...); code <= 0 || diag == "" || strings.Contains(out, "Usage:") {
 			t.Fatalf("expected normal startup for %q: %d %q %q", args, code, out, diag)
+		}
+	}
+}
+
+// An existing application can already own this name. It must retain both
+// its implementation and its own help, including the literal flag escape.
+func TestBuiltAppCustomRoutesCommand(t *testing.T) {
+	t.Setenv("GOWORK", "off")
+	t.Setenv("GOPROXY", "off")
+	root := filepath.Join(t.TempDir(), "custom")
+	if err := bundle.CreateProject(root, "example.org/custom", bundle.ProjectOptions{Preset: "minimal"}); err != nil {
+		t.Fatal(err)
+	}
+	const src = `package app
+import ("context"; "strings")
+//hyperf:command describe:routes
+//hf:summary My own routes.
+func MyRoutes(_ context.Context,args []string)(string,error){return "custom:"+strings.Join(args,"|"),nil}
+`
+	if err := os.WriteFile(filepath.Join(root, "modules/app/custom.go"), []byte(src), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := compiler.Generate(root, false); err != nil {
+		t.Fatal(err)
+	}
+	if err := buildProject([]string{root}); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		args []string
+		want string
+	}{
+		{nil, "custom:\n"}, {[]string{"--json"}, "custom:--json\n"}, {[]string{"--", "--help"}, "custom:--help\n"}, {[]string{"--help"}, "My own routes.\n"},
+	} {
+		cmd := exec.CommandContext(t.Context(), filepath.Join(root, "dist/app"), append([]string{"describe:routes"}, tc.args...)...)
+		cmd.Dir = root
+		cmd.Env = []string{"HF_ENV=local"}
+		if b, err := cmd.CombinedOutput(); err != nil || !strings.HasPrefix(string(b), tc.want) {
+			t.Fatalf("%q: %s %v", tc.args, b, err)
 		}
 	}
 }

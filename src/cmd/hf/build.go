@@ -49,7 +49,7 @@ func buildProject(args []string) error {
 	}
 	defer os.RemoveAll(stage)
 	app := filepath.Join(stage, "app")
-	if err := buildExecutable(root, app, plan.CommandHelp()); err != nil {
+	if err := buildExecutable(root, app, plan); err != nil {
 		return err
 	}
 

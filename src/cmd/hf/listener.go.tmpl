@@ -1,0 +1,23 @@
+package listener_{{name}}
+
+import (
+	"context"
+	"unicode/utf8"
+)
+
+//hyperf:event
+type Event struct {
+	Text       string
+	Characters int
+}
+
+// Publish a fresh *Event for each invocation. The publisher can read the
+// result after kernel.Publish returns.
+//hyperf:listen 10
+func Handle(ctx context.Context, e *Event) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	e.Characters = utf8.RuneCountInString(e.Text)
+	return nil
+}

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"text/template"
 
@@ -19,9 +20,51 @@ var appHelpSource string
 
 const appHelpFile = "000_hf_app_help.go"
 
+type appRoute struct {
+	Method string `json:"method"`
+	Path   string `json:"path"`
+}
+
+type appHelp struct {
+	Commands   []compiler.CommandHelp
+	ShowRoutes bool
+	Routes     []appRoute
+}
+
+func applicationHelp(plan *compiler.Plan) (appHelp, error) {
+	h := appHelp{Commands: plan.CommandHelp()}
+	for i, c := range h.Commands {
+		if c.Usage == "" {
+			h.Commands[i].Usage = c.Name + " [ARG...]"
+		}
+	}
+	routeIndex, exists := slices.BinarySearchFunc(h.Commands, "describe:routes", func(c compiler.CommandHelp, name string) int {
+		return strings.Compare(c.Name, name)
+	})
+	if exists {
+		return h, nil
+	}
+	routes, err := declaredRoutes(plan)
+	if err != nil {
+		return appHelp{}, err
+	}
+	h.ShowRoutes = true
+	for _, r := range routes {
+		h.Routes = append(h.Routes, appRoute{r.Method, r.Path})
+	}
+	h.Commands = slices.Insert(h.Commands, routeIndex, compiler.CommandHelp{
+		Name: "describe:routes", Summary: "List declared HTTP routes without starting the application.", Usage: "describe:routes [--json]",
+	})
+	return h, nil
+}
+
 // Add one virtual source file to package main. Keep both the backing file and
 // the overlay out of the application, including its embed patterns and dist.
-func buildExecutable(root, output string, commands []compiler.CommandHelp) error {
+func buildExecutable(root, output string, plan *compiler.Plan) error {
+	help, err := applicationHelp(plan)
+	if err != nil {
+		return err
+	}
 	virtual := filepath.Join(root, appHelpFile)
 	if _, err := os.Lstat(virtual); err == nil {
 		return fmt.Errorf("hf build: refusing to shadow %s", virtual)
@@ -49,7 +92,7 @@ func buildExecutable(root, output string, commands []compiler.CommandHelp) error
 		return err
 	}
 	var src bytes.Buffer
-	if err := t.Execute(&src, commands); err != nil {
+	if err := t.Execute(&src, help); err != nil {
 		return err
 	}
 	actual := filepath.Join(tmp, appHelpFile)
