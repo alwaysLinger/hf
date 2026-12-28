@@ -51,7 +51,29 @@ jobs:
           git archive 9626c8916585fb99463e7577362c55c725e91d16 | tar -x -C "$RUNNER_TEMP/base-m19"
           bash scripts/m20-api.sh "$RUNNER_TEMP/base-m19"
       - run: bash scripts/check.sh workspace
-      - run: bash scripts/check.sh core
+      - name: Run bash scripts/check.sh core
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/hf-core.log"
+          trap 'rm -f -- "$log"' EXIT
+          if bash scripts/check.sh core 2>&1 | tee "$log"; then
+            exit 0
+          else
+            status=$?
+          fi
+          # Check annotations remain readable even when the runner log is unavailable.
+          # Only emit Go identifiers and HF package names. Never repeat test output.
+          awk '
+            $1 == "---" && $2 == "FAIL:" && $3 ~ /^Test[A-Za-z0-9_]+$/ {
+              if (!seen[$3]++ && count++ < 8) print "::error title=Core test failed::" $3
+            }
+            $1 == "FAIL" && $2 ~ /^github[.]com\/hyperf\/hf\/[a-zA-Z0-9_./-]+$/ {
+              if (!seen[$2]++ && count++ < 8) print "::error title=Core package failed::" $2
+            }
+            /^WARNING: DATA RACE$/ && !race++ {print "::error title=Core race detector::Data race reported"}
+          ' "$log"
+          exit "$status"
       - name: M36 / upload recovery on a full 64 KiB tmpfs
         run: bash scripts/m36-http.sh tmpfs
       - run: bash scripts/check.sh adapters
