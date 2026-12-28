@@ -15,7 +15,7 @@ hf version
 
 如果终端找不到 `hf`，请将 `go env GOBIN` 指向的目录加入 `PATH`。若输出为空，使用 `$(go env GOPATH)/bin`。如果模块代理还未同步，可[直接从 GitHub 安装](docs/quick-start/install.md#直接从-github-安装)。
 
-安装后可用 `hf update --check` 检查新版本，执行 `hf update` 更新命令行工具。已有应用的依赖保持不变。详见[版本选择与回滚](docs/quick-start/cli.md#更新-hf)。
+安装后可用 `hf update --check` 检查新版本，执行 `hf update` 更新命令行工具。已有应用的依赖保持不变。详见[版本选择、重装与回滚](docs/quick-start/cli.md#更新-hf)。
 
 ## 快速创建项目
 

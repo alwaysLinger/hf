@@ -25,7 +25,7 @@ hf version
 
 ## 更新已安装的命令
 
-运行 `hf update --check` 核对当前版本、目标版本和安装路径，确认后运行 `hf update`。旧版 `hf help` 中没有 `update` 时，先重新执行[快速安装](#快速安装)，再用 `command -v hf` 核对终端实际调用的文件。包管理器安装的工具请通过原渠道更新。更多选项见[更新 hf](cli.md#更新-hf)。
+运行 `hf update --check` 核对当前版本、目标版本和安装路径，确认后运行 `hf update`。旧版 `hf help` 中没有 `update` 时，先重新执行[快速安装](#快速安装)，再用 `command -v hf` 核对终端实际调用的文件。包管理器安装的工具请通过原渠道更新。目标版本相同时可用 `hf update --force` 重新安装。更多选项见[更新 hf](cli.md#更新-hf)。
 
 ## 直接从 GitHub 安装
 
@@ -34,6 +34,12 @@ hf version
 ~~~sh
 GONOPROXY="github.com/hyperf/hf,${GONOPROXY:-${GOPRIVATE:-}}" go install github.com/hyperf/hf/src/cmd/hf@main
 hf version
+~~~
+
+若刚安装的 `hf` 检查更新时提示 `refusing to downgrade`，先对比 `hf version` 和提示中的目标版本。代理可能缓存了较早的提交，可用相同方式直接检查主线。
+
+~~~sh
+GONOPROXY="github.com/hyperf/hf,${GONOPROXY:-${GOPRIVATE:-}}" hf update --check --channel main
 ~~~
 
 ## 从源码安装命令行工具

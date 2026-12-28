@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -22,12 +23,12 @@ import (
 )
 
 const hfPackage = bundle.Framework + "/src/cmd/hf"
-const updateUsage = `hf update [--check [--json]] [--channel main|stable | --version VERSION]
+const updateUsage = `hf update [--check [--json] | --force] [--channel main|stable | --version VERSION]
 hf update --rollback`
 
 type updateOptions struct {
-	check, json, rollback bool
-	channel, pin          string
+	check, json, rollback, force bool
+	channel, pin                 string
 }
 
 func exactHFVersion(v string) bool {
@@ -45,6 +46,8 @@ func parseUpdate(args []string) (updateOptions, error) {
 			opts.check = true
 		case "--json":
 			opts.json = true
+		case "--force":
+			opts.force = true
 		case "--rollback":
 			opts.rollback = true
 		default:
@@ -63,6 +66,7 @@ func parseUpdate(args []string) (updateOptions, error) {
 		}
 	}
 	if opts.json && !opts.check || opts.pin != "" && opts.channel != "" ||
+		opts.force && (opts.check || opts.rollback) ||
 		opts.rollback && (opts.check || opts.pin != "" || opts.channel != "") {
 		return opts, invalid
 	}
@@ -113,9 +117,10 @@ func (r *updateReport) validate(pin string) error {
 
 // Keep all Go work out of the application. Preserve the user's module proxy,
 // credentials and checksum policy. Never echo Go stderr containing proxy URLs.
-func updateGo(ctx context.Context, dir string, args ...string) ([]byte, error) {
+func updateGo(ctx context.Context, dir string, stderr io.Writer, args ...string) ([]byte, error) {
 	cmd := exec.CommandContext(ctx, "go", args...)
 	cmd.Dir = dir
+	cmd.Stderr = stderr
 	cmd.Env = append(cmd.Environ(), "GOWORK=off", "GOTOOLCHAIN=local", "GO111MODULE=on", "GOFLAGS=",
 		"GOOS="+runtime.GOOS, "GOARCH="+runtime.GOARCH, "GOBIN="+dir)
 	cmd.WaitDelay = 3 * time.Second
@@ -142,7 +147,7 @@ func (r *updateReport) resolve(ctx context.Context, pin string) error {
 		return err
 	}
 	defer os.RemoveAll(dir)
-	data, err := updateGo(ctx, dir, "list", "-m", "-json", bundle.Framework+"@"+query)
+	data, err := updateGo(ctx, dir, nil, "list", "-m", "-json", bundle.Framework+"@"+query)
 	if err != nil {
 		return err
 	}
@@ -235,6 +240,7 @@ func update(args []string) error {
 		fmt.Println(`Update the current hf executable without changing application dependencies.
 --check       Resolve and display the target without installing it.
 --json        Print the check result as JSON.
+--force       Reinstall even if the target version is already installed.
 --channel     Follow main or stable. Local and preview builds require an explicit target.
 --version     Install an exact Go module version, including an older version.
 --rollback    Swap hf with the local .hf.previous backup without using Go or the network.`)
@@ -257,6 +263,10 @@ func update(args []string) error {
 		return err
 	}
 	r := updateReport{Path: path, Current: cliVersion()}
+	var progress updateProgress
+	if !opts.check && !opts.rollback {
+		progress = newUpdateProgress()
+	}
 	if !opts.rollback {
 		info, ok := debug.ReadBuildInfo()
 		installed := version != "" || ok && info.Main.Sum != "" && info.Path == hfPackage &&
@@ -265,6 +275,7 @@ func update(args []string) error {
 		if err != nil {
 			return err
 		}
+		progress.step(1, "Resolving version")
 		if err = r.resolve(ctx, opts.pin); err != nil {
 			return err
 		}
@@ -272,7 +283,7 @@ func update(args []string) error {
 			return json.NewEncoder(os.Stdout).Encode(r)
 		}
 		fmt.Printf("hf %s -> %s (%s) %s\n", r.Current, r.Target, r.Channel, r.Path)
-		if !r.Available {
+		if !r.Available && !opts.force {
 			fmt.Println("already up to date")
 			return nil
 		}
@@ -297,16 +308,23 @@ func update(args []string) error {
 			return err
 		}
 		defer os.RemoveAll(tmp)
-		if _, err = updateGo(ctx, tmp, "install", "-trimpath", hfPackage+"@"+r.Target); err != nil {
+		err = progress.build(func(status *buildProgress) error {
+			_, err := updateGo(ctx, tmp, status, "install", "-v", "-trimpath", hfPackage+"@"+r.Target)
+			return err
+		})
+		if err != nil {
 			return err
 		}
+		progress.step(3, "Verifying executable")
 		candidate = filepath.Join(tmp, "hf")
 		if _, err = verifyHF(ctx, candidate, r.Target); err != nil {
 			return err
 		}
 	}
+	progress.step(4, "Backing up and replacing hf")
 	var installed string
 	err = replaceHF(ctx, path, candidate, original, func(file string) error {
+		progress.step(5, "Checking installed hf")
 		v, err := verifyHF(ctx, file, r.Target)
 		if err == nil && installed != "" && installed != v {
 			return errors.New("hf version changed during rollback")

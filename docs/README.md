@@ -8,7 +8,7 @@
 - [变更记录](../CHANGELOG.md) · Beta 适用范围和已知限制
 - [创建第一个服务](quick-start/overview.md) · 生成、调用、修改和重启
 - [目录结构](quick-start/structure.md) · 区分业务源码、配置和自动生成的文件
-- [命令行](quick-start/cli.md) · [更新和回滚 hf](quick-start/cli.md#更新-hf)、选择应用骨架、添加模块、检查依赖
+- [命令行](quick-start/cli.md) · [更新、重装和回滚 hf](quick-start/cli.md#更新-hf)、选择应用骨架、添加模块、检查依赖
 - [应用测试](quick-start/testing.md) · 测试业务逻辑、HTTP 入口和命令
 
 ## 核心组件

@@ -19,6 +19,7 @@ import (
 // Exercise the real CLI and Go installer with a disposable module proxy. The
 // candidate only implements "version", including a deliberately wrong response.
 func TestUpdateCLIFileProxy(t *testing.T) {
+	const stable, bad = "v1.2.3", "v1.3.0-rc.1"
 	must := func(err error) {
 		t.Helper()
 		if err != nil {
@@ -36,12 +37,12 @@ func TestUpdateCLIFileProxy(t *testing.T) {
 	t.Setenv("GOFLAGS", "")
 	t.Setenv("GOPROXY", "off")
 	t.Setenv("GONOPROXY", "none")
-	build := exec.CommandContext(t.Context(), "go", "build", "-mod=readonly", "-buildvcs=false", "-o", hf, ".")
+	build := exec.CommandContext(t.Context(), "go", "build", "-mod=readonly", "-buildvcs=false",
+		"-ldflags=-X=main.version="+stable, "-o", hf, ".")
 	if out, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("build hf: %v\n%s", err, out)
 	}
-	original, err := os.Stat(hf)
-	must(err)
+	original := hfFileInfo(t, hf)
 	cache, proxy := filepath.Join(root, "cache"), filepath.Join(root, "proxy")
 	t.Setenv("GOMODCACHE", cache)
 	t.Setenv("GOPROXY", (&url.URL{Scheme: "file", Path: proxy}).String())
@@ -58,7 +59,6 @@ func TestUpdateCLIFileProxy(t *testing.T) {
 	})
 	versions := filepath.Join(proxy, bundle.Framework, "@v")
 	must(os.MkdirAll(versions, 0700))
-	const stable, bad = "v1.2.3", "v1.3.0-rc.1"
 	must(os.WriteFile(filepath.Join(versions, "list"), []byte(stable+"\n"+bad+"\n"), 0600))
 	mod := "module " + bundle.Framework + "\n\ngo 1.26.0\n"
 	for _, v := range []string{stable, bad} {
@@ -91,37 +91,45 @@ func main() {
 		must(os.WriteFile(filepath.Join(app, name), []byte(data), 0600))
 	}
 	t.Setenv("GOWORK", filepath.Join(app, "go.work"))
-	run := func(ok bool, args ...string) []byte {
+	run := func(ok bool, args ...string) (stdout, stderr string) {
 		t.Helper()
 		cmd := exec.CommandContext(t.Context(), hf, args...)
 		cmd.Dir = app
-		out, err := cmd.CombinedOutput()
+		var log strings.Builder
+		cmd.Stderr = &log
+		out, err := cmd.Output()
 		if (err == nil) != ok {
-			t.Fatalf("hf %v: %v\n%s", args, err, out)
+			t.Fatalf("hf %v: %v\n%s\n%s", args, err, out, log.String())
 		}
-		return out
+		return string(out), log.String()
 	}
 	var check struct {
 		Current, Target, Path, Channel string
 		Available                      bool `json:"update_available"`
 	}
-	must(json.Unmarshal(run(true, "update", "--check", "--json", "--channel", "stable"), &check))
-	if check.Current != "devel" || check.Target != stable || check.Path != hf || check.Channel != "stable" || !check.Available {
-		t.Fatalf("unexpected check result: %+v", check)
+	out, log := run(true, "update", "--check", "--json")
+	must(json.Unmarshal([]byte(out), &check))
+	if log != "" || check.Current != stable || check.Target != stable || check.Path != hf || check.Channel != "stable" || check.Available {
+		t.Fatalf("unexpected check result: %+v, stderr %q", check, log)
 	}
+	run(true, "update")
+	if !os.SameFile(original, hfFileInfo(t, hf)) {
+		t.Fatal("same version replaced without --force")
+	}
+	// A missing version must still fail with --force.
+	run(false, "update", "--force", "--version", "v1.2.4")
 	// An existing file at the backup location is never implicitly expendable.
 	must(os.WriteFile(previous, []byte("unrelated"), 0700))
-	run(false, "update", "--version", stable)
+	run(false, "update", "--version", stable, "--force")
 	if contents, err := os.ReadFile(previous); err != nil || string(contents) != "unrelated" {
 		t.Fatal("overwrote unrelated backup")
 	}
 	must(os.Remove(previous))
-	if got := run(false, "update", "--version", bad); !strings.Contains(string(got), "hf version self-check failed") {
+	if _, got := run(false, "update", "--version", bad, "--force"); !strings.Contains(got, "hf version self-check failed") {
 		t.Fatalf("expected candidate version rejection, got %s", got)
 	}
-	after, err := os.Stat(hf)
-	must(err)
-	if !os.SameFile(original, after) || !strings.HasPrefix(string(run(true, "version")), "hf devel ") {
+	want, _ := run(true, "version")
+	if !os.SameFile(original, hfFileInfo(t, hf)) || !strings.HasPrefix(want, "hf "+stable+" ") {
 		t.Fatal("check or invalid candidate changed the original tool")
 	}
 	entries, err := os.ReadDir(bin)
@@ -129,20 +137,37 @@ func main() {
 	if len(entries) != 1 {
 		t.Fatalf("check or invalid candidate left files behind: %v", entries)
 	}
-	run(true, "update", "--version", stable)
-	want := string(run(true, "version"))
-	if !strings.HasPrefix(want, "hf "+stable+" ") {
-		t.Fatal(want)
+	for _, args := range [][]string{{"update", "--force"}, {"update", "--version", stable, "--force"}} {
+		out, log := run(true, args...)
+		if strings.ContainsAny(log, "\r\x1b") || strings.Contains(out, "/5]") {
+			t.Fatalf("unexpected non-terminal progress: stdout %q, stderr %q", out, log)
+		}
+		lines := strings.Split(strings.TrimSuffix(log, "\n"), "\n")
+		if len(lines) != 5 {
+			t.Fatalf("expected five progress lines: %q", log)
+		}
+		for i, line := range lines {
+			if !strings.HasPrefix(line, fmt.Sprintf("[%d/5]", i+1)) {
+				t.Fatalf("unexpected progress line: %q", line)
+			}
+		}
+		if os.SameFile(original, hfFileInfo(t, hf)) || !os.SameFile(original, hfFileInfo(t, previous)) {
+			t.Fatal("forced update did not replace and back up the original executable")
+		}
+		if got, _ := run(true, "version"); got != want {
+			t.Fatalf("forced update: %q, want %q", got, want)
+		}
+		// Swap roles so the full CLI, not the version-only fixture, runs next.
+		saved := filepath.Join(bin, "saved")
+		must(os.Rename(hf, saved))
+		must(os.Rename(previous, hf))
+		must(os.Rename(saved, previous))
 	}
-	// Swap roles so the full CLI, not the version-only fixture, runs rollback.
-	saved := filepath.Join(bin, "saved")
-	must(os.Rename(hf, saved))
-	must(os.Rename(previous, hf))
-	must(os.Rename(saved, previous))
+	backup := hfFileInfo(t, previous)
 	t.Setenv("PATH", bin)
 	t.Setenv("GOPROXY", "off")
 	run(true, "update", "--rollback")
-	if got := string(run(true, "version")); got != want {
+	if got, _ := run(true, "version"); got != want || !os.SameFile(backup, hfFileInfo(t, hf)) {
 		t.Fatalf("offline rollback: %q, want %q", got, want)
 	}
 	for name, data := range files {
