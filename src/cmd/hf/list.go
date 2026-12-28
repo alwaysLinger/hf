@@ -49,6 +49,8 @@ var toolCommands = []toolCommand{
 	{"make rpc", "hf make rpc NAME [DIR]"},
 	{"make service", "hf make service NAME [DIR]"},
 	{"new", "hf new [--preset orders|minimal|service] [--with rpc,orm,cache,queue,schedule,metrics,database,redis,sentry] [--require VERSION] DIR [MODULE]"},
+	{"run", "hf run COMMAND [ARG...]"},
+	{"serve", "hf serve [address]"},
 	{"update", updateUsage},
 	{"version", "hf version"},
 	{"watch", "hf watch DIR -- COMMAND [ARG...]"},

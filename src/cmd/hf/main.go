@@ -47,6 +47,13 @@ func run(args []string) error {
 		return nil
 	case "update":
 		return update(args[1:])
+	case "run":
+		return runApplication(args[1:])
+	case "serve":
+		if len(args) > 2 {
+			return errors.New("usage: hf serve [address]")
+		}
+		return runApplication(args)
 	case "build":
 		return buildProject(args[1:])
 	case "new":
@@ -113,7 +120,16 @@ func run(args []string) error {
 	return nil
 }
 func main() {
-	if err := run(os.Args[1:]); err != nil {
+	var err error
+	if len(os.Args) == 2 && os.Args[0] == compilerArg0 {
+		err = compileHere(os.Args[1])
+	} else {
+		err = run(os.Args[1:])
+	}
+	if err != nil {
+		if code, ok := err.(applicationExit); ok {
+			os.Exit(int(code))
+		}
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}

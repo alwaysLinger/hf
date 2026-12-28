@@ -36,11 +36,8 @@ func buildProject(args []string) error {
 	if err := checkBuildDestination(dest); err != nil {
 		return err
 	}
-	plan, err := compiler.Generate(root, true)
+	plan, err := checkedBuildPlan(root)
 	if err != nil {
-		return fmt.Errorf("check assembly before build: %w", err)
-	}
-	if err := checkBuildInputs(root); err != nil {
 		return err
 	}
 	stage, err := os.MkdirTemp(root, ".hf-build-*")
@@ -140,4 +137,15 @@ func checkBuildInputs(root string) error {
 		return errors.New("hf build: expected a main package in the project root")
 	}
 	return nil
+}
+
+func checkedBuildPlan(root string) (*compiler.Plan, error) {
+	plan, err := compiler.Generate(root, true)
+	if err != nil {
+		return nil, fmt.Errorf("check assembly before build: %w\nFor stale assembly, run hf generate %q.", err, root)
+	}
+	if err := checkBuildInputs(root); err != nil {
+		return nil, err
+	}
+	return plan, nil
 }
