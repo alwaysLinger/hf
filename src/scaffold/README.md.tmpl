@@ -6,6 +6,7 @@ is for a trusted development environment and includes no access control.
 
 ~~~sh
 hf doctor .
+hf describe routes
 go test -mod=readonly ./...
 go run . app:info
 [[if .ORM]]# Set HF_CFG__DATABASE__DSN for your own isolated MySQL database.
@@ -28,19 +29,27 @@ For durable retries, pipe a message to `jobs:dispatch` and run `jobs:run`. Check
 `jobs:stats`, `jobs:dead` and `jobs:status ID` before `jobs:replay ID GENERATION`.[[end]]
 
 Run `hf generate .` after editing declarations. `HF_ENV` selects local (default),
-test or prod. Mount both app.json and the selected profile. Supply credentials
-at runtime, never in source or in Docker build arguments.
+test, prod or production. Mount both app.json and the selected profile.
+Only production supports `./dist/app app:preflight`. It checks readiness
+and exits without listening for HTTP requests. Supply credentials at
+runtime, never in source or in Docker build arguments.
 
 ~~~sh
 # Linux, native architecture, with a new dist directory
 CGO_ENABLED=0 hf build .
 ./dist/app --help
+./dist/app describe:routes --json
 ./dist/app serve -h
 ./dist/app app:info --help
 (cd dist && sha256sum -c SHA256SUMS)
 docker build -t hf-service .
 docker run --rm -v "$PWD/config:/config:ro" hf-service app:info
 ~~~
+
+Use `hf list` for development tools and `./dist/app --help --json` for the
+commands in this build. Built-in route queries show declared HTTP routes only.
+To pass a literal help flag to a business command, use `COMMAND -- --help`.
+Move an existing `dist/` aside before rebuilding.
 
 The image listens on port 8080 by default. Provide reachable service endpoints
 in the container network. Publish only on a trusted interface. This minimal

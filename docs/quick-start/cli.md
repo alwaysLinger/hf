@@ -4,6 +4,21 @@
 
 `hf` 用于创建应用和生成代码。生成之后，业务命令由应用本身执行。例如 `hf make command ping` 创建命令，`go run . ping hello` 调用命令并得到 `ping: hello`。
 
+## 命令速查
+
+| 想做什么 | 命令 | 运行条件 |
+| --- | --- | --- |
+| 查开发工具命令 | `hf list`、`hf list --json` | 只需安装 `hf` |
+| 查当前应用有哪些命令 | `./dist/app --help`、`./dist/app --help --json` | 用新版 `hf build` 构建的二进制 |
+| 查一个命令的用法 | `./dist/app serve -h`、`./dist/app app:info --help` | 业务命令要已注册。传入字面值见[应用帮助](#查看应用帮助) |
+| 查处理函数和源码位置 | `hf describe routes`、`hf describe listeners`、`hf describe aspects` | 应用源码、Go 工具链和最新装配 |
+| 核对部署包的声明路由 | `./dist/app describe:routes --json` | 内置查询只读取编译时记录的方法和路径 |
+| 查看应用信息或检查生产依赖 | `./dist/app app:info`、`./dist/app app:preflight` | 有对应命令的模板，预检需[生产环境配置](../services/deployment.md#使用生产配置) |
+| 检查队列及调度 | `./dist/app jobs:stats`、`./dist/app schedule:list` | 前者需要可靠队列和 Redis，后者需要新版调度模板及有效配置 |
+| 核对数据库迁移 | `./dist/app migrate:status` | [显式注册](../data/migrations.md#注册迁移命令)后使用，需读取数据库历史表 |
+
+升级 `hf` 后，已有应用需重新构建才能获得新的内置查询。项目模板里的业务命令和运行时不会随工具升级自动写入旧项目。
+
 ## 更新 hf
 
 在任意目录运行以下命令。第一条只检查版本，第二条更新当前调用的 `hf`，第三条确认结果。

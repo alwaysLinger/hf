@@ -4,6 +4,8 @@
 
 `web.Middleware` 接收下一个 `web.Handler`，返回包装后的处理器。可以在调用 `next(r)` 之前检查身份，在它返回后补充响应头或记录耗时。直接返回响应或错误可以提前结束本次请求。
 
+要从一个可运行的包装函数开始，可用 `hf make middleware note` 生成 `modules/middleware_note/entry.go`。把 `Wrap` 显式应用到处理器后，成功响应会带上 `X-Content-Type-Options: nosniff`。生成文件本身不会修改全局中间件。参见[单接口示例](../quick-start/generators.md)。
+
 ## 给应用增加全局中间件
 
 将以下代码保存到[示例项目](routing.md)的 `modules/app/middleware.go`，重新运行 `hf generate .` 并启动。请求 `curl -i http://127.0.0.1:19503/healthz` 会得到 `Cache-Control: no-store`。

@@ -153,4 +153,14 @@ hf doctor checkapp
 
 **Go 提示当前目录不属于工作区。** 在框架仓库外创建应用。若应用位于另一个已有 `go.work` 下，可以用 `GOWORK=off go test ./...` 单独测试应用模块。
 
+**执行 `hf update --force` 后版本没变。** `--force` 会重新安装解析到的版本。先用 `hf update --check --channel main --json` 核对 `target`，再与[直接从 GitHub 查询](#直接从-github-安装)的结果比较。确认要使用直连主线时，运行下列命令。它只对本次更新调整代理选择。
+
+~~~sh
+GONOPROXY="github.com/hyperf/hf,${GONOPROXY:-${GOPRIVATE:-}}" hf update --channel main
+hf version
+hf list
+~~~
+
+**运行 `./dist/app --help` 提示 `unknown command "--help"`。** 用 `type -a hf` 和 `hf version` 核对终端实际使用的工具。确认使用新版后，把旧的 `dist/` 移到安全位置，再在应用根目录运行 `hf build .`。构建拒绝覆盖已有目录。检查命令成功后再运行 `./dist/app --help`。直接执行 `go build` 不会加入这套[内置帮助和路由查询](cli.md#查看应用帮助)。
+
 **升级了 hf，应用仍找不到新的 API。** 默认应用的 `go.mod` 通过 `replace` 指向本地 `framework/`。更新命令行工具不会改动已经生成的应用。先在相邻目录用新版工具生成相同预设，核对运行时和依赖差异，更新应用的运行时后重新生成并执行测试。

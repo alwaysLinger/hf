@@ -16,7 +16,9 @@
 | `wired/zz_hyperf.gen.go`、`wired/manifest.json` | 生成的装配代码和声明清单 | 由 `hf generate` 更新 |
 | `framework/` | 随应用提供的 Go 运行时 | 整体升级运行时或改用固定模块依赖时 |
 | `main_test.go` | 用内存请求检查应用启动及内置入口 | 加入业务测试时 |
-| `dist/` | `hf build` 的输出 | 部署时取用 |
+| `dist/app`、`dist/SHA256SUMS` | `hf build` 输出的程序和校验清单 | 部署时一起取用，重新构建前移走旧目录 |
+
+构建工具通过临时 Go overlay 给程序加入[命令帮助和路由查询](cli.md#部署环境的只读查询)，不会在应用根目录生成额外源码。`go run .` 走原有的 `main.go`，可用于开发时调用业务命令。
 
 ## 一次请求的执行过程
 
@@ -30,6 +32,8 @@
 要查看应用具体会选中哪个实现，可执行 `hf explain 'POST /services/greeting'`。修改函数声明或依赖关系后，先运行 `hf generate .`。
 
 ## 添加业务包
+
+运行 `hf make listener note` 后，在 `modules/listener_note/entry.go` 修改事件和监听器。中间件、请求和切面采用同样的目录规则，见[四类生成器的用法](generators.md)。可用 `hf describe listeners` 核对监听器，也可用 `hf describe aspects` 查看织入声明。
 
 把直接参与装配的业务包放在 `modules/` 下。模块内的函数和类型允许拆到多个 Go 文件中。纯计算、协议类型等不需要框架扫描的代码也可以放在普通 Go 包中，由业务模块导入。跨项目复用的一组服务可以做成[独立组件](../core/components.md)。
 

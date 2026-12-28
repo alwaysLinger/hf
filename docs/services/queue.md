@@ -15,6 +15,8 @@ hf new --with queue demo example.org/demo
 cd demo
 hf make service greeting
 hf build .
+./dist/app jobs:dispatch --help
+./dist/app jobs:replay --help
 export HF_CFG__REDIS__ADDR=127.0.0.1:6379
 export HF_CFG__REDIS__PREFIX=greeting_dev
 ./dist/app jobs:run
@@ -88,6 +90,8 @@ go run . jobs:status report-01
 | `POST /jobs/{id}` 或 `schedule` | `worker` | 示例字符串任务，结果通过 `GET /jobs/{id}` 读取 |
 
 三个入口使用独立的 Stream。`jobs:status`、`jobs:stats` 和 `jobs:dead` 只查询第一行的任务。若已经启动消费者，状态却一直不变，先核对进程命令、Redis 实例、前缀及任务声明。每个进程单独启动，运行 HTTP 服务不会自动启动消费者。
+
+用 `./dist/app --help` 核对当前项目包含哪些消费者。查询单个命令的帮助不会投递、确认或重放消息。实际查询 `jobs:stats`、`jobs:dead` 和 `jobs:status ID` 时，请使用与 `jobs:run` 相同的 Redis 配置和前缀。
 
 ## 重试和死信重放
 

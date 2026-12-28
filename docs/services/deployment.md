@@ -15,6 +15,8 @@ hf doctor .
 go test -mod=readonly ./...
 CGO_ENABLED=0 hf build .
 (cd dist && sha256sum -c SHA256SUMS)
+./dist/app --help --json
+./dist/app describe:routes --json
 ~~~
 
 成功后会得到 `dist/app` 和 `dist/SHA256SUMS`，校验输出 `app: OK`。构建过程检查装配文件并以只读模块模式编译，不启动应用。若项目依赖 CGO，请选择带有目标动态库的运行环境并调整构建参数。
@@ -22,6 +24,12 @@ CGO_ENABLED=0 hf build .
 - 装配文件过期时，在项目根目录执行 `hf generate .`，检查生成内容并重新构建。
 - `dist` 已存在时构建会中止。先把需要保留的旧版本移到项目之外，或在新的工作目录构建。
 - 通过可信渠道同时交付二进制和校验文件，在目标机器重新校验。运行配置和密钥单独管理，避免把它们嵌入二进制、镜像层或构建参数。
+
+## 区分离线查询和部署预检
+
+`./dist/app --help --json` 列出当前二进制包含的命令。内置 `describe:routes --json` 只列编译时声明的 HTTP 方法和路径。最小项目能看到 `GET /healthz` 和 `GET /readyz`。两项内置查询都在 `main` 前返回，不能据此判断配置或依赖是否可用。业务若自行注册了 `describe:routes`，则按该命令的实现执行。
+
+`app:info` 和 `app:preflight` 会装配应用。前者输出应用名、环境和启用的功能。后者使用与 `/readyz` 相同的依赖检查，成功返回 0，失败返回非零，检查完直接退出，不监听 HTTP 端口。仅查看用法可运行 `./dist/app app:preflight --help`。
 
 ## 使用生产配置
 
@@ -69,7 +77,7 @@ export HF_CFG__REDIS__PREFIX=portal_prod
 
 - `HF_SECRETS_DIR` 要用绝对路径。挂载文件名包含点号，例如 `/run/secrets/portal/database.dsn`。每个文件不超过 64 KiB，内容为非空单行 UTF-8，可带一个末尾换行。普通配置文件应为常规文件。
 - 密钥在 JSON 中保留空字符串占位。对应的 `HF_CFG__DATABASE__DSN` 和 `HF_CFG__REDIS__PASSWORD` 不能同时设置，即使值为空也会造成冲突。挂载与应用用户应使用合适的只读权限。
-- 首次使用示例商品目录时，由具备相应权限的独立进程执行 `./dist/app catalog:migrate`，再进行预检。日常启动与探针不会自动建表。依赖检查通过只能确认相应读操作或连接成功，仍要验证业务写权限。
+- 首次使用示例商品目录时，由具备相应权限的独立进程执行 `./dist/app catalog:migrate`，再进行预检。日常启动与探针不会自动建表。需要管理业务表的版本时，在应用中[单独注册迁移命令](../data/migrations.md#注册迁移命令)。依赖检查通过只能确认相应读操作或连接成功，仍要验证业务写权限。
 - 在进程管理器中为不同角色单独配置命令。`serve` 处理 HTTP 和 RPC，`worker` 处理示例字符串任务，`jobs:run` 消费可重试的注册任务，`schedule` 运行定时调度。详见[异步队列](queue.md)和[定时任务](scheduler.md)。
 
 ## 构建容器镜像

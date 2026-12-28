@@ -20,6 +20,19 @@ go run . service:greeting 你好
 
 `hf make service` 已经生成并注册了命令、HTTP、RPC 和任务入口。打开 `modules/service_greeting/entry.go`，先找到 `Service.Execute`，再看 `Command` 和 `HTTP` 怎样把参数交给它。
 
+## 查看服务入口
+
+在 `hello` 目录中查找问候接口，再查看最终应用支持的命令。首次构建时目录中应没有 `dist/`。
+
+~~~sh
+hf describe routes --method POST --path /services
+hf build .
+./dist/app service:greeting --help
+./dist/app describe:routes
+~~~
+
+第一条命令列出 `POST /services/greeting` 及对应的 Go 函数和位置。应用帮助显示 `service:greeting TEXT` 的用法，最后一条显示构建时声明的 HTTP 方法和路径。下文继续用 `go run .` 运行正在编辑的源码。若要更新之前构建的应用，先移走旧 `dist/`，再执行 `hf build .`。
+
 ## 启动 HTTP 服务
 
 ~~~sh

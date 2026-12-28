@@ -8,7 +8,7 @@
 - [变更记录](../CHANGELOG.md) · Beta 适用范围和已知限制
 - [创建第一个服务](quick-start/overview.md) · 生成、调用、修改和重启
 - [目录结构](quick-start/structure.md) · 区分业务源码、配置和自动生成的文件
-- [命令行](quick-start/cli.md) · [更新、重装和回滚 hf](quick-start/cli.md#更新-hf)、[查看应用帮助](quick-start/cli.md#查看应用帮助)、[查询装配](quick-start/cli.md#查看命令与装配)、选择应用骨架、检查依赖
+- [命令行](quick-start/cli.md) · [更新、重装和回滚 hf](quick-start/cli.md#更新-hf)、[命令速查](quick-start/cli.md#命令速查)、[查看应用帮助](quick-start/cli.md#查看应用帮助)、[查询装配](quick-start/cli.md#查看命令与装配)、选择应用骨架、检查依赖
 - [生成中间件、请求校验、切面和监听器](quick-start/generators.md) · 将四个入口组合为一个 HTTP 接口
 - [应用测试](quick-start/testing.md) · 测试业务逻辑、HTTP 入口和命令
 
@@ -48,6 +48,6 @@
 ## 运行与部署
 
 - [日志、指标与追踪](services/observability.md) · [Sentry 装配、HTTP 事务、异常诊断、并发投递、日志与指标](services/sentry.md)
-- [构建与部署](services/deployment.md)
+- [构建与部署](services/deployment.md) · [区分离线查询和部署预检](services/deployment.md#区分离线查询和部署预检)
 
 各章示例默认在独立应用内运行。遇到同名模块、命令或路由时，请换一个新应用，或一起调整示例中的名称和调用地址。
