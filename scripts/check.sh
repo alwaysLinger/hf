@@ -58,7 +58,7 @@ if [[ $suite == all || $suite == core ]];then
   bash ../scripts/check-consumer.sh
   (
    cd ..
-   go run ./src/internal/apicheck -check plans/m41/api.txt
+   go run ./src/internal/apicheck -check plans/api.txt
    python3 scripts/m7-licenses.py --check --hf "$tmp/hf"
   )
 fi

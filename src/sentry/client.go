@@ -26,16 +26,19 @@ var version = regexp.MustCompile("^[a-zA-Z0-9_@.+:-]{1,128}$")
 var publicKey = regexp.MustCompile("^[a-zA-Z0-9_-]{1,128}$")
 var projectPath = regexp.MustCompile("^(/[-a-zA-Z0-9_]+)*/[0-9]+$")
 
-// Client owns a single sender. Never copy it after construction.
+// Client owns a bounded delivery queue. Never copy it after construction.
 type Client struct {
 	endpoint, key, environment, release string
 	http                                *http.Client
 	mu                                  sync.Mutex
 	closed                              bool
-	pending                             chan []byte
+	pending                             chan envelope
+	outstanding, concurrency            int
+	resume                              time.Time
 	done                                chan struct{}
 	cancel                              context.CancelFunc
-	sent, dropped                       atomic.Uint64
+	sent                                uint64
+	drops                               DropStats
 	diagnostics                         atomic.Pointer[Diagnostics]
 }
 
@@ -62,17 +65,17 @@ func New(dsn, environment, release string, capacity int) (*Client, error) {
 	u.User = nil
 	i := strings.LastIndexByte(u.Path, '/')
 	u.Path = u.Path[:i] + "/api" + u.Path[i:] + "/envelope/"
-	ctx, cancel := context.WithCancel(context.Background())
 	c := &Client{
 		endpoint: u.String(), key: key, environment: environment, release: release,
-		pending: make(chan []byte, capacity), done: make(chan struct{}), cancel: cancel,
+		// The original budget is capacity waiting plus one in flight. Share
+		// this limit across encoders and senders, even with parallel delivery.
+		pending: make(chan envelope, capacity+1), done: make(chan struct{}), concurrency: 1,
 		http: &http.Client{
 			Transport:     &http.Transport{IdleConnTimeout: 30 * time.Second, MaxResponseHeaderBytes: 65536},
 			Timeout:       3 * time.Second,
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 		},
 	}
-	go c.send(ctx)
 	return c, nil
 }
 
@@ -87,6 +90,14 @@ func uuid() string {
 type object map[string]any
 
 func (c *Client) enqueue(kind string, payload object) {
+	if c.reserve(kind == "event") {
+		c.encode(kind, payload)
+	}
+}
+
+// encode and submit consume one reservation. Never hold the client lock
+// while generating IDs, serializing an envelope or doing network I/O.
+func (c *Client) encode(kind string, payload object) {
 	payload["environment"] = c.environment
 	payload["release"] = c.release
 	header := object{"sent_at": time.Now().UTC()}
@@ -102,7 +113,7 @@ func (c *Client) enqueue(kind string, payload object) {
 func (c *Client) submit(header, item, payload object) {
 	body, err := json.Marshal(payload)
 	if err != nil || len(body) > 256<<10 {
-		c.dropped.Add(1)
+		c.complete(&c.drops.Encoding)
 		return
 	}
 	var buf bytes.Buffer
@@ -112,16 +123,9 @@ func (c *Client) submit(header, item, payload object) {
 	_ = enc.Encode(item)
 	buf.Write(body)
 	buf.WriteByte('\n')
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	if !c.closed {
-		select {
-		case c.pending <- buf.Bytes():
-			return
-		default:
-		}
-	}
-	c.dropped.Add(1)
+	// Each pending or still-encoding item owns a slot, so this cannot
+	// block. The queue stays open until the final reservation is returned.
+	c.pending <- envelope{body: buf.Bytes(), checkIn: item["type"] == "check_in"}
 }
 
 func cooldown(res *http.Response) time.Duration {
@@ -148,58 +152,197 @@ func cooldown(res *http.Response) time.Duration {
 	return wait
 }
 
+type envelope struct {
+	body    []byte
+	checkIn bool
+}
+
+// SetSendConcurrency selects 1 to 8 HTTP senders before the first admission.
+// The default is one (FIFO). With parallel delivery responses can arrive
+// out of order. Monitor check-ins are still sent serially.
+func (c *Client) SetSendConcurrency(n int) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if n < 1 || n > 8 || c.closed || c.cancel != nil {
+		return errors.New("sentry: set concurrency to 1..8 before use")
+	}
+	c.concurrency = n
+	return nil
+}
+
+func (c *Client) reserve(exception bool) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	limit := cap(c.pending)
+	if !exception {
+		// Leave one slot for a fault even when capacity is one.
+		limit--
+	}
+	switch {
+	case c.closed:
+		c.drops.Closed++
+	case c.limited():
+		c.drops.RateLimited++
+	case c.outstanding >= limit:
+		c.drops.QueueFull++
+	default:
+		if c.cancel == nil {
+			ctx, cancel := context.WithCancel(context.Background())
+			c.cancel = cancel
+			go c.send(ctx)
+		}
+		c.outstanding++
+		return true
+	}
+	return false
+}
+
+// limited is called with mu held, at admission and again before sending.
+func (c *Client) limited() bool {
+	return !c.resume.IsZero() && time.Now().Before(c.resume)
+}
+
+func (c *Client) complete(counter *uint64) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	*counter++
+	c.outstanding--
+	if c.closed && c.outstanding == 0 {
+		close(c.pending)
+	}
+}
+
 func (c *Client) send(ctx context.Context) {
 	defer close(c.done)
 	defer c.cancel()
 	defer c.http.CloseIdleConnections()
-	var resume time.Time
-	for body := range c.pending {
-		if ctx.Err() != nil || time.Now().Before(resume) {
-			c.dropped.Add(1)
-			continue
-		}
-		req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.endpoint, bytes.NewReader(body))
-		if err != nil {
-			c.dropped.Add(1)
-			continue
-		}
-		req.Header.Set("Content-Type", "application/x-sentry-envelope")
-		req.Header.Set("X-Sentry-Auth", "Sentry sentry_version=7, sentry_key="+c.key+", sentry_client=hyperf-go/1")
-		res, err := c.http.Do(req)
-		if err != nil {
-			c.dropped.Add(1)
-			continue
-		}
-		resume = time.Now().Add(cooldown(res))
-		_, _ = io.Copy(io.Discard, io.LimitReader(res.Body, 4096))
-		res.Body.Close()
-		if res.StatusCode >= 200 && res.StatusCode < 300 {
-			c.sent.Add(1)
-		} else {
-			c.dropped.Add(1)
-		}
+	var workers sync.WaitGroup
+	var next sync.Mutex
+	for range c.concurrency {
+		workers.Go(func() {
+			for {
+				// Only senders take next. Keep a check-in pair ordered even
+				// with multiple senders, without holding up producers.
+				next.Lock()
+				e, ok := <-c.pending
+				if !ok {
+					next.Unlock()
+					return
+				}
+				if !e.checkIn {
+					next.Unlock()
+				}
+				c.deliver(ctx, e.body)
+				if e.checkIn {
+					next.Unlock()
+				}
+			}
+		})
 	}
+	workers.Wait()
+}
+
+func (c *Client) deliver(ctx context.Context, body []byte) {
+	if ctx.Err() != nil {
+		c.complete(&c.drops.Canceled)
+		return
+	}
+	c.mu.Lock()
+	limited := c.limited()
+	c.mu.Unlock()
+	if limited {
+		c.complete(&c.drops.RateLimited)
+		return
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.endpoint, bytes.NewReader(body))
+	if err != nil {
+		c.complete(&c.drops.Transport)
+		return
+	}
+	req.Header.Set("Content-Type", "application/x-sentry-envelope")
+	req.Header.Set("X-Sentry-Auth", "Sentry sentry_version=7, sentry_key="+c.key+", sentry_client=hyperf-go/1")
+	res, err := c.http.Do(req)
+	if err != nil {
+		if ctx.Err() != nil {
+			c.complete(&c.drops.Canceled)
+		} else {
+			c.complete(&c.drops.Transport)
+		}
+		return
+	}
+	if wait := cooldown(res); wait > 0 {
+		until := time.Now().Add(wait)
+		c.mu.Lock()
+		if until.After(c.resume) {
+			c.resume = until
+		}
+		c.mu.Unlock()
+	}
+	_, _ = io.Copy(io.Discard, io.LimitReader(res.Body, 4096))
+	res.Body.Close()
+	switch {
+	case res.StatusCode >= 200 && res.StatusCode < 300:
+		c.complete(&c.sent)
+	case res.StatusCode == http.StatusTooManyRequests:
+		c.complete(&c.drops.RateLimited)
+	default:
+		c.complete(&c.drops.Rejected)
+	}
+}
+
+// DropStats counts discarded envelopes by reason. Each discard is counted once.
+type DropStats struct {
+	Invalid     uint64 // Invalid fault or measurement.
+	QueueFull   uint64 // No slot available for this kind of envelope.
+	Encoding    uint64 // Serialization failed or the body exceeded 256 KiB.
+	RateLimited uint64 // HTTP 429 or shared cooldown.
+	Transport   uint64 // Request failed before a response was received.
+	Rejected    uint64 // Other non-2xx response.
+	Canceled    uint64 // Admitted work canceled by shutdown.
+	Closed      uint64 // Admission after shutdown began.
+}
+
+func (c *Client) invalid() {
+	c.mu.Lock()
+	c.drops.Invalid++
+	c.mu.Unlock()
+}
+
+// DropStats returns a snapshot of this client's cumulative discard counts.
+func (c *Client) DropStats() DropStats {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.drops
 }
 
 // Stats counts acknowledged and discarded envelopes, excluding pending work.
 func (c *Client) Stats() (sent, dropped uint64) {
-	return c.sent.Load(), c.dropped.Load()
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	d := c.drops
+	return c.sent, d.Invalid + d.QueueFull + d.Encoding + d.RateLimited + d.Transport + d.Rejected + d.Canceled + d.Closed
 }
 
-// Shutdown drains admitted events. Expiry cancels the sender and discards the
-// remainder. Concurrent and subsequent callers may wait for its termination.
+// Shutdown drains admitted events. Expiry cancels the senders and discards the
+// remainder. Concurrent and subsequent callers may wait for their termination.
 func (c *Client) Shutdown(ctx context.Context) error {
 	c.mu.Lock()
 	if !c.closed {
 		c.closed = true
-		close(c.pending)
+		if c.cancel == nil {
+			close(c.done)
+		} else if c.outstanding == 0 {
+			close(c.pending)
+		}
 	}
 	c.mu.Unlock()
 	select {
 	case <-c.done:
 		return nil
 	case <-ctx.Done():
-		c.cancel()
+		if c.cancel != nil {
+			c.cancel()
+		}
 		return ctx.Err()
 	}
 }

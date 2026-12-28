@@ -19,6 +19,8 @@ case "${1:-core}" in
   core)
     python3 scripts/m32-records.py
     tests=(TestSentryStreams TestSentryProvider TestSentryProviderRollback TestCPUProfile TestCPUProfileCancel
+           TestSentryTransactionFlood TestSentryDropStats TestSentryShutdownDuringEncoding TestSentryConcurrentAccounting
+           TestSentrySendConcurrency TestSentrySharedCooldown TestSentryConcurrentCheckIns TestSentryTransportFailure
            TestSentryEnvelope TestSentryHTTPTransaction TestSentryDiagnostics TestErrorReportingSignals TestSentryBackpressure TestSentryShutdown TestBridge TestReportFailures)
     ;;
   live)

@@ -2,7 +2,7 @@
 
 阶段计划、评估、差异、复测说明和原始记录按阶段归档。开发者请从[开发手册](../docs/README.md)开始。
 
-[后续研发路线](ROADMAP.md) · [项目演进与验证流程](project-history.md) · [前期评估](history/assessment.md) · [旧文档目录](history/README.md) · [M35 完整性复审](m35/README.md)
+[后续研发路线](ROADMAP.md) · [当前公开 API 快照](api.txt) · [项目演进与验证流程](project-history.md) · [前期评估](history/assessment.md) · [旧文档目录](history/README.md) · [M35 完整性复审](m35/README.md)
 
 | 阶段 | 产物 |
 | --- | --- |

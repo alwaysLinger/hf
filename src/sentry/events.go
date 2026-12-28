@@ -120,7 +120,7 @@ func (c *Client) transaction(ctx context.Context, info transactionInfo, run func
 		tx.closed = true
 		spans := tx.spans
 		tx.mu.Unlock()
-		if m.Traceparent[54] != '1' {
+		if m.Traceparent[54] != '1' || !c.reserve(false) {
 			return
 		}
 		contexts := traceContext(m)
@@ -142,7 +142,7 @@ func (c *Client) transaction(ctx context.Context, info transactionInfo, run func
 		if info.op == "operation" {
 			event["tags"] = object{"request_id": m.RequestID}
 		}
-		c.enqueue("transaction", event)
+		c.encode("transaction", event)
 	}()
 	err := run(context.WithValue(ctx, key{}, tx))
 	ok = err == nil
@@ -159,7 +159,7 @@ func (c *Client) Capture(ctx context.Context, f telemetry.Fault) {
 // The error is only inspected synchronously, never queued or serialized.
 func (c *Client) CaptureError(ctx context.Context, f telemetry.Fault, err error) {
 	if !f.Meta.Valid() || !slices.Contains([]string{"panic", "error", "timeout", "permanent"}, f.Kind) {
-		c.dropped.Add(1)
+		c.invalid()
 		return
 	}
 	d := c.diagnostics.Load()

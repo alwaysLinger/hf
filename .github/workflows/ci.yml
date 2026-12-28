@@ -684,7 +684,7 @@ jobs:
           GOWORK: 'off'
           GOTOOLCHAIN: local
         run: |
-          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/pre-orm" -check plans/m41/api.txt
+          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/pre-orm" -check plans/api.txt
       - name: Require clean Go formatting
         run: test ! -s "$RUNNER_TEMP/format.diff"
 
@@ -729,7 +729,7 @@ jobs:
           GOWORK: 'off'
           GOTOOLCHAIN: local
         run: |
-          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/pre-governance" -check plans/m41/api.txt
+          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/pre-governance" -check plans/api.txt
       - name: Require clean Go formatting
         run: test ! -s "$RUNNER_TEMP/format.diff"
 
@@ -766,7 +766,7 @@ jobs:
           GOWORK: 'off'
           GOTOOLCHAIN: local
         run: |
-          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/pre-queue" -check plans/m41/api.txt
+          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/pre-queue" -check plans/api.txt
       - name: Require clean Go formatting
         run: test ! -s "$RUNNER_TEMP/format.diff"
 
@@ -803,7 +803,7 @@ jobs:
           GOWORK: 'off'
           GOTOOLCHAIN: local
         run: |
-          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/pre-brokers" -check plans/m41/api.txt
+          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/pre-brokers" -check plans/api.txt
       - name: Require clean Go formatting
         run: test ! -s "$RUNNER_TEMP/format.diff"
 
@@ -840,7 +840,7 @@ jobs:
           GOWORK: 'off'
           GOTOOLCHAIN: local
         run: |
-          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/pre-observe" -check plans/m41/api.txt
+          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/pre-observe" -check plans/api.txt
       - name: Require clean Go formatting
         run: test ! -s "$RUNNER_TEMP/format.diff"
 
@@ -880,7 +880,7 @@ jobs:
           GOWORK: 'off'
           GOTOOLCHAIN: local
         run: |
-          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/pre-sentry" -check plans/m41/api.txt
+          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/pre-sentry" -check plans/api.txt
       - name: Require clean Go formatting
         run: test ! -s "$RUNNER_TEMP/format.diff"
 
@@ -920,7 +920,7 @@ jobs:
           GOWORK: 'off'
           GOTOOLCHAIN: local
         run: |
-          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/pre-components" -check plans/m41/api.txt
+          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/pre-components" -check plans/api.txt
       - name: Require clean Go formatting
         run: test ! -s "$RUNNER_TEMP/format.diff"
 
@@ -957,7 +957,7 @@ jobs:
           GOWORK: 'off'
           GOTOOLCHAIN: local
         run: |
-          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/pre-publish" -check plans/m41/api.txt
+          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/pre-publish" -check plans/api.txt
       - name: Require clean Go formatting
         run: test ! -s "$RUNNER_TEMP/format.diff"
 
@@ -1052,7 +1052,7 @@ jobs:
           git diff --check "$base" HEAD
           mkdir "$RUNNER_TEMP/m36"
           git archive "$base" | tar -x -C "$RUNNER_TEMP/m36"
-          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/m36" -check plans/m41/api.txt
+          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/m36" -check plans/api.txt
       - name: Commit loss and invalidation recovery
         env:
           PGPASSWORD: m9test
@@ -1098,7 +1098,7 @@ jobs:
           git diff --check "$base" HEAD
           mkdir "$RUNNER_TEMP/m37"
           git archive "$base" | tar -x -C "$RUNNER_TEMP/m37"
-          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/m37" -check plans/m41/api.txt
+          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/m37" -check plans/api.txt
       - name: Consul and Nacos partial registration and withdrawal
         run: PATH="$JAVA_HOME_21_X64/bin:$PATH" bash scripts/m38-registry.sh live
       - name: Offline broker contracts and revoked assignments
@@ -1196,7 +1196,7 @@ jobs:
         run: |
           mkdir "$RUNNER_TEMP/m40"
           git archive 24295d040ecec190323796abc43b4f1e36a3fcf1 | tar -x -C "$RUNNER_TEMP/m40"
-          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/m40" -check plans/m41/api.txt
+          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/m40" -check plans/api.txt
       - name: Verify partition isolation and release
         run: |
           set -euo pipefail

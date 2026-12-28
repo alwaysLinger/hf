@@ -46,7 +46,7 @@
 
 ## 运行与部署
 
-- [日志、指标与追踪](services/observability.md) · [Sentry 装配、HTTP 事务、异常诊断、日志与指标](services/sentry.md)
+- [日志、指标与追踪](services/observability.md) · [Sentry 装配、HTTP 事务、异常诊断、发送队列、日志与指标](services/sentry.md)
 - [构建与部署](services/deployment.md)
 
 各章示例默认在独立应用内运行。遇到同名模块、命令或路由时，请换一个新应用，或一起调整示例中的名称和调用地址。

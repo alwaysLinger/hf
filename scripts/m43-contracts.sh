@@ -11,7 +11,7 @@ work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 git archive "$candidate" | tar -x -C "$work"
 go version
-go run -mod=readonly ./src/internal/apicheck -base-root "$work" -check plans/m41/api.txt
+go run -mod=readonly ./src/internal/apicheck -base-root "$work" -check plans/api.txt
 tests=(TestM15ScopeCancellation TestM15ScopeHTTP TestBindAuthorizationAndCancellation
        TestCancellationAtEntryAndAfterReceived TestPartitionProgress TestPartitionRelease TestCacheRefusedDialRetention)
 pattern=$(IFS='|'; echo "${tests[*]}")
