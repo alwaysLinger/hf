@@ -1511,7 +1511,7 @@ jobs:
         include:
           - os: ubuntu-24.04
             go: '1.26.12'
-          - os: macos-15
+          - os: macos-15-intel
             go: '1.27.0'
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -16,6 +17,36 @@ import (
 	"golang.org/x/mod/module"
 	"golang.org/x/mod/zip"
 )
+
+type sourceFile struct {
+	path string
+	name string
+}
+
+func (f sourceFile) Path() string                 { return f.name }
+func (f sourceFile) Lstat() (os.FileInfo, error)  { return os.Lstat(f.path) }
+func (f sourceFile) Open() (io.ReadCloser, error) { return os.Open(f.path) }
+
+// x/mod omits Git directories. A linked checkout uses a regular .git file
+// containing an absolute local path. Apply the same omission to that file.
+func writeModule(w io.Writer, m module.Version, source string) error {
+	checked, err := zip.CheckDir(source)
+	if err != nil {
+		return err
+	}
+	files := make([]zip.File, 0, len(checked.Valid))
+	for _, path := range checked.Valid {
+		if strings.EqualFold(filepath.Base(path), ".git") {
+			continue
+		}
+		name, err := filepath.Rel(source, path)
+		if err != nil {
+			return err
+		}
+		files = append(files, sourceFile{path, filepath.ToSlash(name)})
+	}
+	return zip.Create(w, m, files)
+}
 
 func stage(source, dest, version string) error {
 	data, err := os.ReadFile(filepath.Join(source, "go.mod"))
@@ -46,7 +77,7 @@ func stage(source, dest, version string) error {
 	if err != nil {
 		return err
 	}
-	if err = errors.Join(zip.CreateFromDir(f, m, source), f.Close()); err != nil {
+	if err = errors.Join(writeModule(f, m, source), f.Close()); err != nil {
 		return err
 	}
 	if _, err = zip.CheckZip(m, prefix+".zip"); err != nil {

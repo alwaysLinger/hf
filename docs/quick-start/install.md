@@ -113,7 +113,7 @@ python3 -B scripts/cli6_distribution.py --remote "$(git rev-parse HEAD)" > "$out
 
 远端演练要求当前提交已在 GitHub 公开可读。脚本直连 GitHub 解析完整提交号，保留 Go 公共校验和验证，安装解析出的固定版本并执行 `hf update --check`。新提交的校验和可能尚未同步。重试耗尽后请保留失败信息，稍后在同一提交重试。
 
-两份 JSON 分别记录宿主平台、工具链、版本、耗时、文件大小和 SHA-256。主模块 ZIP 需排除 `plans/`，压缩后最多 8 MiB，展开后最多 16 MiB。`local-prebuilt` 使用本次生成的临时归档，`cross-build` 只检查目标文件的构建信息，`executed` 为 `false`。这些步骤不会上传程序或创建发行版。
+两份 JSON 分别记录宿主平台、工具链、版本、耗时、文件大小和 SHA-256。主模块 ZIP 需排除 `plans/` 和 Git 工作树的 `.git` 指针文件，压缩后最多 8 MiB，展开后最多 16 MiB。`local-prebuilt` 使用本次生成的临时归档，`cross-build` 只检查目标文件的构建信息，`executed` 为 `false`。这些步骤不会上传程序或创建发行版。
 
 ## 校验发行包
 
