@@ -229,3 +229,19 @@ func TestErrorControl(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestAnnotationScope(t *testing.T) {
+	var saved aop.Point
+	err := aop.InvokeVoid(aop.Meta{}, nil, nil, func(p aop.Point) {
+		saved = p
+		if v, ok := aop.Annotation[ID](p); !ok || v != 7 {
+			t.Fatal(v)
+		}
+		if _, ok := aop.Annotation[marker](p); ok {
+			t.Fatal("unexpected tag")
+		}
+	}, func() error { return nil }, aop.Ann(ID(7)))
+	if _, ok := aop.Annotation[ID](saved); ok || err != nil {
+		t.Fatal(err)
+	}
+}

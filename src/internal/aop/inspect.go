@@ -171,6 +171,9 @@ func (u *unit) definition(h hook) string {
 func (u *unit) explain(t target) string {
 	var out strings.Builder
 	fmt.Fprintf(&out, "%s.%s  %s\n\n", u.pkg.Path(), t.name(), u.at(t.decl.Pos()))
+	for _, a := range t.annotations {
+		fmt.Fprintln(&out, a.detail())
+	}
 	table := tabwriter.NewWriter(&out, 0, 0, 2, ' ', 0)
 	fmt.Fprintln(table, "PRIORITY\tKIND\tADVICE\tDEFINED\tBOUND\tBINDINGS")
 	for _, h := range t.hooks {
@@ -209,6 +212,9 @@ func (u *unit) bindings(t target, h hook) string {
 
 func (h hook) ruleDetails() []string {
 	var fields []string
+	if h.ann != nil {
+		fields = append(fields, h.ann.detail())
+	}
 	if len(h.excluded) > 0 {
 		fields = append(fields, "exclude="+strings.Join(h.excluded, "|"))
 	}
@@ -225,6 +231,9 @@ func (h hook) ruleDetails() []string {
 }
 
 func formatOptionBinding(b binding) string {
+	if b.ann != nil {
+		return b.ann.typ.String()
+	}
 	providerName := "<closure>"
 	if b.optFn != nil {
 		providerName = b.optFn.Name()
@@ -293,6 +302,16 @@ func InspectDir(dir, command, pattern, query string) (string, error) {
 					selected, index = p, i
 				}
 				continue
+			}
+			for _, a := range t.annotations {
+				n := types.Unalias(a.typ).(*types.Named).Obj()
+				key := n.Pkg().Path() + "." + n.Name()
+				if query == key || query == n.Name() || query == n.Pkg().Name()+"."+n.Name() {
+					if !slices.Contains(matches, key) {
+						matches = append(matches, key)
+					}
+					uses[key] = append(uses[key], fmt.Sprintf("  %s  %s  bound %s", full, a.detail(), p.at(a.pos)))
+				}
 			}
 			for _, h := range t.hooks {
 				key := h.identity()
@@ -375,7 +394,13 @@ func (p plan) preview(index int) (string, error) {
 		if !targetUsesProvider(selected, prov) {
 			continue
 		}
-		out.WriteString("\n// Provider\nvar " + prov.name + " = ")
+		label := "Provider"
+		for _, a := range selected.annotations {
+			if a.value == prov {
+				label = "Annotation"
+			}
+		}
+		out.WriteString("\n// " + label + "\nvar " + prov.name + " = ")
 		if err := format.Node(&out, p.fset, prov.expr); err != nil {
 			return "", err
 		}
@@ -385,6 +410,11 @@ func (p plan) preview(index int) (string, error) {
 }
 
 func targetUsesProvider(t target, prov *provider) bool {
+	for _, a := range t.annotations {
+		if a.value == prov {
+			return true
+		}
+	}
 	for _, h := range t.hooks {
 		for _, b := range h.bindings {
 			if b.prov == prov {

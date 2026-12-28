@@ -451,3 +451,61 @@ func main(){Target()}
 		}
 	})
 }
+
+func TestAOPAnnotations(t *testing.T) {
+	if testing.Short() {
+		t.Skip("requires child Go builds")
+	}
+	t.Setenv("GOWORK", "off")
+	t.Setenv("GOFLAGS", "")
+	t.Setenv("GOPROXY", "off")
+	root, err := filepath.Abs("../../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	bin := filepath.Join(t.TempDir(), "hf.exe")
+	runCmd(t, root, "go", "build", "-o", bin, "./src/cmd/hf")
+	dir := t.TempDir()
+	writeTestFile(t, dir, "go.mod", fmt.Sprintf("module example.org/app\ngo 1.26.0\nrequire github.com/hyperf/hf v0.0.0\nreplace github.com/hyperf/hf => %q\n", filepath.ToSlash(root)))
+	policy := filepath.Join(dir, "policy")
+	if err := os.Mkdir(policy, 0755); err != nil {
+		t.Fatal(err)
+	}
+	const source = `package policy
+import a "github.com/hyperf/hf/src/aop"
+type Role struct{ Name string }
+type Public struct{}
+func wrap(p a.Point, role a.Lazy[Role]){
+ print(role.Get().Name)
+ if _,ok:=a.Annotation[Public](p);ok{print("!")}
+ _=p.Proceed()
+ _=a.ClearError(p)
+ _=a.SetValue(p,7)
+}
+func log(label string){print(label)}
+var Spec=a.Annotate[Role](a.Around(wrap,10),a.Before(log,5).WithFunc("label",func()string{return "L"}))
+`
+	writeTestFile(t, policy, "policy.go", source)
+	writeTestFile(t, dir, "main.go", `package main
+import ("example.org/app/policy"; a "github.com/hyperf/hf/src/aop")
+func GetA()(int,error){return 1,nil}
+func GetB()(int,error){return 2,nil}
+func GetSkip(){}
+var _=a.Bind(a.Match("Get*").Exclude("GetSkip"),policy.Spec.With(policy.Role{Name:"default"}))
+var _=a.Bind(GetA,policy.Spec.WithMetaFunc(func(m a.Meta)policy.Role{return policy.Role{Name:m.Method}}),a.Tag(policy.Public{}))
+func main(){x,_:=GetA();print(x);y,_:=GetB();print(y)}
+`)
+	if got := runCmd(t, dir, bin, "go", "run", "."); got != "GetA!L7defaultL7" {
+		t.Fatal(got)
+	}
+	for cmd, q := range map[string]string{"explain": "GetA", "usages": "Role", "preview": "GetA"} {
+		got := runCmd(t, dir, bin, "aop", cmd, ".", q)
+		if !strings.Contains(got, "GetA") {
+			t.Fatal(got)
+		}
+	}
+	writeTestFile(t, policy, "policy.go", strings.Replace(source, "log,5", "log,20", 1))
+	if got := runCmd(t, dir, bin, "go", "run", "."); got != "LGetA!7Ldefault7" {
+		t.Fatal(got)
+	}
+}

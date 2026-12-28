@@ -11,6 +11,9 @@ src/aop	field Meta.Package string
 src/aop	field Meta.Receiver string
 src/aop	func (*Gate).Close()
 src/aop	func (*Gate).Enter() bool
+src/aop	func (AnnotationSpec[A]).With(value A) Hook
+src/aop	func (AnnotationSpec[A]).WithFunc(fn func() A) Hook
+src/aop	func (AnnotationSpec[A]).WithMetaFunc(fn func(Meta) A) Hook
 src/aop	func (Binding).Exclude(patterns ...string) Binding
 src/aop	func (Hook).With(name string, value any) Hook
 src/aop	func (Hook).WithFunc(name string, fn any) Hook
@@ -19,6 +22,9 @@ src/aop	func (Lazy[T]).Get() T
 src/aop	func (Point).Meta() Meta
 src/aop	func (Point).Proceed() error
 src/aop	func (Point).ProceedContext(ctx context.Context) error
+src/aop	func Ann[A any](value A) Slot
+src/aop	func Annotate[A any](hooks ...Hook) AnnotationSpec[A]
+src/aop	func Annotation[A any](p Point) (A, bool)
 src/aop	func Arg[T any](p Point, name string) (T, bool)
 src/aop	func Around[F any](fn F, priority ...int) Hook
 src/aop	func Before[F any](fn F, priority ...int) Hook
@@ -42,8 +48,10 @@ src/aop	func SetArg[T any](p Point, name string, value T) error
 src/aop	func SetError(p Point, err error) error
 src/aop	func SetResult[T any](p Point, index int, value T) error
 src/aop	func SetValue[T any](p Point, value T) error
+src/aop	func Tag[A any](value A) Hook
 src/aop	func Value[T any](p Point) (T, bool)
 src/aop	type Advice func(context.Context, Point) error
+src/aop	type AnnotationSpec[A any] struct
 src/aop	type Binding struct
 src/aop	type Gate struct
 src/aop	type Hook struct

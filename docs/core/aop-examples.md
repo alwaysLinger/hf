@@ -937,3 +937,29 @@ hf aop preview ./modules/greeter Service.Pure
 仅有一个业务结果时可用 `aop.Value[T](p)` 和 `aop.SetValue(p, v)`。有末尾 error 时，`aop.Error(p)` 读取当前错误，`aop.SetError(p, err)` 覆盖错误，`aop.ClearError(p)` 清错。对 `(T, error)`，可用 `return aop.Return(p, v, err)` 直接结束切面。无返回值切面应在调用后自行 return。
 
 Proceed 会更新当前错误，覆盖此前的设置。切面显式返回非 nil 错误时以该错误为准。否则显式设置的错误生效。成功结束仍需写齐业务结果，清错不会跳过该检查。多值场景继续使用 Result 和 SetResult。
+
+## 用 Go 类型声明注解
+
+在导入了 `github.com/hyperf/hf/src/aop` 的业务包中，定义具名的非接口类型，并在包级变量上声明关联。下面的 GetOne 使用 detail，GetList 使用 default。
+
+~~~go
+type Audit struct{ Name string }
+type Public struct{}
+
+func record(p aop.Point, cfg Audit) {
+    if _, public := aop.Annotation[Public](p); !public {
+        println(cfg.Name)
+    }
+    _ = p.Proceed()
+}
+
+var Policy = aop.Annotate[Audit](aop.Around(record))
+func GetOne() {}
+func GetList() {}
+var _ = aop.Bind(aop.Match("Get*"), Policy.With(Audit{Name:"default"}))
+var _ = aop.Bind(GetOne, Policy.With(Audit{Name:"detail"}), aop.Tag(Public{}))
+~~~
+
+显式绑定覆盖同类型的批量默认值，同级重复报错。Tag 只提供元数据。直接参数可用 Audit 或 `aop.Lazy[Audit]`，参数名不可遮蔽业务参数。With 在包初始化时求值，WithFunc 和 WithMetaFunc 在读取时求值，多次读取可能重复调用提供者。Annotation 返回浅拷贝，未绑定或过期时第二个返回值为 false。
+
+定义变量只用于静态绑定，不可重新赋值或取地址。跨包使用时，将导出的 Policy、注解类型及其切面函数放在同一个主模块的组件包中，切面函数可以私有。用 `hf aop usages Audit` 查看命中目标。

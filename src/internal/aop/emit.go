@@ -38,7 +38,7 @@ func (u *unit) emit(dir string, args *[]string, targets []target) error {
 		// side effects relative to unrelated initializers.
 		before := make(map[ast.Spec][]ast.Spec)
 		for _, p := range owned {
-			p.call.Args[1] = ast.NewIdent(p.name)
+			p.call.Args[len(p.call.Args)-1] = ast.NewIdent(p.name)
 			before[p.spec] = append(before[p.spec], &ast.ValueSpec{
 				Names:  []*ast.Ident{ast.NewIdent(p.name)},
 				Values: []ast.Expr{p.expr},
@@ -99,12 +99,18 @@ func (u *unit) entries(targets []target) ([]byte, []*provider, error) {
 }
 
 func (g *generator) nameProviders(targets []target) []*provider {
-	var used []*provider
+	used := slices.Clone(g.u.exports)
 	seen := map[*provider]bool{}
 	for _, t := range targets {
+		for _, a := range t.annotations {
+			if !seen[a.value] {
+				seen[a.value] = true
+				used = append(used, a.value)
+			}
+		}
 		for _, h := range t.hooks {
 			for _, b := range h.bindings {
-				if b.prov != nil && !seen[b.prov] {
+				if b.prov != nil && b.prov.owner == nil && !seen[b.prov] {
 					seen[b.prov] = true
 					used = append(used, b.prov)
 				}
@@ -117,6 +123,9 @@ func (g *generator) nameProviders(targets []target) []*provider {
 		return cmp.Compare(a.call.Pos(), b.call.Pos())
 	})
 	for i, p := range used {
+		if p.owner != nil {
+			continue
+		}
 		p.name = g.prefix + "fn" + fmt.Sprint(i)
 	}
 	return used
@@ -252,6 +261,9 @@ func (w *wrapper) providerExpr(b binding) string {
 		}
 		return expr
 	}
+	if b.prov.owner != nil && b.prov.owner != w.u.pkg {
+		return w.importAs(b.prov.owner.Path()) + "." + b.prov.name
+	}
 	return b.prov.name
 }
 
@@ -260,7 +272,11 @@ func (w *wrapper) providerExpr(b binding) string {
 func (w *wrapper) chain(hooks []hook, frame *resultFrame) {
 	for i, h := range hooks {
 		if h.fn != nil && h.fn.Pkg() != w.u.pkg {
-			h.name = w.importAs(h.fn.Pkg().Path()) + "." + h.fn.Name()
+			name := h.fn.Name()
+			if !h.fn.Exported() {
+				name = bridgeName(h.fn)
+			}
+			h.name = w.importAs(h.fn.Pkg().Path()) + "." + name
 		}
 		switch h.kind {
 		case "before":
@@ -290,6 +306,9 @@ func (w *wrapper) chain(hooks []hook, frame *resultFrame) {
 }
 
 func (w *wrapper) optionExpr(b binding) string {
+	if b.ann != nil {
+		return w.annotationExpr(b.ann, b.lazy)
+	}
 	switch b.form {
 	case optFormLiteral:
 		return b.literal
@@ -451,6 +470,13 @@ func (w *wrapper) point(h hook, tail []hook, frame *resultFrame) {
 	}
 	w.chain(tail, frame)
 	w.line("},")
+	for _, typ := range h.reads {
+		for _, a := range w.annotations {
+			if types.Identical(typ, a.typ) {
+				w.line("%s.Ann(%s),", rt, w.annotationExpr(a, false))
+			}
+		}
+	}
 	for _, slot := range h.slots {
 		if slot.name != "" {
 			w.line("%s.Input(%q,&%s),", rt, slot.name, w.args[slot.index])

@@ -71,6 +71,8 @@ func pointAdvice(s *types.Signature) bool {
 }
 
 type binding struct {
+	ann         *annotation
+	lazy        bool
 	index       int
 	address     bool
 	next        bool
@@ -128,6 +130,25 @@ func (u *unit) bindAdvice(t target, h *hook) error {
 	opts, err := u.optionBindings(t.sig, sig, h, point, pointIdx)
 	if err != nil {
 		return err
+	}
+	if h.ann != nil {
+		if opts == nil {
+			opts = map[string]binding{}
+		}
+		for p := range sig.Params().Variables() {
+			typ := p.Type()
+			elem, lazy := lazyElem(typ)
+			if lazy {
+				typ = elem
+			}
+			if !types.Identical(typ, h.ann.typ) {
+				continue
+			}
+			if p.Name() == "" || p.Name() == "_" || p.Name() == "next" || input(t.sig, p.Name()) >= 0 || opts[p.Name()].option != "" {
+				return fmt.Errorf("annotation would hide parameter %q", p.Name())
+			}
+			opts[p.Name()] = binding{option: p.Name(), ann: h.ann, lazy: lazy}
+		}
 	}
 	if point {
 		if h.kind != "aspect" {

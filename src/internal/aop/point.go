@@ -86,6 +86,15 @@ func (u *unit) pointUse(target *types.Signature, h *hook, id *ast.Ident, stack [
 		}
 		return h.bindAccess(target, "Result", typ, constant.MakeInt64(0))
 	}
+	if obj.Name() == "Annotation" {
+		if !annotationType(typ) {
+			return fmt.Errorf("Annotation requires named non-interface type")
+		}
+		if !slices.ContainsFunc(h.reads, func(t types.Type) bool { return types.Identical(t, typ) }) {
+			h.reads = append(h.reads, typ)
+		}
+		return nil
+	}
 	if obj.Name() == "Receiver" {
 		if !slices.ContainsFunc(h.receivers, func(prev types.Type) bool { return types.Identical(prev, typ) }) {
 			h.receivers = append(h.receivers, typ)

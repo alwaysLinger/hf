@@ -12,11 +12,12 @@ import (
 // WithMetaFunc so emit can hoist it once in its declaring file without losing
 // file-local imports or duplicating package initialization side effects.
 type provider struct {
-	file *source
-	call *ast.CallExpr
-	spec *ast.ValueSpec
-	expr ast.Expr
-	name string
+	owner *types.Package
+	file  *source
+	call  *ast.CallExpr
+	spec  *ast.ValueSpec
+	expr  ast.Expr
+	name  string
 }
 
 // Recognize the runtime package's actual symbols, not user-defined functions
@@ -27,7 +28,7 @@ func (u *unit) marker(id *ast.Ident) string {
 		return ""
 	}
 	switch fn.Name() {
-	case "Bind", "BindWithContext", "Match", "Exclude", "Before", "Around", "With", "WithFunc", "WithMetaFunc":
+	case "Annotate", "Tag", "Bind", "BindWithContext", "Match", "Exclude", "Before", "Around", "With", "WithFunc", "WithMetaFunc":
 		return fn.Name()
 	}
 	return ""
@@ -35,6 +36,9 @@ func (u *unit) marker(id *ast.Ident) string {
 
 func (u *unit) declarations(all []*target, targets map[types.Object]*target) error {
 	used := map[*ast.Ident]bool{}
+	if err := u.definitions(used); err != nil {
+		return err
+	}
 	for _, file := range u.files {
 		for _, decl := range file.syntax.Decls {
 			gen, ok := decl.(*ast.GenDecl)
@@ -65,6 +69,20 @@ func (u *unit) declarations(all []*target, targets map[types.Object]*target) err
 				}
 				requireCtx := bindKind == "BindWithContext"
 				for _, expr := range call.Args[1:] {
+					a, err := u.attachment(file, spec, expr, used)
+					if err != nil {
+						return err
+					}
+					if a != nil {
+						for _, s := range selected {
+							entry := *a
+							entry.patterns = s.patterns
+							entry.excluded = s.excluded
+							entry.requireContext = requireCtx
+							s.target.annotations = append(s.target.annotations, &entry)
+						}
+						continue
+					}
 					h, err := u.hookExpr(file, expr, used)
 					if err != nil {
 						return u.errorf(expr.Pos(), "%v", err)
@@ -85,6 +103,11 @@ func (u *unit) declarations(all []*target, targets map[types.Object]*target) err
 			}
 		}
 		for n := range ast.Preorder(file.syntax) {
+			if id, ok := n.(*ast.Ident); ok && !used[id] {
+				if obj, ok := u.info.Uses[id].(*types.Var); ok && named(obj.Type(), RuntimePath, "AnnotationSpec") {
+					return u.errorf(id.Pos(), "annotation specs are read-only and must be used directly in Bind")
+				}
+			}
 			if id, ok := n.(*ast.Ident); ok && !used[id] && u.marker(id) != "" {
 				return u.errorf(id.Pos(), "use %s in a package-level var _ = aop.Bind(...) declaration", id)
 			}
@@ -251,6 +274,7 @@ func (u *unit) funcOption(file *source, call *ast.CallExpr, name string, withMet
 		result: sig.Results().At(0).Type(),
 	}
 	if fn := u.function(arg, false); fn != nil && fn.Signature().Recv() == nil {
+		o.original = &provider{file: file, call: call, expr: arg}
 		o.fn = fn
 		if inst := u.info.Instances[callee(arg)].TypeArgs; inst != nil {
 			for t := range inst.Types() {

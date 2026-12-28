@@ -38,6 +38,7 @@ const (
 // may carry a typed constant, whose type must survive signature checking.
 // WithFunc and WithMetaFunc carry a zero-arg or Meta-arg provider expression.
 type option struct {
+	original *provider
 	name     string
 	kind     optionKind
 	value    constant.Value

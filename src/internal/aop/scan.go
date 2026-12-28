@@ -11,13 +11,16 @@ import (
 )
 
 type target struct {
-	file  *source
-	decl  *ast.FuncDecl
-	sig   *types.Signature
-	hooks []hook
+	file        *source
+	decl        *ast.FuncDecl
+	sig         *types.Signature
+	hooks       []hook
+	annotations []*annotation
 }
 
 type hook struct {
+	ann            *annotation
+	reads          []types.Type
 	kind           string
 	name           string
 	priority       int
@@ -110,7 +113,10 @@ func (u *unit) plan() ([]target, error) {
 	}
 	var targets []target
 	for _, t := range declarations {
-		if len(t.hooks) == 0 {
+		if err := u.expand(t); err != nil {
+			return nil, err
+		}
+		if len(t.hooks) == 0 && len(t.annotations) == 0 {
 			continue
 		}
 		fn, sig := t.decl, t.sig

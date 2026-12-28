@@ -42,6 +42,11 @@ func (d *dependencies) add(pkgs []listedPackage) {
 func (u *unit) loadAdvice(targets []*target) error {
 	advice := make(map[string]bool)
 	for _, t := range targets {
+		for _, a := range t.annotations {
+			if a.spec != nil && a.spec.Pkg() != u.pkg {
+				advice[a.spec.Pkg().Path()] = true
+			}
+		}
 		for _, h := range t.hooks {
 			if h.fn != nil && h.fn.Pkg() != u.pkg {
 				advice[h.fn.Pkg().Path()] = true

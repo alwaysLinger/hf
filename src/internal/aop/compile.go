@@ -31,13 +31,15 @@ type source struct {
 }
 
 type unit struct {
-	fset   *token.FileSet
-	pkg    *types.Package
-	info   types.Info
-	sizes  types.Sizes
-	files  []*source
-	deps   *dependencies
-	advice map[types.Object]*target
+	fset    *token.FileSet
+	pkg     *types.Package
+	info    types.Info
+	sizes   types.Sizes
+	files   []*source
+	deps    *dependencies
+	exports []*provider
+	specs   map[*types.Var][]hook
+	advice  map[types.Object]*target
 }
 
 // Compile replaces only the Go inputs for this single compiler invocation.
@@ -108,6 +110,7 @@ func Compile(path, root string, args []string, compile func([]string) error, fla
 	if err != nil {
 		return err
 	}
+	targets = slices.DeleteFunc(targets, func(t target) bool { return len(t.hooks) == 0 })
 	stamp := u.pointStamp()
 	if len(targets) == 0 && stamp == nil {
 		return compile(args)
@@ -118,7 +121,7 @@ func Compile(path, root string, args []string, compile func([]string) error, fla
 	}
 	defer os.RemoveAll(dir)
 	updated := slices.Clone(args)
-	if len(targets) > 0 {
+	if len(targets) > 0 || len(u.exports) > 0 {
 		if err := u.emit(dir, &updated, targets); err != nil {
 			return err
 		}
@@ -139,7 +142,8 @@ func Compile(path, root string, args []string, compile func([]string) error, fla
 func (u *unit) pointStamp() []byte {
 	for _, name := range u.pkg.Scope().Names() {
 		fn, ok := u.pkg.Scope().Lookup(name).(*types.Func)
-		if !ok || !fn.Exported() || !pointAdvice(fn.Signature()) {
+		v, _ := u.pkg.Scope().Lookup(name).(*types.Var)
+		if !(v != nil && v.Exported() && len(u.specs[v]) > 0) && (!ok || !fn.Exported() || !pointAdvice(fn.Signature())) {
 			continue
 		}
 		h := sha256.New()
@@ -147,13 +151,17 @@ func (u *unit) pointStamp() []byte {
 			fmt.Fprintf(h, "%d:", len(file.data))
 			h.Write(file.data)
 		}
-		return fmt.Appendf(nil, "package %s\nvar hf_point_%x struct{}\n", u.pkg.Name(), h.Sum(nil))
+		data := fmt.Appendf(nil, "package %s\nvar hf_point_%x struct{}\n", u.pkg.Name(), h.Sum(nil))
+		for _, bridge := range u.bridges() {
+			data = fmt.Appendf(data, "var %s = %s\n", bridgeName(bridge), bridge.Name())
+		}
+		return data
 	}
 	return nil
 }
 
 var escapedMarkers = [][]byte{
-	[]byte("Before"), []byte("Around"), []byte("Match"), []byte("With"),
+	[]byte("Annotate"), []byte("Tag"), []byte("Before"), []byte("Around"), []byte("Match"), []byte("With"),
 }
 
 func hasDirectiveBytes(data []byte) bool {
