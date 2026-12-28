@@ -1,4 +1,4 @@
-"""Exercise the M47 evidence transport without starting a benchmark."""
+"""Exercise M47 and M48 evidence transport without starting a benchmark."""
 import base64
 from hashlib import sha256
 import lzma
@@ -8,6 +8,9 @@ import unittest
 from unittest.mock import patch
 
 import m47_archive as archive
+from m48_watch import COLUMNS
+
+WATCH = ",".join(COLUMNS).encode() + b"\n"
 
 
 def files(root):
@@ -126,6 +129,87 @@ class Archive(unittest.TestCase):
             with patch.object(archive, key, 32), self.assertRaises(ValueError):
                 archive.unpack(self.volumes, self.output)
             self.assertFalse(self.output.exists())
+
+    def test_warm_and_watch(self):
+        (self.trial / "latency.csv").write_bytes(
+            b"trial,window,tick\nc3-stock-0,warm,0\nc4-detail-0,warm,1\n")
+        (self.trial / "events.csv").write_bytes(
+            b"id,value\nc3-stock-0-warm-000001-01,4\nc4-detail-0-warm-000000-00,5\n")
+        (self.trial / "warm.csv").write_bytes(b"source,value\nredis,1\n")
+        (self.trial / "warm-queues.csv").write_bytes(b"port,count\n1234,1\n")
+        for phase in ("pre12", "online", "post4", "post12", "warm"):
+            (self.trial / (phase + "-watch.csv")).write_bytes(
+                WATCH + b"0,1798419504612813585,15,0,100,1,1,0,0,0,0,0\n0,0,0,0,0,0,0,123,1,7,11,0\n")
+        for prefix, n in (("k", 9), ("r", 12)):
+            for i in range(n):
+                path = self.source / (prefix + str(i))
+                path.mkdir(exist_ok=True)
+                (path / "stock.json").write_bytes(b"{}\n")
+        archive.pack(self.source, self.volumes, m48=True)
+        archive.unpack(self.volumes, self.output, m48=True)
+        self.assertEqual(files(self.source), files(self.output))
+        self.assertEqual(len(list(self.volumes.iterdir())), 21)
+
+    def test_m48_separate_format(self):
+        archive.pack(self.source, self.volumes)
+        with self.assertRaises(ValueError):
+            archive.unpack(self.volumes, self.output, m48=True)
+        other = self.root / "m48"
+        archive.pack(self.source, other, m48=True)
+        with self.assertRaises(ValueError):
+            archive.unpack(other, self.output)
+        for name in ("k9", "r12", "r01", "k00"):
+            bad = self.source / name
+            self.trial.rename(bad)
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                archive.pack(self.source, self.output, m48=True)
+            bad.rename(self.trial)
+        self.assertFalse(self.output.exists())
+
+    def test_m48_invalid_files(self):
+        for name, data in [
+            ("offline-watch.csv", WATCH), ("warm-watch.csv", b"seq,value\n1,2\n"),
+            ("warm-watch.csv", WATCH + b"0,1,2,3,4,0,0,0,0,0,0,redis\n"),
+            ("warm-watch.csv", WATCH + b"0,1,2,3,4,0,0,0,0,0,0,-1\n"),
+            ("warm-watch.csv", WATCH + b"0,1,2,3,4,0,0,0,0,0,0,9223372036854775808\n"),
+            ("warm.csv", b"id\nc0-stock-0-warm-0000-00\n"),
+            ("warm-queues.csv", b"token\n1\n"),
+        ]:
+            with self.subTest(name=name, data=data):
+                path = self.trial / name
+                path.write_bytes(data)
+                with self.assertRaises(ValueError):
+                    archive.pack(self.source, self.volumes, m48=True)
+                self.assertFalse(self.volumes.exists())
+                path.unlink()
+        (self.trial / "events.csv").write_bytes(b"phase\nwarm\n")
+        with self.assertRaises(ValueError):
+            archive.pack(self.source, self.volumes)
+
+    def test_m48_budget(self):
+        layout = archive.Layout(True)
+        self.assertEqual((layout.raw, layout.frame, layout.volume, layout.rows, layout.cells),
+                         (48 << 20, 64 << 20, 12 << 20, 300_000, 4_000_000))
+        archive.pack(self.source, self.volumes, m48=True)
+        for key in ("raw", "frame", "volume", "rows", "cells"):
+            with (self.subTest(key=key), patch.object(layout, key, 1),
+                  patch.object(archive, "Layout", return_value=layout)):
+                with self.assertRaises(ValueError):
+                    archive.pack(self.source, self.output, m48=True)
+                with self.assertRaises(ValueError):
+                    archive.unpack(self.volumes, self.output, m48=True)
+                self.assertFalse(self.output.exists())
+
+    def test_m48_invalid_packed_numbers(self):
+        # A damaged frame can contain individual negatives or running sums
+        # outside the range of any valid original measurement.
+        layout = archive.Layout(True)
+        # Interleave the little-endian bytes of (2**63 - 1, 1).
+        overflow = b"\xff\x01" + b"\xff\0" * 6 + b"\x7f\0"
+        for kind, data in (("text", b"redis"), ("int", b"\xff" * 8), ("delta", overflow)):
+            parts = [("header", WATCH), (kind, data)] + [("int", bytes(8))] * (len(COLUMNS)-1)
+            with self.subTest(kind=kind), self.assertRaisesRegex(ValueError, "integer"):
+                archive.restore(parts, layout, "pre12-watch.csv", layout.raw)
 
 
 if __name__ == "__main__":

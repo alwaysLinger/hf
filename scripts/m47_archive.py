@@ -1,4 +1,4 @@
-"""Losslessly transport one M47 evidence set as one Base64/XZ file per trial.
+"""Losslessly transport one M47 or M48 evidence set as one Base64/XZ file per trial.
 
 Inside XZ, a JSON manifest names each file, hashes its original bytes and
 lists (type, length) for its consecutive chunks. CSV is transposed to separate
@@ -24,11 +24,14 @@ KEYS = {
                  "limits", "mode", "mysql", "platform", "started", "windows"},
 }
 FILES = set(KEYS) | {"events.csv", "latency.csv", "bursts.csv", "timeline.csv", "samples.csv"}
-FILES.update(phase + suffix for phase in ("pre12", "post12", "post4", "online")
-             for suffix in (".csv", "-queues.csv"))
+PHASES = ("pre12", "post12", "post4", "online")
+FILES.update(phase + suffix for phase in PHASES for suffix in (".csv", "-queues.csv"))
+WATCH = {phase + "-watch.csv" for phase in (*PHASES, "warm")}
+WATCH_HEADER = b"seq,start_ns,span_ns,late_ns,cpu_ns,clients,changes,port,present,tx,rx,ambiguous"
 CELL = re.compile(rb"-?[0-9]+|pre12|post4|post12|online|offline|redis|idle|wake|stock|detail|"
                   rb"16/0/shop-[0-9]{6}-[0-9]{2}|"
                   rb"c[0-9]+-(stock|detail)-0(?:-(pre12|post4|post12|online)-[0-9]{6}-[0-9]{2})?")
+WARM_CELL = re.compile(CELL.pattern + rb"|warm|c[0-9]+-(stock|detail)-0-warm-[0-9]{6}-[0-9]{2}")
 SUFFIX = ".xz.b64"
 RAW_LIMIT = 24 << 20
 FRAME_LIMIT = 32 << 20
@@ -39,9 +42,25 @@ MAX_CELLS = 2_000_000
 MAX_TRIALS = 16
 
 
+class Layout:
+    """M48 is opt-in. Never pick limits from the untrusted archive itself."""
+
+    def __init__(self, m48):
+        self.version = "M48/1" if m48 else "M47/1"
+        self.raw = 48 << 20 if m48 else RAW_LIMIT
+        self.frame = 64 << 20 if m48 else FRAME_LIMIT
+        self.volume = 12 << 20 if m48 else VOLUME_LIMIT
+        self.rows = 300_000 if m48 else MAX_ROWS
+        self.cells = 4_000_000 if m48 else MAX_CELLS
+        self.trials = 21 if m48 else MAX_TRIALS
+        self.trial = r"k[0-8]|r(?:[0-9]|1[01])" if m48 else r"[rk](0|[1-9][0-9]?)"
+        self.files = FILES | WATCH | {"warm.csv", "warm-queues.csv"} if m48 else FILES
+        self.cell = WARM_CELL if m48 else CELL
+
+
 def check(condition, reason):
     if not condition:
-        raise ValueError("M47 archive: " + reason)
+        raise ValueError("trial archive: " + reason)
 
 
 def validate(name, data):
@@ -49,6 +68,8 @@ def validate(name, data):
         end = data.find(b"\n", 0, 8192)
         check(end > 0 and re.fullmatch(rb"[a-z0-9_]+(,[a-z0-9_]+)*\r?", data[:end]), "invalid CSV header")
         data = data[:end]
+        if name in WATCH:
+            check(data.removesuffix(b"\r") == WATCH_HEADER, "wrong watch header")
     else:
         check(len(data) <= 1 << 20, "oversized metadata")
     check(data and re.fullmatch(rb"[ -~\r\n]+", data), "expected ASCII records in " + name)
@@ -60,16 +81,17 @@ def validate(name, data):
         check(isinstance(obj, dict) and obj.keys() <= KEYS[name], "unexpected metadata in " + name)
 
 
-def check_text(column):
-    check(all(CELL.fullmatch(v) for v in column), "unexpected non-measurement field")
+def check_text(column, layout, name):
+    check(name not in WATCH, "watch requires unsigned integer columns")
+    check(all(layout.cell.fullmatch(v) for v in column), "unexpected non-measurement field")
 
 
-def columns(data):
+def columns(data, layout, name):
     # The fixtures write rectangular, unquoted records with one consistent line ending.
     eol = b"\r\n" if b"\r" in data else b"\n"
     n, width = data.count(b"\n") - 1, data.split(b"\n", 1)[0].count(b",") + 1
-    check(data.endswith(eol) and 0 <= n <= MAX_ROWS and width <= MAX_COLUMNS and
-          n * width <= MAX_CELLS and data.count(b",") == (width-1)*(n+1), "invalid CSV dimensions")
+    check(data.endswith(eol) and 0 <= n <= layout.rows and width <= MAX_COLUMNS and
+          n * width <= layout.cells and data.count(b",") == (width-1)*(n+1), "invalid CSV dimensions")
     header, *rows = data[:-len(eol)].split(eol)
     check(len(rows) == n and data.count(b"\r") == (n+1 if len(eol) == 2 else 0),
           "mixed line endings")
@@ -80,7 +102,7 @@ def columns(data):
     check(all(len(row) == width for row in fields), "inconsistent CSV width")
     for column in zip(*fields):
         if not all(v.isdigit() and len(v) <= 19 and (len(v) == 1 or not v.startswith(b"0")) for v in column):
-            check_text(column)
+            check_text(column, layout, name)
             yield "text", b",".join(column)
             continue
         values = list(map(int, column))
@@ -93,7 +115,7 @@ def columns(data):
         yield "delta" if delta else "int", b"".join(packed[i::8] for i in range(8))
 
 
-def restore(parts):
+def restore(parts, layout, name, remaining):
     kind, header = parts[0]
     check(kind == "header" and header.count(b"\n") == 1 and header.endswith(b"\n") and
           header.count(b",") < MAX_COLUMNS, "bad CSV header")
@@ -105,10 +127,10 @@ def restore(parts):
     fields = []
     for kind, data in parts[1:]:
         n = data.count(b",") + 1 if kind == "text" else len(data) // 8
-        check(0 < n <= MAX_ROWS and n * width <= MAX_CELLS, "invalid column length")
+        check(0 < n <= layout.rows and n * width <= layout.cells, "invalid column length")
         if kind == "text":
             fields.append(data.split(b","))
-            check_text(fields[-1])
+            check_text(fields[-1], layout, name)
         else:
             check(kind in ("int", "delta") and len(data) == n*8, "invalid integer column")
             packed = bytearray(len(data))
@@ -116,8 +138,19 @@ def restore(parts):
                 packed[i::8] = data[i*n:(i+1)*n]
             values = struct.unpack(f"<{n}q", packed)
             numbers = accumulate(values) if kind == "delta" else values
-            fields.append([str(v).encode() for v in numbers])
-    return header + b"".join(b",".join(row) + eol for row in zip(*fields, strict=True))
+            # Packed columns originate only from non-negative signed 64-bit
+            # readings. Validate the reconstructed values after differencing.
+            column = []
+            for v in numbers:
+                check(0 <= v < 1 << 63, "integer outside measurement range")
+                column.append(str(v).encode())
+            fields.append(column)
+    # Decimal output can be larger than the packed columns.
+    result = bytearray(header)
+    for row in zip(*fields, strict=True):
+        result.extend(b",".join(row) + eol)
+        check(len(result) <= remaining, "oversized CSV")
+    return result
 
 
 def armor(blob):
@@ -141,53 +174,53 @@ def read(path, budget):
     return data
 
 
-def encode(folder, target):
+def encode(folder, target, layout):
     entries, payload = [], bytearray()
-    remaining = RAW_LIMIT
-    for path in children(folder, len(FILES)):
+    remaining = layout.raw
+    for path in children(folder, len(layout.files)):
         name = path.name
-        check(name in FILES, "unknown file " + name)
+        check(name in layout.files, "unknown file " + name)
         data = read(path, remaining)
         remaining -= len(data)
         validate(name, data)
         chunks = []
-        for kind, block in columns(data) if name.endswith(".csv") else [("json", data)]:
+        for kind, block in columns(data, layout, name) if name.endswith(".csv") else [("json", data)]:
             chunks.append((kind, len(block)))
             payload.extend(block)
-            check(len(payload) <= FRAME_LIMIT, "oversized frame")
+            check(len(payload) <= layout.frame, "oversized frame")
         entries.append([name, sha256(data).hexdigest(), chunks])
-    manifest = json.dumps(["M47/1", folder.name, entries]).encode()
+    manifest = json.dumps([layout.version, folder.name, entries]).encode()
     frame = manifest + b"\n" + payload
-    check(len(frame) <= FRAME_LIMIT and len(manifest) <= 65536, "oversized manifest or frame")
+    check(len(frame) <= layout.frame and len(manifest) <= 65536, "oversized manifest or frame")
     text = armor(lzma.compress(frame, preset=6))
-    check(len(text) <= VOLUME_LIMIT, "oversized volume")
+    check(len(text) <= layout.volume, "oversized volume")
     target.write_bytes(text)
 
 
-def decode(path, folder):
-    text = read(path, VOLUME_LIMIT)
+def decode(path, folder, layout):
+    text = read(path, layout.volume)
     binary = base64.b64decode(text.replace(b"\n", b""), validate=True)
     check(armor(binary) == text, "invalid Base64 wrapping")
     decoder = lzma.LZMADecompressor(format=lzma.FORMAT_XZ, memlimit=32 << 20)
     try:
-        frame = decoder.decompress(binary, max_length=FRAME_LIMIT + 1)
+        frame = decoder.decompress(binary, max_length=layout.frame + 1)
     except lzma.LZMAError as exc:
-        raise ValueError("M47 archive: damaged XZ stream") from exc
-    check(len(frame) <= FRAME_LIMIT and decoder.eof and not decoder.unused_data, "invalid XZ stream")
+        raise ValueError("trial archive: damaged XZ stream") from exc
+    check(len(frame) <= layout.frame and decoder.eof and not decoder.unused_data, "invalid XZ stream")
     pos = frame.find(b"\n", 0, 65537)
     check(pos > 0, "missing manifest")
     manifest = json.loads(frame[:pos])
     check(isinstance(manifest, list) and len(manifest) == 3, "malformed manifest")
     version, trial, entries = manifest
-    check((version, trial) == ("M47/1", folder.name), "wrong volume or version")
-    check(isinstance(entries, list) and 0 < len(entries) <= len(FILES), "bad manifest")
+    check((version, trial) == (layout.version, folder.name), "wrong volume or version")
+    check(isinstance(entries, list) and 0 < len(entries) <= len(layout.files), "bad manifest")
     pos += 1
     folder.mkdir()
-    remaining = RAW_LIMIT
+    remaining = layout.raw
     for entry in entries:
         check(isinstance(entry, list) and len(entry) == 3, "malformed file entry")
         name, digest, chunks = entry
-        check(isinstance(name, str) and name in FILES and not (folder / name).exists(), "bad file name")
+        check(isinstance(name, str) and name in layout.files and not (folder / name).exists(), "bad file name")
         check(isinstance(chunks, list) and 0 < len(chunks) <= MAX_COLUMNS + 1, "bad chunks")
         parts = []
         for chunk in chunks:
@@ -197,7 +230,7 @@ def decode(path, folder):
             parts.append((kind, frame[pos:pos+length]))
             pos += length
         if name.endswith(".csv"):
-            data = restore(parts)
+            data = restore(parts, layout, name, remaining)
         else:
             check(len(parts) == 1 and parts[0][0] == "json", "invalid JSON entry")
             data = parts[0][1]
@@ -208,7 +241,7 @@ def decode(path, folder):
     check(pos == len(frame), "unexpected trailing data")
 
 
-def convert(source, dest, unpacking):
+def convert(source, dest, unpacking, layout):
     check(not any(p.is_symlink() for p in (source, dest, *source.parents, *dest.parents)), "symlink")
     source, dest = source.resolve(), dest.resolve()
     check(source.is_dir() and not source.is_relative_to(dest) and not dest.is_relative_to(source),
@@ -218,24 +251,24 @@ def convert(source, dest, unpacking):
     with tempfile.TemporaryDirectory(dir=dest.parent) as temp:
         stage = Path(temp) / "validated"
         stage.mkdir()
-        for path in children(source, MAX_TRIALS):
+        for path in children(source, layout.trials):
             name = path.name.removesuffix(SUFFIX) if unpacking else path.name
-            check(re.fullmatch("[rk](0|[1-9][0-9]?)", name), "invalid round")
+            check(re.fullmatch(layout.trial, name), "invalid round")
             if unpacking:
                 check(path.name == name + SUFFIX, "invalid volume name")
-                decode(path, stage / name)
+                decode(path, stage / name, layout)
             else:
                 check(path.is_dir() and not path.is_symlink(), "invalid trial directory")
-                encode(path, stage / (name + SUFFIX))
+                encode(path, stage / (name + SUFFIX), layout)
         stage.replace(dest)
 
 
-def pack(source: Path, output: Path):
-    convert(source, output, False)
+def pack(source: Path, dest: Path, *, m48=False):
+    convert(source, dest, False, Layout(m48))
 
 
-def unpack(archive: Path, dest: Path):
-    convert(archive, dest, True)
+def unpack(source: Path, dest: Path, *, m48=False):
+    convert(source, dest, True, Layout(m48))
 
 
 if __name__ == "__main__":
@@ -243,5 +276,6 @@ if __name__ == "__main__":
     parser.add_argument("mode", choices=("pack", "unpack"))
     parser.add_argument("source", type=Path)
     parser.add_argument("dest", type=Path)
+    parser.add_argument("--m48", action="store_true", help="use the M48 format and its larger trial limits")
     args = parser.parse_args()
-    (pack if args.mode == "pack" else unpack)(args.source, args.dest)
+    (pack if args.mode == "pack" else unpack)(args.source, args.dest, m48=args.m48)

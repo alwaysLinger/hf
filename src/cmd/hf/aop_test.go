@@ -193,10 +193,13 @@ func TestWoven(t *testing.T) {
 		}
 	}
 
-	// 4. hf go test & hf go run weave, while bare go run leaves source unwoven.
+	// 4. hf go test, hf go run, and hf run weave, while bare go run leaves source unwoven.
 	runCmd(t, appDir, hfBin, "go", "test", "-race", "-count=1", "./modules/greeter")
 	if got := strings.TrimSpace(runCmd(t, appDir, hfBin, "go", "run", ".", "demo:greet", "  bob  ")); got != "v1:Greet:hi bob|*Service.Pure(ok)" {
 		t.Fatalf("hf go run = %q", got)
+	}
+	if got := strings.TrimSpace(runCmd(t, appDir, hfBin, "run", "demo:greet", "  dave  ")); got != "v1:Greet:hi dave|*Service.Pure(ok)" {
+		t.Fatalf("hf run = %q", got)
 	}
 	if got := strings.TrimSpace(runCmd(t, appDir, "go", "run", ".", "demo:greet", "  bob  ")); got != "hi   bob  |ok" {
 		t.Fatalf("bare go run = %q", got)

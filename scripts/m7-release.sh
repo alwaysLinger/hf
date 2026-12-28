@@ -16,6 +16,7 @@ go version
 go mod download golang.org/x/mod github.com/graphql-go/graphql
 go run ./src/internal/modproxy . "$work/proxy" "$version"
 echo "module zip passed x/mod validation"
+python3 -B scripts/m48-module.py --zip "$work/proxy/$module/@v/$version.zip"
 # Only the local, synthetic version is exempt from public checksum lookup.
 # The second file URL contains dependencies already verified by the Go tool.
 export GOPROXY="file://$work/proxy,file://$(go env GOMODCACHE)/cache/download"

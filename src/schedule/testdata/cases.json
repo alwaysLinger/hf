@@ -1,0 +1,20 @@
+[
+ ["five_fields","5 9 * * *","2026-12-24T01:05:00Z","Asia/Shanghai"],
+ ["six_fields","*/15 5 9 * * *","2026-12-24T01:05:00Z","Asia/Shanghai"],
+ ["range","2-10/4 * * * * *","2026-12-24T01:05:00Z","UTC"],
+ ["list","3,12,53 * * * * *","2026-12-24T01:05:00Z","UTC"],
+ ["list_reverse_duplicate","53,3,3 * * * * *","2026-12-24T01:05:00Z","UTC"],
+ ["weekday","5 9 * * 4","2026-12-24T01:05:00Z","Asia/Shanghai"],
+ ["weekend","5 9 * * 0,6","2026-12-24T01:05:00Z","Asia/Shanghai"],
+ ["sunday","0 18 * * 0","2026-12-27T18:00:00Z","UTC"],
+ ["both_match","5 9 24 * 4","2026-12-24T01:05:00Z","Asia/Shanghai"],
+ ["only_monthday","5 9 24 * 5","2026-12-24T01:05:00Z","Asia/Shanghai"],
+ ["only_weekday","5 9 25 * 4","2026-12-24T01:05:00Z","Asia/Shanghai"],
+ ["leap","0 0 29 2 *","2024-02-29T00:00:00Z","UTC"],
+ ["utc_no_match","5 9 * * *","2026-12-24T01:05:00Z","UTC"],
+ ["spring_before","30 2 * * *","2026-03-08T06:59:00Z","America/New_York"],
+ ["spring_after","30 2 * * *","2026-03-08T07:00:00Z","America/New_York"],
+ ["fall_early","30 1 * * *","2026-11-01T05:30:00Z","America/New_York"],
+ ["fall_late","30 1 * * *","2026-11-01T06:30:00Z","America/New_York"],
+ ["bad_rule","invalid","2026-12-24T01:05:00Z","UTC"]
+]

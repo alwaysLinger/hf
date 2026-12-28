@@ -14,10 +14,6 @@ import (
 	internalaop "github.com/hyperf/hf/src/internal/aop"
 )
 
-type exitCodeError struct{ code int }
-
-func (e exitCodeError) Error() string { return fmt.Sprintf("exit status %d", e.code) }
-
 func runAOPInspect(args []string) error {
 	const inspectUsage = "usage: hf aop <explain|preview|usages> [PACKAGE] <target|advice>"
 	if len(args) < 2 || len(args) > 3 {
@@ -246,7 +242,7 @@ func forwardTool(tool string, args []string) error {
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 	if err := cmd.Run(); err != nil {
 		if e, ok := errors.AsType[*exec.ExitError](err); ok {
-			return exitCodeError{code: e.ExitCode()}
+			return applicationExit(e.ExitCode())
 		}
 		return err
 	}

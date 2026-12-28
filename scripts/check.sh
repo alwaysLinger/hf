@@ -164,6 +164,13 @@ if [[ $suite == all || $suite == records ]];then
     python3 ../scripts/m47-report.py "../plans/m47/evidence/$version"
   done
   python3 ../scripts/m47-tables.py
+  python3 ../scripts/m48-records.py
+  python3 ../scripts/m48-watch-test.py
+  python3 ../scripts/m48-negative.py
+  for version in go1.26.12 go1.27.0; do
+    python3 ../scripts/m48-report.py "../plans/m48/evidence/$version"
+  done
+  python3 ../scripts/m48-tables.py
   python3 labs/verify/recorded.py
   for script in ../scripts/*.sh labs/run.sh labs/*/*.sh;do bash -n "$script";done
 fi
