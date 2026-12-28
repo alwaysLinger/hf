@@ -17,8 +17,8 @@ type toolCommand struct {
 // Keep help and the machine-readable list on the same inventory. Variations
 // of a command share one entry, even when their arguments differ.
 var toolCommands = []toolCommand{
-	{"build", "hf build [DIR]"},
-	{"check", "hf check [DIR]"},
+	{"build", "hf build [--json] [DIR]"},
+	{"check", "hf check [--json] [DIR]"},
 	{"component add", "hf component add IMPORT_PATH [DIR]"},
 	{"component check", "hf component check [DIR]"},
 	{"component install", "hf component install IMPORT_PATH@VERSION [DIR]"},
@@ -29,7 +29,7 @@ var toolCommands = []toolCommand{
 	{"describe listeners", "hf describe listeners [--json] [DIR]"},
 	{"describe routes", "hf describe routes [--method METHOD] [--path PREFIX] [--json] [DIR]"},
 	{"dev", devUsage},
-	{"doctor", "hf doctor [DIR]"},
+	{"doctor", "hf doctor [--json] [DIR]\nhf doctor --system [--json]"},
 	{"explain", `hf explain COMMAND|SYMBOL|"METHOD /path"|"rpc METHOD"|"job NAME"|"options PATH" [DIR]`},
 	{"generate", "hf generate [DIR]"},
 	{"help", "hf help"},
@@ -49,7 +49,7 @@ var toolCommands = []toolCommand{
 	{"make request", "hf make request NAME [DIR]"},
 	{"make rpc", "hf make rpc NAME [DIR]"},
 	{"make service", "hf make service NAME [DIR]"},
-	{"new", "hf new [--preset orders|minimal|service] [--with rpc,orm,cache,queue,schedule,metrics,database,redis,sentry] [--require VERSION] DIR [MODULE]"},
+	{"new", "hf new [--json] [--preset orders|minimal|service] [--with rpc,orm,cache,queue,schedule,metrics,database,redis,sentry] [--require VERSION] DIR [MODULE]"},
 	{"run", "hf run COMMAND [ARG...]"},
 	{"serve", "hf serve [address]"},
 	{"update", updateUsage},

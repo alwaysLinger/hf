@@ -65,11 +65,11 @@ func goOutput(dir string, args ...string) ([]byte, error) {
 	return out, nil
 }
 
-func doctor(dir string) error {
-	fmt.Println(versionString())
+func (o *projectOutput) doctor(dir string) error {
+	fmt.Fprintln(o.text, versionString())
 	info, err := goOutput(dir, "list", "-m", "-json", bundle.Framework)
 	if err != nil {
-		return err
+		return dependencyFailure(err)
 	}
 	var dep struct {
 		Main    bool
@@ -89,11 +89,11 @@ func doctor(dir string) error {
 			mode += " " + dep.Replace.Version
 		}
 	}
-	fmt.Println("framework", bundle.Framework, mode)
+	fmt.Fprintln(o.text, "framework", bundle.Framework, mode)
 
 	plan, err := compiler.Generate(dir, true)
 	if err != nil {
-		return fmt.Errorf("assembly: %w", err)
+		return assemblyFailure(fmt.Errorf("assembly: %w", err))
 	}
 	var values map[string]any
 	if plan.UsesProfile() {
@@ -103,19 +103,25 @@ func doctor(dir string) error {
 		}
 		values, err = config.LoadProfileWithComponents(nil, path, os.Getenv("HF_ENV"), os.LookupEnv, plan.ComponentMounts()...)
 		if err != nil {
-			return err
+			return diagnostic("invalid_configuration", "Profile validation failed.", "Check HF_ENV, HF_CONFIG_DIR and the selected JSON files.", err)
 		}
-		fmt.Println("profile files OK")
+		fmt.Fprintln(o.text, "profile files OK")
 	}
 	if _, err = config.LoadRuntime(config.New(values), os.LookupEnv); err != nil {
-		return err
+		return diagnostic("invalid_configuration", "Runtime configuration is invalid.", "Check the HTTP and shutdown settings and their environment overrides.", err)
 	}
-	fmt.Println("runtime environment OK")
-	fmt.Printf("assembly OK (%d declarations, %d constructors)\n", len(plan.Entries), len(plan.Construction))
-	return nil
+	o.data = struct {
+		assemblyResult
+		HFVersion      string `json:"hf_version"`
+		Framework      string `json:"framework"`
+		ProfileChecked bool   `json:"profile_checked"`
+	}{assemblyResult{dir, len(plan.Entries), len(plan.Construction)}, cliVersion(), mode, plan.UsesProfile()}
+	fmt.Fprintln(o.text, "runtime environment OK")
+	_, err = fmt.Fprintf(o.text, "assembly OK (%d declarations, %d constructors)\n", len(plan.Entries), len(plan.Construction))
+	return err
 }
 
-func newProject(args []string) error {
+func (o *projectOutput) newProject(args []string) error {
 	var opts bundle.ProjectOptions
 	flags := flag.NewFlagSet("new", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
@@ -130,11 +136,11 @@ func newProject(args []string) error {
 	}
 	flags.Func("with", "", func(v string) error { opts.With = append(opts.With, strings.Split(v, ",")...); return nil })
 	if err := flags.Parse(args); err != nil {
-		return fmt.Errorf("%w\n%s", err, usage)
+		return o.invalidArguments(fmt.Errorf("%w\n%s", err, usage))
 	}
 	args = flags.Args()
 	if len(args) < 1 || len(args) > 2 || strings.HasPrefix(args[0], "-") || args[0] == "" {
-		return errors.New(usage)
+		return o.invalidArguments(errors.New(usage))
 	}
 	name := "example.org/orders"
 	if len(opts.With) > 0 || opts.Preset == "minimal" || opts.Preset == "service" {
@@ -161,7 +167,10 @@ func newProject(args []string) error {
 		return err
 	}
 	if _, err = os.Lstat(target); !os.IsNotExist(err) {
-		return fmt.Errorf("choose a new directory: %s", target)
+		if err != nil {
+			return err
+		}
+		return destinationExists(fmt.Errorf("choose a new directory: %s", target))
 	}
 	// Generate outside the destination. A failed module download or compile
 	// leaves neither a partial project nor a change to an existing directory.
@@ -172,11 +181,11 @@ func newProject(args []string) error {
 	defer os.RemoveAll(stage)
 	root := filepath.Join(stage, "app")
 	if err = bundle.CreateProject(root, name, opts); err != nil {
-		return err
+		return diagnostic("invalid_project", "Could not create the project.", "Check the module name, preset, optional packages and exact framework version.", err)
 	}
 	if opts.Version != "" {
 		if _, err = goOutput(root, "mod", "download", bundle.Framework); err != nil {
-			return err
+			return dependencyFailure(err)
 		}
 	}
 	if opts.Preset == "service" || len(opts.With) > 0 {
@@ -184,11 +193,11 @@ func newProject(args []string) error {
 		// does not exist yet, so do not load the application main package here.
 		if opts.Version == "" {
 			if _, err = goOutput(filepath.Join(root, "framework"), "list", "-mod=mod", "-deps", "./..."); err != nil {
-				return err
+				return dependencyFailure(err)
 			}
 		}
 		if _, err = goOutput(root, "list", "-mod=mod", "-deps", "./modules/..."); err != nil {
-			return err
+			return dependencyFailure(err)
 		}
 	}
 	if opts.Version != "" {
@@ -196,27 +205,29 @@ func newProject(args []string) error {
 		// go list -mod=mod select a different version. Never publish that tree.
 		selected, err := goOutput(root, "list", "-mod=readonly", "-m", "-f", "{{.Version}}", bundle.Framework)
 		if err != nil {
-			return err
+			return dependencyFailure(err)
 		}
 		if strings.TrimSpace(string(selected)) != opts.Version {
-			return fmt.Errorf("preset unavailable in pinned framework %s", opts.Version)
+			return diagnostic("framework_incompatible", "Preset unavailable in the pinned framework.", "Choose a compatible preset or framework version.", fmt.Errorf("preset unavailable in pinned framework %s", opts.Version))
 		}
 	}
 	plan, err := compiler.Generate(root, false)
 	if err != nil {
-		return err
+		return assemblyFailure(err)
 	}
 	if _, err = goOutput(root, "build", "-mod=readonly", "-buildvcs=false", "-o", filepath.Join(stage, "check"), "."); err != nil {
-		return err
+		return diagnostic("build_failed", "The generated project could not be compiled.", "Check Go settings and framework compatibility.", err)
 	}
 	if _, err = os.Lstat(target); !os.IsNotExist(err) {
-		return fmt.Errorf("destination changed: %s", target)
+		if err != nil {
+			return err
+		}
+		return destinationExists(fmt.Errorf("destination changed: %s", target))
 	}
 	if err = os.Rename(root, target); err != nil {
 		return err
 	}
-	fmt.Printf("%s: %d declarations, %d constructors\n", args[0], len(plan.Entries), len(plan.Construction))
-	return nil
+	return o.assembly(args[0], plan)
 }
 
 //go:embed service.go.tmpl

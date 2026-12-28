@@ -9,6 +9,7 @@
 | 想做什么 | 命令 | 运行条件 |
 | --- | --- | --- |
 | 查开发工具命令 | `hf list`、`hf list --json`、`hf help build`、`hf help make api` | 只需安装 `hf` |
+| [诊断本机环境](#环境诊断与-json-输出) | `hf doctor --system`、`hf doctor --system --json` | 可在项目外执行 |
 | [从源码查应用命令](#从源码查询应用命令) | `hf list --app [--json] [DIR]`、`hf help --app NAME [DIR]` | 应用源码、本地 Go 工具链、已就绪的依赖和最新装配 |
 | [从源码运行应用](#从源码运行应用) | `hf run COMMAND [ARG...]`、`hf serve [地址]` | 最新装配、本机 Go 工具链和应用所需配置 |
 | [监听保存并重启服务](#开发时自动重启) | `hf dev`、`hf dev --with jobs:run` | 可写的项目源码、本机 Go 工具链，按需启动 Redis |
@@ -96,13 +97,48 @@ hf version
 
 `hf make` 会更新装配。手工添加声明后运行 `hf generate .`。可直接修改生成器创建的业务源码。`hf generate .` 维护 `wired/zz_hyperf.gen.go` 和 `wired/manifest.json`。如需单独刷新一个包的 `zz_hyperf_weave.gen.go`，可运行 `hf weave ./modules/orders`，将路径替换为实际使用切面的包。
 
+## 环境诊断与 JSON 输出
+
+在任意目录执行 `hf doctor --system`。它会查询当前目录实际选中的 Go 工具链和工作区，展示正在运行的 `hf` 的位置、构建版本与来源。这个检查无需 HF 项目，也不会装配应用或读取应用配置。
+
+在项目外的空目录中，可以用以下命令连续创建、检查和构建独立应用。
+
+~~~sh
+hf doctor --system --json
+hf new --json --preset minimal demo
+hf check --json demo
+hf doctor --json demo
+hf build --json demo
+~~~
+
+这些命令无需终端。使用 `--json` 时，标准输出只写一个 JSON 对象。进度和诊断使用标准错误，脚本请分开读取两个输出流。成功时退出码为 0，结果包含 `command`、`ok: true` 和 `data`。
+
+| 命令 | `data` 的内容 |
+| --- | --- |
+| `doctor --system` | `hf_path`、`hf_version`、`hf_module`、`hf_source` 和构建工具用的 `hf_go_version`。当前 Go 启动程序为 `go_path`，实际选中的版本和安装根目录为 `go_version`、`go_root`。两者可能来自不同的工具链。 |
+| `new`、`check` | 应用目录 `dir`、声明数 `declarations` 和构造函数数 `constructors` |
+| `doctor` | 同 `check`，另含 `hf_version`、框架版本或来源 `framework`、是否检查了配置文件 `profile_checked`。运行环境检查也必须通过。 |
+| `build` | 发布目录 `dir` 和 `app` 的 `sha256`，可与同目录的 `SHA256SUMS` 核对 |
+
+系统诊断中的 `workspace` 是有效的 `go.work` 路径、显式关闭的 `off` 或未发现工作区的 `none`。`hf_source` 根据工具的 Go 构建信息区分 `module`、`source`、`replacement` 和 `unknown`，无法据此验证发行签名。报告包含本机路径，分享前可先隐去个人目录。
+
+失败时退出码为 1，`ok` 为 `false`，读取 `error.code`、`error.message` 和 `error.hint`。例如再次执行上面的构建命令，现有 `dist/` 保持不变。
+
+~~~json
+{"command":"build","ok":false,"error":{"code":"destination_exists","message":"The destination already exists.","hint":"Choose a new directory or move the previous output aside."}}
+~~~
+
+脚本按错误码分支即可。遇到 `stale_assembly` 时在应用目录执行 `hf generate`。`dependency_unavailable` 需检查依赖版本、模块访问权限和本地替换。`go_unavailable`、`go_incompatible` 和 `invalid_workspace` 分别提示检查 Go 安装、版本要求和工作区。`invalid_configuration` 表示应用配置不合法。JSON 模式的诊断不会附带原始编译器输出、代理凭据或配置值。
+
+`hf list --json`、`hf describe` 的 JSON 查询、`hf inspect` 和 `hf update --check --json` 沿用各自的格式。应用命令自行处理参数和输出。
+
 ## 查看命令与装配
 
 ### 查询工具命令
 
 在任意目录执行 `hf list` 或 `hf list --json` 查看开发工具的命令和用法。JSON 对象中的 `commands` 按名称排序，包含 `name`、`usage`。同一命令的多种用法在一个字符串内分行显示。
 
-只查一个工具命令时，在 `hf help` 后写完整命令名。例如 `hf help build` 显示 `hf build [DIR]`，`hf help make api` 显示 `hf make api NAME [DIR]`。省略 `DIR` 时，构建和生成器默认使用当前目录。查看帮助不会执行构建或生成代码。
+只查一个工具命令时，在 `hf help` 后写完整命令名。例如 `hf help build` 显示 `hf build [--json] [DIR]`，`hf help make api` 显示 `hf make api NAME [DIR]`。省略 `DIR` 时，构建和生成器默认使用当前目录。查看帮助不会执行构建或生成代码。
 
 ### 从源码查询应用命令
 

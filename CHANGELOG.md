@@ -4,6 +4,7 @@
 
 以下功能需要使用当前主线源码，未包含在 `v0.1.0-beta.1` 候选包内。
 
+- [`hf doctor --system`](docs/quick-start/cli.md#环境诊断与-json-输出) 可在项目外检查当前 Go 工具链、工作区和工具来源。`doctor`、`check`、`new`、`build` 支持 `--json`，失败时提供错误码和修复建议。
 - [`hf dev`](docs/quick-start/cli.md#开发时自动重启) 在源码或配置变更后重新编译并重启服务。重建失败时保留旧服务。默认只启动 HTTP，可通过 `--with` 选择队列消费者和调度进程。
 - [`hf run` 和 `hf serve`](docs/quick-start/cli.md#从源码运行应用) 可在业务子目录执行应用命令或启动 HTTP 服务，保留部署目录和校验文件。
 - [主模块压缩包](docs/quick-start/install.md#模块下载范围)排除仓库研发记录，减少安装和更新时的模块下载量及缓存占用。应用依赖和最低 Go 版本保持不变。

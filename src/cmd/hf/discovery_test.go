@@ -18,7 +18,7 @@ func TestToolHelp(t *testing.T) {
 			t.Fatal(err)
 		}
 		got := text.String()
-		if !strings.Contains(got, tool.Usage+"\n") || tool.Name != "build" && strings.Contains(got, "hf build [DIR]") {
+		if !strings.Contains(got, tool.Usage+"\n") || tool.Name != "build" && strings.Contains(got, "hf build [") {
 			t.Errorf("help %s: %q", tool.Name, got)
 		}
 	}

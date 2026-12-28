@@ -112,7 +112,7 @@ func PID(_ *http.Request) (web.Response, error) {
 	}{
 		{"explicit", root, []string{"run", "ping", "hello world"}, 0, "ping: hello world\n", ""},
 		{"literal", nested, []string{"run", "ping", "--", "--help"}, 0, "ping: --help\n", ""},
-		{"collision", nested, []string{"run", "list", "two words", ""}, 37, "[\"two words\" \"\"] pipe\n", "from app\n"},
+		{"collision", nested, []string{"run", "list", "--json", "two words", ""}, 37, "[\"--json\" \"two words\" \"\"] pipe\n", "from app\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			cmd := command(t, tc.dir, tc.args...)

@@ -59,7 +59,9 @@ func run(args []string) error {
 	case "build":
 		return buildProject(args[1:])
 	case "new":
-		return newProject(args[1:])
+		return projectCommand("new", args[1:], (*projectOutput).newProject)
+	case "check", "doctor":
+		return projectCommand(args[0], args[1:], (*projectOutput).checkProject)
 	case "component":
 		return component(args[1:])
 	case "explain":
@@ -98,7 +100,7 @@ func run(args []string) error {
 	check := false
 	switch args[0] {
 	case "generate":
-	case "check", "inspect", "doctor":
+	case "inspect":
 		check = true
 	case "weave", "weave-check":
 		return weaving.Generate(dir, args[0] == "weave-check")
@@ -106,9 +108,6 @@ func run(args []string) error {
 		return errors.New(usage)
 	}
 	dir = appRoot(dir)
-	if args[0] == "doctor" {
-		return doctor(dir)
-	}
 	p, err := compiler.Generate(dir, check)
 	if err != nil {
 		return err
