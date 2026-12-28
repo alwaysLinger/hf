@@ -4,6 +4,33 @@
 
 `hf` 用于创建应用和生成代码。生成之后，业务命令由应用本身执行。例如 `hf make command ping` 创建命令，`go run . ping hello` 调用命令并得到 `ping: hello`。
 
+## 更新 hf
+
+在任意目录运行以下命令。第一条只检查版本，第二条更新当前调用的 `hf`，第三条确认结果。
+
+~~~sh
+hf update --check
+hf update
+hf version
+~~~
+
+`hf update` 只替换命令行工具。应用的 `go.mod`、`go.sum`、随附的 `framework/` 和生成代码保持原样。要升级应用，请按[安装手册](install.md)单独处理依赖并验证。
+
+| 命令 | 选择规则 |
+| --- | --- |
+| `hf update --channel main` | 将主线解析为精确版本后安装。Go 伪版本末段是提交号前缀 |
+| `hf update --channel stable` | 只选正式版。没有正式版时退出并保留现有工具 |
+| `hf update --version VERSION` | 将 `VERSION` 替换为完整模块版本或伪版本，可显式降级。分支名和短提交号不能直接用作版本 |
+| `hf update --rollback` | 无需 Go 和网络，将当前版本与同目录的 `.hf.previous` 备份交换。仅保留上一份备份 |
+
+通过 `go install` 安装的正式版默认跟随 `stable`，伪版本默认跟随 `main`。Go 的构建信息不保留原分支名，从其他分支或指定提交安装的伪版本也采用这一规则。预发布版、本地源码构建或来源不明时，请显式选择渠道或版本。渠道更新不自动降级。目标版本相同会直接返回成功。
+
+`--check` 可配合 `--channel` 或 `--version`。在脚本中用 `hf update --check --json` 获取 `current`、`target`、`channel`、`path` 和布尔值 `update_available`。检查成功均返回 0，失败返回非零并将诊断写到标准错误。检查可能更新 Go 模块缓存。
+
+更新需要本机 Go，沿用 Go 的代理和校验设置。工具在临时目录构建并核对模块、版本、平台和 `hf version` 输出。Linux 和 macOS 支持原地更新，要求直接运行名为 `hf` 的可执行文件，文件和安装目录归当前用户所有，其他用户无写权限。安装目录还须可写并支持文件锁、硬链接和原子重命名。遇到符号链接、受管安装或权限问题，请使用原安装渠道，或[在自己的目录安装](install.md#快速安装)。
+
+若替换后自检失败，工具会尝试恢复原文件。若指定的旧版本没有 `update` 命令，可进入更新时显示的安装目录，运行 `./.hf.previous version` 核对备份。确认要覆盖当前工具时，执行 `mv .hf.previous hf` 手动恢复。这会用掉该备份。也可[重新安装](install.md#快速安装)。
+
 ## 选择应用骨架
 
 以下命令分别创建一个新目录。项目名后的 Go 模块路径可按你的仓库地址设置。

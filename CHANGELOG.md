@@ -4,6 +4,7 @@
 
 以下功能需要使用当前主线源码，未包含在 `v0.1.0-beta.1` 候选包内。
 
+- [`hf update`](docs/quick-start/cli.md#更新-hf) 支持检查版本、按主线或正式版更新、指定版本和离线回滚，保留已有应用的依赖与生成代码。
 - Go 模块从 `github.com/hyperf/hyperf-go` 迁到 `github.com/hyperf/hf`，命令仍为 `hf`。已有应用需同步更新 import、模块依赖和随附运行时，详见[迁移说明](docs/quick-start/install.md#从旧模块迁移)。
 - [Redis 客户端](docs/data/cache.md#配置-redis)升级到 go-redis v9.17.3，修复反复拒绝连接后已完成的拨号请求在连接池中累积的问题。已有应用需检查其模块依赖并重新构建。
 - [队列按键分区](docs/services/queue.md#按键分区处理同步任务)新增可选的 `queue.NewPartitions` 和 `Do`，让使用独立流和驱动的同步任务可以并发处理。补充 Redis 已执行 XACK 但客户端未收到回执时的对账与重放说明。

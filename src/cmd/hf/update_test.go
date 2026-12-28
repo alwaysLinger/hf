@@ -1,0 +1,131 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+	"runtime"
+	"runtime/debug"
+	"testing"
+
+	bundle "github.com/hyperf/hf/src"
+)
+
+const mainBuild = "v0.0.0-20261228063122-c4198228852f"
+
+func TestUpdateOptions(t *testing.T) {
+	for _, args := range [][]string{
+		{"--json"}, {"--check", "--rollback"}, {"--rollback", "--channel", "stable"},
+		{"--version", "v1.0.0", "--channel", "main"}, {"--channel", "beta"}, {"--channel="},
+		{"--check", "foo"}, {"--version", "main"}, {"--version", "v1.2"},
+		{"--version", "v2.1.0"}, {"--version", "v1.0.0+incompatible"}, {"--version", "example.org/hf@v1.0.0"},
+		{"--version", "v1.0.0", "--version", "v1.1.0"}, {"--check=false"}, {"--rollback=false"},
+	} {
+		if _, err := parseUpdate(args); err == nil {
+			t.Errorf("accepted %v", args)
+		}
+	}
+	for _, args := range [][]string{nil, {"--check", "--json"}, {"--rollback"}, {"--version", mainBuild},
+		{"--version=v1.2.0-beta.1"}, {"--channel=stable"}, {"--check", "--channel", "main"}} {
+		if _, err := parseUpdate(args); err != nil {
+			t.Errorf("%v: %v", args, err)
+		}
+	}
+}
+
+func TestUpdateTargets(t *testing.T) {
+	for _, tc := range []struct {
+		version   string
+		installed bool
+		channel   string
+	}{
+		{mainBuild, true, "main"}, {"v1.2.3", true, "stable"}, {"v1.2.3-beta.1", true, ""},
+		{"devel", false, ""}, {mainBuild, false, ""}, {"v1.2.3+dirty", false, ""},
+	} {
+		channel, err := (updateOptions{}).selectChannel(tc.version, tc.installed)
+		if (tc.channel == "") != (err != nil) || channel != tc.channel {
+			t.Errorf("%+v got %q %v", tc, channel, err)
+		}
+	}
+	for _, tc := range []struct {
+		channel, pin, current, target string
+		valid, available              bool
+	}{
+		{"stable", "", "v1.0.0", mainBuild, false, false},
+		{"stable", "", "v1.0.0", "v1.1.0-rc.1", false, false},
+		{"main", "", mainBuild, mainBuild, true, false},
+		{"stable", "", "v1.0.0", "v1.0.0", true, false},
+		{"main", "", mainBuild, "v0.0.0-20261229063122-abcdef012345", true, true},
+		{"stable", "", "v1.0.0", "v1.1.0", true, true},
+		{"stable", "", "v1.0.0", "v0.9.0", false, false},
+		{"version", "v0.9.0", "v1.0.0", "v0.9.0", true, true},
+		{"version", "v0.9.0", "v1.0.0", "v1.1.0", false, false},
+		{"main", "", "devel", "", false, false},
+	} {
+		r := updateReport{Current: tc.current, Channel: tc.channel, Target: tc.target}
+		err := r.validate(tc.pin)
+		if (err == nil) != tc.valid || r.Available != tc.available {
+			t.Errorf("%+v got %+v %v", tc, r, err)
+		}
+	}
+}
+
+func TestUpdateIdentity(t *testing.T) {
+	info := debug.BuildInfo{Path: hfPackage, Main: debug.Module{Path: bundle.Framework, Version: mainBuild},
+		Settings: []debug.BuildSetting{{Key: "GOOS", Value: runtime.GOOS}, {Key: "GOARCH", Value: runtime.GOARCH}}}
+	if !matchesHF(&info, mainBuild) {
+		t.Fatal("rejected hf")
+	}
+	for _, change := range []func(*debug.BuildInfo){
+		func(i *debug.BuildInfo) { i.Path += "/extra" },
+		func(i *debug.BuildInfo) { i.Main.Path = "github.com/hyperf/hyperf-go" },
+		func(i *debug.BuildInfo) { i.Main.Replace = &debug.Module{} },
+		func(i *debug.BuildInfo) { i.Main.Version = "v1.0.0" },
+		func(i *debug.BuildInfo) { i.Settings = nil },
+		func(i *debug.BuildInfo) {
+			i.Settings = []debug.BuildSetting{{Key: "GOOS", Value: "other"}, {Key: "GOARCH", Value: runtime.GOARCH}}
+		},
+	} {
+		bad := info
+		change(&bad)
+		if matchesHF(&bad, mainBuild) {
+			t.Errorf("accepted %+v", bad)
+		}
+	}
+}
+
+func TestUpdateInvocation(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "hf")
+	if err := os.WriteFile(path, nil, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := checkInvocation(path, path); err != nil {
+		t.Fatal(err)
+	}
+	other := filepath.Join(t.TempDir(), "hf")
+	if err := os.Symlink(path, other); err != nil {
+		t.Skip(err)
+	}
+	if err := checkInvocation(other, path); err == nil {
+		t.Fatal("accepted a symlink")
+	}
+	if err := os.Remove(other); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(other, nil, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := checkInvocation(other, path); err == nil {
+		t.Fatal("accepted a different executable")
+	}
+}
+
+func TestUpdateGoCanceled(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if _, err := updateGo(ctx, t.TempDir(), "list", "-m"); !errors.Is(err, context.Canceled) {
+		t.Fatal(err)
+	}
+}

@@ -38,6 +38,7 @@ hf make migration --from-db VERSION TABLE [DIR]
 hf generate [DIR] | hf check [DIR] | hf inspect [DIR] | hf doctor [DIR]
 hf weave [PACKAGE] | hf weave-check [PACKAGE]
 hf watch DIR -- COMMAND [ARG...]
+` + updateUsage + `
 hf version`
 
 func run(args []string) error {
@@ -61,6 +62,8 @@ func run(args []string) error {
 		}
 		fmt.Println(versionString())
 		return nil
+	case "update":
+		return update(args[1:])
 	case "build":
 		return buildProject(args[1:])
 	case "new":

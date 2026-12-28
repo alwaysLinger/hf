@@ -27,7 +27,7 @@ import (
 // version in build info. Unstamped development builds never claim a release.
 var version string
 
-func versionString() string {
+func cliVersion() string {
 	v := version
 	if v == "" {
 		if info, ok := debug.ReadBuildInfo(); ok {
@@ -37,7 +37,11 @@ func versionString() string {
 	if v == "" || v == "(devel)" {
 		v = "devel"
 	}
-	return fmt.Sprintf("hf %s %s %s/%s", v, runtime.Version(), runtime.GOOS, runtime.GOARCH)
+	return v
+}
+
+func versionString() string {
+	return fmt.Sprintf("hf %s %s %s/%s", cliVersion(), runtime.Version(), runtime.GOOS, runtime.GOARCH)
 }
 
 func appRoot(dir string) string {
