@@ -1,4 +1,4 @@
-name: Hyperf Go CI
+name: HF CI
 
 on:
   push:

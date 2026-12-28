@@ -1,4 +1,4 @@
-# Hyperf Go 开发手册
+# HF 开发手册
 
 第一次使用？先[安装 hf](quick-start/install.md)，再用[同一个服务处理命令和 HTTP 请求](quick-start/overview.md)。示例从空目录创建应用，只需要 Go 和本地回环网络。接入数据库、队列等外部服务时，各章会说明额外条件。
 

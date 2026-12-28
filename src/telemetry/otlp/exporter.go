@@ -1,4 +1,4 @@
-// Package otlp sends a restricted projection of sampled Hyperf Go spans over
+// Package otlp sends a restricted projection of sampled HF spans over
 // OTLP/HTTP JSON. Give the exporter to an OpenTelemetry batch span processor.
 package otlp
 

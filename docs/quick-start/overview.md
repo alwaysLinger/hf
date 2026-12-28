@@ -2,7 +2,7 @@
 
 [开发手册](../README.md) · [安装](install.md) · [目录结构](structure.md) · [应用测试](testing.md)
 
-用一个问候服务认识 Hyperf Go。命令行和 HTTP 接收不同的输入，最后都会调用同一个 Go 方法。先确认终端能运行 `hf version`。
+用一个问候服务认识 HF。命令行和 HTTP 接收不同的输入，最后都会调用同一个 Go 方法。先确认终端能运行 `hf version`。
 
 ## 创建应用
 

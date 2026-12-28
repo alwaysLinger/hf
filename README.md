@@ -1,10 +1,10 @@
-# Hyperf Go
+# HF
 
-Hyperf Go 是一个借鉴 [Hyperf](https://github.com/hyperf/hyperf) 组件设计的 Go 应用框架，适合构建 Web 服务、微服务和后台任务。你可以从一个 HTTP 接口开始，按需加入数据库、缓存、消息队列和定时任务。
+HF 是一个 Go 应用框架，借鉴了 [Hyperf](https://github.com/hyperf/hyperf) 的组件设计，适合构建 Web 服务、微服务和后台任务。你可以从一个 HTTP 接口开始，按需加入数据库、缓存、消息队列和定时任务。
 
 框架通过 Go 类型和显式声明管理依赖。`hf` 命令行工具生成装配代码，让 HTTP、JSON-RPC、命令行和队列任务复用同一份业务逻辑。应用独立编译运行，无需 PHP 或 Swoole。
 
-主线模块路径为 `github.com/hyperf/hf`，旧项目请先阅读[模块迁移说明](docs/quick-start/install.md#从旧模块迁移)。
+Go 模块路径为 `github.com/hyperf/hf`。首次使用请从[安装 hf](docs/quick-start/install.md)开始，已有应用请参阅[模块迁移说明](docs/quick-start/install.md#从旧模块迁移)。
 
 迁移前的首个 Beta 候选为 `v0.1.0-beta.1`，公开接口仍可能调整。请从[发行页](https://github.com/hyperf/hf/releases)查看可用版本，支持范围见[变更记录](CHANGELOG.md)。
 

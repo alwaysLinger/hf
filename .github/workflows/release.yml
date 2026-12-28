@@ -1,4 +1,4 @@
-name: Hyperf Go private Beta release
+name: HF private Beta release
 
 on:
   workflow_dispatch:
@@ -136,7 +136,7 @@ jobs:
           existing=$(gh api --paginate "$repo/releases?per_page=100" --jq '.[] | select(.tag_name == "v0.1.0-beta.1") | .id')
           test -z "$existing" || { echo 'Release already exists. Review it without overwriting.'; exit 1; }
           id=$(gh api -X POST "$repo/releases" -f tag_name="$tag" -f target_commitish="$sha" \
-            -f name="Hyperf Go $tag" -F draft=true -F prerelease=true \
+            -f name="HF $tag" -F draft=true -F prerelease=true \
             -F body=@plans/m26/release-notes.md --jq .id)
           gh release upload "$tag" "$out"/*.tar.gz "$out/SHA256SUMS" "$out/candidate.json"
           gh api "$repo/releases/$id" > "$RUNNER_TEMP/draft.json"

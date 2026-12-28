@@ -1,4 +1,4 @@
-# Hyperf Go 变更记录
+# HF 变更记录
 
 ## 主线变更（未发布）
 
@@ -41,7 +41,7 @@
 
 ### 升级与已知限制
 
-1. 模块路径为 `github.com/hyperf/hyperf-go`。升级 CLI 不会更新离线工程里的 `framework/`。按[安装、升级和回退](docs/quick-start/install.md)在副本中验证应用。
+1. 此历史候选使用的模块路径为 `github.com/hyperf/hyperf-go`。升级 CLI 不会更新离线工程里的 `framework/`。按[安装、升级和回退](docs/quick-start/install.md)在副本中验证应用。
 2. Go 的严格类型校验与 PHP 有五组已知差异。迁移时逐项核对 JSON、表单输入和错误码。内部直接调用不会自动经过生成的切面包装。
 3. MySQL 读位置依赖固定主从拓扑，切主后需要重建路由。同列并发更新可能覆盖，应用应自行处理冲突。
 4. Redis 切主验证限于单 Sentinel 且记录已复制的场景。网络分区或异步复制丢失仍可能影响消息。重复投递需要业务侧持久化幂等键。
