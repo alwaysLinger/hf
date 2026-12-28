@@ -4,9 +4,18 @@ HF 是一个 Go 应用框架，借鉴了 [Hyperf](https://github.com/hyperf/hype
 
 框架通过 Go 类型和显式声明管理依赖。`hf` 命令行工具生成装配代码，让 HTTP、JSON-RPC、命令行和队列任务复用同一份业务逻辑。应用独立编译运行，无需 PHP 或 Swoole。
 
-Go 模块路径为 `github.com/hyperf/hf`。首次使用请从[安装 hf](docs/quick-start/install.md)开始，已有应用请参阅[模块迁移说明](docs/quick-start/install.md#从旧模块迁移)。
+## 快速安装 `hf`
 
-迁移前的首个 Beta 候选为 `v0.1.0-beta.1`，公开接口仍可能调整。请从[发行页](https://github.com/hyperf/hf/releases)查看可用版本，支持范围见[变更记录](CHANGELOG.md)。
+需要 Go 1.26.0 或更高版本。执行以下命令安装主线工具并检查版本。
+
+~~~sh
+go install github.com/hyperf/hf/src/cmd/hf@main
+hf version
+~~~
+
+如果终端找不到 `hf`，请将 `go env GOBIN` 指向的目录加入 `PATH`。若输出为空，使用 `$(go env GOPATH)/bin`。安装后可跟随[快速入门](docs/quick-start/overview.md)创建第一个服务。
+
+当前模块为 `github.com/hyperf/hf`。迁移前的 `v0.1.0-beta.1` 候选使用旧模块路径。需要固定版本或升级已有应用时，请参阅[安装与迁移说明](docs/quick-start/install.md)、[发行页](https://github.com/hyperf/hf/releases)和[变更记录](CHANGELOG.md)。
 
 ## 开发文档
 

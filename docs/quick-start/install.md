@@ -8,6 +8,21 @@
 - 首次构建 `hf` 需要下载 Go 模块，或者预先准备好本地模块缓存。
 - 最小应用不需要 PHP、Swoole、数据库或容器。示例请求使用支持 `--json` 的 curl，也可使用任意 HTTP 客户端。
 
+## 快速安装
+
+~~~sh
+go install github.com/hyperf/hf/src/cmd/hf@main
+hf version
+~~~
+
+`@main` 安装主线提交，适合试用新模块。需要可复现的构建时请[按提交安装](#按提交安装)。如果在 Linux 或 macOS 上找不到命令，可在当前终端执行以下命令。
+
+~~~sh
+hf_bin=$(go env GOBIN)
+export PATH="${hf_bin:-$(go env GOPATH)/bin}:$PATH"
+hf version
+~~~
+
 ## 从源码安装命令行工具
 
 选择一个工作目录，在同一个终端执行以下命令。这里把 `hf` 放到当前用户的 `~/.local/bin`，应用项目与框架源码分别存放。
@@ -21,7 +36,7 @@ export PATH="$HOME/.local/bin:$PATH"
 hf version
 ~~~
 
-普通源码构建会显示 `devel` 和当前工具链、平台。如需在新终端继续使用，可把上面的 `export PATH` 写进 shell 启动文件。运行 `command -v hf` 确认当前命令来自刚才的目录。
+版本输出包含构建版本、工具链和平台。源码构建可能显示伪版本，缺少版本信息时显示 `devel`。如需在新终端继续使用，可把上面的 `export PATH` 写进 shell 启动文件。运行 `command -v hf` 确认当前命令来自刚才的目录。
 
 ## 按提交安装
 
@@ -30,7 +45,7 @@ hf version
 ~~~sh
 export GOWORK=off
 module=github.com/hyperf/hf
-REVISION=$(git ls-remote https://github.com/hyperf/hf.git refs/heads/main | cut -f1)
+REVISION=${REVISION:-$(git ls-remote https://github.com/hyperf/hf.git refs/heads/main | cut -f1)}
 test -n "$REVISION"
 version=$(go list -m -f '{{.Version}}' "$module@$REVISION")
 export GOBIN="$PWD/bin"
@@ -99,8 +114,9 @@ go test -mod=readonly ./...
 旧模块 `github.com/hyperf/hyperf-go` 与新模块 `github.com/hyperf/hf` 在 Go 中具有不同的包标识。命令仍为 `hf`。在应用副本中完成以下操作，确认通过后再替换原应用。
 
 1. 备份旧 CLI、应用源码、生成清单和模块文件。框架源码仓库可用 `git remote set-url origin https://github.com/hyperf/hf.git` 更新远端。
-2. 同步更新自有代码、组件和测试的 import，以及 `go.mod` 的 require 和 replace。离线工程用新版 CLI 按原预设创建临时项目，核对并更新随附的 `framework/` 和它的 `go.mod`。固定模块工程使用上面解析的新版本。
-3. 用新 CLI 执行 `hf generate .`、`hf check .` 和 `GOWORK=off go test ./...`。检查 `go list -m all` 中是否仍有依赖引入旧模块。若存在，先同步升级该依赖再传递跨包类型。
+2. 同步更新自有代码、组件和测试的 import，以及 `go.mod` 的 require 和 replace。离线工程用新版 CLI 按原预设和原 `--with` 选项创建临时项目，核对并更新随附的 `framework/` 和它的 `go.mod`。固定模块工程使用上面解析的新版本。
+3. 在应用根目录设置 `export GOWORK=off`。如果已有切面包装文件，先用新版 CLI 逐包运行 `hf weave`，例如 `hf weave ./modules/orders`。这能在装配前更新包装文件中的旧导入路径。
+4. 依次执行 `hf generate .`、`hf check .` 和 `go test ./...`。检查 `go list -m all` 中是否仍有依赖引入旧模块。若存在，先同步升级该依赖再传递跨包类型。
 
 ## 检查环境
 
