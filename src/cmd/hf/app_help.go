@@ -41,19 +41,23 @@ func applicationHelp(plan *compiler.Plan) (appHelp, error) {
 	routeIndex, exists := slices.BinarySearchFunc(h.Commands, "describe:routes", func(c compiler.CommandHelp, name string) int {
 		return strings.Compare(c.Name, name)
 	})
-	if exists {
-		return h, nil
+	if !exists {
+		routes, err := declaredRoutes(plan)
+		if err != nil {
+			return appHelp{}, err
+		}
+		h.ShowRoutes = true
+		for _, r := range routes {
+			h.Routes = append(h.Routes, appRoute{r.Method, r.Path})
+		}
+		h.Commands = slices.Insert(h.Commands, routeIndex, compiler.CommandHelp{
+			Name: "describe:routes", Summary: "List declared HTTP routes without starting the application.", Usage: "describe:routes [--json]",
+		})
 	}
-	routes, err := declaredRoutes(plan)
-	if err != nil {
-		return appHelp{}, err
-	}
-	h.ShowRoutes = true
-	for _, r := range routes {
-		h.Routes = append(h.Routes, appRoute{r.Method, r.Path})
-	}
-	h.Commands = slices.Insert(h.Commands, routeIndex, compiler.CommandHelp{
-		Name: "describe:routes", Summary: "List declared HTTP routes without starting the application.", Usage: "describe:routes [--json]",
+	// serve is the default action, ahead of the sorted application commands.
+	h.Commands = slices.Insert(h.Commands, 0, compiler.CommandHelp{
+		Name: "serve", Summary: "Start the HTTP server (default with no arguments).",
+		Usage: "serve [address]", Example: "serve 127.0.0.1:9501",
 	})
 	return h, nil
 }

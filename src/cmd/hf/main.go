@@ -26,12 +26,16 @@ func run(args []string) error {
 		}
 		defer os.Setenv(schemaDSN, dsn)
 	}
-	if len(args) == 0 || args[0] == "help" || args[0] == "--help" {
-		fmt.Println(usage)
-		return nil
+	if len(args) == 0 || args[0] == "--help" {
+		return writeHelp(os.Stdout, nil)
 	}
 	switch args[0] {
+	case "help":
+		return writeHelp(os.Stdout, args[1:])
 	case "list":
+		if len(args) > 1 && args[1] == "--app" {
+			return listApplication(os.Stdout, args[2:])
+		}
 		return listTools(os.Stdout, args[1:])
 	case "describe":
 		return describe(args[1:])

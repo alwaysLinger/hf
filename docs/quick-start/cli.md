@@ -8,16 +8,17 @@
 
 | 想做什么 | 命令 | 运行条件 |
 | --- | --- | --- |
-| 查开发工具命令 | `hf list`、`hf list --json` | 只需安装 `hf` |
-| 查当前应用有哪些命令 | `./dist/app --help`、`./dist/app --help --json` | 用新版 `hf build` 构建的二进制 |
-| 查一个命令的用法 | `./dist/app serve -h`、`./dist/app app:info --help` | 业务命令要已注册。传入字面值见[应用帮助](#查看应用帮助) |
+| 查开发工具命令 | `hf list`、`hf list --json`、`hf help build`、`hf help make api` | 只需安装 `hf` |
+| [从源码查应用命令](#从源码查询应用命令) | `hf list --app [--json] [DIR]`、`hf help --app NAME [DIR]` | 应用源码、本地 Go 工具链、已就绪的依赖和最新装配 |
+| 查部署包有哪些命令 | `./dist/app --help`、`./dist/app --help --json` | 用新版 `hf build` 构建的二进制 |
+| 查部署包中一个命令的用法 | `./dist/app serve -h`、`./dist/app app:info --help` | 业务命令要已注册。传入字面值见[应用帮助](#查看应用帮助) |
 | 查处理函数和源码位置 | `hf describe routes`、`hf describe listeners`、`hf describe aspects` | 应用源码、Go 工具链和最新装配 |
 | 核对部署包的声明路由 | `./dist/app describe:routes --json` | 内置查询只读取编译时记录的方法和路径 |
 | 查看应用信息或检查生产依赖 | `./dist/app app:info`、`./dist/app app:preflight` | 有对应命令的模板，预检需[生产环境配置](../services/deployment.md#使用生产配置) |
 | 检查队列及调度 | `./dist/app jobs:stats`、`./dist/app schedule:list` | 前者需要可靠队列和 Redis，后者需要新版调度模板及有效配置 |
 | 核对数据库迁移 | `./dist/app migrate:status` | [显式注册](../data/migrations.md#注册迁移命令)后使用，需读取数据库历史表 |
 
-升级 `hf` 后，已有应用需重新构建才能获得新的内置查询。项目模板里的业务命令和运行时不会随工具升级自动写入旧项目。
+升级 `hf` 后可以直接查询已有项目的源码。要让部署包提供新版内置帮助和路由查询，请重新构建。项目模板里的业务命令和运行时不会随工具升级自动写入旧项目。
 
 ## 更新 hf
 
@@ -95,7 +96,33 @@ hf version
 
 ## 查看命令与装配
 
-在任意目录执行 `hf list` 或 `hf list --json` 查看开发工具的全部命令和用法。JSON 对象中的 `commands` 按名称排序，包含 `name`、`usage`。同一命令的多种用法在一个字符串内分行显示。
+### 查询工具命令
+
+在任意目录执行 `hf list` 或 `hf list --json` 查看开发工具的命令和用法。JSON 对象中的 `commands` 按名称排序，包含 `name`、`usage`。同一命令的多种用法在一个字符串内分行显示。
+
+只查一个工具命令时，在 `hf help` 后写完整命令名。例如 `hf help build` 显示 `hf build [DIR]`，`hf help make api` 显示 `hf make api NAME [DIR]`。省略 `DIR` 时，构建和生成器默认使用当前目录。查看帮助不会执行构建或生成代码。
+
+### 从源码查询应用命令
+
+在框架仓库外的空目录运行以下命令。先创建应用并生成 `ping`，然后分别从项目外和业务子目录查询。无需先运行 `hf build`。
+
+~~~sh
+hf new --preset minimal demo example.org/demo
+(cd demo && hf make command ping)
+hf list --app --json demo
+hf help --app ping demo/modules/command_ping
+(cd demo/modules/command_ping && hf list --app && hf help --app ping)
+~~~
+
+两次帮助查询都能看到用法 `ping TEXT` 和示例 `ping hello`。命令未声明用法时，帮助显示 `命令名 [ARG...]`。如果业务命令与工具命令同名，加 `--app` 就能查询业务命令，例如 `hf help --app build demo` 适用于注册了 `build` 的应用。
+
+`hf list --app --json` 返回含 `commands` 数组的对象。使用相同版本的 `hf`、相同源码和构建条件时，结果与新构建的 `./dist/app --help --json` 一致。`serve` 在首位，其余命令按名称排序。每项包括 `name`、`usage` 和可选的 `summary`、`example`。`describe:routes` 优先显示业务定义，应用未注册同名命令时才列出内置路由查询。
+
+- 两种 `--app` 查询都向上查找最近的 HF 应用。指定 `DIR` 时从该目录开始，否则从当前目录开始。应用可位于模块根目录或其 `src/` 下。遇到无关的嵌套 `go.mod` 会停止查找，此时可显式指定目标应用目录。
+- 查询忽略父级 `go.work`，只使用本地 Go 工具链和已有依赖，不会联网下载模块。缺少依赖时，请先按项目要求准备好本地模块或缓存。查询保留 `GOFLAGS` 中的构建标签（如 `-tags=one,two`）和竞态检测等选项。遇到输出文件、编译器包装程序或外部构建缓存等不支持的设置时会报错。
+- 查询会校验装配，不运行应用的 `init`、构造函数或业务命令，不访问数据库或 Redis，不改写项目文件或 `dist/`。若装配过期，请在应用根目录运行 `hf generate .`，也可在 `demo` 的父目录执行 `hf generate demo` 后重试。
+
+### 查询路由、监听器和切面
 
 在项目根目录中查询已声明的入口。下列命令按当前 Go 构建条件校验装配，不启动应用，也不执行构造函数。装配过期时先用 `hf generate .` 刷新。可在选项之后传入项目目录。
 
@@ -133,7 +160,7 @@ hf build .
 ./dist/app serve 127.0.0.1:9501
 ~~~
 
-在应用根目录运行时可读取相对路径下的配置。部署到其他位置时，按[部署说明](../services/deployment.md)配置运行目录、环境和密钥。执行 `hf help` 获取当前版本的完整命令和参数。
+在应用根目录运行时可读取相对路径下的配置。部署到其他位置时，按[部署说明](../services/deployment.md)配置运行目录、环境和密钥。执行 `hf help` 获取工具命令清单。
 
 ## 查看应用帮助
 

@@ -94,6 +94,11 @@ cd pinned
 ! grep -q '^replace' go.mod || exit 1
 ../hf doctor . | grep -Fx "framework $module $version"
 go mod verify
+../hf build .
+HF_ENV=missing ./dist/app --help --json > "$work/built.json"
+(cd modules/app && ../../../hf list --app --json) > "$work/discovered.json"
+cmp "$work/built.json" "$work/discovered.json"
+(cd dist && sha256sum -c SHA256SUMS)
 go test -mod=readonly -race -count=1 ./...
 [[ $(go run -mod=readonly . app:info) == "name=app-local env=local features=http,rpc,orm,cache,queue,schedule,metrics" ]]
 echo "pinned service without replace, absent framework packages cannot silently upgrade"

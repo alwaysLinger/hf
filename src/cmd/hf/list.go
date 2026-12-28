@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 )
 
@@ -74,4 +75,42 @@ func listTools(w io.Writer, args []string) error {
 	return json.NewEncoder(w).Encode(struct {
 		Commands []toolCommand `json:"commands"`
 	}{toolCommands})
+}
+
+const (
+	appListUsage  = "hf list --app [--json] [DIR]"
+	toolHelpUsage = "hf help COMMAND [SUBCOMMAND]"
+	appHelpUsage  = "hf help --app NAME [DIR]"
+)
+
+func writeHelp(w io.Writer, args []string) error {
+	if len(args) == 0 {
+		_, err := fmt.Fprintln(w, strings.Join([]string{usage, toolHelpUsage, appListUsage, appHelpUsage}, "\n"))
+		return err
+	}
+	if args[0] == "--app" {
+		if len(args) < 2 || args[1] == "" || strings.HasPrefix(args[1], "-") {
+			return errors.New("usage: " + appHelpUsage)
+		}
+		return helpApplication(w, args[1], args[2:])
+	}
+	for _, cmd := range toolCommands {
+		if !slices.Equal(strings.Fields(cmd.Name), args) {
+			continue
+		}
+		text := cmd.Usage
+		switch cmd.Name {
+		case "help":
+			text += "\n" + toolHelpUsage + "\n" + appHelpUsage
+		case "list":
+			text += "\n" + appListUsage
+		case "build":
+			text += "\n\nCheck the assembly and build dist/app and dist/SHA256SUMS. Move an existing dist/ aside first."
+		case "make api":
+			text += "\n\nGenerate an in-memory notebook API and refresh the assembly."
+		}
+		_, err := fmt.Fprintln(w, text)
+		return err
+	}
+	return fmt.Errorf("unknown tool command %q\nRun hf list to list tool commands.", strings.Join(args, " "))
 }

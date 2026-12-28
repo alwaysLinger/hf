@@ -25,13 +25,14 @@ hf version
 hf new --preset minimal demo example.org/demo
 cd demo
 hf doctor .
+hf list --app
 go test ./...
 hf build .
 ./dist/app --help
 ./dist/app serve 127.0.0.1:9501
 ~~~
 
-`hf list` 列出开发工具命令，`./dist/app --help` 列出当前应用支持的命令。更多用法见[命令速查](docs/quick-start/cli.md#命令速查)。
+`hf list` 列出工具命令，`hf list --app` 从源码列出应用命令。构建前可在项目子目录用 [`hf help --app app:info`](docs/quick-start/cli.md#从源码查询应用命令) 查看用法。`./dist/app --help` 显示已构建版本的命令。
 
 看到 `LISTEN 127.0.0.1:9501` 后，在另一个终端检查服务。
 
@@ -47,10 +48,12 @@ curl -fsS http://127.0.0.1:9501/healthz
 
 ## 开发文档
 
-[开发手册](docs/README.md) · [安装](docs/quick-start/install.md) · [快速入门](docs/quick-start/overview.md) · [目录结构](docs/quick-start/structure.md) · [命令行](docs/quick-start/cli.md)
-
-- [配置](docs/core/config.md) · [依赖注入](docs/core/di.md) · [切面](docs/core/aop.md) · [上下文](docs/core/context.md) · [生命周期](docs/core/lifecycle.md)
-- [路由](docs/web/routing.md) · [请求](docs/web/request.md) · [响应](docs/web/response.md) · [中间件](docs/web/middleware.md)
-- [数据库](docs/data/database.md) · [迁移](docs/data/migrations.md) · [ORM](docs/data/orm.md) · [缓存](docs/data/cache.md)
-- [异步队列](docs/services/queue.md) · [定时任务](docs/services/scheduler.md) · [RPC](docs/services/rpc.md) · [服务发现](docs/services/discovery.md)
-- [测试](docs/quick-start/testing.md) · [可观测性](docs/services/observability.md) · [部署](docs/services/deployment.md)
+| 主题 | 阅读入口 |
+| --- | --- |
+| 快速上手 | [开发手册](docs/README.md) · [安装](docs/quick-start/install.md) · [快速入门](docs/quick-start/overview.md) · [目录结构](docs/quick-start/structure.md) |
+| 命令行 | [命令速查](docs/quick-start/cli.md) · [工具帮助](docs/quick-start/cli.md#查询工具命令) · [应用命令](docs/quick-start/cli.md#从源码查询应用命令) · [代码生成](docs/quick-start/generators.md) |
+| 核心组件 | [配置](docs/core/config.md) · [依赖注入](docs/core/di.md) · [切面](docs/core/aop.md) · [上下文](docs/core/context.md) · [事件](docs/core/events.md) · [生命周期](docs/core/lifecycle.md) |
+| HTTP 服务 | [路由](docs/web/routing.md) · [请求](docs/web/request.md) · [响应](docs/web/response.md) · [中间件](docs/web/middleware.md) |
+| 数据访问 | [数据库](docs/data/database.md) · [迁移](docs/data/migrations.md) · [ORM](docs/data/orm.md) · [缓存](docs/data/cache.md) |
+| 任务与微服务 | [异步队列](docs/services/queue.md) · [定时任务](docs/services/scheduler.md) · [RPC](docs/services/rpc.md) · [服务发现](docs/services/discovery.md) |
+| 测试与运维 | [测试](docs/quick-start/testing.md) · [可观测性](docs/services/observability.md) · [部署](docs/services/deployment.md) |
