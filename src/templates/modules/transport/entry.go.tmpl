@@ -25,6 +25,9 @@ func Get(r *http.Request,s *orders.Service)(web.Response,error){
 }
 
 //hyperf:command order
+//hf:summary Run the demo checkout and print the order event as JSON.
+//hf:usage order ID
+//hf:example order 42
 func Order(ctx context.Context,args []string,s *orders.Service)(string,error){
  if len(args)!=1{return "",errors.New("usage: order ID")}
  return checkout(ctx,s,args[0])

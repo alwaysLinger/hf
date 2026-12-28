@@ -1,0 +1,78 @@
+package main
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+)
+
+// Only present in an hf build executable. Handle help before the application's
+// main function calls wired.Build, even for projects using an older runtime.
+func init() {
+	if len(os.Args) < 2 || len(os.Args) > 4 {
+		return
+	}
+	args := os.Args[1:]
+	flag := args[len(args)-1]
+	if flag != "-h" && flag != "--help" {
+		return
+	}
+	if len(args) == 3 && args[1] != "--" {
+		return
+	}
+
+	app := filepath.Base(os.Args[0])
+	commands := [...]struct{ name, summary, usage, example string }{
+		{{- range . }}
+		{ {{printf "%q" .Name}}, {{printf "%q" .Summary}}, {{printf "%q" .Usage}}, {{printf "%q" .Example}} },
+		{{- end }}
+	}
+	if len(args) == 1 {
+		fmt.Printf("Usage:\n  %s [serve [address]]\n  %s COMMAND [ARG...]\n\n", app, app)
+		fmt.Println("Commands:")
+		fmt.Printf("  %-20s  Start the HTTP server (default with no arguments).\n", "serve [address]")
+		for _, c := range commands {
+			if c.summary == "" {
+				fmt.Println("  " + c.name)
+			} else {
+				fmt.Printf("  %-20s  %s\n", c.name, c.summary)
+			}
+		}
+		fmt.Printf("\nRun %s COMMAND --help or %s COMMAND -h for details.\n", app, app)
+		os.Exit(0)
+	}
+	if len(args) == 2 && args[0] == "serve" {
+		fmt.Printf("Start the HTTP server.\n\nUsage: %s serve [address]\n", app)
+		fmt.Println("Address precedence: explicit host:port, HF_HTTP_ADDR, http.addr, then 127.0.0.1:19503.")
+		fmt.Printf("Example: %s serve 127.0.0.1:9501\n", app)
+		os.Exit(0)
+	}
+	for _, c := range commands {
+		if c.name != args[0] {
+			continue
+		}
+		if len(args) == 3 {
+			// Remove only the separator in COMMAND -- <help flag>.
+			os.Args = []string{os.Args[0], c.name, flag}
+			return
+		}
+		if c.summary != "" {
+			fmt.Println(c.summary)
+			fmt.Println()
+		}
+		usage := c.usage
+		if usage == "" {
+			usage = c.name + " [ARG...]"
+		}
+		fmt.Printf("Usage: %s %s\n", app, usage)
+		if c.example != "" {
+			fmt.Printf("Example: %s %s\n", app, c.example)
+		}
+		fmt.Printf("\nPass a literal help flag: %s %s -- --help or %s %s -- -h\n", app, c.name, app, c.name)
+		os.Exit(0)
+	}
+	if len(args) == 2 {
+		fmt.Fprintf(os.Stderr, "unknown command %q\nRun %s --help to list commands.\n", args[0], app)
+		os.Exit(1)
+	}
+}

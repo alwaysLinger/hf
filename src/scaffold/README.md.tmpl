@@ -34,6 +34,9 @@ at runtime, never in source or in Docker build arguments.
 ~~~sh
 # Linux, native architecture, with a new dist directory
 CGO_ENABLED=0 hf build .
+./dist/app --help
+./dist/app serve -h
+./dist/app app:info --help
 (cd dist && sha256sum -c SHA256SUMS)
 docker build -t hf-service .
 docker run --rm -v "$PWD/config:/config:ro" hf-service app:info

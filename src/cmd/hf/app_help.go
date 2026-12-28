@@ -1,0 +1,69 @@
+package main
+
+import (
+	"bytes"
+	_ "embed"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"text/template"
+
+	"github.com/hyperf/hf/src/internal/compiler"
+)
+
+//go:embed app_help.go.tmpl
+var appHelpSource string
+
+const appHelpFile = "000_hf_app_help.go"
+
+// Add one virtual source file to package main. Keep both the backing file and
+// the overlay out of the application, including its embed patterns and dist.
+func buildExecutable(root, output string, commands []compiler.CommandHelp) error {
+	virtual := filepath.Join(root, appHelpFile)
+	if _, err := os.Lstat(virtual); err == nil {
+		return fmt.Errorf("hf build: refusing to shadow %s", virtual)
+	} else if !os.IsNotExist(err) {
+		return err
+	}
+	// An explicit build flag would silently replace the user's overlay and
+	// compile different sources than the assembly check inspected.
+	flags, err := goOutput(root, "env", "GOFLAGS")
+	if err != nil {
+		return err
+	}
+	for _, flag := range strings.Fields(string(flags)) {
+		if strings.HasPrefix(strings.TrimLeft(flag, "'\"-"), "overlay=") {
+			return errors.New("hf build: cannot combine GOFLAGS -overlay with application help")
+		}
+	}
+	tmp, err := os.MkdirTemp("", "hf-help-*")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(tmp)
+	t, err := template.New("app help").Parse(appHelpSource)
+	if err != nil {
+		return err
+	}
+	var src bytes.Buffer
+	if err := t.Execute(&src, commands); err != nil {
+		return err
+	}
+	actual := filepath.Join(tmp, appHelpFile)
+	if err := os.WriteFile(actual, src.Bytes(), 0600); err != nil {
+		return err
+	}
+	data, err := json.Marshal(map[string]map[string]string{"Replace": {virtual: actual}})
+	if err != nil {
+		return err
+	}
+	overlay := filepath.Join(tmp, "overlay.json")
+	if err := os.WriteFile(overlay, data, 0600); err != nil {
+		return err
+	}
+	_, err = goOutput(root, "build", "-mod=readonly", "-trimpath", "-buildvcs=false", "-overlay="+overlay, "-o", output, ".")
+	return err
+}

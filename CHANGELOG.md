@@ -4,6 +4,7 @@
 
 以下功能需要使用当前主线源码，未包含在 `v0.1.0-beta.1` 候选包内。
 
+- [`hf build` 生成的应用](docs/quick-start/cli.md#查看应用帮助)支持顶层、`serve` 和业务命令的 `--help` 与 `-h`。原先单独接收帮助参数的命令可用 `app ping -- --help` 显式透传。
 - [`hf update`](docs/quick-start/cli.md#更新-hf) 支持检查版本、按主线或正式版更新、指定版本、`--force` 同版本重装和离线回滚。终端显示下载量、编译包数和逐项校验进度，已有应用的依赖与生成代码保持不变。
 - Go 模块从 `github.com/hyperf/hyperf-go` 迁到 `github.com/hyperf/hf`，命令仍为 `hf`。已有应用需同步更新 import、模块依赖和随附运行时，详见[迁移说明](docs/quick-start/install.md#从旧模块迁移)。
 - [Redis 客户端](docs/data/cache.md#配置-redis)升级到 go-redis v9.17.3，修复反复拒绝连接后已完成的拨号请求在连接池中累积的问题。已有应用需检查其模块依赖并重新构建。

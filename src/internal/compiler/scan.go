@@ -66,6 +66,7 @@ type Plan struct {
 	builtins     []*item
 	providers    []*item
 	events       []*item
+	commands     []CommandHelp
 	sorted       []*item
 	aliases      map[string][]string
 	loaded       map[string]*types.Package
@@ -302,6 +303,13 @@ func scan(root string) (*Plan, error) {
 						if e := checkSignature(a); e != nil {
 							return nil, fmt.Errorf("%s: %w", source, e)
 						}
+						if a.Kind == "command" {
+							help, err := readCommandHelp(a.Arguments[0], doc, consumed)
+							if err != nil {
+								return nil, fmt.Errorf("%s: %w", source, err)
+							}
+							plan.commands = append(plan.commands, help)
+						}
 						if a.componentConfig() && (plan.loaded[core+"provider"].Scope().Lookup("AssembleContext") == nil || plan.loaded[core+"kernel"].Scope().Lookup("BuildContext") == nil) {
 							return nil, fmt.Errorf("%s: config provider requires a runtime with provider.AssembleContext and kernel.BuildContext", source)
 						}
@@ -334,6 +342,9 @@ func scan(root string) (*Plan, error) {
 			}
 			for _, group := range f.Comments {
 				for _, c := range group.List {
+					if tag := commandHelpTag(c.Text); tag != "" && !consumed[c] {
+						return nil, fmt.Errorf("%s:%d: unattached %s requires a %scommand declaration", filepath.ToSlash(filepath.Join(rel, name)), fs.Position(c.Pos()).Line, tag, marker)
+					}
 					if strings.HasPrefix(c.Text, marker) && !consumed[c] {
 						return nil, fmt.Errorf("%s:%d: unattached directive %s", filepath.ToSlash(filepath.Join(rel, name)), fs.Position(c.Pos()).Line, c.Text)
 					}

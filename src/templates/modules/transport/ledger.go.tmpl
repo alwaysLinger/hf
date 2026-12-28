@@ -77,6 +77,9 @@ func GetReceipt(r *http.Request, ledger *orders.Ledger) (web.Response, error) {
 }
 
 //hyperf:command receipt
+//hf:summary Print a stored order receipt as JSON.
+//hf:usage receipt ID
+//hf:example receipt 42
 func Receipt(ctx context.Context, args []string, ledger *orders.Ledger) (string, error) {
 	if len(args) != 1 {
 		return "", errors.New("usage: receipt ID")

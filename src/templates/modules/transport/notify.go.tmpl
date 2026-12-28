@@ -32,6 +32,9 @@ func NewNotificationWorker(state *store.State)(*queue.Worker,error){
 }
 
 //hyperf:command notify
+//hf:summary Handle a demo notification locally for a numeric order ID.
+//hf:usage notify ID
+//hf:example notify 42
 func Notify(ctx context.Context,args []string,worker *queue.Worker)(string,error){
  if len(args)!=1{return "",errors.New("usage: notify ID")}
  m,err:=queue.NewMessage("notify:"+args[0],notificationJob,notification{OrderID:args[0]})

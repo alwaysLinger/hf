@@ -36,7 +36,8 @@ func buildProject(args []string) error {
 	if err := checkBuildDestination(dest); err != nil {
 		return err
 	}
-	if _, err := compiler.Generate(root, true); err != nil {
+	plan, err := compiler.Generate(root, true)
+	if err != nil {
 		return fmt.Errorf("check assembly before build: %w", err)
 	}
 	if err := checkBuildInputs(root); err != nil {
@@ -48,7 +49,7 @@ func buildProject(args []string) error {
 	}
 	defer os.RemoveAll(stage)
 	app := filepath.Join(stage, "app")
-	if _, err := goOutput(root, "build", "-mod=readonly", "-trimpath", "-buildvcs=false", "-o", app, "."); err != nil {
+	if err := buildExecutable(root, app, plan.CommandHelp()); err != nil {
 		return err
 	}
 

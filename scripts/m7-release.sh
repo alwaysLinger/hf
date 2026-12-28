@@ -31,6 +31,9 @@ cd pinned
 "$hf" doctor . | grep -Fx "framework $module $version"
 "$hf" make module catalog
 "$hf" check .
+"$hf" build .
+HF_HTTP_ADDR=invalid ./dist/app catalog --help | grep -Fx 'Usage: app catalog'
+HF_HTTP_ADDR=invalid ./dist/app serve -h | grep -Fx 'Usage: app serve [address]'
 [[ "$(go run -mod=readonly . catalog)" == catalog ]]
 cp wired/manifest.json "$work/original"
 if "$hf" make module notify >"$work/collision.log" 2>&1; then

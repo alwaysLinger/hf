@@ -7,6 +7,9 @@ import (
 )
 
 //hyperf:command {{name}}
+//hf:summary Prefix nonblank text with the command name.
+//hf:usage {{name}} TEXT
+//hf:example {{name}} hello
 func Execute(ctx context.Context, args []string) (string, error) {
 	if err := ctx.Err(); err != nil {
 		return "", err

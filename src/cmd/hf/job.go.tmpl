@@ -62,6 +62,9 @@ func Handle(ctx context.Context, id string, p Payload) error {
 }
 
 //hyperf:command job:{{name}}
+//hf:summary Encode up to 4096 bytes of nonblank text as a JSON job message.
+//hf:usage job:{{name}} ID TEXT
+//hf:example job:{{name}} order-1 hello
 func Encode(ctx context.Context, args []string) (string, error) {
 	if err := ctx.Err(); err != nil {
 		return "", err

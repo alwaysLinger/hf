@@ -99,3 +99,35 @@ hf build .
 ~~~
 
 在应用根目录运行时可读取相对路径下的配置。部署到其他位置时，按[部署说明](../services/deployment.md)配置运行目录、环境和密钥。执行 `hf help` 获取当前版本的完整命令和参数。
+
+## 查看应用帮助
+
+用新版 `hf build` 构建后，直接向应用查询。下面的例子在空目录创建一个最小应用。
+
+~~~sh
+hf new --preset minimal demo example.org/demo
+cd demo
+hf make command ping
+hf build .
+./dist/app --help
+./dist/app serve -h
+./dist/app ping --help
+./dist/app ping -- --help
+~~~
+
+前三条帮助命令都支持 `-h` 和 `--help`。帮助写到标准输出，退出码为 0。顶层按名称列出业务命令。无参数运行应用仍会启动 HTTP 服务。`serve` 帮助说明地址优先级，依次为命令行地址、`HF_HTTP_ADDR`、`http.addr`、默认值 `127.0.0.1:19503`。业务命令帮助显示声明的摘要、用法与示例。查询未知命令的帮助会写入标准错误并返回非零。
+
+当业务命令只有一个参数 `--help` 或 `-h` 时，应用显示帮助。要让命令接收这个参数本身，在前面加一个 `--`。最后一条命令输出 `ping: --help`，也可以用 `./dist/app ping -- -h` 得到 `ping: -h`。其他组合原样交给业务命令，例如 `ping hello --help` 会收到两个参数，仍须满足该命令的参数要求。
+
+自定义命令可以在同一个声明注释块里添加下列三行。三项均可省略，每项最多写一次，用法和示例以命令名开头。没有用法时显示 `ping [ARG...]`。帮助会编入可执行文件，请勿写入密钥或私有配置。
+
+~~~go
+//hyperf:command ping
+//hf:summary 输出带前缀的文本。
+//hf:usage ping TEXT
+//hf:example ping hello
+~~~
+
+已有项目可直接用新版工具重新构建，工具不会改写 `main.go`。修改声明后先运行 `hf generate .`。构建前请移走已有的 `dist/`。帮助在进入 `main` 前输出，无需应用配置、数据库或 Redis，也不会监听端口。Go 的包初始化仍会执行，避免在包级变量或 `init` 中连接外部服务。
+
+该功能只随 `hf build` 编入，`go run .`、直接 `go build` 和 `hf --help` 保持原有行为。构建使用临时 Go overlay，项目根目录若有同名的 `000_hf_app_help.go` 或在 `GOFLAGS` 中另设 `-overlay`，构建会报错并保留原文件。
