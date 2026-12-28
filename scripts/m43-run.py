@@ -249,7 +249,7 @@ def execute(dist, output, smoke, transport=False, *, timeline=None, experiment=N
                 before = None if offline else snapshot(broker)
                 if experiment is not None:
                     probes = apps.enter_context(ExitStack())
-                    probes.enter_context(experiment.watch(window, rport, zero))
+                    probes.enter_context(experiment.watch(window, rport, zero, broker))
                 clients = {arm: [client_type(HOST, ports[arm], timeout=15) for _ in range(workers)] for arm in arms}
                 print(base["utc"](), version, cycle, window, seconds, flush=True)
                 start, samples = now(), []
@@ -268,7 +268,7 @@ def execute(dist, output, smoke, transport=False, *, timeline=None, experiment=N
                             samples.append(dict(tick=tick, arm=arm, at_ms=now(), **s))
                     if tick == seconds:
                         break
-                    pair = batches(cycle if experiment is None else experiment.reference, tick, reverse)
+                    pair = (experiment.pair(tick, reverse) if experiment is not None else batches(cycle, tick, reverse))
                     if timeline:
                         pair = [(arms[ARMS.index(name)], cap) for name, cap in pair]
                     if transport:

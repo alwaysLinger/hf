@@ -1,0 +1,156 @@
+package soak
+
+import (
+	"context"
+	"fmt"
+	"net"
+	"time"
+)
+
+// Only the uncompressed, non-TLS protocol used by the M45 loopback DSN.
+// Keep a packet header and its first tag, never credentials or payloads.
+// The driver may receive part of a packet or several packets per Read.
+type handshake struct {
+	head                               [4]byte
+	used, left                         int
+	tag                                byte
+	first, greeting, ok, session, last time.Time
+	writes                             int
+	bad                                bool
+}
+
+func (h *handshake) receive(p []byte, at time.Time) {
+	for len(p) > 0 && !h.bad && h.ok.IsZero() {
+		if h.used < len(h.head) {
+			n := copy(h.head[h.used:], p)
+			p = p[n:]
+			h.used += n
+			if h.used < len(h.head) {
+				return
+			}
+			h.left = int(h.head[0]) | int(h.head[1])<<8 | int(h.head[2])<<16
+			if h.left == 0 || h.left == 0xffffff {
+				h.bad = true
+				return
+			}
+		}
+		if len(p) == 0 {
+			return
+		}
+		if h.used == len(h.head) {
+			h.tag = p[0]
+		}
+		n := min(h.left, len(p))
+		h.used += n
+		h.left -= n
+		p = p[n:]
+		if h.left > 0 {
+			return
+		}
+		h.used = 0
+		switch {
+		case h.greeting.IsZero():
+			if h.head[3] != 0 || h.tag != 10 {
+				h.bad = true
+				return
+			}
+			h.greeting = at
+		case h.tag == 0x00:
+			h.ok = at
+		case h.tag != 0x01 && h.tag != 0xfe:
+			h.bad = true
+		}
+	}
+}
+
+// Embedding TCPConn preserves SyscallConn for the driver's liveness probe.
+// During Connect the driver serializes I/O. Cancellation may close the TCP
+// socket concurrently and does not access these measurements.
+type setupConn struct {
+	*net.TCPConn
+	collect *handshake
+}
+
+func (c *setupConn) Read(p []byte) (int, error) {
+	h := c.collect
+	if h == nil {
+		return c.TCPConn.Read(p)
+	}
+	if h.first.IsZero() {
+		h.first = time.Now()
+	}
+	n, err := c.TCPConn.Read(p)
+	if n > 0 {
+		h.last = time.Now()
+		h.receive(p[:n], h.last)
+	}
+	return n, err
+}
+
+func (c *setupConn) Write(p []byte) (int, error) {
+	h := c.collect
+	if h == nil || h.ok.IsZero() {
+		return c.TCPConn.Write(p)
+	}
+	if h.session.IsZero() {
+		h.session = time.Now()
+	}
+	n, err := c.TCPConn.Write(p)
+	h.last = time.Now()
+	h.writes++
+	return n, err
+}
+
+type connectionTiming struct {
+	socket                       *setupConn
+	count, writes                int
+	tcp, greeting, auth, session time.Duration
+}
+
+func measureDial(ctx context.Context, network, addr string) (net.Conn, error) {
+	t, _ := ctx.Value(traceKey{}).(*trace)
+	var dialer net.Dialer
+	start := time.Now()
+	raw, err := dialer.DialContext(ctx, network, addr)
+	elapsed := time.Since(start)
+	if err != nil || t == nil {
+		return raw, err
+	}
+	tcp, ok := raw.(*net.TCPConn)
+	if !ok {
+		return raw, nil
+	}
+	// The driver's concrete *net.TCPConn assertion cannot see the wrapper.
+	_ = tcp.SetKeepAlive(true)
+	c := &setupConn{TCPConn: tcp, collect: &handshake{}}
+	t.open.socket = c
+	t.open.tcp += elapsed
+	return c, nil
+}
+
+// Detach before handing the connection to database/sql. A subsequent user
+// of this socket must never change the opener's numbers.
+func (p *connectionTiming) finish() bool {
+	p.count++
+	if p.socket == nil {
+		return false
+	}
+	h := p.socket.collect
+	p.socket.collect = nil
+	p.socket = nil
+	if h.bad || h.first.IsZero() || h.greeting.IsZero() || h.ok.IsZero() {
+		return false
+	}
+	p.greeting += h.greeting.Sub(h.first)
+	p.auth += h.ok.Sub(h.greeting)
+	if h.writes > 0 {
+		p.session += h.last.Sub(h.session)
+		p.writes += h.writes
+	}
+	return true
+}
+
+func (p *connectionTiming) header(total time.Duration) string {
+	rest := total - p.tcp - p.greeting - p.auth - p.session
+	return fmt.Sprintf("%d,%d,%d,%d,%d,%d,%d", p.count, p.tcp, p.greeting, p.auth, p.session, p.writes, rest)
+}

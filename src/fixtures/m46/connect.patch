@@ -1,0 +1,18 @@
+--- entry.go.tmpl
++++ entry.go.tmpl
+@@ -66,0 +67 @@
++	cfg.DialFunc = measureDial
+@@ -79,0 +81,3 @@
++		if n == 0 && os.Getenv("M46_IDLE") == "12" {
++			db.SetMaxIdleConns(12)
++		}
+@@ -370,0 +375 @@
++		out.Headers.Set("X-M46", timing.open.header(timing.connect))
+--- measure.go.tmpl
++++ measure.go.tmpl
+@@ -17,0 +18 @@
++	open connectionTiming
+@@ -49,0 +51,3 @@
++		if !t.open.finish() && err == nil {
++			return nil, errors.Join(errors.New("unmeasured MySQL handshake"), raw.Close())
++		}

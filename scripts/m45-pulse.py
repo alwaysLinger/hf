@@ -51,4 +51,8 @@ def main(busy, idle, path):
 
 
 if __name__ == "__main__":
+    if len(sys.argv) == 5:
+        PERIOD = int(sys.argv[4])
+        if PERIOD not in (10_000_000, 20_000_000):
+            raise ValueError("unexpected probe period")
     main(int(sys.argv[1]), int(sys.argv[2]), sys.argv[3])

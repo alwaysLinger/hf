@@ -138,7 +138,7 @@ def requests(reader, key, b, workers, ids, slots):
     return batch
 
 
-def resources(w, previous, calls, committed):
+def resources(w, previous, calls, committed, idle_limits=None):
     phase, workers, seconds = w["window"], w["workers"], w["seconds"]
     samples = w["samples"]
     check([(s["tick"], s["arm"]) for s in samples] ==
@@ -160,7 +160,7 @@ def resources(w, previous, calls, committed):
         for k, p in s["pools"].items():
             cap = min(int(k), 8)
             check(p["MaxOpenConnections"] == cap and p["InUse"] == 0 and
-                  0 <= p["OpenConnections"] == p["Idle"] <= (cap or 2) and
+                  0 <= p["OpenConnections"] == p["Idle"] <= (cap or (idle_limits or {}).get(arm, 2)) and
                   (not cap or p["MaxIdleClosed"] == 0), "SQL resource limit")
             if prev:
                 check(all(p[field] >= prev["pools"][k][field] for field in prior["COUNTERS"]), "pool counter drift")
@@ -329,7 +329,7 @@ def local_result(arms, smoke):
     return out
 
 
-def read_run(folder, smoke, version, names, schedule, ordering, counts, transport=False):
+def read_run(folder, smoke, version, names, schedule, ordering, counts, transport=False, *, idle_limits=None):
     """Verify a paired trial using the caller's independently specified plan."""
     run = json.loads((folder/"run.json").read_bytes())
     check(run["mode"] == ("smoke" if smoke else "full") and run["platform"] == "Linux/x86_64" and
@@ -351,7 +351,7 @@ def read_run(folder, smoke, version, names, schedule, ordering, counts, transpor
         for w, (cycle, phase, seconds, workers) in zip(windows, schedule):
             check((w["cycle"], w["window"], w["seconds"], w["workers"]) == (cycle, phase, seconds, workers)
                   and w["start_ms"] >= final_ms and w["end_ms"]-w["start_ms"] >= seconds*1000, "bad schedule")
-            resources(w, previous, calls, len(ids))
+            resources(w, previous, calls, len(ids), idle_limits)
             finish = w["start_ms"]
             final_ms = w["end_ms"]
             for tick in range(seconds):
