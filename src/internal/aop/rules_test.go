@@ -115,3 +115,31 @@ var _=a.Bind(a.Match("S.R*"),a.Before(Hook).With("by",1))
 		t.Run(tc.to, func(t *testing.T) { badSource(t, cfg, strings.Replace(code, tc.from, tc.to, 1), tc.want) })
 	}
 }
+
+func TestExclude(t *testing.T) {
+	cfg := importConfig(t)
+	const code = `package sample
+import a "github.com/hyperf/hf/src/aop"
+func GetOne(n int){}
+func GetAll(){}
+func Trace(n int){}
+func Other(){}
+var _ = a.Bind(a.Match("Get*").Exclude("GetAll"),a.Before(Trace))
+var _ = a.Bind(GetAll,a.Before(Other))
+`
+	badSource(t, cfg, strings.Replace(code, `"GetAll"`, `"Missing"`, 1), "no targets")
+	badSource(t, cfg, strings.Replace(code, `"GetAll"`, `"Get*"`, 1), "all targets")
+	file := filepath.Join(t.TempDir(), "input.go")
+	if err := os.WriteFile(file, []byte(code), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := Compile("sample", moduleRoot(t, file), []string{"-importcfg", cfg, file}, func(args []string) error {
+		b, err := os.ReadFile(args[len(args)-1])
+		if !strings.Contains(string(b), "Other()") || !strings.Contains(string(b), "Trace(hf_arg0)") {
+			t.Fatal(string(b))
+		}
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+}

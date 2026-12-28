@@ -11,6 +11,7 @@ src/aop	field Meta.Package string
 src/aop	field Meta.Receiver string
 src/aop	func (*Gate).Close()
 src/aop	func (*Gate).Enter() bool
+src/aop	func (Binding).Exclude(patterns ...string) Binding
 src/aop	func (Hook).With(name string, value any) Hook
 src/aop	func (Hook).WithFunc(name string, fn any) Hook
 src/aop	func (Hook).WithMetaFunc(name string, fn any) Hook

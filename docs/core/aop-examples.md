@@ -927,3 +927,7 @@ hf aop preview ./modules/greeter Service.Pure
 | `no targets for pattern "..."` | `aop.Match` 中的某个模式未命中任何目标 | 检查类型/方法名拼写或移除无效模式 |
 | `direct recover in ... would change semantics after weaving` | 目标函数体直接调用了内置 `recover()` | 将 `recover()` 移入函数内的 `defer func() { recover() }()` |
 | `cannot use woven function as advice` | 把本身被织入的函数又当成切面绑定（防止调用环） | 切面必须是未被织入的普通包级函数 |
+
+## 排除批量匹配的目标
+
+`aop.Bind(aop.Match("Service.Get*").Exclude("Service.GetHealth"), aop.Before(Log))` 在校验切面签名前排除 GetHealth。每个排除模式都必须命中该规则的目标，且至少保留一个目标。独立 Bind 仍然生效。用 `hf aop explain` 或 `hf aop usages` 查看保留目标的 exclude 列表和绑定位置。

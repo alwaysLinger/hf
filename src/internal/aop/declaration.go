@@ -27,7 +27,7 @@ func (u *unit) marker(id *ast.Ident) string {
 		return ""
 	}
 	switch fn.Name() {
-	case "Bind", "BindWithContext", "Match", "Before", "Around", "With", "WithFunc", "WithMetaFunc":
+	case "Bind", "BindWithContext", "Match", "Exclude", "Before", "Around", "With", "WithFunc", "WithMetaFunc":
 		return fn.Name()
 	}
 	return ""
@@ -78,6 +78,7 @@ func (u *unit) declarations(all []*target, targets map[types.Object]*target) err
 					for _, s := range selected {
 						entry := h
 						entry.patterns = s.patterns
+						entry.excluded = s.excluded
 						s.target.hooks = append(s.target.hooks, entry)
 					}
 				}
@@ -94,6 +95,47 @@ func (u *unit) declarations(all []*target, targets map[types.Object]*target) err
 
 func (u *unit) selectTargets(expr ast.Expr, used map[*ast.Ident]bool, all []*target, targets map[types.Object]*target) ([]selection, error) {
 	arg := ast.Unparen(expr)
+	if call, ok := arg.(*ast.CallExpr); ok && u.marker(callee(call.Fun)) == "Exclude" {
+		sel, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
+		if !ok {
+			return nil, u.errorf(call.Pos(), "Exclude requires Match")
+		}
+		base, ok := ast.Unparen(sel.X).(*ast.CallExpr)
+		if !ok || u.marker(callee(base.Fun)) != "Match" {
+			return nil, u.errorf(call.Pos(), "Exclude requires Match")
+		}
+		used[sel.Sel] = true
+		used[callee(base.Fun)] = true
+		selected, err := u.match(base, all)
+		if err != nil {
+			return nil, err
+		}
+		var subset []*target
+		for _, s := range selected {
+			subset = append(subset, s.target)
+		}
+		excluded, err := u.match(call, subset)
+		if err != nil {
+			return nil, err
+		}
+		skip := map[*target]bool{}
+		var names []string
+		for _, s := range excluded {
+			skip[s.target] = true
+			names = append(names, s.target.name())
+		}
+		keep := selected[:0]
+		for _, s := range selected {
+			if !skip[s.target] {
+				s.excluded = names
+				keep = append(keep, s)
+			}
+		}
+		if len(keep) == 0 {
+			return nil, u.errorf(call.Pos(), "Exclude removes all targets")
+		}
+		return keep, nil
+	}
 	if call, ok := arg.(*ast.CallExpr); ok && u.marker(callee(call.Fun)) == "Match" {
 		used[callee(call.Fun)] = true
 		return u.match(call, all)

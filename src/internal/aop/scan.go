@@ -25,6 +25,7 @@ type hook struct {
 	fn             *types.Func
 	options        []option
 	patterns       []string
+	excluded       []string
 	receivers      []types.Type
 	bindings       []binding
 	slots          []slot

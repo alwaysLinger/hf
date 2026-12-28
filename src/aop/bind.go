@@ -39,3 +39,6 @@ func (Hook) WithFunc(name string, fn any) Hook { return Hook{} }
 // with the target's Meta as the advice layer runs; when it has type Lazy[T],
 // func() T, or func(Meta) T, it is passed into the advice for on-demand evaluation.
 func (Hook) WithMetaFunc(name string, fn any) Hook { return Hook{} }
+
+// Exclude removes targets only from the immediately preceding Match.
+func (Binding) Exclude(patterns ...string) Binding { return Binding{} }

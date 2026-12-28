@@ -13,6 +13,7 @@ import (
 type selection struct {
 	target   *target
 	patterns []string
+	excluded []string
 }
 
 // Match each name component separately: a star must never cross the dot
@@ -58,7 +59,7 @@ func (u *unit) match(call *ast.CallExpr, declarations []*target) ([]selection, e
 	var result []selection
 	for _, t := range declarations {
 		if patterns := hits[t]; len(patterns) > 0 {
-			result = append(result, selection{t, patterns})
+			result = append(result, selection{target: t, patterns: patterns})
 		}
 	}
 	return result, nil

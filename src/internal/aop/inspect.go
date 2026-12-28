@@ -209,6 +209,9 @@ func (u *unit) bindings(t target, h hook) string {
 
 func (h hook) ruleDetails() []string {
 	var fields []string
+	if len(h.excluded) > 0 {
+		fields = append(fields, "exclude="+strings.Join(h.excluded, "|"))
+	}
 	if len(h.patterns) > 0 {
 		fields = append(fields, "match="+strings.Join(h.patterns, "|"))
 	}
