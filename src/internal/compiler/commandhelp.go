@@ -11,7 +11,10 @@ import (
 // CommandHelp describes a registered application command. Usage and Example
 // start with the command name, leaving the executable name to the caller.
 type CommandHelp struct {
-	Name, Summary, Usage, Example string
+	Name    string `json:"name"`
+	Summary string `json:"summary,omitempty"`
+	Usage   string `json:"usage"`
+	Example string `json:"example,omitempty"`
 }
 
 // CommandHelp returns the active commands in name order without starting the app.

@@ -37,18 +37,9 @@ func buildProject(args []string) error {
 	if err := checkBuildDestination(dest); err != nil {
 		return err
 	}
-	plan, err := compiler.Generate(root, true)
-	if err != nil {
-		return fmt.Errorf("check assembly before build: %w", err)
-	}
-	usesAOP, err := checkBuildInputs(root)
+	plan, usesAOP, err := checkedBuildPlan(root)
 	if err != nil {
 		return err
-	}
-	if usesAOP {
-		if err := internalaop.Check(root, []string{"-mod=readonly"}, "."); err != nil {
-			return fmt.Errorf("check aop before build: %w", err)
-		}
 	}
 	stage, err := os.MkdirTemp(root, ".hf-build-*")
 	if err != nil {
@@ -172,4 +163,21 @@ func checkBuildInputs(root string) (bool, error) {
 		return false, errors.New("hf build: expected a main package in the project root")
 	}
 	return usesAOP, nil
+}
+
+func checkedBuildPlan(root string) (*compiler.Plan, bool, error) {
+	plan, err := compiler.Generate(root, true)
+	if err != nil {
+		return nil, false, fmt.Errorf("check assembly before build: %w\nFor stale assembly, run hf generate %q.", err, root)
+	}
+	usesAOP, err := checkBuildInputs(root)
+	if err != nil {
+		return nil, false, err
+	}
+	if usesAOP {
+		if err := internalaop.Check(root, []string{"-mod=readonly"}, "."); err != nil {
+			return nil, false, fmt.Errorf("check aop before build: %w", err)
+		}
+	}
+	return plan, usesAOP, nil
 }

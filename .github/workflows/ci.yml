@@ -85,7 +85,7 @@ jobs:
   records:
     name: Recorded migration checks
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -1409,3 +1409,41 @@ jobs:
           GOFLAGS: -race
           GORACE: atexit_sleep_ms=0
         run: bash scripts/m47-soak.sh smoke "$RUNNER_TEMP/m47-smoke"
+
+  m48-startup:
+    name: M48 / Go ${{ matrix.go }} / startup, observer calibration and module size
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m48-live]'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        go: ['1.26.12', '1.27.0', '1.28.0-rc.1']
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: ${{ matrix.go }}
+          cache: false
+      - name: Verify Go 1.28 RC1
+        if: matrix.go == '1.28.0-rc.1'
+        run: test "$(go env GOVERSION)" = go1.28rc1
+      - name: Verify accepted runtime and API contracts
+        run: |
+          base=9145c0dbd9424ee285bd251b8c8c71e1839eff68
+          git merge-base --is-ancestor "$base" HEAD
+          git diff --exit-code "$base" 4c15648cc1288302a6bd15242fccfe963307b327 -- go.mod go.sum src
+          bash scripts/m43-contracts.sh
+      - name: Check module ZIP, Git archive and isolated records
+        if: matrix.go == '1.26.12'
+        run: |
+          python3 -B scripts/m48-module.py --git
+          (cd plans && GOWORK=off go mod tidy -diff)
+      - name: Calibrate observers and compare cold and warmed Redis outage and control runs
+        env:
+          GOFLAGS: -race
+          GORACE: atexit_sleep_ms=0
+        run: bash scripts/m48-soak.sh smoke "$RUNNER_TEMP/m48-smoke"

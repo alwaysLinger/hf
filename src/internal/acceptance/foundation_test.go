@@ -13,7 +13,7 @@ import (
 )
 
 func TestFoundationReference(t *testing.T) {
-	raw, err := os.ReadFile("../../../plans/m8/foundation-php.json")
+	raw, err := os.ReadFile("testdata/foundation-php.json")
 	if err != nil {
 		t.Fatal(err)
 	}
