@@ -1,0 +1,18 @@
+--- entry.go.tmpl
++++ entry.go.tmpl
+@@ -77,0 +78,3 @@
++	if sampleSockets {
++		client.AddHook(socketHook{})
++	}
+@@ -375,0 +379,7 @@
++		if sampleSockets {
++			short, series := timing.socket.headers(timing.finishEnd)
++			out.Headers.Set("X-M47", short)
++			if series != "" {
++				out.Headers.Set("X-M47-Q", series)
++			}
++		}
+--- measure.go.tmpl
++++ measure.go.tmpl
+@@ -17,0 +18 @@
++	socket *socketProbe

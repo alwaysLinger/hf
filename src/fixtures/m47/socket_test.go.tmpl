@@ -1,0 +1,180 @@
+package soak
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/redis/go-redis/v9"
+)
+
+func socketPair(t *testing.T) (*sampleConn, net.Conn) {
+	t.Helper()
+	listener, err := net.Listen("tcp4", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	dial := socketHook{}.DialHook((&net.Dialer{}).DialContext)
+	client, err := dial(t.Context(), "tcp4", listener.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { client.Close() })
+	server, err := listener.Accept()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { server.Close() })
+	for _, conn := range []net.Conn{client, server} {
+		if err := conn.SetDeadline(time.Now().Add(3 * time.Second)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return client.(*sampleConn), server
+}
+
+// Drive the same two nested hooks as the service, with a tiny RESP fragment
+// containing the operation and the synthetic ID. No real workload is paused.
+func socketCommand(ctx context.Context, id string, next func([]byte) error) (*socketProbe, error) {
+	tr := &trace{}
+	ctx = context.WithValue(ctx, traceKey{}, tr)
+	cmd := redis.NewCmd(ctx, "evalsha", "test", 3, "a", "b", "c", "finish", id)
+	process := socketHook{}.ProcessHook(func(context.Context, redis.Cmder) error {
+		return next(fmt.Appendf(nil, "$6\r\nfinish\r\n$%d\r\n%s\r\n", len(id), id))
+	})
+	err := observer{}.ProcessHook(process)(ctx, cmd)
+	return tr.socket, err
+}
+
+func TestM47HeldReply(t *testing.T) {
+	client, server := socketPair(t)
+	for _, id := range []string{"held-1", "held-2"} {
+		s, err := socketCommand(t.Context(), id, func(packet []byte) error {
+			if _, err := client.Write(packet); err != nil {
+				return err
+			}
+			if _, err := io.ReadFull(server, make([]byte, len(packet))); err != nil {
+				return err
+			}
+			if _, err := io.WriteString(server, "+PONG\r\n"); err != nil {
+				return err
+			}
+			time.Sleep(25 * time.Millisecond)
+			_, err := io.ReadFull(client, make([]byte, 7))
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if s == nil || s.port != server.RemoteAddr().(*net.TCPAddr).Port ||
+			s.writeStart > s.writeEnd || s.readStart < s.writeEnd+25*time.Millisecond ||
+			s.readEnd < s.readStart || s.errors != 0 || s.dropped != 0 {
+			t.Fatalf("invalid timing or socket: %+v", s)
+		}
+		held := 0
+		last := s.writeEnd
+		for _, sample := range s.samples {
+			if sample.begin < last || sample.end < sample.begin || sample.end > s.readEnd {
+				t.Fatalf("invalid sample: %+v", sample)
+			}
+			last = sample.end
+			if sample.rx == 7 && sample.end <= s.readStart {
+				held++
+			}
+		}
+		short, series := s.headers(s.start.Add(s.readEnd))
+		if len(strings.Split(short, ",")) != 10 || len(strings.Split(series, ";")) != len(s.samples) || held == 0 {
+			t.Fatalf("missing held reply: %q %q", short, series)
+		}
+		t.Logf("read after %s; %d of %d samples saw seven unread bytes", s.readStart, held, len(s.samples))
+	}
+}
+
+func TestM47Cancel(t *testing.T) {
+	client, _ := socketPair(t)
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	s, err := socketCommand(ctx, "cancel", func(packet []byte) error {
+		if _, err := client.Write(packet); err != nil {
+			return err
+		}
+		time.Sleep(4 * time.Millisecond)
+		cancel()
+		return ctx.Err()
+	})
+	if !errors.Is(err, context.Canceled) || s == nil || s.timer != nil || len(s.samples) == 0 {
+		t.Fatalf("probe not stopped on cancellation: %+v %v", s, err)
+	}
+	s.stop()
+	if _, ok := pendingSockets.Load("cancel"); ok {
+		t.Fatal("orphaned ID")
+	}
+}
+
+func TestM47Bounds(t *testing.T) {
+	for _, packet := range []string{"", "finish", "$6\r\nfinish\r\n$", "$6\r\nfinish\r\n$2\r\na\r\n", "$6\r\nfinish\r\n$-1\r\nfoo\r\n"} {
+		if id := finishID([]byte(packet)); id != "" {
+			t.Fatalf("invalid request accepted as %q", id)
+		}
+	}
+	client, _ := socketPair(t)
+	s := &socketProbe{start: time.Now()}
+	for i := 0; i < 513; i++ {
+		s.sample(client)
+	}
+	if s.dropped != 1 || len(s.samples) != 512 || s.errors != 0 {
+		t.Fatal("sample cap was not enforced")
+	}
+	if _, series := s.headers(s.start.Add(15*time.Millisecond - time.Nanosecond)); series != "" {
+		t.Fatal("fast call emitted detailed samples")
+	}
+	client.Close()
+	failed := &socketProbe{start: time.Now()}
+	failed.sample(client)
+	if failed.errors != 1 || len(failed.samples) != 0 {
+		t.Fatal("closed socket treated as a valid sample")
+	}
+}
+
+// The same delay on the other side of Read must not appear as unread data.
+func TestM47DelayedReply(t *testing.T) {
+	client, server := socketPair(t)
+	s, err := socketCommand(t.Context(), "delayed", func(packet []byte) error {
+		if _, err := client.Write(packet); err != nil {
+			return err
+		}
+		if _, err := io.ReadFull(server, make([]byte, len(packet))); err != nil {
+			return err
+		}
+		sent := make(chan error, 1)
+		go func() {
+			time.Sleep(25 * time.Millisecond)
+			_, err := io.WriteString(server, "+PONG\r\n")
+			sent <- err
+		}()
+		_, err := io.ReadFull(client, make([]byte, 7))
+		return errors.Join(err, <-sent)
+	})
+	if err != nil || s == nil || s.readEnd-s.writeEnd < 25*time.Millisecond || s.errors+s.dropped != 0 {
+		t.Fatalf("delay not measured: %+v, %v", s, err)
+	}
+	inside := 0
+	for _, q := range s.samples {
+		if q.begin >= s.readStart && q.end <= s.writeEnd+25*time.Millisecond {
+			inside++
+			if q.rx != 0 {
+				t.Fatal("unread bytes before server response")
+			}
+		}
+	}
+	if inside == 0 {
+		t.Fatal("no sample during delayed reply")
+	}
+	t.Logf("read took %s, %d samples before the response", s.readEnd-s.readStart, inside)
+}

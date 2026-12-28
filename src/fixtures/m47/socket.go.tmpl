@@ -1,0 +1,217 @@
+package soak
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"net"
+	"os"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/redis/go-redis/v9"
+	"golang.org/x/sys/unix"
+)
+
+var sampleSockets = os.Getenv("M47_PROBE") == "1"
+var pendingSockets sync.Map // unique synthetic ID -> *socketProbe
+
+type socketHook struct{ observer }
+
+// Keep the driver's own dialer and the TCPConn methods used for liveness
+// checks. This fixture uses a plaintext loopback connection on Linux.
+func (socketHook) DialHook(next redis.DialHook) redis.DialHook {
+	return func(ctx context.Context, network, address string) (net.Conn, error) {
+		conn, err := next(ctx, network, address)
+		if err != nil {
+			return nil, err
+		}
+		tcp, ok := conn.(*net.TCPConn)
+		if !ok {
+			return nil, errors.Join(errors.New("expected Redis TCP socket"), conn.Close())
+		}
+		return &sampleConn{TCPConn: tcp}, nil
+	}
+}
+
+// This hook runs inside the M45 finish interval. The pool selects the
+// connection later, so only a matching Write can claim this observation.
+func (socketHook) ProcessHook(next redis.ProcessHook) redis.ProcessHook {
+	return func(ctx context.Context, cmd redis.Cmder) error {
+		args := cmd.Args()
+		if (cmd.Name() != "evalsha" && cmd.Name() != "eval") || len(args) < 8 || args[6] != "finish" {
+			return next(ctx, cmd)
+		}
+		t, _ := ctx.Value(traceKey{}).(*trace)
+		if t == nil {
+			return next(ctx, cmd)
+		}
+		id, _ := args[7].(string)
+		s := &socketProbe{start: t.finishStart}
+		if _, exists := pendingSockets.LoadOrStore(id, s); exists {
+			return errors.New("duplicate synthetic ID")
+		}
+		t.socket = s
+		defer pendingSockets.CompareAndDelete(id, s)
+		defer s.stop() // also join on cancellation before Read
+		return next(ctx, cmd)
+	}
+}
+
+// One small, unpipelined request fits in one Write in this fixture. Keep
+// only its synthetic ID. A missing match invalidates the timing record.
+func finishID(p []byte) string {
+	_, tail, found := bytes.Cut(p, []byte("$6\r\nfinish\r\n$"))
+	if !found {
+		return ""
+	}
+	size, tail, _ := bytes.Cut(tail, []byte("\r\n"))
+	id, _, ok := bytes.Cut(tail, []byte("\r\n"))
+	n, err := strconv.Atoi(string(size))
+	if !ok || err != nil || n != len(id) {
+		return ""
+	}
+	return string(id)
+}
+
+// The driver exclusively owns a pooled connection for the duration of
+// each command. Concurrent Close never reads or writes current.
+type sampleConn struct {
+	*net.TCPConn
+	current *socketProbe
+}
+
+func (c *sampleConn) Write(p []byte) (int, error) {
+	c.current = nil
+	id := finishID(p)
+	if id == "" {
+		return c.TCPConn.Write(p)
+	}
+	value, ok := pendingSockets.LoadAndDelete(id)
+	if !ok {
+		return c.TCPConn.Write(p)
+	}
+	s := value.(*socketProbe)
+	s.port = c.LocalAddr().(*net.TCPAddr).Port
+	s.writeStart = time.Since(s.start)
+	n, err := c.TCPConn.Write(p)
+	s.writeEnd = time.Since(s.start)
+	if err == nil && n == len(p) {
+		c.current = s
+		s.watch(c)
+	}
+	return n, err
+}
+
+func (c *sampleConn) Read(p []byte) (int, error) {
+	s := c.current
+	if s == nil {
+		return c.TCPConn.Read(p)
+	}
+	c.current = nil
+	s.readStart = time.Since(s.start)
+	n, err := c.TCPConn.Read(p)
+	s.readEnd = time.Since(s.start)
+	s.stop()
+	return n, err
+}
+
+type queueSample struct {
+	begin, end time.Duration
+	tx, rx     int
+}
+
+type socketProbe struct {
+	start                                    time.Time
+	writeStart, writeEnd, readStart, readEnd time.Duration
+	port, errors, dropped                    int
+	samples                                  []queueSample
+	timer                                    *time.Timer
+	cancel, done                             chan struct{}
+}
+
+// TIOCOUTQ includes unacknowledged bytes. TIOCINQ is unread data at the
+// application socket. Record the interval enclosing both calls, never a
+// point estimate or a substitute zero for a failed sample.
+func (s *socketProbe) sample(c *sampleConn) {
+	if len(s.samples) >= 512 {
+		s.dropped++
+		return
+	}
+	q := queueSample{begin: time.Since(s.start)}
+	raw, err := c.SyscallConn()
+	if err != nil {
+		s.errors++
+		return
+	}
+	var txErr, rxErr error
+	err = raw.Control(func(fd uintptr) {
+		q.tx, txErr = unix.IoctlGetInt(int(fd), unix.TIOCOUTQ)
+		q.rx, rxErr = unix.IoctlGetInt(int(fd), unix.TIOCINQ)
+	})
+	q.end = time.Since(s.start)
+	if err != nil || txErr != nil || rxErr != nil {
+		s.errors++
+		return
+	}
+	s.samples = append(s.samples, q)
+}
+
+func (s *socketProbe) watch(c *sampleConn) {
+	s.sample(c)
+	s.cancel, s.done = make(chan struct{}), make(chan struct{})
+	// Avoid starting a goroutine on every fast reply.
+	s.timer = time.AfterFunc(time.Millisecond, func() {
+		defer close(s.done)
+		ticker := time.NewTicker(time.Millisecond)
+		defer ticker.Stop()
+		for {
+			s.sample(c)
+			select {
+			case <-s.cancel:
+				return
+			case <-ticker.C:
+			}
+		}
+	})
+}
+
+func (s *socketProbe) stop() {
+	if s.timer == nil {
+		return
+	}
+	if !s.timer.Stop() {
+		close(s.cancel)
+		<-s.done
+	}
+	s.timer = nil
+	// Do not count any observation straddling the first Read return.
+	for s.readEnd > 0 && len(s.samples) > 0 && s.samples[len(s.samples)-1].end > s.readEnd {
+		s.samples = s.samples[:len(s.samples)-1]
+	}
+}
+
+func (s *socketProbe) headers(end time.Time) (string, string) {
+	if s == nil {
+		return "", ""
+	}
+	tx, rx := -1, -1
+	if len(s.samples) > 0 {
+		tx, rx = s.samples[0].tx, s.samples[0].rx
+	}
+	short := fmt.Sprintf("%d,%d,%d,%d,%d,%d,%d,%d,%d,%d", s.port,
+		s.writeStart, s.writeEnd, s.readStart, s.readEnd, len(s.samples), s.errors, s.dropped, tx, rx)
+	var series strings.Builder
+	if end.Sub(s.start) >= 15*time.Millisecond {
+		for i, q := range s.samples {
+			if i > 0 {
+				series.WriteByte(';')
+			}
+			fmt.Fprintf(&series, "%d,%d,%d,%d", q.begin, q.end, q.tx, q.rx)
+		}
+	}
+	return short, series.String()
+}

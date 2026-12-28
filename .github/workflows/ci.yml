@@ -1377,3 +1377,35 @@ jobs:
           GOFLAGS: -race
           GORACE: atexit_sleep_ms=0
         run: bash scripts/m46-soak.sh smoke "$RUNNER_TEMP/m46-smoke"
+
+  m47-recovery:
+    name: M47 / Go ${{ matrix.go }} / default pool crossover and socket sampling
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m47-live]'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        go: ['1.26.12', '1.27.0', '1.28.0-rc.1']
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: ${{ matrix.go }}
+          cache: false
+      - name: Verify Go 1.28 RC1
+        if: matrix.go == '1.28.0-rc.1'
+        run: test "$(go env GOVERSION)" = go1.28rc1
+      - name: Verify M47 baseline, contracts and cancellation
+        run: |
+          git merge-base --is-ancestor 4e35ff074d1929ea9fba39fc8b03687b619650a2 HEAD
+          git diff --exit-code 4e35ff074d1929ea9fba39fc8b03687b619650a2 81f418370822216feb2984bc22a88c6a1b1cfc18 -- go.mod go.sum src ':!src/fixtures'
+          bash scripts/m43-contracts.sh
+      - name: Calibrate socket sampling and compare two default pool profiles
+        env:
+          GOFLAGS: -race
+          GORACE: atexit_sleep_ms=0
+        run: bash scripts/m47-soak.sh smoke "$RUNNER_TEMP/m47-smoke"
