@@ -123,26 +123,7 @@ func (c *Client) transaction(ctx context.Context, info transactionInfo, run func
 		if m.Traceparent[54] != '1' || !c.reserve(false) {
 			return
 		}
-		contexts := traceContext(m)
-		trace := contexts["trace"].(object)
-		trace["op"] = info.op
-		trace["status"] = status(ok)
-		event := object{
-			"type":            "transaction",
-			"transaction":     info.name,
-			"contexts":        contexts,
-			"spans":           spans,
-			"start_timestamp": start,
-			"timestamp":       time.Now().UTC(),
-		}
-		if info.method != "" {
-			event["request"] = object{"method": info.method}
-			event["transaction_info"] = object{"source": "route"}
-		}
-		if info.op == "operation" {
-			event["tags"] = object{"request_id": m.RequestID}
-		}
-		c.encode("transaction", event)
+		c.encodeTransaction(info, m, spans, ok, start, time.Now().UTC())
 	}()
 	err := run(context.WithValue(ctx, key{}, tx))
 	ok = err == nil

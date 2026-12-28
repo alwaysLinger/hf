@@ -34,12 +34,12 @@ func TestSentrySendConcurrency(t *testing.T) {
 		calls.Add(1)
 		<-block
 	})
-	for _, n := range []int{0, 9} {
+	for _, n := range []int{0, 33} {
 		if c.SetSendConcurrency(n) == nil {
 			t.Fatalf("accepted concurrency %d", n)
 		}
 	}
-	for _, n := range []int{1, 8, 2} {
+	for _, n := range []int{1, 8, 16, 32, 2} {
 		if err := c.SetSendConcurrency(n); err != nil {
 			t.Fatal(err)
 		}

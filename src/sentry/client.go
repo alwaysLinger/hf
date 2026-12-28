@@ -28,18 +28,19 @@ var projectPath = regexp.MustCompile("^(/[-a-zA-Z0-9_]+)*/[0-9]+$")
 
 // Client owns a bounded delivery queue. Never copy it after construction.
 type Client struct {
-	endpoint, key, environment, release string
-	http                                *http.Client
-	mu                                  sync.Mutex
-	closed                              bool
-	pending                             chan envelope
-	outstanding, concurrency            int
-	resume                              time.Time
-	done                                chan struct{}
-	cancel                              context.CancelFunc
-	sent                                uint64
-	drops                               DropStats
-	diagnostics                         atomic.Pointer[Diagnostics]
+	environment, release     string
+	request                  *http.Request
+	http                     *http.Client
+	mu                       sync.Mutex
+	closed                   bool
+	pending                  chan envelope
+	outstanding, concurrency int
+	resume                   time.Time
+	done                     chan struct{}
+	cancel                   context.CancelFunc
+	sent                     uint64
+	drops                    DropStats
+	diagnostics              atomic.Pointer[Diagnostics]
 }
 
 // New accepts a public DSN, a deployment environment, a release and a bounded
@@ -65,13 +66,20 @@ func New(dsn, environment, release string, capacity int) (*Client, error) {
 	u.User = nil
 	i := strings.LastIndexByte(u.Path, '/')
 	u.Path = u.Path[:i] + "/api" + u.Path[i:] + "/envelope/"
+	// All deliveries have the same validated endpoint and immutable headers.
+	req, err := http.NewRequest(http.MethodPost, u.String(), nil)
+	if err != nil {
+		return nil, invalid
+	}
+	req.Header.Set("Content-Type", "application/x-sentry-envelope")
+	req.Header.Set("X-Sentry-Auth", "Sentry sentry_version=7, sentry_key="+key+", sentry_client=hyperf-go/1")
 	c := &Client{
-		endpoint: u.String(), key: key, environment: environment, release: release,
+		request: req, environment: environment, release: release,
 		// The original budget is capacity waiting plus one in flight. Share
 		// this limit across encoders and senders, even with parallel delivery.
 		pending: make(chan envelope, capacity+1), done: make(chan struct{}), concurrency: 1,
 		http: &http.Client{
-			Transport:     &http.Transport{IdleConnTimeout: 30 * time.Second, MaxResponseHeaderBytes: 65536},
+			Transport:     &http.Transport{IdleConnTimeout: 30 * time.Second, MaxResponseHeaderBytes: 65536, MaxIdleConnsPerHost: 1},
 			Timeout:       3 * time.Second,
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 		},
@@ -157,16 +165,19 @@ type envelope struct {
 	checkIn bool
 }
 
-// SetSendConcurrency selects 1 to 8 HTTP senders before the first admission.
+// SetSendConcurrency sets the HTTP sender limit (1 to 32) before first use.
 // The default is one (FIFO). With parallel delivery responses can arrive
 // out of order. Monitor check-ins are still sent serially.
 func (c *Client) SetSendConcurrency(n int) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if n < 1 || n > 8 || c.closed || c.cancel != nil {
-		return errors.New("sentry: set concurrency to 1..8 before use")
+	if n < 1 || n > 32 || c.closed || c.cancel != nil {
+		return errors.New("sentry: set concurrency to 1..32 before use")
 	}
-	c.concurrency = n
+	// Keep one idle connection per effective sender between bursts.
+	// Nothing can be using this private transport before first admission.
+	c.concurrency = min(n, cap(c.pending))
+	c.http.Transport.(*http.Transport).MaxIdleConnsPerHost = c.concurrency
 	return nil
 }
 
@@ -254,13 +265,9 @@ func (c *Client) deliver(ctx context.Context, body []byte) {
 		c.complete(&c.drops.RateLimited)
 		return
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.endpoint, bytes.NewReader(body))
-	if err != nil {
-		c.complete(&c.drops.Transport)
-		return
-	}
-	req.Header.Set("Content-Type", "application/x-sentry-envelope")
-	req.Header.Set("X-Sentry-Auth", "Sentry sentry_version=7, sentry_key="+c.key+", sentry_client=hyperf-go/1")
+	req := c.request.WithContext(ctx)
+	req.Body = io.NopCloser(bytes.NewReader(body))
+	req.ContentLength = int64(len(body))
 	res, err := c.http.Do(req)
 	if err != nil {
 		if ctx.Err() != nil {
