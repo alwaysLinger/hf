@@ -42,7 +42,7 @@ func TestOpenAPI(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		path := filepath.Join("../../../plans/m6", service+".openapi.json")
+		path := filepath.Join("testdata", service+".openapi.json")
 		b, err := os.ReadFile(path)
 		if err != nil || doc+"\n" != string(b) {
 			t.Fatal("contract drift", service, err)

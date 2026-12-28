@@ -41,8 +41,8 @@ func TestHyperfFixtures(t *testing.T) {
 	// Original PHP reference and exact input rows from the migration lab.
 	var rows [][4]string
 	var want map[string][]string
-	readJSON(t, "../labs/scheduler/cases.json", &rows)
-	readJSON(t, "../../plans/m4/scheduler/evidence/php.json", &want)
+	readJSON(t, "testdata/cases.json", &rows)
+	readJSON(t, "testdata/php.json", &want)
 	if len(rows) != 18 || len(want) != len(rows) {
 		t.Fatal("fixture drift")
 	}
