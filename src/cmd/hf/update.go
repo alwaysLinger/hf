@@ -190,11 +190,15 @@ func checkInvocation(name, path string) error {
 	return nil
 }
 
-func matchesHF(info *debug.BuildInfo, target string) bool {
-	if info.Path != hfPackage || info.Main.Path != bundle.Framework || info.Main.Replace != nil ||
-		target != "" && info.Main.Version != target {
+func (p updateProgress) matchesHF(info *debug.BuildInfo, target string) bool {
+	if info.Path != hfPackage || info.Main.Path != bundle.Framework || info.Main.Replace != nil {
 		return false
 	}
+	p.verification(1)
+	if target != "" && info.Main.Version != target {
+		return false
+	}
+	p.verification(2)
 	var goos, arch string
 	for _, s := range info.Settings {
 		switch s.Key {
@@ -209,14 +213,19 @@ func matchesHF(info *debug.BuildInfo, target string) bool {
 
 // Verify provenance before invoking the executable. A backup may also be a
 // locally built or stamped distribution whose version is set by the linker.
-func verifyHF(ctx context.Context, path, target string) (string, error) {
+func (p updateProgress) verifyHF(ctx context.Context, path, target string) (string, error) {
+	p.verification(0)
+	if p.tty {
+		defer fmt.Fprintln(p.out)
+	}
 	info, err := buildinfo.ReadFile(path)
-	if err != nil || !matchesHF(info, target) {
+	if err != nil || !p.matchesHF(info, target) {
 		return "", errors.New("unexpected hf executable, module, version or platform")
 	}
 	if target == "" && info.Main.Sum != "" {
 		target = info.Main.Version
 	}
+	p.verification(3)
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, path, "version")
@@ -231,6 +240,7 @@ func verifyHF(ctx context.Context, path, target string) (string, error) {
 		fields[2] != info.GoVersion || fields[3] != runtime.GOOS+"/"+runtime.GOARCH {
 		return "", errors.New("hf version self-check failed")
 	}
+	p.verification(4)
 	return fields[1], nil
 }
 
@@ -308,16 +318,22 @@ func update(args []string) error {
 			return err
 		}
 		defer os.RemoveAll(tmp)
-		err = progress.build(func(status *buildProgress) error {
+		var cache string
+		if progress.tty {
+			// Archive size is optional. Go alone resolves and verifies the download.
+			if out, err := updateGo(ctx, tmp, nil, "env", "GOMODCACHE"); err == nil {
+				cache = strings.TrimSpace(string(out))
+			}
+		}
+		err = progress.build(cache, r.Target, func(status *buildProgress) error {
 			_, err := updateGo(ctx, tmp, status, "install", "-v", "-trimpath", hfPackage+"@"+r.Target)
 			return err
 		})
 		if err != nil {
 			return err
 		}
-		progress.step(3, "Verifying executable")
 		candidate = filepath.Join(tmp, "hf")
-		if _, err = verifyHF(ctx, candidate, r.Target); err != nil {
+		if _, err = progress.verifyHF(ctx, candidate, r.Target); err != nil {
 			return err
 		}
 	}
@@ -325,7 +341,7 @@ func update(args []string) error {
 	var installed string
 	err = replaceHF(ctx, path, candidate, original, func(file string) error {
 		progress.step(5, "Checking installed hf")
-		v, err := verifyHF(ctx, file, r.Target)
+		v, err := (updateProgress{}).verifyHF(ctx, file, r.Target)
 		if err == nil && installed != "" && installed != v {
 			return errors.New("hf version changed during rollback")
 		}

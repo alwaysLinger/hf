@@ -42,7 +42,7 @@ func checkHFPath(path string) error {
 		}
 		return err
 	}
-	if info, err := buildinfo.ReadFile(backup); err != nil || !matchesHF(info, "") {
+	if info, err := buildinfo.ReadFile(backup); err != nil || !(updateProgress{}).matchesHF(info, "") {
 		return fmt.Errorf("unrecognized hf backup: %s", backup)
 	}
 	return nil

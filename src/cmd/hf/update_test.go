@@ -76,7 +76,7 @@ func TestUpdateTargets(t *testing.T) {
 func TestUpdateIdentity(t *testing.T) {
 	info := debug.BuildInfo{Path: hfPackage, Main: debug.Module{Path: bundle.Framework, Version: mainBuild},
 		Settings: []debug.BuildSetting{{Key: "GOOS", Value: runtime.GOOS}, {Key: "GOARCH", Value: runtime.GOARCH}}}
-	if !matchesHF(&info, mainBuild) {
+	if !(updateProgress{}).matchesHF(&info, mainBuild) {
 		t.Fatal("rejected hf")
 	}
 	for _, change := range []func(*debug.BuildInfo){
@@ -91,7 +91,7 @@ func TestUpdateIdentity(t *testing.T) {
 	} {
 		bad := info
 		change(&bad)
-		if matchesHF(&bad, mainBuild) {
+		if (updateProgress{}).matchesHF(&bad, mainBuild) {
 			t.Errorf("accepted %+v", bad)
 		}
 	}
