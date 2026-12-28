@@ -23,6 +23,15 @@ export PATH="${hf_bin:-$(go env GOPATH)/bin}:$PATH"
 hf version
 ~~~
 
+## 直接从 GitHub 安装
+
+默认代理尚未同步主线或返回不完整的模块信息时，可用 Git 直接读取 HF 仓库。以下设置只影响这一条安装命令，保留已有的 `GONOPROXY` 或 `GOPRIVATE` 规则，其他依赖继续使用原来的代理。
+
+~~~sh
+GONOPROXY="github.com/hyperf/hf,${GONOPROXY:-${GOPRIVATE:-}}" go install github.com/hyperf/hf/src/cmd/hf@main
+hf version
+~~~
+
 ## 从源码安装命令行工具
 
 选择一个工作目录，在同一个终端执行以下命令。这里把 `hf` 放到当前用户的 `~/.local/bin`，应用项目与框架源码分别存放。

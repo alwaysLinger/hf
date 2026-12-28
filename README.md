@@ -13,7 +13,29 @@ go install github.com/hyperf/hf/src/cmd/hf@main
 hf version
 ~~~
 
-如果终端找不到 `hf`，请将 `go env GOBIN` 指向的目录加入 `PATH`。若输出为空，使用 `$(go env GOPATH)/bin`。安装后可跟随[快速入门](docs/quick-start/overview.md)创建第一个服务。
+如果终端找不到 `hf`，请将 `go env GOBIN` 指向的目录加入 `PATH`。若输出为空，使用 `$(go env GOPATH)/bin`。如果模块代理还未同步，可[直接从 GitHub 安装](docs/quick-start/install.md#直接从-github-安装)。
+
+## 快速创建项目
+
+在框架仓库外执行以下命令。示例使用最小预设，无需数据库或 Redis。`demo` 是新建的目录，`example.org/demo` 是应用的 Go 模块路径。
+
+~~~sh
+hf new --preset minimal demo example.org/demo
+cd demo
+hf doctor .
+go test ./...
+go run . serve 127.0.0.1:9501
+~~~
+
+看到 `LISTEN 127.0.0.1:9501` 后，在另一个终端检查服务。
+
+~~~sh
+curl -fsS http://127.0.0.1:9501/healthz
+~~~
+
+返回 `ok` 表示服务已启动。在第一个终端按 `Ctrl+C` 停止服务。接下来可参考[快速入门](docs/quick-start/overview.md)添加业务接口。
+
+## 版本与迁移
 
 当前模块为 `github.com/hyperf/hf`。迁移前的 `v0.1.0-beta.1` 候选使用旧模块路径。需要固定版本或升级已有应用时，请参阅[安装与迁移说明](docs/quick-start/install.md)、[发行页](https://github.com/hyperf/hf/releases)和[变更记录](CHANGELOG.md)。
 
