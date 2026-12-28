@@ -1447,3 +1447,33 @@ jobs:
           GOFLAGS: -race
           GORACE: atexit_sleep_ms=0
         run: bash scripts/m48-soak.sh smoke "$RUNNER_TEMP/m48-smoke"
+
+  cli3-live:
+    name: CLI-3 / restart, cancellation and Redis stream IDs
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[cli3-live]'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    services:
+      redis:
+        image: redis:8.0
+        ports:
+          - 16379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s --health-timeout=3s --health-retries=12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.26.12'
+          cache: false
+      - name: Exercise the installed tool outside the workspace
+        env:
+          GOWORK: 'off'
+          GOTOOLCHAIN: local
+        run: |
+          go build -mod=readonly -o "$RUNNER_TEMP/hf" ./src/cmd/hf
+          python3 -B scripts/cli3-restart.py "$RUNNER_TEMP/hf"
+          python3 -B scripts/cli3-redis.py "$RUNNER_TEMP/hf" --redis-port 16379

@@ -11,6 +11,7 @@
 | 查开发工具命令 | `hf list`、`hf list --json`、`hf help build`、`hf help make api` | 只需安装 `hf` |
 | [从源码查应用命令](#从源码查询应用命令) | `hf list --app [--json] [DIR]`、`hf help --app NAME [DIR]` | 应用源码、本地 Go 工具链、已就绪的依赖和最新装配 |
 | [从源码运行应用](#从源码运行应用) | `hf run COMMAND [ARG...]`、`hf serve [地址]` | 最新装配、本机 Go 工具链和应用所需配置 |
+| [监听保存并重启服务](#开发时自动重启) | `hf dev`、`hf dev --with jobs:run` | 可写的项目源码、本机 Go 工具链，按需启动 Redis |
 | 查部署包有哪些命令 | `./dist/app --help`、`./dist/app --help --json` | 用新版 `hf build` 构建的二进制 |
 | 查部署包中一个命令的用法 | `./dist/app serve -h`、`./dist/app app:info --help` | 业务命令要已注册。传入字面值见[应用帮助](#查看应用帮助) |
 | 查处理函数和源码位置 | `hf describe routes`、`hf describe listeners`、`hf describe aspects` | 应用源码、Go 工具链和最新装配 |
@@ -141,6 +142,33 @@ hf serve 127.0.0.1:8080
 - 编译使用本机平台，忽略父级 `go.work`，按 Go 设置解析依赖。构建选项沿用[查询命令](#从源码查询应用命令)的限制。临时目录需位于应用之外且允许执行。请只在可信项目中运行，业务命令可能写文件、连接数据库或处理消息。
 - 应用直接接收参数、标准输入和中断信号，保留标准输出、标准错误和退出码。构建失败时诊断写入标准错误。Linux 和 macOS 下，收到中断或终止信号后最多等待 10 秒，再次中断会强制结束。
 - 同名命令用 `hf run list` 显式调用。`hf list` 仍查询开发工具。直接输入 `hf ping` 会报错，工具不会把未知命令转给应用。
+
+### 开发时自动重启
+
+在框架仓库外新建一个应用，进入业务子目录运行以下命令。
+
+~~~sh
+hf new --preset minimal demo example.org/demo
+cd demo/modules/app
+HF_HTTP_ADDR=127.0.0.1:8080 hf dev
+~~~
+
+看到 `LISTEN 127.0.0.1:8080` 后，在另一个终端执行 `curl http://127.0.0.1:8080/healthz`，应返回 `ok`。修改业务代码或项目的 `config/local.json`，保存后工具会重新装配、编译并重启。按 Ctrl+C 停止整组进程。
+
+- 默认只启动 HTTP 服务。使用可写的开发副本，`hf dev` 会更新生成的装配和切面文件。它在项目外编译并清理临时程序，保留已有 `dist/`。只运行一次可以用 [`hf serve`](#从源码运行应用)。
+- 工具按文件内容检查源码、模板、`go.mod`、`go.sum` 和有效配置目录中的 JSON。默认读取应用根目录下的 `config/`，可用 `HF_CONFIG_DIR` 指向其他目录。相对路径从应用根目录解析。环境变量变更需要重新启动工具。
+- 每 150 毫秒扫描一次，最后一次变化后等待 300 毫秒再编译。忽略装配输出、`dist/`、`tmp/`、`temp/`、隐藏目录和 `vendor/`。编译期间再次保存时会丢弃旧的编译结果。
+- 首次构建失败时退出。重建失败后旧版继续服务，标准错误会显示 `previous application still running`。修复并保存即可重试。新程序编译成功后先停止旧进程，再启动新进程，切换期间可能短暂无法连接。启动失败或某个进程意外退出时会停止整组进程并报错。
+
+已有队列项目可先执行 `hf list --app` 核对命令，准备好独立开发用的 Redis。按[消息的投递入口](../services/queue.md)选择匹配的进程，每次只需运行下列一条。
+
+| 命令 | 随 HTTP 一起启动 |
+| --- | --- |
+| `hf dev --with jobs:run` | 消费 `jobs:dispatch` 投递的可靠任务 |
+| `hf dev --with jobs:work` | 消费 `jobs:publish` 投递的普通任务 |
+| `hf dev --with schedule,worker` | 按规则投递定时任务并消费示例任务流，包括 HTTP 投递的任务 |
+
+`--with` 接受以上四个命令名，用逗号分隔，每种只能选一次。工具先验证所选命令都已注册。不会自动执行数据库迁移、重放消息或添加确认参数。队列和调度会产生实际读写，请使用隔离的开发配置。
 
 ### 查询路由、监听器和切面
 

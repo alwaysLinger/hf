@@ -28,6 +28,7 @@ var toolCommands = []toolCommand{
 	{"describe aspects", "hf describe aspects [--json] [DIR]"},
 	{"describe listeners", "hf describe listeners [--json] [DIR]"},
 	{"describe routes", "hf describe routes [--method METHOD] [--path PREFIX] [--json] [DIR]"},
+	{"dev", devUsage},
 	{"doctor", "hf doctor [DIR]"},
 	{"explain", `hf explain COMMAND|SYMBOL|"METHOD /path"|"rpc METHOD"|"job NAME"|"options PATH" [DIR]`},
 	{"generate", "hf generate [DIR]"},
@@ -108,6 +109,8 @@ func writeHelp(w io.Writer, args []string) error {
 			text += "\n" + appListUsage
 		case "build":
 			text += "\n\nCheck the assembly and build dist/app and dist/SHA256SUMS. Move an existing dist/ aside first."
+		case "dev":
+			text += "\n\nWatch source and configuration, rebuild and serve HTTP. Optionally select jobs:run, jobs:work, schedule or worker with --with NAME[,NAME...]."
 		case "make api":
 			text += "\n\nGenerate an in-memory notebook API and refresh the assembly."
 		}

@@ -49,6 +49,8 @@ func run(args []string) error {
 		return update(args[1:])
 	case "run":
 		return runApplication(args[1:])
+	case "dev":
+		return runDev(args[1:])
 	case "serve":
 		if len(args) > 2 {
 			return errors.New("usage: hf serve [address]")
@@ -121,8 +123,8 @@ func run(args []string) error {
 }
 func main() {
 	var err error
-	if len(os.Args) == 2 && os.Args[0] == compilerArg0 {
-		err = compileHere(os.Args[1])
+	if len(os.Args) >= 2 && os.Args[0] == compilerArg0 {
+		err = compileHere(os.Args[1], os.Args[2:])
 	} else {
 		err = run(os.Args[1:])
 	}

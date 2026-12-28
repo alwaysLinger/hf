@@ -28,7 +28,7 @@ func TestToolHelp(t *testing.T) {
 			t.Fatal(got)
 		}
 	}
-	if got := discoveryQuery(t, dir, true, "list"); got != usage+"\n" || len(toolCommands) != 39 {
+	if got := discoveryQuery(t, dir, true, "list"); got != usage+"\n" || len(toolCommands) != 40 {
 		t.Fatal("tool inventory changed")
 	}
 	for _, args := range [][]string{
