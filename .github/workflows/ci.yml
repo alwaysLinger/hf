@@ -1470,6 +1470,62 @@ jobs:
           GORACE: atexit_sleep_ms=0
         run: bash scripts/m48-soak.sh smoke "$RUNNER_TEMP/m48-smoke"
 
+  m49-recovery:
+    name: M49 / Go ${{ matrix.go }} / two-cycle smoke, observer coverage and P0 checks
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m49-live]'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        go: ['1.26.12', '1.27.0', '1.28.0-rc.1']
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: ${{ matrix.go }}
+          cache: false
+      - name: Verify Go 1.28 RC1
+        if: matrix.go == '1.28.0-rc.1'
+        run: test "$(go env GOVERSION)" = go1.28rc1
+      - name: Check accepted baseline and runtime contracts
+        run: |
+          git merge-base --is-ancestor 09b2d8b8db6828e401c9d750ca99815506fd19df HEAD
+          bash scripts/m43-contracts.sh
+      - name: Exercise P0 paths including uncertain commits and external effects
+        run: |
+          bash scripts/m49-p0.sh core
+          bash scripts/m49-p0.sh live
+      - name: Exercise full upload filesystem, Sentinel failover and lost XACK replies
+        if: matrix.go == '1.26.12'
+        run: |
+          bash scripts/m49-p0.sh tmpfs
+          bash scripts/m49-p0.sh sentinel
+          bash scripts/m49-p0.sh xack
+      - name: Compare the pinned Hyperf validation cases
+        if: matrix.go == '1.27.0'
+        run: |
+          export HYPERF_PHP_HOME="$RUNNER_TEMP/hf-m49"
+          bash src/archive/m2/verify/php-runtime/setup.sh
+          python3 scripts/m35-audit.py --upstream "$HYPERF_PHP_HOME/hyperf"
+          bash scripts/m49-p0.sh php
+      - name: Recheck in-flight GTID sessions on promotion
+        if: matrix.go == '1.27.0'
+        run: |
+          if [[ ! -x /usr/sbin/mysqld || ! -x /usr/bin/mysql ]]; then
+            sudo apt-get update
+            sudo apt-get install -y mysql-server-core-8.0 mysql-client-core-8.0
+          fi
+          bash scripts/m49-p0.sh replica
+      - name: Verify process continuity and Redis recovery over two short cycles
+        env:
+          GOFLAGS: -race
+          GORACE: atexit_sleep_ms=0
+        run: bash scripts/m49-soak.sh smoke "$RUNNER_TEMP/m49-smoke"
+
   cli3-live:
     name: CLI-3 / restart, cancellation and Redis stream IDs
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[cli3-live]'))

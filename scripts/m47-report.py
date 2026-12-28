@@ -138,8 +138,11 @@ def classify(call, trace, socket, pulses):
     call["socket"] = socket
 
 
-def collect(path, windows, arms, anchors, enabled):
-    check(list(anchors) == [w["window"] for w in windows if w["window"] != "offline"],
+def collect(path, windows, arms, anchors, enabled, *, per_cycle=False):
+    def label(w):
+        return f"c{w['cycle']}/{w['window']}" if per_cycle else w["window"]
+
+    check(list(anchors) == [label(w) for w in windows if w["window"] != "offline"],
           "online clock inventory")
     counts, metrics = Counter(), {}
     slow, common = [], []
@@ -153,12 +156,13 @@ def collect(path, windows, arms, anchors, enabled):
             n, phase = w["cycle"], w["window"]
             if phase == "offline":
                 continue
-            stamps = anchors[phase]
-            origins, pulses, stats = old["probes"](path/(phase+".csv"), w, stamps)
-            trace, q = queues.read(path/(phase+"-queues.csv"), stamps[0][1], stamps[1][1])
+            key = label(w)
+            stamps = anchors[key]
+            origins, pulses, stats = old["probes"](path/(key+".csv"), w, stamps)
+            trace, q = queues.read(path/(key+"-queues.csv"), stamps[0][1], stamps[1][1])
             check(all(s["n"] >= w["seconds"]*10 for s in stats.values()) and q["inside"] >= w["seconds"]*4,
                   "insufficient sampling")
-            metrics[phase] = dict(pulses=stats, queues=q, clock_width_ns=origins[1]-origins[0],
+            metrics[key] = dict(pulses=stats, queues=q, clock_width_ns=origins[1]-origins[0],
                                   signed_residuals={}, drift={})
             sockets = {}
             groups = [(b, a) for a in ARMS for b in arms[n, phase, a, 0]]
@@ -181,11 +185,11 @@ def collect(path, windows, arms, anchors, enabled):
                     for k in ("samples", "errors", "dropped"):
                         counts[k] += event[k]
                     if row["uncertain"]:
-                        metrics[phase]["signed_residuals"][mid] = row["parts"]["remainder"]
+                        metrics[key]["signed_residuals"][mid] = row["parts"]["remainder"]
                     if abs(row["skew"])+2000 > MS:
-                        metrics[phase]["drift"][mid] = row["skew"]
+                        metrics[key]["drift"][mid] = row["skew"]
             # Classify before discarding the pulse series for this window.
-            calls, overlaps = old["stalls"]({key: bs for key, bs in arms.items() if key[1] == phase})
+            calls, overlaps = old["stalls"]({k: bs for k, bs in arms.items() if k[:2] == (n, phase)})
             for call in calls:
                 classify(call, trace, sockets[call["id"]] if enabled else None, pulses)
             slow.extend(calls)

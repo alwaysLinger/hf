@@ -253,6 +253,8 @@ def execute(dist, output, smoke, transport=False, *, timeline=None, experiment=N
                 clients = {arm: [client_type(HOST, ports[arm], timeout=15) for _ in range(workers)] for arm in arms}
                 print(base["utc"](), version, cycle, window, seconds, flush=True)
                 start, samples = now(), []
+                if hasattr(experiment, "align"):
+                    experiment.align(zero + start*1_000_000, procs)
                 for tick in range(seconds+1):
                     time.sleep(max(0, (start + tick*1000 - now()) / 1000))
                     if tick == seconds:
