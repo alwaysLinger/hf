@@ -729,7 +729,7 @@ var _ = aop.Bind((*Service).Submit, aop.Around(policy.Audit, 20).With("event", "
 func (s *Service) Cancel(id string) {}
 ~~~
 
-> **跨包热缓存保证**：本模块内导出 `Point` 切面的包在编译时会自动注入私有零大小哈希符号 `hf_point_<sha256>`（链接器自动剔除，零产物体积开销）。即使修改了 `policy.Audit` 中会被编译器优化掉的代码，也会自动触发上游调用方重新校验。
+> **跨包热缓存保证**：编译代理会为导出 `Point` 切面的包加入仅存在于临时编译输入的常量 `HF_AOP_Stamp_<sha256>`，让依赖方感知导出数据变化，包括本地 replace 的切面包。即使修改了 `policy.Audit` 中会被编译器优化掉的代码，也会自动触发上游调用方重新校验。
 
 ---
 

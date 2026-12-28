@@ -14,6 +14,7 @@
 | [从源码运行应用](#从源码运行应用) | `hf run COMMAND [ARG...]`、`hf serve [地址]` | 最新装配、本机 Go 工具链和应用所需配置 |
 | 带编译期 AOP 运行与测试 | `hf go run`、`hf go test`、`hf go build` | 使用 `src/aop` 或 `//hyperf:before` / `//hyperf:aspect` 的项目 |
 | 排查编译期 AOP 绑定与生成入口 | `hf aop explain`、`hf aop usages`、`hf aop preview` | 项目源码与 Go 工具链 |
+| 生成切面和同步快照 | `hf aop gen`、`hf aop sync`、`hf aop clean` | 参见[编译期 AOP 手册](../core/aop-examples.md) |
 | [监听保存并重启服务](#开发时自动重启) | `hf dev`、`hf dev --with jobs:run` | 可写的项目源码、本机 Go 工具链，按需启动 Redis |
 | 查部署包有哪些命令 | `./dist/app --help`、`./dist/app --help --json` | 用新版 `hf build` 构建的二进制 |
 | 查部署包中一个命令的用法 | `./dist/app serve -h`、`./dist/app app:info --help` | 业务命令要已注册。传入字面值见[应用帮助](#查看应用帮助) |

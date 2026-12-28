@@ -4,7 +4,7 @@
 
 以下功能需要使用当前主线源码，未包含在 `v0.1.0-beta.1` 候选包内。
 
-- 新增可选的[编译期 AOP](docs/core/aop-examples.md)。使用 `hf go` 测试和运行，使用 `hf build` 发布。原生 Go 构建不会织入这些切面。为保持源码一致，`hf go` 暂不支持 `-overlay`。
+- 新增可选的[编译期 AOP](docs/core/aop-examples.md)。使用 `hf go` 测试和运行，使用 `hf build` 发布。原生 Go 构建不会织入这些切面。为保持源码一致，`hf go` 暂不支持 `-overlay`。 支持结构体注解、批量排除、单值与错误控制、切面模板和可选注释快照。关键绑定可使用 `aop.Require` 在未织入时阻止包初始化。
 - [组件安装和移除](docs/core/components.md#预览组件变更)新增 `--dry-run`，在临时副本核对依赖、文件、命令和配置。[`hf upgrade --plan`](docs/quick-start/install.md#评估应用升级) 识别框架来源并提示升级注意事项。两种预览支持 JSON，保留原应用。
 - [`hf doctor --system`](docs/quick-start/cli.md#环境诊断与-json-输出) 可在项目外检查当前 Go 工具链、工作区和工具来源。`doctor`、`check`、`new`、`build` 支持 `--json`，失败时提供错误码和修复建议。
 - [`hf dev`](docs/quick-start/cli.md#开发时自动重启) 在源码或配置变更后重新编译并重启服务。重建失败时保留旧服务。默认只启动 HTTP，可通过 `--with` 选择队列消费者和调度进程。

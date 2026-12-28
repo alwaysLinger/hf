@@ -105,7 +105,15 @@ func Compile(path, root string, args []string, compile func([]string) error, fla
 	}
 	deps.flags = flags
 	if err := u.check(path, deps); err != nil {
-		return err
+		// Go 1.28 separates compiler-private archives from public type data.
+		// Only retry this format mismatch. Keep the actual compiler inputs and
+		// resolve the imports with the same build selection and no proxy.
+		if !strings.Contains(err.Error(), "(compiler private)") {
+			return err
+		}
+		if err := u.publicImports(path, flags); err != nil {
+			return err
+		}
 	}
 	targets, err := u.plan()
 	if err != nil {
@@ -139,7 +147,8 @@ func Compile(path, root string, args []string, compile func([]string) error, fla
 
 // A caller's build action depends on the content of its imported archive.
 // Point analysis also reads code that the compiler may optimize away. Give
-// that input a private, zero-size symbol in the archive. The linker drops it.
+// that input a compiler-only exported constant. Go 1.28 keys consumer builds
+// on export data alone, so a private symbol no longer invalidates them.
 func (u *unit) pointStamp() []byte {
 	for _, name := range u.pkg.Scope().Names() {
 		fn, ok := u.pkg.Scope().Lookup(name).(*types.Func)
@@ -152,7 +161,7 @@ func (u *unit) pointStamp() []byte {
 			fmt.Fprintf(h, "%d:", len(file.data))
 			h.Write(file.data)
 		}
-		data := fmt.Appendf(nil, "package %s\nvar hf_point_%x struct{}\n", u.pkg.Name(), h.Sum(nil))
+		data := fmt.Appendf(nil, "package %s\nconst HF_AOP_Stamp_%x = 0\n", u.pkg.Name(), h.Sum(nil))
 		for _, bridge := range u.bridges() {
 			data = fmt.Appendf(data, "var %s = %s\n", bridgeName(bridge), bridge.Name())
 		}
@@ -526,7 +535,7 @@ func CompileDependency(args []string, compile func([]string) error) error {
 	}
 	defer os.RemoveAll(dir)
 	file := filepath.Join(dir, "hf_point_inputs.go")
-	data := fmt.Appendf(nil, "package %s\nvar hf_point_%x struct{}\n", pkg, h.Sum(nil))
+	data := fmt.Appendf(nil, "package %s\nconst HF_AOP_Stamp_%x = 0\n", pkg, h.Sum(nil))
 	if err = os.WriteFile(file, data, 0600); err != nil {
 		return err
 	}

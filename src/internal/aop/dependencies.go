@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"go/token"
 	"go/types"
+	"slices"
+	"strconv"
 )
 
 // Keep binary imports shared between the target and the source of each
@@ -118,4 +120,31 @@ func (u *unit) loadAdvice(targets []*target) error {
 		}
 	}
 	return nil
+}
+
+func (u *unit) publicImports(path string, flags []string) error {
+	var imports []string
+	for _, f := range u.files {
+		for _, spec := range f.syntax.Imports {
+			name, err := strconv.Unquote(spec.Path.Value)
+			if err != nil {
+				return err
+			}
+			if name != "unsafe" && name != "C" && !slices.Contains(imports, name) {
+				imports = append(imports, name)
+			}
+		}
+	}
+	if len(imports) == 0 {
+		return fmt.Errorf("no public imports for %s", path)
+	}
+	pkgs, err := listPackages("", flags, imports...)
+	if err != nil {
+		return err
+	}
+	d := newDependencies(u.fset, map[string]string{}, nil)
+	d.flags = flags
+	d.add(pkgs)
+	u.deps = d
+	return u.typecheck(path)
 }

@@ -2,7 +2,6 @@ package aop
 
 import (
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -49,17 +48,14 @@ func install(){ ` + tc.call + ` }
 	t.Run("indirect hook With", func(t *testing.T) {
 		dir := t.TempDir()
 		helperSrc := filepath.Join(dir, "helper.go")
-		helperArchive := filepath.Join(dir, "helper.a")
+
 		if err := os.WriteFile(helperSrc, []byte(`package helper
 import a "github.com/hyperf/hf/src/aop"
 var H a.Hook
 `), 0600); err != nil {
 			t.Fatal(err)
 		}
-		cmd := exec.CommandContext(t.Context(), "go", "tool", "compile", "-p", "sample/helper", "-pack", "-importcfg", cfg, "-o", helperArchive, helperSrc)
-		if out, err := cmd.CombinedOutput(); err != nil {
-			t.Fatalf("compile helper: %v\n%s", err, out)
-		}
+		helperArchive := helperExport(t, dir)
 		baseCfg, err := os.ReadFile(cfg)
 		if err != nil {
 			t.Fatal(err)
