@@ -18,10 +18,10 @@ import (
 )
 
 type listedPackage struct {
-	Dir, ImportPath, Export  string
-	CompiledGoFiles, Imports []string
-	DepOnly                  bool
-	Module                   *struct{ Main bool }
+	Dir, ImportPath, Export                     string
+	GoFiles, CgoFiles, CompiledGoFiles, Imports []string
+	DepOnly                                     bool
+	Module                                      *struct{ Main bool }
 }
 
 // Query the active build, respecting file suffixes, build constraints and
@@ -34,7 +34,7 @@ func listPackages(dir string, flags []string, patterns ...string) ([]listedPacka
 	}
 	// Cross-package analysis must never launch another copy of the proxy.
 	args := []string{"list", "-toolexec=", "-deps", "-compiled", "-export",
-		"-json=Dir,ImportPath,Export,CompiledGoFiles,Imports,DepOnly,Module"}
+		"-json=Dir,ImportPath,Export,GoFiles,CgoFiles,CompiledGoFiles,Imports,DepOnly,Module"}
 	args = append(args, flags...)
 	cmd := exec.Command("go", append(args, patterns...)...)
 	if dir != "" {
@@ -83,6 +83,9 @@ func inspectPlans(dir string, flags []string, patterns ...string) ([]plan, error
 	if err != nil {
 		return nil, err
 	}
+	return plansFor(dir, flags, pkgs)
+}
+func plansFor(dir string, flags []string, pkgs []listedPackage) ([]plan, error) {
 	index := newDependencies(token.NewFileSet(), make(map[string]string), nil)
 	index.add(pkgs)
 	var plans []plan

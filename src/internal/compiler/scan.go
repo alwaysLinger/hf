@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"github.com/hyperf/hf/src/internal/aopcomments"
 	"go/ast"
 	"go/importer"
 	"go/parser"
@@ -201,7 +202,10 @@ func scan(root string) (*Plan, error) {
 			if e != nil {
 				return nil, e
 			}
-			consumed := map[*ast.Comment]bool{}
+			consumed, e := aopcomments.Filter(f)
+			if e != nil {
+				return nil, fmt.Errorf("%s: %w", path, e)
+			}
 			for _, decl := range f.Decls {
 				var doc *ast.CommentGroup
 				var id string
@@ -235,6 +239,9 @@ func scan(root string) (*Plan, error) {
 				var tags [][]string
 				if doc != nil {
 					for _, c := range doc.List {
+						if consumed[c] {
+							continue
+						}
 						if tag, ok := strings.CutPrefix(c.Text, marker); ok {
 							consumed[c] = true
 							fields := strings.Fields(tag)

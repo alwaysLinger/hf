@@ -16,6 +16,25 @@ import (
 )
 
 func runAOPInspect(args []string) error {
+	if len(args) > 0 && (args[0] == "sync" || args[0] == "clean") {
+		mode := args[0]
+		args = args[1:]
+		if mode == "sync" && len(args) > 0 && args[0] == "--check" {
+			mode = "check"
+			args = args[1:]
+		}
+		if len(args) > 1 {
+			return errors.New("usage: hf aop sync [--check] [PACKAGE] | hf aop clean [PACKAGE]")
+		}
+		pattern := "./..."
+		if len(args) == 1 {
+			pattern = args[0]
+		}
+		if _, err := goflagsHasToolexec(""); err != nil {
+			return err
+		}
+		return internalaop.Sync("", pattern, mode, nil)
+	}
 	if len(args) > 0 && args[0] == "gen" {
 		fs := flag.NewFlagSet("hf aop gen", flag.ContinueOnError)
 		kind := fs.String("kind", "point", "before, guard, around or point")
@@ -152,6 +171,10 @@ func runAOPGo(args []string) error {
 	default:
 		return errors.New("usage: hf go <build|run|test> [ARG...]")
 	}
+	annotate := len(args) > 1 && args[1] == "--aop-annotate"
+	if annotate {
+		args = append([]string{args[0]}, args[2:]...)
+	}
 	parsed, err := parseAOPGoArgs(args[0], args[1:])
 	if err != nil {
 		return err
@@ -164,6 +187,11 @@ func runAOPGo(args []string) error {
 	flag, err := aopToolexecFlag(parsed.dir, parsed.modfile, parsed.selection...)
 	if err != nil {
 		return err
+	}
+	if annotate {
+		if err := internalaop.Sync(parsed.dir, "./...", "sync", parsed.selection); err != nil {
+			return err
+		}
 	}
 	cmdArgs := make([]string, 0, 2+len(parsed.prefix)+len(parsed.rest))
 	cmdArgs = append(cmdArgs, args[0])

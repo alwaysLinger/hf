@@ -19,9 +19,11 @@ type toolCommand struct {
 const genUsage = "hf aop gen [--kind before|guard|around|point] [--name NAME] [--dry-run] [PACKAGE] TARGET"
 
 var toolCommands = []toolCommand{
+	{"aop clean", "hf aop clean [PACKAGE]"},
 	{"aop explain", "hf aop explain [PACKAGE] <Type.method|function>"},
 	{"aop gen", genUsage},
 	{"aop preview", "hf aop preview [PACKAGE] <Type.method|function>"},
+	{"aop sync", "hf aop sync [--check] [PACKAGE]"},
 	{"aop usages", "hf aop usages [PACKAGE] <advice>"},
 	{"build", "hf build [--json] [DIR]"},
 	{"check", "hf check [--json] [DIR]"},

@@ -975,3 +975,9 @@ hf go test ./modules/catalog
 ~~~
 
 模板使用显式 Bind。包参数省略时使用当前包。请对业务源码中的普通方法使用该命令，避免直接编辑生成物。
+
+## 同步可读的织入快照
+
+使用 `hf aop sync [PACKAGE]` 在目标文件末尾生成注释，`hf aop sync --check [PACKAGE]` 只检查是否过期，`hf aop clean [PACKAGE]` 清理。省略包时选择当前目录的 `./...`。仅处理主模块当前构建选中的普通 Go 源文件。请勿手改标记块。快照供阅读，不会令原生 Go 构建执行切面。
+
+也可显式运行 `hf go test --aop-annotate ./...`。开关紧跟 build、run 或 test，在执行之前对 `./...` 同步快照。默认不会回写，内容无变化时保留文件和修改时间。

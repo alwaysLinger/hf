@@ -44,6 +44,11 @@ type Service struct{}
 
 func Trim(s *string) {}
 
+//hyperf:aop:generated:begin
+//hyperf:unknown ignored
+//hyperf:aop:generated:end
+
+
 //hyperf:provide
 //hyperf:before Trim
 func NewService() *Service { return &Service{} }

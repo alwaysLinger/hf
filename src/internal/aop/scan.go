@@ -3,6 +3,7 @@ package aop
 import (
 	"cmp"
 	"fmt"
+	"github.com/hyperf/hf/src/internal/aopcomments"
 	"go/ast"
 	"go/token"
 	"go/types"
@@ -62,7 +63,14 @@ func (u *unit) collect() ([]*target, error) {
 				attached[fn.Doc] = t
 			}
 		}
+		ignored, err := aopcomments.Filter(f.syntax)
+		if err != nil {
+			return nil, u.errorf(f.syntax.Pos(), "%v", err)
+		}
 		for _, group := range f.syntax.Comments {
+			if ignored[group.List[0]] {
+				continue
+			}
 			t := attached[group]
 			hooks, err := u.directives(group, t)
 			if err != nil {
