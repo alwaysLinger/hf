@@ -180,6 +180,10 @@ if [[ $suite == all || $suite == records ]];then
     python3 ../scripts/m49-report.py "../plans/m49/evidence/$version" --stopped
   done
   python3 ../scripts/m49-tables.py
+  python3 ../scripts/m50-test.py
+  python3 ../scripts/m50-load-test.py
+  python3 ../scripts/m50-probe-test.py
+  python3 ../scripts/m50-check.py
   python3 labs/verify/recorded.py
   for script in ../scripts/*.sh labs/run.sh labs/*/*.sh;do bash -n "$script";done
 fi

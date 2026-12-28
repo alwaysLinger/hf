@@ -1526,6 +1526,31 @@ jobs:
           GORACE: atexit_sleep_ms=0
         run: bash scripts/m49-soak.sh smoke "$RUNNER_TEMP/m49-smoke"
 
+  m50-observer:
+    name: M50 / Redis queue observation and corruption controls
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m50-live]'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify M49 ancestry and known socket queue states
+        run: |
+          git merge-base --is-ancestor c3fa072aa933ee7a22131a5874b6473ed572ced8 HEAD
+          python3 -B scripts/m50-probe-test.py --live
+      - name: Exercise six disposable Redis instances and reject damaged records
+        run: |
+          python3 -B scripts/m50-run.py smoke "$RUNNER_TEMP/m50"
+          python3 -B scripts/m50-check.py --smoke "$RUNNER_TEMP/m50"
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.26.12'
+          cache: false
+      - name: Check module archive size and contents
+        run: python3 -B scripts/m48-module.py --git
+
   cli3-live:
     name: CLI-3 / restart, cancellation and Redis stream IDs
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[cli3-live]'))
