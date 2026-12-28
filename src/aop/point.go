@@ -45,7 +45,7 @@ func (g *Gate) Enter() bool { return g.used.CompareAndSwap(false, true) }
 type Point struct{ c *call }
 
 type call struct {
-	meta     Meta
+	meta     *Meta
 	receiver any
 	slots    []Slot
 	ctx      context.Context
@@ -61,7 +61,7 @@ func (p Point) Meta() Meta {
 	if !p.live() {
 		return Meta{}
 	}
-	return p.c.meta
+	return *p.c.meta
 }
 
 // Receiver returns the current instance if it implements T.
@@ -115,6 +115,7 @@ func (p Point) ProceedContext(ctx context.Context) error {
 
 func runCall(c *call, run func() error) error {
 	defer func() {
+		c.meta = nil
 		c.next = nil
 		c.nextCtx = nil
 		c.ctx = nil
@@ -137,36 +138,102 @@ func runCall(c *call, run func() error) error {
 	return nil
 }
 
+// PointFrame is single-use storage embedded in a generated result frame.
+// Never reuse or pool frames: saved Points must remain expired forever.
+type PointFrame struct {
+	started atomic.Bool
+	state   call
+}
+
+func (f *PointFrame) start(meta *Meta, recv any, written []bool, slots []Slot) *call {
+	if meta == nil || !f.started.CompareAndSwap(false, true) {
+		return nil
+	}
+	c := &f.state
+	c.meta, c.receiver, c.written, c.slots = meta, recv, written, slots
+	return c
+}
+
 // Invoke is the generated bridge for error-returning Point advice on a target
 // without a leading context.Context parameter.
 func Invoke(meta Meta, recv any, written []bool, advice func(Point) error, next func() error, slots ...Slot) error {
-	c := &call{meta: meta, receiver: recv, slots: slots, next: next, written: written}
+	frame := new(struct {
+		PointFrame
+		metadata Meta
+	})
+	frame.metadata = meta
+	return frame.Invoke(&frame.metadata, recv, written, advice, next, slots...)
+}
+
+// Invoke uses the generated caller's frame and static metadata.
+func (f *PointFrame) Invoke(meta *Meta, recv any, written []bool, advice func(Point) error, next func() error, slots ...Slot) error {
+	c := f.start(meta, recv, written, slots)
+	if c == nil {
+		return ErrExpired
+	}
+	c.next = next
 	return runCall(c, func() error { return advice(Point{c}) })
 }
 
 // InvokeVoid is the generated bridge for void Point advice on a target without
 // a leading context.Context parameter. Any downstream error is preserved.
 func InvokeVoid(meta Meta, recv any, written []bool, advice func(Point), next func() error, slots ...Slot) error {
-	c := &call{meta: meta, receiver: recv, slots: slots, next: next, written: written}
-	return runCall(c, func() error {
-		advice(Point{c})
-		return c.downErr
+	frame := new(struct {
+		PointFrame
+		metadata Meta
 	})
+	frame.metadata = meta
+	return frame.InvokeVoid(&frame.metadata, recv, written, advice, next, slots...)
+}
+
+// InvokeVoid uses the generated caller's frame and static metadata.
+func (f *PointFrame) InvokeVoid(meta *Meta, recv any, written []bool, advice func(Point), next func() error, slots ...Slot) error {
+	c := f.start(meta, recv, written, slots)
+	if c == nil {
+		return ErrExpired
+	}
+	c.next = next
+	return runCall(c, func() error { advice(Point{c}); return c.downErr })
 }
 
 // InvokeContext is the generated bridge for error-returning Point advice on a
 // target accepting context.Context as its first parameter.
 func InvokeContext(ctx context.Context, meta Meta, recv any, written []bool, advice Advice, next Next, slots ...Slot) error {
-	c := &call{meta: meta, receiver: recv, slots: slots, ctx: ctx, nextCtx: next, written: written}
+	frame := new(struct {
+		PointFrame
+		metadata Meta
+	})
+	frame.metadata = meta
+	return frame.InvokeContext(ctx, &frame.metadata, recv, written, advice, next, slots...)
+}
+
+// InvokeContext uses the generated caller's frame and static metadata.
+func (f *PointFrame) InvokeContext(ctx context.Context, meta *Meta, recv any, written []bool, advice Advice, next Next, slots ...Slot) error {
+	c := f.start(meta, recv, written, slots)
+	if c == nil {
+		return ErrExpired
+	}
+	c.ctx, c.nextCtx = ctx, next
 	return runCall(c, func() error { return advice(ctx, Point{c}) })
 }
 
 // InvokeContextVoid is the generated bridge for void Point advice on a target
 // accepting context.Context as its first parameter. Any downstream error is preserved.
 func InvokeContextVoid(ctx context.Context, meta Meta, recv any, written []bool, advice func(context.Context, Point), next Next, slots ...Slot) error {
-	c := &call{meta: meta, receiver: recv, slots: slots, ctx: ctx, nextCtx: next, written: written}
-	return runCall(c, func() error {
-		advice(ctx, Point{c})
-		return c.downErr
+	frame := new(struct {
+		PointFrame
+		metadata Meta
 	})
+	frame.metadata = meta
+	return frame.InvokeContextVoid(ctx, &frame.metadata, recv, written, advice, next, slots...)
+}
+
+// InvokeContextVoid uses the generated caller's frame and static metadata.
+func (f *PointFrame) InvokeContextVoid(ctx context.Context, meta *Meta, recv any, written []bool, advice func(context.Context, Point), next Next, slots ...Slot) error {
+	c := f.start(meta, recv, written, slots)
+	if c == nil {
+		return ErrExpired
+	}
+	c.ctx, c.nextCtx = ctx, next
+	return runCall(c, func() error { advice(ctx, Point{c}); return c.downErr })
 }

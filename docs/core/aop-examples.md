@@ -985,3 +985,7 @@ hf go test ./modules/catalog
 ## 要求指定绑定必须织入
 
 把关键绑定写为 `var _ = aop.Require(aop.Bind(Transfer, aop.Before(Authorize)))`，也可包裹 BindWithContext。仅在代理验证并生成包装代码后，才会从临时编译输入移除保护。普通 `go build` 可以完成编译，但产物运行到该包初始化时会 panic，执行该包的普通测试也会失败。请使用 `hf go test`、`hf go run` 或 `hf build`。没有导入该包的程序不会执行保护。纯元数据 Tag 单独声明，受保护的批量注解不能被覆盖。
+
+## 生成代码的调用帧
+
+生成的最外层 Point 调用使用一次性的 `aop.PointFrame`，与业务结果共同分配。包级元数据只供生成代码读取。只有切面调用 Receiver 时才会传递接收者。原有 Invoke 系列函数继续可用。不要缓存或复用已经结束的调用帧。

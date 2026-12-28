@@ -245,3 +245,23 @@ func TestAnnotationScope(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestPointFrameLifetime(t *testing.T) {
+	var f aop.PointFrame
+	var saved aop.Point
+	m := aop.Meta{Method: "Test"}
+	advice := func(p aop.Point) {
+		saved = p
+		if p.Meta() != m {
+			t.Fatal(p.Meta())
+		}
+		_ = p.Proceed()
+	}
+	next := func() error { return nil }
+	if err := f.InvokeVoid(&m, nil, nil, advice, next); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.InvokeVoid(&m, nil, nil, advice, next); err != aop.ErrExpired || saved.Proceed() != aop.ErrExpired {
+		t.Fatal(err)
+	}
+}

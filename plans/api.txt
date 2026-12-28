@@ -11,6 +11,10 @@ src/aop	field Meta.Package string
 src/aop	field Meta.Receiver string
 src/aop	func (*Gate).Close()
 src/aop	func (*Gate).Enter() bool
+src/aop	func (*PointFrame).Invoke(meta *Meta, recv any, written []bool, advice func(Point) error, next func() error, slots ...Slot) error
+src/aop	func (*PointFrame).InvokeContext(ctx context.Context, meta *Meta, recv any, written []bool, advice Advice, next Next, slots ...Slot) error
+src/aop	func (*PointFrame).InvokeContextVoid(ctx context.Context, meta *Meta, recv any, written []bool, advice func(context.Context, Point), next Next, slots ...Slot) error
+src/aop	func (*PointFrame).InvokeVoid(meta *Meta, recv any, written []bool, advice func(Point), next func() error, slots ...Slot) error
 src/aop	func (AnnotationSpec[A]).With(value A) Hook
 src/aop	func (AnnotationSpec[A]).WithFunc(fn func() A) Hook
 src/aop	func (AnnotationSpec[A]).WithMetaFunc(fn func(Meta) A) Hook
@@ -60,6 +64,7 @@ src/aop	type Lazy[T any] struct
 src/aop	type Meta struct
 src/aop	type Next func(context.Context) error
 src/aop	type Point struct
+src/aop	type PointFrame struct
 src/aop	type Slot struct
 src/aop	var ErrBinding error
 src/aop	var ErrExpired error

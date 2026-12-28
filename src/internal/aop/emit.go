@@ -97,6 +97,7 @@ func (u *unit) entries(targets []target) ([]byte, []*provider, error) {
 	for _, imp := range g.imports {
 		fmt.Fprintf(&file, "import %s %q\n", imp.alias, imp.path)
 	}
+	file.Write(g.meta.Bytes())
 	file.Write(g.body.Bytes())
 	data, err := format.Source(file.Bytes())
 	if err != nil {
@@ -158,6 +159,7 @@ type generator struct {
 	u       *unit
 	prefix  string
 	imports []dependency
+	meta    bytes.Buffer
 	body    bytes.Buffer
 }
 
@@ -209,6 +211,7 @@ type wrapper struct {
 	results      []string
 	receiver     string
 	receiverType string
+	metaName     string
 	bodyName     string
 }
 
@@ -247,8 +250,12 @@ func (w *wrapper) returns() string {
 }
 
 func (w *wrapper) metaLiteral() string {
-	return fmt.Sprintf("%s.Meta{Package:%q,Receiver:%q,Method:%q}",
-		w.importAs(RuntimePath), w.u.pkg.Path(), w.receiverType, w.decl.Name.Name)
+	if w.metaName == "" {
+		w.metaName = w.bodyName + "Meta"
+		fmt.Fprintf(&w.meta, "var %s = %s.Meta{Package:%q,Receiver:%q,Method:%q}\n", w.metaName,
+			w.importAs(RuntimePath), w.u.pkg.Path(), w.receiverType, w.decl.Name.Name)
+	}
+	return w.metaName
 }
 
 func (w *wrapper) providerExpr(b binding) string {
@@ -405,6 +412,7 @@ func (w *wrapper) newFrame() *resultFrame {
 	name := w.prefix + "result"
 	frame := &resultFrame{written: name + ".written"}
 	w.line("var %s struct {", name)
+	w.line("point %s.PointFrame", w.importAs(RuntimePath))
 	for i, typ := range w.results[:businessResults(w.sig)] {
 		w.line("v%d %s", i, typ)
 		frame.values = append(frame.values, fmt.Sprintf("%s.v%d", name, i))
@@ -456,6 +464,11 @@ func (w *wrapper) point(h hook, tail []hook, frame *resultFrame) {
 		frame = w.newFrame()
 		prefix = errName + " := "
 	}
+	meta := w.metaLiteral()
+	if first {
+		rt = w.prefix + "result.point"
+		meta = "&" + meta
+	}
 	targetCtx := hasContext(w.sig)
 	switch {
 	case targetCtx && h.pointVoid:
@@ -467,8 +480,13 @@ func (w *wrapper) point(h hook, tail []hook, frame *resultFrame) {
 	default:
 		w.line("%s%s.Invoke(", prefix, rt)
 	}
-	w.line("%s,", w.metaLiteral())
-	w.line("%s,%s[:],", w.receiver, frame.written)
+	w.line("%s,", meta)
+	rt = w.importAs(RuntimePath)
+	recv := "nil"
+	if len(h.receivers) > 0 {
+		recv = w.receiver
+	}
+	w.line("%s,%s[:],", recv, frame.written)
 	w.pointAdviceArg(h, targetCtx)
 	if targetCtx {
 		w.line("func(%s %s) error {", w.args[0], w.typeName(w.sig.Params().At(0).Type()))

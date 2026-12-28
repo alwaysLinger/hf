@@ -387,6 +387,12 @@ func (p plan) preview(index int) (string, error) {
 		}
 	}
 	out.WriteString("\n")
+	if meta := metadataDecl(file, body.Name.Name+"Meta"); meta != nil {
+		if err := format.Node(&out, fset, meta); err != nil {
+			return "", err
+		}
+		out.WriteString("\n\n")
+	}
 	out.Write(data[fset.Position(entry.Pos()).Offset:fset.Position(entry.End()).Offset])
 	out.WriteString("\n\n// Extracted body\n")
 	if err := format.Node(&out, p.fset, body); err != nil {
@@ -426,4 +432,15 @@ func targetUsesProvider(t target, prov *provider) bool {
 		}
 	}
 	return false
+}
+
+func metadataDecl(file *ast.File, name string) *ast.GenDecl {
+	for _, d := range file.Decls {
+		if gen, ok := d.(*ast.GenDecl); ok && gen.Tok == token.VAR {
+			if gen.Specs[0].(*ast.ValueSpec).Names[0].Name == name {
+				return gen
+			}
+		}
+	}
+	return nil
 }

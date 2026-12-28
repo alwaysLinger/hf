@@ -180,6 +180,12 @@ func (p plan) snapshots(out map[string]*bytes.Buffer) error {
 		}
 		fmt.Fprintf(b, "// Woven order: %s\n", strings.Join(names, " -> "))
 		var code bytes.Buffer
+		if meta := metadataDecl(f, t.decl.Name.Name+"Meta"); meta != nil {
+			if err := format.Node(&code, fs, meta); err != nil {
+				return err
+			}
+			code.WriteByte('\n')
+		}
 		if err := format.Node(&code, fs, fn); err != nil {
 			return err
 		}
