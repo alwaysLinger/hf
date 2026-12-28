@@ -581,3 +581,35 @@ func TestMainCall(t *testing.T){main()}
 	}
 	runCmd(t, dir, bin, "go", "test", "-count=1", ".")
 }
+
+func TestAOPExternalPointStamp(t *testing.T) {
+	if testing.Short() {
+		t.Skip("requires child Go builds")
+	}
+	t.Setenv("GOWORK", "off")
+	t.Setenv("GOFLAGS", "")
+	t.Setenv("GOPROXY", "off")
+	root, err := filepath.Abs("../../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	bin := filepath.Join(t.TempDir(), "hf.exe")
+	runCmd(t, root, "go", "build", "-o", bin, "./src/cmd/hf")
+	dir, ext := t.TempDir(), t.TempDir()
+	writeTestFile(t, dir, "go.mod", fmt.Sprintf("module example.org/app\ngo 1.26.0\nrequire github.com/hyperf/hf v0.0.0\nreplace github.com/hyperf/hf => %q\nrequire example.org/policy v0.0.0\nreplace example.org/policy => %q\n", filepath.ToSlash(root), filepath.ToSlash(ext)))
+	writeTestFile(t, ext, "go.mod", "module example.org/policy\ngo 1.26.0\nrequire github.com/hyperf/hf v0.0.0\n")
+	writeTestFile(t, dir, "main.go", `package main
+import ("example.org/policy"; a "github.com/hyperf/hf/src/aop")
+func Run(x int){}
+var _=a.Bind(Run,a.Around(policy.Wrap))
+func main(){Run(1)}
+`)
+	const src = `package policy
+import a "github.com/hyperf/hf/src/aop"
+func Wrap(p a.Point){if false{_,_=a.Arg[int](p,"x")};_=p.Proceed()}
+`
+	writeTestFile(t, ext, "policy.go", src)
+	runCmd(t, dir, bin, "go", "build", ".")
+	writeTestFile(t, ext, "policy.go", strings.Replace(src, `"x"`, `"y"`, 1))
+	runCmdFail(t, dir, bin, `missing parameter "y"`, "go", "build", ".")
+}

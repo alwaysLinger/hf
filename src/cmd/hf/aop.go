@@ -318,11 +318,9 @@ func aopProxy(module, root, tool string, args, flags []string) error {
 		base = strings.TrimSuffix(path, "_test")
 	}
 	if base != "command-line-arguments" && base != module && path != module && !strings.HasPrefix(path, module+"/") {
-		return forwardTool(tool, args)
+		return internalaop.CompileDependency(args, func(updated []string) error { return forwardTool(tool, updated) })
 	}
-	return internalaop.Compile(path, root, args, func(updated []string) error {
-		return forwardTool(tool, updated)
-	}, flags...)
+	return internalaop.Compile(path, root, args, func(updated []string) error { return forwardTool(tool, updated) }, flags...)
 }
 
 // Go keys cached actions by the compiler's -V=full result. Hash the proxy

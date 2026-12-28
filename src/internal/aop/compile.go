@@ -96,7 +96,7 @@ func Compile(path, root string, args []string, compile func([]string) error, fla
 		}
 	}
 	if !local {
-		return compile(args)
+		return CompileDependency(args, compile)
 	}
 	u := &unit{fset: token.NewFileSet(), files: files}
 	deps, err := imports(u.fset, cfg)
@@ -472,4 +472,63 @@ func archiveImporter(fset *token.FileSet, paths, aliases map[string]string) type
 
 func (u *unit) errorf(pos token.Pos, format string, args ...any) error {
 	return fmt.Errorf("%s: %s", u.fset.Position(pos), fmt.Sprintf(format, args...))
+}
+
+// CompileDependency records source-only changes to external advice without
+// weaving dependency targets. A local replace may sit outside the module
+// prefix. Use the compiler's actual input set, including build constraints.
+func CompileDependency(args []string, compile func([]string) error) error {
+	var cfg string
+	for i, arg := range args {
+		if arg == "-importcfg" && i+1 < len(args) {
+			cfg = args[i+1]
+		}
+		if path, ok := strings.CutPrefix(arg, "-importcfg="); ok {
+			cfg = path
+		}
+	}
+	if cfg == "" {
+		return compile(args)
+	}
+	imports, err := os.ReadFile(cfg)
+	if err != nil {
+		return err
+	}
+	if !bytes.Contains(imports, []byte(RuntimePath+"=")) {
+		return compile(args)
+	}
+	h := sha256.New()
+	var pkg string
+	for _, path := range args {
+		if !strings.HasSuffix(path, ".go") || strings.HasPrefix(path, "-") {
+			continue
+		}
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(h, "%d:", len(data))
+		h.Write(data)
+		if pkg == "" && mayExportPoint(data) {
+			tree, err := parser.ParseFile(token.NewFileSet(), path, data, parser.PackageClauseOnly)
+			if err != nil {
+				return err
+			}
+			pkg = tree.Name.Name
+		}
+	}
+	if pkg == "" {
+		return compile(args)
+	}
+	dir, err := os.MkdirTemp("", "hf-aop-dep-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(dir)
+	file := filepath.Join(dir, "hf_point_inputs.go")
+	data := fmt.Appendf(nil, "package %s\nvar hf_point_%x struct{}\n", pkg, h.Sum(nil))
+	if err = os.WriteFile(file, data, 0600); err != nil {
+		return err
+	}
+	return compile(trimPaths(append(slices.Clone(args), file), dir))
 }
