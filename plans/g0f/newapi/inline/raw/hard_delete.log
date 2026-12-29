@@ -1,6 +1,0 @@
-=== RUN   TestDeleteContract
-    zz_check_test.go:57: step=first check=physical got=[2 3] want=[1 2 3]
-    zz_check_test.go:57: step=repeat check=physical got=[2 3] want=[1 2 3]
-    zz_check_test.go:57: step=last check=physical got=[2 3] want=[1 2 3]
---- FAIL: TestDeleteContract (0.05s)
-FAIL

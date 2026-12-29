@@ -1,2 +1,0 @@
-SOURCE/model/channel_priority.go:338:9: Contracts: G0RG use the transactional handle inside this callback (tx.go:9)
-SOURCE/model/channel_priority.go:381:9: Contracts: G0RG use the transactional handle inside this callback (tx.go:9)

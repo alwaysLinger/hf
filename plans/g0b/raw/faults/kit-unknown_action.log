@@ -1,5 +1,0 @@
-$ go build .
-# g0b.local/kit/probe0wwykl63
-./adapter.go:12:32: svc.RetryX undefined (type *core.Service has no field or method RetryX)
-
-exit 1

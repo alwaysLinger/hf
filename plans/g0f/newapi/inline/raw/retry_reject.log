@@ -1,4 +1,0 @@
-=== RUN   TestDeleteContract
-    zz_fixture_test.go:64: step=repeat check=body got=map[message:already deleted success:false] want=map[data:<nil> message: success:true]
---- FAIL: TestDeleteContract (0.04s)
-FAIL

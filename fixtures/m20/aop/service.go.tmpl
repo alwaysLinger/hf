@@ -1,0 +1,89 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"os"
+	"sync"
+
+	"github.com/hyperf/hf/aspect"
+)
+
+type request struct {
+	Key   string
+	Steps []string
+}
+
+type result struct {
+	Value, Error string
+	Steps        []string
+}
+
+type Reader struct{}
+type method = aspect.Method[*request, string]
+
+//hyperf:weave rule 10 ReadOne
+func (r *Reader) guard(_ string, next method) method {
+	return func(ctx context.Context, in *request) (string, error) {
+		in.Steps = append(in.Steps, "guard")
+		if in.Key == "private" {
+			return "denied", nil
+		}
+		return next(ctx, in)
+	}
+}
+
+//hyperf:weave rule 100 Read* ReadOne
+func (r *Reader) trace(name string, next method) method {
+	return func(ctx context.Context, in *request) (string, error) {
+		in.Steps = append(in.Steps, "before:"+name)
+		defer func() { in.Steps = append(in.Steps, "after:"+name) }()
+		return next(ctx, in)
+	}
+}
+
+//hyperf:weave ReadOne rules
+func (r *Reader) readOne(ctx context.Context, in *request) (string, error) {
+	in.Steps = append(in.Steps, "read")
+	if in.Key == "fail" {
+		return "", errors.New("failed")
+	}
+	return "item:" + in.Key, nil
+}
+
+//hyperf:weave ReadThrough rules
+func (r *Reader) readThrough(ctx context.Context, in *request) (string, error) {
+	in.Steps = append(in.Steps, "through")
+	return r.ReadOne(ctx, in)
+}
+
+func (r *Reader) Status(_ context.Context, in *request) (string, error) {
+	in.Steps = append(in.Steps, "status")
+	return in.Key, nil
+}
+
+func main() {
+	var input [][2]string
+	if err := json.NewDecoder(os.Stdin).Decode(&input); err != nil {
+		panic(err)
+	}
+	reader := new(Reader)
+	methods := map[string]method{"ReadOne": reader.ReadOne, "ReadThrough": reader.ReadThrough, "Status": reader.Status}
+	rows := make([]result, len(input))
+	var group sync.WaitGroup
+	for i, c := range input {
+		group.Go(func() {
+			in := &request{Key: c[1]}
+			value, err := methods[c[0]](context.Background(), in)
+			rows[i] = result{Value: value, Steps: in.Steps}
+			if err != nil {
+				rows[i].Error = err.Error()
+			}
+		})
+	}
+	group.Wait()
+	if err := json.NewEncoder(os.Stdout).Encode(rows); err != nil {
+		panic(err)
+	}
+}

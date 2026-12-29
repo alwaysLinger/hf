@@ -1,1 +1,0 @@
-src/cache	func (*Store).RememberAhead(ctx context.Context, key string, ttl time.Duration, ahead time.Duration, load func(context.Context) ([]byte, error)) ([]byte, error)

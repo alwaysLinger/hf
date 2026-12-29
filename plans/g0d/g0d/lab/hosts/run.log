@@ -1,7 +1,0 @@
-plan.json: OK
-newapi.tgz: OK
-gotify.tgz: OK
-newapi 6/6 repeat exact, drift only: group-list
-newapi 2885 files restored and core regression passed twice
-gotify 6/6 repeat exact, drift only: page-first
-gotify 286 files restored and core regression passed twice

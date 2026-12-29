@@ -1,0 +1,93 @@
+package transport
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"os"
+
+	"github.com/hyperf/hf/logger"
+	"github.com/hyperf/hf/resource"
+	"github.com/hyperf/hf/serializer"
+	"github.com/hyperf/hf/web"
+	"{{module}}/modules/orders"
+)
+
+//hyperf:provide
+func Exceptions() (*web.ExceptionChain, error) {
+	factory, err := logger.New(map[string]logger.Channel{"stderr": {Writer: os.Stderr}})
+	if err != nil {
+		return nil, err
+	}
+	log, err := factory.Get("orders", "stderr")
+	if err != nil {
+		return nil, err
+	}
+	return &web.ExceptionChain{web.JSONExceptions(log)}, nil
+}
+
+//hyperf:route GET /healthz
+func Health(_ *http.Request, ledger *orders.Ledger) (web.Response, error) {
+	if !ledger.Ready() {
+		return web.Response{}, &web.HTTPError{Status: 503, Message: "not ready"}
+	}
+	return web.Text(200, "ok"), nil
+}
+
+type receipt struct {
+	ID     string `json:"id"`
+	Amount string `json:"amount"`
+	Label  string `json:"label"`
+}
+
+func project(r orders.Record) receipt { return receipt{r.ID, r.Amount, r.Label} }
+
+func receiptResponse(r orders.Record, created bool, err error) (web.Response, error) {
+	switch {
+	case errors.Is(err, orders.ErrInvalid):
+		return web.Response{}, &web.HTTPError{Status: 422, Message: "invalid order"}
+	case errors.Is(err, orders.ErrMissing):
+		return web.Response{}, &web.HTTPError{Status: 404, Message: "missing order"}
+	case errors.Is(err, orders.ErrConflict):
+		return web.Response{}, &web.HTTPError{Status: 409, Message: "conflict"}
+	case err != nil:
+		return web.Response{}, err
+	}
+	res, err := web.JSON(200, resource.Project(r, project))
+	if err == nil && created {
+		res.Status = 201
+		res.Headers.Set("Location", "/orders/"+r.ID+"/receipt")
+	}
+	return res, err
+}
+
+//hyperf:route POST /orders
+func Place(r *http.Request, ledger *orders.Ledger) (web.Response, error) {
+	input, err := web.BindJSON(r, 4096, orders.OrderForm())
+	if err != nil {
+		return web.Response{}, err
+	}
+	return receiptResponse(ledger.Place(r.Context(), input))
+}
+
+//hyperf:route GET /orders/{id}/receipt
+func GetReceipt(r *http.Request, ledger *orders.Ledger) (web.Response, error) {
+	record, err := ledger.Find(r.Context(), r.PathValue("id"))
+	return receiptResponse(record, false, err)
+}
+
+//hyperf:command receipt
+//hf:summary Print a stored order receipt as JSON.
+//hf:usage receipt ID
+//hf:example receipt 42
+func Receipt(ctx context.Context, args []string, ledger *orders.Ledger) (string, error) {
+	if len(args) != 1 {
+		return "", errors.New("usage: receipt ID")
+	}
+	record, err := ledger.Find(ctx, args[0])
+	if err != nil {
+		return "", err
+	}
+	data, err := serializer.Encode(resource.Project(record, project))
+	return string(data), err
+}

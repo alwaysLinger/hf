@@ -1,8 +1,0 @@
-go version go1.27.0 linux/amd64
-<work>/shop: 38 declarations, 14 constructors
-created <work>/shop/modules/service_greeting/entry.go (POST /services/greeting, RPC /greeting/run, service:greeting TEXT, job:greeting ID TEXT)
-<work>/shop/dist
-app: OK
-mounted secrets and doctor OK; missing file, duplicate source, empty app name and insufficient shutdown budget refused before LISTEN
-MySQL schema and authenticated Redis verified; Redis stop/restart: readiness 200 -> 503 -> 200, liveness 200, same PID
-SIGTERM: draining readiness 503, business 503, liveness 200, clean exit 0

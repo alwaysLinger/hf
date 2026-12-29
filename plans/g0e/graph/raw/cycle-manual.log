@@ -1,8 +1,0 @@
-$ gofmt -w manual.go model.go policies.go resources.go
-exit=0
-$ go build .
-# g0e.local/core
-./manual.go:5:27: not enough arguments in call to OpenJournal
-	have (*Env)
-	want (*Env, *Store)
-exit=1

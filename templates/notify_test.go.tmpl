@@ -1,0 +1,30 @@
+package main
+
+import (
+ "context"
+ "errors"
+ "testing"
+
+ "github.com/hyperf/hf/di"
+ "github.com/hyperf/hf/queue"
+ "{{module}}/modules/store"
+ "{{module}}/wired"
+)
+
+func TestNotificationWorker(t *testing.T){
+ t.Setenv("HF_ORDER_DIR",t.TempDir())
+ app,err:=wired.Build()
+ if err!=nil{t.Fatal(err)}
+ t.Cleanup(func(){if err:=app.Close();err!=nil{t.Error(err)}})
+ state,err:=di.Get[*store.State](app.Container)
+ if err!=nil{t.Fatal(err)}
+ got,err:=app.Call(t.Context(),"notify","9007199254740993")
+ if err!=nil||got!="handled notify:9007199254740993"{t.Fatalf("got %q, err %v",got,err)}
+ if _,err:=app.Call(t.Context(),"notify");err==nil{t.Fatal("accepted missing ID")}
+ if _,err:=app.Call(t.Context(),"notify","0");!errors.Is(err,queue.ErrPermanent){t.Fatal(err)}
+ ctx,cancel:=context.WithCancel(t.Context())
+ cancel()
+ if _,err:=app.Call(ctx,"notify","42");!errors.Is(err,context.Canceled){t.Fatal(err)}
+ if n:=state.Notifications.Load();n!=1{t.Fatalf("notifications=%d",n)}
+ if state.Opens.Load()!=0{t.Fatal("unrelated lazy resource opened")}
+}

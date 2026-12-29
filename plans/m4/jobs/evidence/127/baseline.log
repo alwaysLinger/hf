@@ -1,8 +1,0 @@
-
-Fatal error: Uncaught Swoole\Exception: failed to create the server. Error: Server::init_network_interface_addr_map(): getifaddrs() failed, Error: Operation not permitted[1] in <jobs>/probe.php:90
-Stack trace:
-#0 <jobs>/probe.php(90): Swoole\Server->start()
-#1 {main}
-  thrown in <jobs>/probe.php on line 90
-
-exit=255

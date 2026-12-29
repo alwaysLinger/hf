@@ -1,0 +1,15 @@
+package main
+
+import(
+ "fmt"
+ "os"
+ "github.com/hyperf/hf/kernel"
+ "{{module}}/wired"
+)
+
+//go:generate hf generate .
+func main(){
+ app,err:=wired.Build()
+ if err==nil{err=kernel.Run(app,os.Args[1:])}
+ if err!=nil{fmt.Fprintln(os.Stderr,err);os.Exit(1)}
+}

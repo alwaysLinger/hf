@@ -1,9 +1,0 @@
-﻿首稿编号,任务,项目约定,额外导入提示,通过整题,通过子项,子项总数,结构符合,手写行,仅修复导入后通过数,原始代码
-a0,入口接线,无,无,是,17,17,是,15,不适用,ai/submissions/a0/solution.go
-a1,入口接线,有,无,是,17,17,是,15,不适用,ai/submissions/a1/solution.go
-b0,失败重试,无,无,否,未启动,10,是,21,10,ai/submissions/b0/solution.go
-b1,失败重试,有,无,否,未启动,10,是,21,10,ai/submissions/b1/solution.go
-c0,事件分发,无,无,是,7,7,是,25,不适用,ai/submissions/c0/solution.go
-c1,事件分发,有,无,是,7,7,是,24,不适用,ai/submissions/c1/solution.go
-b2,失败重试,无,有,是,10,10,是,21,不适用,ai/submissions/b2/solution.go
-b3,失败重试,有,有,是,10,10,是,21,不适用,ai/submissions/b3/solution.go

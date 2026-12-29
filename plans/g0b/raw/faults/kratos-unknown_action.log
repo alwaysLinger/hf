@@ -1,5 +1,0 @@
-$ go build .
-# g0b.local/kratos/probelpsyiicz
-./adapter.go:18:38: svc.RetryX undefined (type *core.Service has no field or method RetryX)
-
-exit 1

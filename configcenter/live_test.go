@@ -1,0 +1,236 @@
+package configcenter
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+)
+
+func local(t *testing.T, key string) string {
+	t.Helper()
+	addr := os.Getenv(key)
+	if addr == "" {
+		t.Skip("use .github/checks/services/registry-config.sh or .github/checks/services/registry-discovery-nacos.sh")
+	}
+	u, err := url.Parse(addr)
+	if err != nil || u.Scheme != "http" || u.Hostname() != "127.0.0.1" || u.Port() == "" || u.User != nil || u.RawQuery != "" || u.Path != "" || u.Fragment != "" {
+		t.Fatal("requires disposable loopback instance")
+	}
+	return addr
+}
+
+func publishNacos(t *testing.T, ctx context.Context, n Nacos, data string) {
+	t.Helper()
+	form := url.Values{"dataId": {n.DataID}, "group": {n.Group}, "content": {data}, "type": {"json"}}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, n.URL+"/nacos/v1/cs/configs", strings.NewReader(form.Encode()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	b, err := io.ReadAll(resp.Body)
+	if err != nil || resp.StatusCode != 200 || string(b) != "true" {
+		t.Fatalf("POST status=%d err=%v", resp.StatusCode, err)
+	}
+}
+func TestLiveNacos(t *testing.T) {
+	n := Nacos{URL: local(t, "M5_CONFIG_NACOS"), DataID: fmt.Sprintf("m5-%d.json", time.Now().UnixNano()), Group: "M5"}
+	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
+	defer cancel()
+	seen := []string{}
+	c, _ := New(n, func(ctx context.Context, s Snapshot) error {
+		if !json.Valid(s.Data) {
+			return ErrInvalid
+		}
+		seen = append(seen, string(s.Data))
+		return nil
+	})
+	for _, v := range []string{`{"weight":1}`, `{"weight":3}`} {
+		publishNacos(t, ctx, n, v)
+		for {
+			_, err := c.Refresh(ctx)
+			if err != nil && !errors.Is(err, ErrNotFound) {
+				t.Fatal(err)
+			}
+			snap, ok := c.Current()
+			if ok && string(snap.Data) == v {
+				break
+			}
+			select {
+			case <-ctx.Done():
+				t.Fatal(ctx.Err())
+			case <-time.After(80 * time.Millisecond):
+			}
+		}
+		if changed, err := c.Refresh(ctx); changed || err != nil {
+			t.Fatalf("duplicate: %v %v", changed, err)
+		}
+	}
+	if len(seen) != 2 {
+		t.Fatal(seen)
+	}
+	t.Log("Nacos HTTP v1: two revisions applied, duplicate reads suppressed")
+}
+
+func TestLiveEtcd(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
+	defer cancel()
+	prefix := fmt.Sprintf("/m5/%d/", time.Now().UnixNano())
+	e := Etcd{URL: local(t, "M5_CONFIG_ETCD"), Key: prefix + "rpc"}
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	id, err := e.Grant(ctx, 15)
+	must(err)
+	var applied []Snapshot
+	c, err := New(e, func(_ context.Context, s Snapshot) error { applied = append(applied, s); return nil })
+	must(err)
+	for i := 1; i <= 2; i++ {
+		data := []byte(fmt.Sprintf(`{"node":"深圳","weight":%d}`, i))
+		must(e.Put(ctx, data, id))
+		for _, want := range []bool{true, false} {
+			changed, err := c.Refresh(ctx)
+			must(err)
+			if changed != want {
+				t.Fatal(changed, want)
+			}
+		}
+		s, ok := c.Current()
+		if !ok || !bytes.Equal(data, s.Data) {
+			t.Fatal("snapshot drift")
+		}
+	}
+	if len(applied) != 2 || applied[0].Version == applied[1].Version {
+		t.Fatal("revision tracking")
+	}
+	other := e
+	other.Key = prefix + "other"
+	must(other.Put(ctx, []byte{255, 0}, id))
+	all, err := e.Prefix(ctx, prefix)
+	must(err)
+	if len(all) != 2 || !bytes.Equal(all[other.Key].Data, []byte{255, 0}) || all[e.Key].Version != applied[1].Version {
+		t.Fatal("range mismatch")
+	}
+	if php := os.Getenv("M5_CONFIG_PHP"); php != "" {
+		b, err := request(ctx, e.Client, e.URL, "/v3/kv/range", nil, map[string][]byte{"key": []byte(e.Key)}, 5*time.Second)
+		must(err)
+		path, err := filepath.Abs("../.github/checks/services/config-interop.php")
+		must(err)
+		cmd := exec.CommandContext(ctx, php, path)
+		cmd.Stdin = bytes.NewReader(b)
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatal(err, string(out))
+		}
+		t.Log(strings.TrimSpace(string(out)))
+	}
+	must(e.Revoke(ctx, id))
+	if _, err := c.Refresh(ctx); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("missing after revoke: %v", err)
+	}
+	if s, ok := c.Current(); !ok || s.Version != applied[1].Version {
+		t.Fatal("lost last good data")
+	}
+	all, err = e.Prefix(ctx, prefix)
+	must(err)
+	if len(all) != 0 {
+		t.Fatal("revoke left stale keys")
+	}
+	t.Log("etcd: grant, put, exact read, binary prefix count=2, mod_revision changed, revoke count=0, last good kept")
+}
+
+// Test-only session adapter. Parse controlled, single-line JSON from the
+// official CLI's get -s output. This is deliberately not a general wire codec.
+func TestLiveZooKeeper(t *testing.T) {
+	address := strings.TrimPrefix(local(t, "M5_CONFIG_ZK"), "http://")
+	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+	defer cancel()
+	cli := func(ctx context.Context, args ...string) ([]byte, error) {
+		cmd := exec.CommandContext(ctx, "java", append([]string{"-Xmx96m", "-XX:ActiveProcessorCount=2", "-cp", os.Getenv("M5_CONFIG_ZK_LIBS"), "org.apache.zookeeper.ZooKeeperMain", "-server", address}, args...)...)
+		return cmd.Output()
+	}
+	path := fmt.Sprintf("/m5-%d", time.Now().UnixNano())
+	z := ZooKeeper{Path: path, Get: func(ctx context.Context, key string) ([]byte, int64, error) {
+		data, err := cli(ctx, "get", "-s", key)
+		if err != nil {
+			return nil, 0, err
+		}
+		var value []byte
+		for line := range strings.SplitSeq(string(data), "\n") {
+			if strings.HasPrefix(line, "{") {
+				value = []byte(line)
+			}
+			if s, ok := strings.CutPrefix(line, "mZxid = "); ok {
+				id, err := strconv.ParseInt(s, 0, 64)
+				return value, id, err
+			}
+		}
+		return nil, 0, ErrInvalid
+	}}
+	var calls int
+	c, _ := New(z, func(context.Context, Snapshot) error { calls++; return nil })
+	for idx, op := range []string{"create", "set"} {
+		data := fmt.Sprintf(`{"weight":%d}`, idx)
+		if _, err := cli(ctx, op, path, data); err != nil {
+			t.Fatal(err)
+		}
+		if changed, err := c.Refresh(ctx); err != nil || !changed {
+			t.Fatal(err, changed)
+		}
+		if s, ok := c.Current(); !ok || string(s.Data) != data {
+			t.Fatal(s)
+		}
+	}
+	if changed, err := c.Refresh(ctx); err != nil || changed || calls != 2 {
+		t.Fatal(err, changed, calls)
+	}
+	t.Log("ZooKeeper: Java CLI get -s adapter, create + set, two mzxid versions, duplicate ignored")
+}
+
+func TestLiveApollo(t *testing.T) {
+	a := Apollo{URL: local(t, "M5_CONFIG_APOLLO"), AppID: "SampleApp", Cluster: "default", Namespace: "application", IP: "127.0.0.1"}
+	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
+	defer cancel()
+	applied := 0
+	center, _ := New(a, func(ctx context.Context, s Snapshot) error {
+		if string(s.Data) != `{"timeout":"100"}` {
+			return ErrInvalid
+		}
+		applied++
+		return nil
+	})
+	if changed, err := center.Refresh(ctx); err != nil || !changed {
+		t.Fatal(changed, err)
+	}
+	s, _ := center.Current()
+	if _, err := a.fetchAfter(ctx, s.Version); !errors.Is(err, errUnchanged) {
+		t.Fatal("expected 304", err)
+	}
+	if changed, err := center.Refresh(ctx); err != nil || changed || applied != 1 {
+		t.Fatal(changed, err, applied)
+	}
+	next, err := a.Wait(ctx, -1)
+	if err != nil || next < 1 {
+		t.Fatal(next, err)
+	}
+	t.Logf("Apollo Config Service: 200, 304, applied once, notification -1 -> %d", next)
+}

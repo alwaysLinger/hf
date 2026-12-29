@@ -1,5 +1,0 @@
-database/application.go:153:10: d.DB bypasses the transaction opened with Transaction; use tx instead [outer-handle]
-database/application.go:171:13: d.DB bypasses the transaction opened with Transaction; use tx instead [outer-handle]
-database/application.go:172:10: writer bypasses the transaction opened with Transaction; use tx instead [outer-handle]
-database/application.go:190:10: d.DB bypasses the transaction opened with Transaction; use tx instead [outer-handle]
-database/application.go:209:17: d.DB bypasses the transaction opened with Transaction; use tx instead [outer-handle]

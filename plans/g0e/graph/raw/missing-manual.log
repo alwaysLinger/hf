@@ -1,6 +1,0 @@
-$ gofmt -w manual.go model.go policies.go resources.go
-exit=0
-$ go build .
-# g0e.local/core
-./manual.go:10:15: undefined: OpenStore
-exit=1

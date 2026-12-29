@@ -1,0 +1,25 @@
+package {{name}}
+
+import (
+ "context"
+ "errors"
+ "net/http"
+ "github.com/hyperf/hf/web"
+)
+
+type Service struct{}
+
+func NewService() *Service { return &Service{} }
+
+func (s *Service) Message() string { return "{{name}}" }
+
+//hyperf:route GET /{{name}}
+func Index(_ *http.Request,s *Service)(web.Response,error){return web.Text(200,s.Message()),nil}
+
+//hyperf:command {{name}}
+//hf:summary Print the module name.
+//hf:usage {{name}}
+func Show(_ context.Context,args []string,s *Service)(string,error){
+ if len(args)!=0{return "",errors.New("usage: {{name}}")}
+ return s.Message(),nil
+}

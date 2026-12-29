@@ -1,4 +1,0 @@
-=== RUN   TestDeleteContract
-    zz_fixture_test.go:64: step=bad check=status got=400 want=200
---- FAIL: TestDeleteContract (0.04s)
-FAIL

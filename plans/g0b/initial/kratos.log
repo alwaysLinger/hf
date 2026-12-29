@@ -1,5 +1,0 @@
-# google.golang.org/grpc/internal/transport
-../../workg0b/mod/google.golang.org/grpc@v1.81.0/internal/transport/handler_server.go:271:18: undefined: http2.TrailerPrefix
-FAIL	g0b.local/kratos/v1 [build failed]
-FAIL	g0b.local/kratos/v2 [build failed]
-FAIL

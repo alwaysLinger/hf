@@ -1,9 +1,0 @@
-go version go1.26.12 linux/amd64
-google.golang.org/grpc v1.79.3
-google.golang.org/protobuf v1.36.10
-=== RUN   TestLiveCheckoutGRPC
-    grpc_test.go:185: Checkout: Find status 0/3/5, Exchange 3 ordered replies, BIGINT/DECIMAL/nested JSON exact, EOF, cancellation isolated, connection reused
-    grpc_test.go:187: shop: HTTP order writes read by standalone gRPC through shared SQL repository, SIGTERM clean
---- PASS: TestLiveCheckoutGRPC (0.14s)
-PASS
-ok  	github.com/huangdijia/hyperf-go/src/modules/checkout	0.174s

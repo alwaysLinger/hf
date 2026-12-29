@@ -1,1 +1,0 @@
-src/modelcache	func (*Model[T, K]).WithInvalidations(q *Invalidations) (*Model[T, K], error)

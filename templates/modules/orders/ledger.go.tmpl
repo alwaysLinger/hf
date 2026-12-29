@@ -1,0 +1,156 @@
+package orders
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"io/fs"
+	"os"
+	"regexp"
+	"strconv"
+	"sync"
+
+	"github.com/hyperf/hf/config"
+	"github.com/hyperf/hf/filesystem"
+	"github.com/hyperf/hf/kernel"
+	"github.com/hyperf/hf/validation"
+)
+
+var (
+	ErrInvalid    = errors.New("expected a positive decimal ID and an amount like 12.34")
+	ErrConflict   = errors.New("order ID already used for a different amount")
+	ErrMissing    = errors.New("receipt not found")
+	amountPattern = regexp.MustCompile(`^(0|[1-9][0-9]{0,15})\.[0-9]{2}$`)
+)
+
+type Request struct {
+	ID     string `json:"id"`
+	Amount string `json:"amount"`
+}
+
+type Record struct {
+	Request
+	Label string `json:"label"`
+}
+
+func validID(id string) bool {
+	n, err := strconv.ParseUint(id, 10, 64)
+	return err == nil && n != 0 && strconv.FormatUint(n, 10) == id
+}
+
+func (r Request) valid() bool {
+	return validID(r.ID) && validAmount(r.Amount)
+}
+
+func validAmount(s string) bool { return amountPattern.MatchString(s) && s != "0.00" }
+
+// Public sandbox. Reuse domain constraints for early field-level feedback.
+func OrderForm() validation.FormRequest[Request] {
+	return validation.FormRequest[Request]{Authorize: validation.Allow, Fields: []validation.Field{
+		{Path: "id", Rules: []validation.Rule{validation.Required(), validation.Custom("order_id", func(v any) bool { s, _ := v.(string); return validID(s) })}},
+		{Path: "amount", Rules: []validation.Rule{validation.Required(), validation.Custom("amount", func(v any) bool { s, _ := v.(string); return validAmount(s) })}},
+	}}
+}
+
+// Ledger is a single-writer example. The CLI can read committed files while
+// one server is running. Use a database for competing writers or transactions.
+type Ledger struct {
+	mu       sync.Mutex
+	checkout *Service
+	files    *filesystem.Local
+}
+
+func NewLedger(s *Service) *Ledger { return &Ledger{checkout: s} }
+
+//hyperf:boot 50
+func MountLedger(cfg *config.Repository, lifecycle *kernel.Lifecycle, l *Ledger) error {
+	dir, ok := cfg.Get("shop.order_dir", nil).(string)
+	if !ok || dir == "" {
+		return errors.New("shop.order_dir must be a non-empty path")
+	}
+	return lifecycle.Append(kernel.Hook{
+		Name: "order-ledger",
+		Start: func(ctx context.Context) error {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			if err := os.MkdirAll(dir, 0700); err != nil {
+				return err
+			}
+			files, err := filesystem.NewLocal(dir)
+			if err == nil {
+				l.files = files
+			}
+			return err
+		},
+		Stop: func(context.Context) error {
+			if l.files == nil {
+				return nil
+			}
+			err := l.files.Close()
+			l.files = nil
+			return err
+		},
+	})
+}
+
+func (l *Ledger) Ready() bool { return l.files != nil }
+
+func (l *Ledger) Find(ctx context.Context, id string) (Record, error) {
+	if !validID(id) {
+		return Record{}, ErrInvalid
+	}
+	f, err := l.files.Open(ctx, id+".json")
+	if errors.Is(err, fs.ErrNotExist) {
+		return Record{}, ErrMissing
+	}
+	if err != nil {
+		return Record{}, err
+	}
+	defer f.Close()
+	const max = 4096
+	data, err := io.ReadAll(io.LimitReader(f, max+1))
+	if err != nil {
+		return Record{}, err
+	}
+	var record Record
+	if len(data) > max || json.Unmarshal(data, &record) != nil || !record.valid() || record.ID != id || record.Label == "" {
+		return Record{}, errors.New("corrupt receipt")
+	}
+	return record, nil
+}
+
+// Place serializes the read/compare/write sequence. Listeners only compute
+// in-memory values. External side effects would need a transactional outbox.
+func (l *Ledger) Place(ctx context.Context, req Request) (Record, bool, error) {
+	if !req.valid() {
+		return Record{}, false, ErrInvalid
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	old, err := l.Find(ctx, req.ID)
+	switch {
+	case err == nil:
+		if old.Request != req {
+			return Record{}, false, ErrConflict
+		}
+		return old, false, nil
+	case !errors.Is(err, ErrMissing):
+		return Record{}, false, err
+	}
+	paid, err := l.checkout.Checkout(ctx, req.ID)
+	if err != nil {
+		return Record{}, false, err
+	}
+	record := Record{Request: req, Label: paid.Label}
+	data, err := json.Marshal(record)
+	if err != nil {
+		return Record{}, false, err
+	}
+	if err = l.files.Put(ctx, req.ID+".json", bytes.NewReader(data)); err != nil {
+		return Record{}, false, err
+	}
+	return record, true, nil
+}

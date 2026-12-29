@@ -1,8 +1,0 @@
-go version go1.26.12 linux/amd64
-9408c9c7b08280c264d7ae1868792359a32c4dd1 v9.17.2
-misses=512 allocated=4627 live=2571 bytes=165360
-misses=1024 allocated=9239 live=5131 bytes=332624
-df357ce818b7b8d5dd9e5b176302b0c1b2c936b8 v9.17.3
-misses=512 allocated=5129 live=15 bytes=1120
-misses=1024 allocated=10252 live=17 bytes=1280
-M42: retained dial queue reproduced on v9.17.2 and bounded on v9.17.3

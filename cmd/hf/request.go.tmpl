@@ -1,0 +1,24 @@
+package request_{{name}}
+
+import (
+	"context"
+	"net/http"
+
+	"github.com/hyperf/hf/validation"
+	"github.com/hyperf/hf/web"
+)
+
+type Input struct {
+	Text string `json:"text"`
+}
+
+// Bind denies access when authorize is nil. Use validation.Allow only for
+// endpoints deliberately open to the public.
+func Bind(r *http.Request, authorize func(context.Context) (bool, error)) (Input, error) {
+	return web.BindJSON(r, 16<<10, validation.FormRequest[Input]{
+		Authorize: authorize,
+		Fields: []validation.Field{
+			{Path: "text", Rules: []validation.Rule{validation.Required(), validation.Length(1, 128)}},
+		},
+	})
+}

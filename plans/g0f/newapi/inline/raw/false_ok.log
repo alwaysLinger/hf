@@ -1,4 +1,0 @@
-=== RUN   TestDeleteContract
-    zz_fixture_test.go:64: step=closed check=body got=map[data:<nil> message: success:true] want=map[message:sql: database is closed success:false]
---- FAIL: TestDeleteContract (0.04s)
-FAIL

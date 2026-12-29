@@ -1,5 +1,0 @@
-=== RUN   TestCrossEntry
-    zz_cross_entry_test.go:74: stored=2
---- PASS: TestCrossEntry (0.01s)
-PASS
-ok  	command-line-arguments	0.016s

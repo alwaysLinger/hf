@@ -1,0 +1,456 @@
+{
+  "format": "hf/v1",
+  "entries": [
+    {
+      "kind": "command",
+      "symbol": "github.com/hyperf/hf/modules/checkout.OpenAPI",
+      "source": "modules/checkout/contracts.go:11",
+      "arguments": [
+        "openapi"
+      ]
+    },
+    {
+      "kind": "command",
+      "symbol": "github.com/hyperf/hf/modules/checkout.GRPC",
+      "source": "modules/checkout/grpc.go:96",
+      "arguments": [
+        "grpc"
+      ],
+      "inputs": [
+        "*database/sql.DB \u003c- github.com/hyperf/hf/modules/checkout.Database"
+      ]
+    },
+    {
+      "kind": "config",
+      "symbol": "github.com/hyperf/hf/modules/checkout.ConfigProvider",
+      "source": "modules/checkout/jobs.go:39"
+    },
+    {
+      "kind": "provide",
+      "symbol": "github.com/hyperf/hf/modules/checkout.NewJobs",
+      "source": "modules/checkout/jobs.go:78",
+      "inputs": [
+        "*database/sql.DB \u003c- github.com/hyperf/hf/modules/checkout.Database",
+        "*github.com/redis/go-redis/v9.Client \u003c- github.com/hyperf/hf/modules/checkout.Cache",
+        "*github.com/hyperf/hf/config.Repository \u003c- config.Repository"
+      ]
+    },
+    {
+      "kind": "command",
+      "symbol": "github.com/hyperf/hf/modules/checkout.Worker",
+      "source": "modules/checkout/jobs.go:127",
+      "arguments": [
+        "worker"
+      ],
+      "inputs": [
+        "*github.com/hyperf/hf/modules/checkout.Jobs \u003c- github.com/hyperf/hf/modules/checkout.NewJobs"
+      ]
+    },
+    {
+      "kind": "command",
+      "symbol": "github.com/hyperf/hf/modules/checkout.Reconcile",
+      "source": "modules/checkout/jobs.go:199",
+      "arguments": [
+        "reconcile"
+      ],
+      "inputs": [
+        "*github.com/hyperf/hf/modules/checkout.Jobs \u003c- github.com/hyperf/hf/modules/checkout.NewJobs"
+      ]
+    },
+    {
+      "kind": "command",
+      "symbol": "github.com/hyperf/hf/modules/checkout.Schedule",
+      "source": "modules/checkout/jobs.go:207",
+      "arguments": [
+        "schedule"
+      ],
+      "inputs": [
+        "*github.com/hyperf/hf/modules/checkout.Jobs \u003c- github.com/hyperf/hf/modules/checkout.NewJobs"
+      ]
+    },
+    {
+      "kind": "command",
+      "symbol": "github.com/hyperf/hf/modules/checkout.Supervise",
+      "source": "modules/checkout/jobs.go:215",
+      "arguments": [
+        "supervise"
+      ]
+    },
+    {
+      "kind": "command",
+      "symbol": "github.com/hyperf/hf/modules/checkout.JobStatus",
+      "source": "modules/checkout/jobs.go:229",
+      "arguments": [
+        "job-status"
+      ],
+      "inputs": [
+        "*database/sql.DB \u003c- github.com/hyperf/hf/modules/checkout.Database"
+      ]
+    },
+    {
+      "kind": "command",
+      "symbol": "github.com/hyperf/hf/modules/checkout.Replay",
+      "source": "modules/checkout/jobs.go:248",
+      "arguments": [
+        "replay"
+      ],
+      "inputs": [
+        "*database/sql.DB \u003c- github.com/hyperf/hf/modules/checkout.Database"
+      ]
+    },
+    {
+      "kind": "command",
+      "symbol": "github.com/hyperf/hf/modules/checkout.Observe",
+      "source": "modules/checkout/observe.go:161",
+      "arguments": [
+        "observe"
+      ],
+      "inputs": [
+        "*github.com/hyperf/hf/modules/checkout.OrderRPC \u003c- github.com/hyperf/hf/modules/checkout.NewOrderRPC",
+        "*database/sql.DB \u003c- github.com/hyperf/hf/modules/checkout.Database",
+        "*github.com/redis/go-redis/v9.Client \u003c- github.com/hyperf/hf/modules/checkout.Cache"
+      ]
+    },
+    {
+      "kind": "provide",
+      "symbol": "github.com/hyperf/hf/modules/checkout.Database",
+      "source": "modules/checkout/orders.go:22"
+    },
+    {
+      "kind": "provide",
+      "symbol": "github.com/hyperf/hf/modules/checkout.Cache",
+      "source": "modules/checkout/orders.go:25"
+    },
+    {
+      "kind": "bind",
+      "symbol": "github.com/hyperf/hf/modules/checkout.NewService",
+      "source": "modules/checkout/orders.go:37",
+      "binding": "github.com/hyperf/hf/modules/checkout.OrderWriter",
+      "arguments": [
+        "OrderWriter"
+      ],
+      "inputs": [
+        "*database/sql.DB \u003c- github.com/hyperf/hf/modules/checkout.Database",
+        "*github.com/hyperf/hf/event.NamedDispatcher \u003c- event.NamedDispatcher"
+      ]
+    },
+    {
+      "kind": "provide",
+      "symbol": "github.com/hyperf/hf/modules/checkout.NewRequest",
+      "source": "modules/checkout/orders.go:46",
+      "scoped": true,
+      "arguments": [
+        "scoped"
+      ]
+    },
+    {
+      "kind": "event",
+      "symbol": "github.com/hyperf/hf/modules/checkout.Committed",
+      "source": "modules/checkout/orders.go:56"
+    },
+    {
+      "kind": "listen",
+      "symbol": "github.com/hyperf/hf/modules/checkout.Invalidate",
+      "source": "modules/checkout/orders.go:62",
+      "priority": 20,
+      "arguments": [
+        "20"
+      ],
+      "inputs": [
+        "*github.com/redis/go-redis/v9.Client \u003c- github.com/hyperf/hf/modules/checkout.Cache"
+      ],
+      "matches": [
+        "github.com/hyperf/hf/modules/checkout.Committed"
+      ]
+    },
+    {
+      "kind": "weave",
+      "symbol": "github.com/hyperf/hf/modules/checkout.submit",
+      "source": "modules/checkout/orders.go:116",
+      "arguments": [
+        "Submit",
+        "once",
+        "guard:50",
+        "audit:10"
+      ]
+    },
+    {
+      "kind": "route",
+      "symbol": "github.com/hyperf/hf/modules/checkout.Post",
+      "source": "modules/checkout/orders.go:181",
+      "arguments": [
+        "POST",
+        "/orders"
+      ],
+      "inputs": [
+        "github.com/hyperf/hf/modules/checkout.OrderWriter \u003c- github.com/hyperf/hf/modules/checkout.NewService",
+        "*github.com/hyperf/hf/modules/checkout.Request \u003c- github.com/hyperf/hf/modules/checkout.NewRequest"
+      ]
+    },
+    {
+      "kind": "command",
+      "symbol": "github.com/hyperf/hf/modules/checkout.Drain",
+      "source": "modules/checkout/orders.go:201",
+      "arguments": [
+        "drain"
+      ],
+      "inputs": [
+        "*github.com/hyperf/hf/modules/checkout.Service \u003c- github.com/hyperf/hf/modules/checkout.NewService"
+      ]
+    },
+    {
+      "kind": "provide",
+      "symbol": "github.com/hyperf/hf/modules/checkout.PortalForOrders",
+      "source": "modules/checkout/portal.go:36",
+      "inputs": [
+        "*database/sql.DB \u003c- github.com/hyperf/hf/modules/checkout.Database"
+      ]
+    },
+    {
+      "kind": "route",
+      "symbol": "github.com/hyperf/hf/modules/checkout.QueryOrder",
+      "source": "modules/checkout/portal.go:102",
+      "arguments": [
+        "POST",
+        "/graphql"
+      ],
+      "inputs": [
+        "*github.com/hyperf/hf/modules/checkout.Portal \u003c- github.com/hyperf/hf/modules/checkout.PortalForOrders"
+      ]
+    },
+    {
+      "kind": "command",
+      "symbol": "github.com/hyperf/hf/modules/checkout.Receipt",
+      "source": "modules/checkout/portal.go:112",
+      "arguments": [
+        "receipt"
+      ],
+      "inputs": [
+        "*github.com/hyperf/hf/modules/checkout.Portal \u003c- github.com/hyperf/hf/modules/checkout.PortalForOrders"
+      ]
+    },
+    {
+      "kind": "provide",
+      "symbol": "github.com/hyperf/hf/modules/checkout.OrderQueue",
+      "source": "modules/checkout/queue.go:20",
+      "inputs": [
+        "*database/sql.DB \u003c- github.com/hyperf/hf/modules/checkout.Database",
+        "*github.com/redis/go-redis/v9.Client \u003c- github.com/hyperf/hf/modules/checkout.Cache"
+      ]
+    },
+    {
+      "kind": "command",
+      "symbol": "github.com/hyperf/hf/modules/checkout.Relay",
+      "source": "modules/checkout/queue.go:52",
+      "arguments": [
+        "relay"
+      ],
+      "inputs": [
+        "*github.com/hyperf/hf/async.Queue \u003c- github.com/hyperf/hf/modules/checkout.OrderQueue"
+      ]
+    },
+    {
+      "kind": "command",
+      "symbol": "github.com/hyperf/hf/modules/checkout.Consume",
+      "source": "modules/checkout/queue.go:66",
+      "arguments": [
+        "consume"
+      ],
+      "inputs": [
+        "*github.com/hyperf/hf/async.Queue \u003c- github.com/hyperf/hf/modules/checkout.OrderQueue"
+      ]
+    },
+    {
+      "kind": "command",
+      "symbol": "github.com/hyperf/hf/modules/checkout.Realtime",
+      "source": "modules/checkout/realtime.go:22",
+      "arguments": [
+        "realtime"
+      ],
+      "inputs": [
+        "*github.com/hyperf/hf/modules/checkout.Portal \u003c- github.com/hyperf/hf/modules/checkout.PortalForOrders"
+      ]
+    },
+    {
+      "kind": "command",
+      "symbol": "github.com/hyperf/hf/modules/checkout.Receipts",
+      "source": "modules/checkout/receipts.go:87",
+      "arguments": [
+        "jobs"
+      ],
+      "inputs": [
+        "*github.com/hyperf/hf/modules/checkout.Jobs \u003c- github.com/hyperf/hf/modules/checkout.NewJobs",
+        "*github.com/hyperf/hf/config.Repository \u003c- config.Repository"
+      ]
+    },
+    {
+      "kind": "provide",
+      "symbol": "github.com/hyperf/hf/modules/checkout.NewOrderRPC",
+      "source": "modules/checkout/rpc.go:107",
+      "inputs": [
+        "*database/sql.DB \u003c- github.com/hyperf/hf/modules/checkout.Database"
+      ]
+    },
+    {
+      "kind": "route",
+      "symbol": "github.com/hyperf/hf/modules/checkout.OrderCall",
+      "source": "modules/checkout/rpc.go:175",
+      "arguments": [
+        "POST",
+        "/rpc"
+      ],
+      "inputs": [
+        "*github.com/hyperf/hf/modules/checkout.OrderRPC \u003c- github.com/hyperf/hf/modules/checkout.NewOrderRPC"
+      ]
+    },
+    {
+      "kind": "route",
+      "symbol": "github.com/hyperf/hf/modules/checkout.RPCMetrics",
+      "source": "modules/checkout/rpc.go:184",
+      "arguments": [
+        "GET",
+        "/rpc-metrics"
+      ],
+      "inputs": [
+        "*github.com/hyperf/hf/modules/checkout.OrderRPC \u003c- github.com/hyperf/hf/modules/checkout.NewOrderRPC"
+      ]
+    },
+    {
+      "kind": "command",
+      "symbol": "github.com/hyperf/hf/modules/checkout.RPCFind",
+      "source": "modules/checkout/rpc.go:195",
+      "arguments": [
+        "rpc-find"
+      ],
+      "inputs": [
+        "*github.com/hyperf/hf/modules/checkout.OrderRPC \u003c- github.com/hyperf/hf/modules/checkout.NewOrderRPC"
+      ]
+    },
+    {
+      "kind": "command",
+      "symbol": "github.com/hyperf/hf/modules/checkout.RPCTCP",
+      "source": "modules/checkout/rpc.go:213",
+      "arguments": [
+        "rpc-tcp"
+      ],
+      "inputs": [
+        "*github.com/hyperf/hf/modules/checkout.OrderRPC \u003c- github.com/hyperf/hf/modules/checkout.NewOrderRPC"
+      ]
+    },
+    {
+      "kind": "command",
+      "symbol": "github.com/hyperf/hf/modules/checkout.RPCServe",
+      "source": "modules/checkout/services.go:61",
+      "arguments": [
+        "rpc-serve"
+      ],
+      "inputs": [
+        "*github.com/hyperf/hf/modules/checkout.OrderRPC \u003c- github.com/hyperf/hf/modules/checkout.NewOrderRPC"
+      ]
+    },
+    {
+      "kind": "command",
+      "symbol": "github.com/hyperf/hf/modules/checkout.RPCGateway",
+      "source": "modules/checkout/services.go:156",
+      "arguments": [
+        "rpc-gateway"
+      ],
+      "inputs": [
+        "*github.com/hyperf/hf/modules/checkout.OrderRPC \u003c- github.com/hyperf/hf/modules/checkout.NewOrderRPC"
+      ]
+    },
+    {
+      "kind": "provide",
+      "symbol": "github.com/hyperf/hf/modules/products.NewCatalog",
+      "source": "modules/products/products.go:50",
+      "inputs": [
+        "*database/sql.DB \u003c- github.com/hyperf/hf/modules/checkout.Database",
+        "*github.com/redis/go-redis/v9.Client \u003c- github.com/hyperf/hf/modules/checkout.Cache"
+      ]
+    },
+    {
+      "kind": "provide",
+      "symbol": "github.com/hyperf/hf/modules/products.ProductErrors",
+      "source": "modules/products/products.go:101"
+    },
+    {
+      "kind": "command",
+      "symbol": "github.com/hyperf/hf/modules/products.Migrate",
+      "source": "modules/products/products.go:128",
+      "arguments": [
+        "products-migrate"
+      ],
+      "inputs": [
+        "*github.com/hyperf/hf/modules/products.Catalog \u003c- github.com/hyperf/hf/modules/products.NewCatalog"
+      ]
+    },
+    {
+      "kind": "command",
+      "symbol": "github.com/hyperf/hf/modules/products.Put",
+      "source": "modules/products/products.go:146",
+      "arguments": [
+        "product-put"
+      ],
+      "inputs": [
+        "*github.com/hyperf/hf/modules/products.Catalog \u003c- github.com/hyperf/hf/modules/products.NewCatalog"
+      ]
+    },
+    {
+      "kind": "command",
+      "symbol": "github.com/hyperf/hf/modules/products.Delete",
+      "source": "modules/products/products.go:174",
+      "arguments": [
+        "product-delete"
+      ],
+      "inputs": [
+        "*github.com/hyperf/hf/modules/products.Catalog \u003c- github.com/hyperf/hf/modules/products.NewCatalog"
+      ]
+    },
+    {
+      "kind": "command",
+      "symbol": "github.com/hyperf/hf/modules/products.Restore",
+      "source": "modules/products/products.go:182",
+      "arguments": [
+        "product-restore"
+      ],
+      "inputs": [
+        "*github.com/hyperf/hf/modules/products.Catalog \u003c- github.com/hyperf/hf/modules/products.NewCatalog"
+      ]
+    },
+    {
+      "kind": "command",
+      "symbol": "github.com/hyperf/hf/modules/products.Repair",
+      "source": "modules/products/products.go:214",
+      "arguments": [
+        "product-cache-repair"
+      ],
+      "inputs": [
+        "*github.com/hyperf/hf/modules/products.Catalog \u003c- github.com/hyperf/hf/modules/products.NewCatalog"
+      ]
+    },
+    {
+      "kind": "route",
+      "symbol": "github.com/hyperf/hf/modules/products.Show",
+      "source": "modules/products/products.go:223",
+      "arguments": [
+        "GET",
+        "/products/{id}"
+      ],
+      "inputs": [
+        "*github.com/hyperf/hf/modules/products.Catalog \u003c- github.com/hyperf/hf/modules/products.NewCatalog"
+      ]
+    }
+  ],
+  "construction": [
+    "github.com/hyperf/hf/modules/checkout.Database",
+    "github.com/hyperf/hf/modules/checkout.Cache",
+    "github.com/hyperf/hf/modules/checkout.NewJobs",
+    "github.com/hyperf/hf/modules/checkout.NewService",
+    "github.com/hyperf/hf/modules/checkout.NewRequest",
+    "github.com/hyperf/hf/modules/checkout.PortalForOrders",
+    "github.com/hyperf/hf/modules/checkout.OrderQueue",
+    "github.com/hyperf/hf/modules/checkout.NewOrderRPC",
+    "github.com/hyperf/hf/modules/products.NewCatalog",
+    "github.com/hyperf/hf/modules/products.ProductErrors"
+  ]
+}

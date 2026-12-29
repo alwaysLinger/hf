@@ -1,0 +1,27 @@
+package aspect_{{name}}
+
+import (
+	"context"
+	"strings"
+
+	"github.com/hyperf/hf/aspect"
+)
+
+// Normalize trims the input before delegating once to the business method.
+func Normalize(_ string, next aspect.Method[string, string]) aspect.Method[string, string] {
+	return func(ctx context.Context, text string) (string, error) {
+		if err := ctx.Err(); err != nil {
+			return "", err
+		}
+		return next(ctx, strings.TrimSpace(text))
+	}
+}
+
+type Service struct{}
+
+// Replace this body with business logic. Call the generated Process method
+// to run it through Normalize.
+//hyperf:weave Process once Normalize:100
+func (s *Service) process(_ context.Context, text string) (string, error) {
+	return text, nil
+}

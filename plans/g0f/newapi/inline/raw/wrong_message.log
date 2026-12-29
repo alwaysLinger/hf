@@ -1,4 +1,0 @@
-=== RUN   TestDeleteContract
-    zz_fixture_test.go:64: step=bad check=body got=map[message:sql: database is closed success:false] want=map[message:strconv.Atoi: parsing "bad": invalid syntax success:false]
---- FAIL: TestDeleteContract (0.04s)
-FAIL

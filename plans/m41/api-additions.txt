@@ -1,3 +1,0 @@
-src/queue	func (*Partitions).Do(ctx context.Context, key string, fn func(index int) error) error
-src/queue	func NewPartitions(count int) (*Partitions, error)
-src/queue	type Partitions struct

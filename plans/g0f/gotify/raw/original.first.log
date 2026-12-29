@@ -1,4 +1,0 @@
-=== RUN   TestProbe
-    zz_scenario_test.go:51: case=original attempted=[hello http-fail before plugin-fail resume barrier] callback_count=5 barrier=received
---- PASS: TestProbe (0.00s)
-PASS

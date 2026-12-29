@@ -1,5 +1,0 @@
-src.tgz: OK
-compiling original
-compiling guard
-compiling skip
-OK 15/15 in-memory checks, 4 passes and 11 explicit contract failures

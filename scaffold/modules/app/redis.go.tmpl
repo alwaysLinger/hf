@@ -1,0 +1,43 @@
+[[if .Legacy]]
+package app
+import(
+ "errors"
+ "net"
+ "time"
+
+ "github.com/redis/go-redis/v9"
+ "github.com/hyperf/hf/config"
+ [[if .Cache]]"github.com/hyperf/hf/cache"[[end]]
+)
+
+//hyperf:provide
+func Redis(c *config.Repository)(*redis.Client,func()error,error){
+ addr,_:=c.Get("redis.addr",nil).(string)
+ password,ok:=c.Get("redis.password",nil).(string)
+ if host,port,err:=net.SplitHostPort(addr);err!=nil||host==""||port==""||!ok{return nil,nil,errors.New("invalid redis configuration")}
+ rc:=redis.NewClient(&redis.Options{Addr:addr,Password:password,DialTimeout:2*time.Second,ContextTimeoutEnabled:true})
+ return rc,rc.Close,nil
+}
+[[else]]
+package app
+[[if .Cache]]
+import (
+ "github.com/redis/go-redis/v9"
+ "github.com/hyperf/hf/config"
+ "github.com/hyperf/hf/cache"
+)
+[[end]]
+[[if or (not .Queue) .RedisOnly .Cache]]
+//hyperf:component
+import _ "github.com/hyperf/hf/components/redis"
+[[else]]
+// The queue component imports the shared Redis provider.
+[[end]]
+[[end]]
+[[if .Cache]]
+//hyperf:provide
+func Cache(c *config.Repository,rc *redis.Client)(*cache.Store,error){
+ key,_:=c.Get("redis.prefix",nil).(string)
+ return cache.New(rc,key)
+}
+[[end]]

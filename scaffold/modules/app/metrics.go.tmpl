@@ -1,0 +1,72 @@
+package app
+
+import(
+ "net/http"
+ [[if .Sentry]]
+ component "github.com/hyperf/hf/components/sentry"
+ "github.com/hyperf/hf/sentry"
+ [[else]]
+ "log/slog"
+ "os"
+ [[end]]
+
+ "github.com/hyperf/hf/telemetry"
+ "github.com/hyperf/hf/web"
+)
+
+[[if .Sentry]]
+//hyperf:provide
+func Signals(i *sentry.Integration)*telemetry.Signals{return i.Signals}
+
+//hyperf:provide
+func Recorder(i *sentry.Integration)*telemetry.Recorder{return i.Recorder}
+[[else]]
+//hyperf:provide
+func Signals()*telemetry.Signals{
+ return telemetry.NewSignals(slog.New(slog.NewJSONHandler(os.Stderr,nil)))
+}
+
+//hyperf:provide
+func Recorder(s *telemetry.Signals)*telemetry.Recorder{return telemetry.NewRecorder(s.Observe)}
+[[end]]
+
+//hyperf:provide
+func Observe(rec *telemetry.Recorder[[if .Sentry]],i *sentry.Integration,opts *component.Options[[end]])*web.GlobalMiddleware{
+ observe:=func(next web.Handler)web.Handler{
+ [[if .Sentry]]wrapped:=i.Middleware(opts.ProfileLabels)(next)[[end]]
+ return func(r *http.Request)(web.Response,error){
+ [[if .RPC]]
+ // The RPC server validates body/header metadata together and owns this span.
+ if r.Method=="POST" && r.URL.Path=="/rpc"{return next(r)}
+ [[end]]
+ [[if .Sentry]]
+ [[if .Metrics]]
+ if i.Client!=nil{
+  if _,err:=telemetry.RequestContext(r);err!=nil{return web.Response{},&web.HTTPError{Status:400}}
+  return wrapped(r)
+ }
+ [[else]]
+ return wrapped(r)
+ [[end]]
+ [[end]]
+ [[if or .Metrics (not .Sentry)]]
+ ctx,err:=telemetry.RequestContext(r)
+ if err!=nil{return web.Response{},&web.HTTPError{Status:400}}
+ child,finish:=rec.Begin(ctx,"http",r.Method)
+ outcome:="error"
+ defer func(){finish(outcome)}()
+ res,err:=next(r.WithContext(child))
+ if err==nil&&res.Status<400{outcome="ok"}
+ return res,err
+ [[end]]
+ }
+ }
+ return &web.GlobalMiddleware{observe}
+}
+
+[[if .Metrics]]
+//hyperf:route GET /metrics
+func Metrics(_ *http.Request,s *telemetry.Signals)(web.Response,error){
+ return web.Response{Status:200,Headers:http.Header{"Content-Type":{"text/plain; version=0.0.4; charset=utf-8"}},Body:s.PrometheusText()},nil
+}
+[[end]]

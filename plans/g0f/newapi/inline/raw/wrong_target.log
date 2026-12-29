@@ -1,4 +1,0 @@
-=== RUN   TestDeleteContract
-    zz_check_test.go:57: step=last check=visible got=[2] want=[3]
---- FAIL: TestDeleteContract (0.04s)
-FAIL

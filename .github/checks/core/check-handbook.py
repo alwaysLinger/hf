@@ -1,0 +1,37 @@
+"""Compare runnable fixtures and support contracts with an exported hf-docs revision."""
+import re
+import sys
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[3]
+fixtures = root / "internal/acceptance/testdata"
+manual = Path(sys.argv[1])
+snippets = {
+    "quick-start/overview": ("status.go",),
+    "quick-start/testing": ("greeting_test.go",),
+    "core/events": ("notice.go",),
+    "core/aop": ("reader.go",),
+    "core/aop-migration": ("reader_test.go", "after.go"),
+}
+
+for page, names in snippets.items():
+    article = (manual / (page + ".md")).read_text(encoding="utf-8")
+    blocks = re.findall(r"^~~~go\n(.*?)^~~~$", article, re.M | re.S)
+    if page == "core/aop":
+        blocks = blocks[:1]  # Initial Reader, before migrating to compile-time advice.
+    if len(blocks) != len(names):
+        raise SystemExit(f"{page}: expected {len(names)} Go examples, got {len(blocks)}")
+    for name, code in zip(names, blocks):
+        if (fixtures / "guide" / name).read_bytes() != code.encode():
+            raise SystemExit(f"{page}: review changed example and update guide/{name}")
+
+support = (manual / "core/support.md").read_text(encoding="utf-8")
+rows = [[cell.strip() for cell in line.split("|")[1:-1]]
+        for line in support.splitlines() if line.startswith("| `")]
+components = [line.split("|")[0] for line in (fixtures / "support.psv").read_text().splitlines()]
+if (len(rows) != 15 or any(len(row) != 4 or not all(row) for row in rows)
+        or [row[0] for row in rows] != [f"`{name}`" for name in components]):
+    raise SystemExit("core/support.md: incomplete or reordered support table")
+if (root / "VERSION").read_text().strip() not in (manual / "quick-start/install.md").read_text():
+    raise SystemExit("quick-start/install.md: missing candidate version")
+print("Handbook matches six executable examples, 15 support rows and the candidate version")

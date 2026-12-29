@@ -1,5 +1,0 @@
-go version go1.26.12 linux/amd64
-go 1.27.0
-type Action func(context.Context, Input) (Result, error)
-go: go.mod requires go >= 1.27.0 (running go 1.26.12; GOTOOLCHAIN=local)
-Local toolchain did not accept the core module.

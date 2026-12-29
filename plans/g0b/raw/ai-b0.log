@@ -1,5 +1,0 @@
-# g0b.local/feature
-solution.go:7:2: no required module provides package g0b.local/common/core; to add it:
-	go get g0b.local/common/core
-FAIL	g0b.local/feature [setup failed]
-FAIL

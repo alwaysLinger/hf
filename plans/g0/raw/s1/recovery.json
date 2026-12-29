@@ -1,8 +1,0 @@
-{
-  "go": "go version go1.26.12 linux/amd64",
-  "original": "ead30aa454b9b746cd0b7110f2b2ba0a9bcabce164325c61e8e5d00a59f1cdfa",
-  "before_s": 26.118,
-  "restored": "ead30aa454b9b746cd0b7110f2b2ba0a9bcabce164325c61e8e5d00a59f1cdfa",
-  "after_s": 3.283,
-  "test_files_removed": true
-}

@@ -1,8 +1,0 @@
-{
-  "go": "go1.27.0",
-  "baseline": "getifaddrs blocked",
-  "worker613": "pass",
-  "dag_failure": "deadlock, exit 0",
-  "dag_self_loop": "missed",
-  "observations_verified": true
-}

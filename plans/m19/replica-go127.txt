@@ -1,9 +1,0 @@
-go version go1.27.0 linux/amd64
-=== RUN   TestLiveReplica
-    replica_test.go:51: MySQL 8.4.13: source=101 replica=102
-    replica_test.go:125: SQL thread stopped: replica=old, sticky=new, positioned=new via source
-    replica_test.go:136: positioned model loader verified source fallback and replica recovery with Redis closed
-    replica_test.go:140: SQL thread resumed: positioned=new via replica, shared cache bypassed
---- PASS: TestLiveReplica (0.04s)
-PASS
-ok  	github.com/huangdijia/hyperf-go/src/database	0.058s

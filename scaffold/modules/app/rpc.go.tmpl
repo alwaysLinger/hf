@@ -1,0 +1,50 @@
+package app
+import(
+ "context"
+ "errors"
+ "io"
+ "mime"
+ "net/http"
+ "time"
+
+ "github.com/hyperf/hf/rpc"
+ [[if .ORM]]"github.com/hyperf/hf/starter/catalog"[[end]]
+ "github.com/hyperf/hf/telemetry"
+ "github.com/hyperf/hf/web"
+)
+
+//hyperf:provide
+func Server(rec *telemetry.Recorder)(*rpc.Server,error){return rpc.NewServer(2*time.Second,rec)}
+
+//hyperf:boot 10
+func Register(server *rpc.Server,a *Application[[if .ORM]],c *catalog.Catalog[[end]])error{
+ [[if .ORM]]
+ type lookup struct{ID string `json:"id"`}
+ if err:=rpc.Register(server,"/catalog/find",func(ctx context.Context,in lookup)(catalog.Item,error){
+ item,err:=c.Find(ctx,in.ID)
+ switch{
+ case errors.Is(err,catalog.ErrInvalid):err=&rpc.Error{Code:rpc.InvalidParams,Message:"Invalid id"}
+ case errors.Is(err,catalog.ErrNotFound):err=&rpc.Error{Code:-32004,Message:"Item not found"}
+ case err!=nil:err=&rpc.Error{Code:-32003,Message:"Catalog unavailable"}
+ }
+ return item,err
+ });err!=nil{return err}
+ [[end]]
+ type pong struct {Name string `json:"name"`}
+ return rpc.Register(server,"/app/ping",func(context.Context,struct{})(pong,error){
+ return pong{a.Name},nil
+ })
+}
+
+//hyperf:route POST /rpc
+func Dispatch(r *http.Request,server *rpc.Server)(web.Response,error){
+ media,_,err:=mime.ParseMediaType(r.Header.Get("Content-Type"))
+ if err!=nil||media!="application/json"{return web.Response{},&web.HTTPError{Status:415}}
+ body,err:=io.ReadAll(http.MaxBytesReader(nil,r.Body,rpc.MaxBytes))
+ if err!=nil{
+ var large *http.MaxBytesError
+ if errors.As(err,&large){return web.Response{},&web.HTTPError{Status:413}}
+ return web.Response{},&web.HTTPError{Status:400}
+ }
+ return web.Response{Status:200,Headers:http.Header{"Content-Type":{"application/json"}},Body:server.RespondHTTP(r,body)},nil
+}

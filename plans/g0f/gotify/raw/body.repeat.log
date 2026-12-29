@@ -1,5 +1,0 @@
-=== RUN   TestProbe
-{"level":"error","error":"temporary write failure","time":"2026-12-23T15:35:09Z","message":"plugin message persistence failed"}
-    zz_scenario_test.go:51: case=body attempted=[hello http-fail before plugin-fail resume barrier] callback_count=4 barrier=received
---- PASS: TestProbe (0.01s)
-PASS

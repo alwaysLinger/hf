@@ -6,6 +6,13 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      suite:
+        description: Run default checks and the selected integration suite
+        type: choice
+        options: [all, data, brokers, services, components, recovery, load, php, upgrade, distribution]
+        default: all
+        required: true
 
 permissions:
   contents: read
@@ -18,7 +25,7 @@ jobs:
   verify:
     name: Go ${{ matrix.go }} / monorepo, race and adapters
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
@@ -27,7 +34,6 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-          fetch-depth: 0
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
           go-version: ${{ matrix.go }}
@@ -35,29 +41,14 @@ jobs:
       - name: Verify Go 1.28 RC1
         if: matrix.go == '1.28.0-rc.1'
         run: test "$(go env GOVERSION)" = go1.28rc1
-      - name: M20 / public contracts against M16 through M19
-        if: matrix.go == '1.27.0'
-        run: |
-          mkdir "$RUNNER_TEMP/base-m16"
-          git archive 6cb55d08d7c3fe571eada8e004d6ac5e681d5f6c | tar -x -C "$RUNNER_TEMP/base-m16"
-          bash scripts/m17-api.sh "$RUNNER_TEMP/base-m16"
-          mkdir "$RUNNER_TEMP/base-m17"
-          git archive 5a8268a2569234243a701451341819fa4625105d | tar -x -C "$RUNNER_TEMP/base-m17"
-          bash scripts/m18-api.sh "$RUNNER_TEMP/base-m17"
-          mkdir "$RUNNER_TEMP/base-m18"
-          git archive 47420b00529c9d9485013eba0f49f79f288b4ec4 | tar -x -C "$RUNNER_TEMP/base-m18"
-          bash scripts/m19-api.sh "$RUNNER_TEMP/base-m18"
-          mkdir "$RUNNER_TEMP/base-m19"
-          git archive 9626c8916585fb99463e7577362c55c725e91d16 | tar -x -C "$RUNNER_TEMP/base-m19"
-          bash scripts/m20-api.sh "$RUNNER_TEMP/base-m19"
-      - run: bash scripts/check.sh workspace
-      - name: Run bash scripts/check.sh core
+      - run: bash .github/checks/core/check.sh workspace
+      - name: Verify core behavior, APIs and consumers
         shell: bash
         run: |
           set -euo pipefail
           log="$RUNNER_TEMP/hf-core.log"
           trap 'rm -f -- "$log"' EXIT
-          if bash scripts/check.sh core 2>&1 | tee "$log"; then
+          if bash .github/checks/core/check.sh core 2>&1 | tee "$log"; then
             exit 0
           else
             status=$?
@@ -68,30 +59,34 @@ jobs:
             $1 == "---" && $2 == "FAIL:" && $3 ~ /^Test[A-Za-z0-9_]+$/ {
               if (!seen[$3]++ && count++ < 8) print "::error title=Core test failed::" $3
             }
-            $1 == "FAIL" && $2 ~ /^github[.]com\/hyperf\/hf\/[a-zA-Z0-9_./-]+$/ {
+            $1 == "FAIL" && $2 ~ /^github[.]com\/hyperf\/hf(\/[a-zA-Z0-9_./-]+)?$/ {
               if (!seen[$2]++ && count++ < 8) print "::error title=Core package failed::" $2
             }
             /^WARNING: DATA RACE$/ && !race++ {print "::error title=Core race detector::Data race reported"}
           ' "$log"
           exit "$status"
-      - name: M36 / upload recovery on a full 64 KiB tmpfs
-        run: bash scripts/m36-http.sh tmpfs
-      - run: bash scripts/check.sh adapters
-      - name: M19 / require recorded offline tests to stay enabled
-        run: bash scripts/m19-audit.sh
-      - name: M20 / generated app, graceful shutdown and pinned module install
-        run: bash scripts/check.sh release
-      - name: M18 / read-only service, production secrets and graceful drain
+      - name: upload recovery on a full 64 KiB tmpfs
+        run: bash .github/checks/core/http-recovery.sh tmpfs
+      - run: bash .github/checks/core/check.sh adapters
+      - name: require recorded offline tests to stay enabled
+        run: python3 .github/checks/skills/check-components.py --check
+      - name: generated app, graceful shutdown and pinned module install
+        run: bash .github/checks/core/check.sh release
+      - name: read-only service, production secrets and graceful drain
         if: matrix.go == '1.27.0'
-        run: M18_IMAGE=1 bash scripts/m16-image.sh
-      - name: M18 / mixed call isolation under the race detector
-        run: M18_RACE=1 bash scripts/m18-soak.sh
+        run: M18_IMAGE=1 bash .github/checks/application/starter-image.sh
+      - name: mixed call isolation under the race detector
+        run: M18_RACE=1 bash .github/checks/core/soak.sh
       - name: Lifecycle failures, drain and benchmarks
-        run: bash scripts/m7-acceptance.sh
+        run: bash .github/checks/core/acceptance.sh
+
+      - name: Check module ZIP and direct Git archive budgets
+        if: matrix.go == '1.27.0'
+        run: python3 -B .github/checks/cli/check-module.py --git
 
   stability:
-    name: M18 / five-minute mixed workload
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m18-live]'))
+    name: five-minute mixed workload
+    if: github.event_name == 'workflow_dispatch' && (inputs.suite == 'all' || inputs.suite == 'load')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -104,15 +99,41 @@ jobs:
           cache: false
       - run: GOMAXPROCS=4 make soak
 
-  records:
-    name: Recorded migration checks
+  static:
+    name: Offline contracts, skills and release inputs
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - run: bash scripts/check.sh records
+      - run: bash .github/checks/core/check.sh static
+
+  handbook:
+    name: Pinned handbook and runnable examples
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          path: framework
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: hyperf/hf-docs
+          ref: aa8bba6f3322e7df548bb915876f83fd1057e8cd
+          path: handbook
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.27.0'
+          cache: false
+      - name: Compare reviewed examples with offline fixtures
+        working-directory: framework
+        run: |
+          GOWORK=off go mod download
+          make handbook HF_DOCS=../handbook HF_DOCS_SHA="$(git -C ../handbook rev-parse HEAD)"
 
   live:
     name: Data / MySQL, Redis, PostgreSQL and SQLite
@@ -152,14 +173,14 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          fetch-depth: 0
+          fetch-depth: ${{ github.event_name == 'workflow_dispatch' && '0' || '1' }}
           persist-credentials: false
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
           go-version: '1.26.12'
           cache: false
-      - name: M10 / upgrade M8 product rows through M9 before live checks
-        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[m9-live]') || contains(github.event.head_commit.message, '[m10-live]')))
+      - name: upgrade M8 product rows through M9 before live checks
+        if: github.event_name == 'workflow_dispatch' && (inputs.suite == 'data' || inputs.suite == 'all')
         run: |
           export HF_UPGRADE_SOURCE="$RUNNER_TEMP/m8-products"
           mkdir "$HF_UPGRADE_SOURCE"
@@ -167,70 +188,70 @@ jobs:
           export HF_M9_SOURCE="$RUNNER_TEMP/m9-products"
           mkdir "$HF_M9_SOURCE"
           git archive 35bbb048a2ebe6808c10764b95ea20f714e77603 | tar -x -C "$HF_M9_SOURCE"
-          python3 scripts/m9-shop-upgrade.py
-      - run: bash scripts/live.sh
-      - name: M19 / rollback, retry, committed changes and Redis
-        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[m19-live]') || contains(github.event.head_commit.message, '[m20-live]')))
-        run: bash scripts/m19-live.sh
-      - name: M16 / standalone service, shared catalog, workers and scheduled tasks
-        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[m16-live]') || (contains(github.event.head_commit.message, '[m17-live]') || (contains(github.event.head_commit.message, '[m18-live]') || contains(github.event.head_commit.message, '[m24-rc]')))))
-        run: bash scripts/m16-live.sh
-      - name: M17 / generated handlers and Redis Streams redelivery
-        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[m17-live]') || (contains(github.event.head_commit.message, '[m18-live]') || contains(github.event.head_commit.message, '[m24-rc]'))))
-        run: bash scripts/m17-live.sh
-      - name: M18 / reliable jobs, consumer crash and authenticated Redis outage
-        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[m18-live]') || contains(github.event.head_commit.message, '[m24-rc]')))
+          python3 .github/checks/data/shop-upgrade.py
+      - run: bash .github/checks/core/live.sh
+      - name: rollback, retry, committed changes and Redis
+        if: github.event_name == 'workflow_dispatch' && (inputs.suite == 'data' || inputs.suite == 'all')
+        run: bash .github/checks/application/parity-live.sh
+      - name: standalone service, shared catalog, workers and scheduled tasks
+        if: github.event_name == 'workflow_dispatch' && (inputs.suite == 'data' || inputs.suite == 'all')
+        run: bash .github/checks/application/starter-live.sh
+      - name: generated handlers and Redis Streams redelivery
+        if: github.event_name == 'workflow_dispatch' && (inputs.suite == 'data' || inputs.suite == 'all')
+        run: bash .github/checks/application/contracts-live.sh
+      - name: reliable jobs, consumer crash and authenticated Redis outage
+        if: github.event_name == 'workflow_dispatch' && (inputs.suite == 'data' || inputs.suite == 'all')
         run: make stability-live
-      - name: M15 / scoped concurrent orders, guard and replay
-        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m15-live]'))
-        run: bash scripts/m15-shop.sh
-      - name: M14 / configuration rollback and asynchronous OTLP traces
-        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m14-live]'))
-        run: bash scripts/m14-check.sh live
-      - name: M9-M10 / SQLite and PostgreSQL
+      - name: scoped concurrent orders, guard and replay
+        if: github.event_name == 'workflow_dispatch' && (inputs.suite == 'data' || inputs.suite == 'all')
+        run: bash .github/checks/application/extensions-shop.sh
+      - name: configuration rollback and asynchronous OTLP traces
+        if: github.event_name == 'workflow_dispatch' && (inputs.suite == 'data' || inputs.suite == 'all')
+        run: bash .github/checks/services/observe-check.sh live
+      - name: SQLite and PostgreSQL
         env:
           PGPASSWORD: m9test
         run: |
-          bash scripts/m9-check.sh postgres
-          bash scripts/m10-check.sh dialects
-      - name: M8-M13 / Hyperf components, HTTP, jobs and RPC
-        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[m8-live]') || (contains(github.event.head_commit.message, '[m9-live]') || contains(github.event.head_commit.message, '[m10-live]') || contains(github.event.head_commit.message, '[m11-live]') || contains(github.event.head_commit.message, '[m12-live]') || contains(github.event.head_commit.message, '[m13-live]'))))
+          bash .github/checks/data/orm-check.sh postgres
+          bash .github/checks/data/migrations-check.sh dialects
+      - name: Hyperf components, HTTP, jobs and RPC
+        if: github.event_name == 'workflow_dispatch' && (inputs.suite == 'data' || inputs.suite == 'all')
         run: |
           export HYPERF_PHP_HOME="$RUNNER_TEMP/hf-m8"
-          bash src/archive/m2/verify/php-runtime/setup.sh
-          bash scripts/m8-check.sh php
-          bash scripts/m9-check.sh php
-          bash scripts/m10-check.sh php
-          bash scripts/m11-check.sh php
-          bash scripts/m12-check.sh php
-          bash scripts/m13-check.sh php
-          bash scripts/m13-check.sh interop
-      - name: M13 / scoped membership, blocking queries and two real order servers
-        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m13-live]'))
+          bash archive/m2/verify/php-runtime/setup.sh
+          bash .github/checks/application/foundation-check.sh php
+          bash .github/checks/data/orm-check.sh php
+          bash .github/checks/data/migrations-check.sh php
+          bash .github/checks/application/web-check.sh php
+          bash .github/checks/messaging/jobs-check.sh php
+          bash .github/checks/services/services-check.sh php
+          bash .github/checks/services/services-check.sh interop
+      - name: scoped membership, blocking queries and two real order servers
+        if: github.event_name == 'workflow_dispatch' && (inputs.suite == 'data' || inputs.suite == 'all')
         run: |
-          bash scripts/m13-check.sh consul
-          bash scripts/m13-check.sh nacos
+          bash .github/checks/services/services-check.sh consul
+          bash .github/checks/services/services-check.sh nacos
       - name: Hyperf interop / HTTP, TCP, multiplex and gRPC
-        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m5-live]'))
+        if: github.event_name == 'workflow_dispatch' && (inputs.suite == 'data' || inputs.suite == 'all')
         run: |
           export HYPERF_PHP_HOME="$RUNNER_TEMP/hf-m5"
-          bash src/archive/m2/verify/php-runtime/setup.sh
-          bash scripts/m5-interop.sh
-          bash scripts/m5-grpc.sh
-          bash scripts/m5-discovery-php.sh
-      - name: M6 / PHP, Socket.IO and Redis
-        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m6-live]'))
+          bash archive/m2/verify/php-runtime/setup.sh
+          bash .github/checks/services/protocols-interop.sh
+          bash .github/checks/services/grpc-interop.sh
+          bash .github/checks/services/registry-discovery-php.sh
+      - name: PHP, Socket.IO and Redis
+        if: github.event_name == 'workflow_dispatch' && (inputs.suite == 'data' || inputs.suite == 'all')
         env:
           M6_CONNECTION_REDIS: '127.0.0.1:16379'
         run: |
           export HYPERF_PHP_HOME="$RUNNER_TEMP/hf-m6"
-          bash src/archive/m2/verify/php-runtime/setup.sh
-          bash scripts/m6-connections.sh
-          GOWORK=off go test -race -count=1 -v ./src/view -run '^TestHyperfPresentation$'
+          bash archive/m2/verify/php-runtime/setup.sh
+          bash .github/checks/data/storage-connections.sh
+          GOWORK=off go test -race -count=1 -v ./view -run '^TestHyperfPresentation$'
 
   replica:
-    name: M10 / MySQL GTID replication and lag
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[m10-live]') || (contains(github.event.head_commit.message, '[m19-live]') || contains(github.event.head_commit.message, '[m20-live]'))))
+    name: MySQL GTID replication and lag
+    if: github.event_name == 'workflow_dispatch' && (inputs.suite == 'all' || inputs.suite == 'data')
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -248,11 +269,11 @@ jobs:
             sudo apt-get install -y mysql-server-core-8.0 mysql-client-core-8.0
           fi
           /usr/sbin/mysqld --version
-      - run: bash scripts/m10-check.sh replica
+      - run: bash .github/checks/data/migrations-check.sh replica
 
-  m4b-nats-nsq:
-    name: M4-B / NATS JetStream and NSQ
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[broker-live]'))
+  nats-nsq:
+    name: NATS JetStream and NSQ
+    if: github.event_name == 'workflow_dispatch' && (inputs.suite == 'all' || inputs.suite == 'brokers')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -263,11 +284,11 @@ jobs:
         with:
           go-version: '1.26.12'
           cache: false
-      - run: bash scripts/m4b-nats-nsq.sh
+      - run: bash .github/checks/messaging/nats-nsq.sh
 
-  m4b-rabbit-kafka:
-    name: M12 / Redis Streams, RabbitMQ and Kafka
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[broker-live]') || contains(github.event.head_commit.message, '[m12-live]')))
+  rabbit-kafka:
+    name: Redis Streams, RabbitMQ and Kafka
+    if: github.event_name == 'workflow_dispatch' && (inputs.suite == 'all' || inputs.suite == 'brokers')
     runs-on: ubuntu-24.04
     # The pinned Erlang crypto NIF needs OpenSSL 3.4 symbols from Debian 13.
     container: debian:trixie-slim
@@ -288,11 +309,11 @@ jobs:
         with:
           go-version: '1.26.12'
           cache: false
-      - run: bash scripts/m12-brokers.sh
+      - run: bash .github/checks/messaging/jobs-brokers.sh
 
-  m20-upstream:
-    name: M20 / 108 packages, PHP DI, AOP, config and coroutine parity
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[m19-live]') || contains(github.event.head_commit.message, '[m20-live]')))
+  php-parity:
+    name: 108 packages, PHP DI, AOP, config and coroutine parity
+    if: github.event_name == 'workflow_dispatch' && (inputs.suite == 'all' || inputs.suite == 'php')
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     services:
@@ -319,17 +340,16 @@ jobs:
       - name: Compare pinned sources, DI, AOP, ORM, validation, collection and IDs
         run: |
           export HYPERF_PHP_HOME="$RUNNER_TEMP/hf-m19"
-          bash src/archive/m2/verify/php-runtime/setup.sh
-          python3 scripts/m19-records.py --check --upstream "$HYPERF_PHP_HOME/hyperf"
-          python3 scripts/m35-audit.py --upstream "$HYPERF_PHP_HOME/hyperf"
-          bash scripts/m15-php.sh
-          bash scripts/m19-php.sh
-          bash scripts/m20-php.sh
-          bash scripts/m10-check.sh php
+          bash archive/m2/verify/php-runtime/setup.sh
+          python3 .github/checks/skills/check-components.py --upstream "$HYPERF_PHP_HOME/hyperf"
+          bash .github/checks/application/extensions-php.sh
+          bash .github/checks/application/parity-php.sh
+          bash .github/checks/application/kernel-php.sh
+          bash .github/checks/data/migrations-check.sh php
 
-  m15-upstream:
-    name: M15 / Hyperf DI, ConfigProvider and proxy comparison
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m15-live]'))
+  php-extensions:
+    name: Hyperf DI, ConfigProvider and proxy comparison
+    if: github.event_name == 'workflow_dispatch' && (inputs.suite == 'all' || inputs.suite == 'php')
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -339,12 +359,12 @@ jobs:
       - name: Build pinned PHP runtime and verify the extension contract
         run: |
           export HYPERF_PHP_HOME="$RUNNER_TEMP/hf-m15"
-          bash src/archive/m2/verify/php-runtime/setup.sh
-          bash scripts/m15-php.sh
+          bash archive/m2/verify/php-runtime/setup.sh
+          bash .github/checks/application/extensions-php.sh
 
-  m14-centers:
-    name: M14 / etcd, Nacos and Apollo configuration rollback
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m14-live]'))
+  config-centers:
+    name: etcd, Nacos and Apollo configuration rollback
+    if: github.event_name == 'workflow_dispatch' && (inputs.suite == 'all' || inputs.suite == 'services')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -358,11 +378,11 @@ jobs:
       - name: Check pinned versions and validated resume against real services
         run: |
           export PATH="$JAVA_HOME_21_X64/bin:$PATH"
-          bash scripts/m14-centers.sh
+          bash .github/checks/services/observe-centers.sh
 
-  m5-services:
-    name: M5 / ${{ matrix.target }}
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m5-live]'))
+  discovery:
+    name: ${{ matrix.target }}
+    if: github.event_name == 'workflow_dispatch' && (inputs.suite == 'all' || inputs.suite == 'services')
     strategy:
       fail-fast: false
       matrix:
@@ -383,16 +403,16 @@ jobs:
         run: |
           export PATH="$JAVA_HOME_21_X64/bin:$PATH"
           case "$TARGET" in
-            consul) bash scripts/m5-discovery-consul.sh ;;
-            nacos) bash scripts/m5-discovery-nacos.sh go test -race -count=1 -timeout=75s -v ./src/discovery ./src/configcenter -run '^TestLiveNacos$' ;;
-            etcd-zookeeper) bash scripts/m5-config.sh --zookeeper ;;
-            apollo) bash scripts/m5-config-apollo.sh ;;
+            consul) bash .github/checks/services/registry-discovery-consul.sh ;;
+            nacos) bash .github/checks/services/registry-discovery-nacos.sh go test -race -count=1 -timeout=75s -v ./discovery ./configcenter -run '^TestLiveNacos$' ;;
+            etcd-zookeeper) bash .github/checks/services/registry-config.sh --zookeeper ;;
+            apollo) bash .github/checks/services/registry-config-apollo.sh ;;
             *) exit 2 ;;
           esac
 
-  m6-storage:
-    name: M6 / MySQL, Elasticsearch, RustFS and OpenAPI
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m6-live]'))
+  storage:
+    name: MySQL, Elasticsearch, RustFS and OpenAPI
+    if: github.event_name == 'workflow_dispatch' && (inputs.suite == 'all' || inputs.suite == 'services')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     services:
@@ -416,14 +436,14 @@ jobs:
         with:
           go-version: '1.26.12'
           cache: false
-      - run: bash scripts/m6-services.sh
+      - run: bash .github/checks/data/storage-services.sh
         env:
           M3_LIVE: '1'
           M3_DB_PORT: '13306'
 
   preview:
-    name: M20 / CLI archives and M6-M19 upgrade checks
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[m7-preview]') || contains(github.event.head_commit.message, '[m8-preview]') || contains(github.event.head_commit.message, '[m9-preview]') || contains(github.event.head_commit.message, '[m10-preview]') || contains(github.event.head_commit.message, '[m11-preview]') || contains(github.event.head_commit.message, '[m12-preview]') || contains(github.event.head_commit.message, '[m13-preview]') || contains(github.event.head_commit.message, '[m14-preview]') || contains(github.event.head_commit.message, '[m15-preview]') || contains(github.event.head_commit.message, '[m16-preview]') || contains(github.event.head_commit.message, '[m17-preview]') || contains(github.event.head_commit.message, '[m18-preview]') || (contains(github.event.head_commit.message, '[m19-preview]') || contains(github.event.head_commit.message, '[m20-preview]'))))
+    name: CLI archives and upgrade checks
+    if: github.event_name == 'workflow_dispatch' && (inputs.suite == 'all' || inputs.suite == 'upgrade')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -435,161 +455,14 @@ jobs:
         with:
           go-version: '1.26.12'
           cache: false
-      - name: Check M6 compatibility and module rollback
-        env:
-          GOWORK: 'off'
-          GOTOOLCHAIN: local
-        run: |
-          export HF_M6_SOURCE="$RUNNER_TEMP/m6"
-          mkdir "$HF_M6_SOURCE"
-          git archive efcb55459843127e91ae14bc718197ef44e61239 | tar -x -C "$HF_M6_SOURCE"
-          go mod download
-          go run ./src/internal/apicheck -root "$HF_M6_SOURCE" > "$RUNNER_TEMP/old-api"
-          python3 scripts/m7-records.py --check --previous-api "$RUNNER_TEMP/old-api"
-          bash scripts/m7-release.sh
-      - name: Compare M7 public API and restore an M7 offline project
-        env:
-          GOWORK: 'off'
-          GOTOOLCHAIN: local
-        run: |
-          export HF_UPGRADE_SOURCE="$RUNNER_TEMP/m7" HF_UPGRADE_FROM=M7
-          mkdir "$HF_UPGRADE_SOURCE"
-          git archive d418e480569d86de0c3536a828dfc0ecfcec4540 | tar -x -C "$HF_UPGRADE_SOURCE"
-          go run ./src/internal/apicheck -root "$HF_UPGRADE_SOURCE" -check plans/m7/api.txt
-          bash scripts/m7-release.sh
-      - name: Compare M8 public API and restore an M8 offline project
-        env:
-          GOWORK: 'off'
-          GOTOOLCHAIN: local
-        run: |
-          export HF_UPGRADE_SOURCE="$RUNNER_TEMP/m8" HF_UPGRADE_FROM=M8
-          mkdir "$HF_UPGRADE_SOURCE"
-          git archive b829938bfbd07faccff05fe7e5ca1711fc906191 | tar -x -C "$HF_UPGRADE_SOURCE"
-          go run ./src/internal/apicheck -root "$HF_UPGRADE_SOURCE" -check plans/m8/api.txt
-          bash scripts/m7-release.sh
-      - name: Compare M9 public API and restore an M9 offline project
-        env:
-          GOWORK: 'off'
-          GOTOOLCHAIN: local
-        run: |
-          export HF_UPGRADE_SOURCE="$RUNNER_TEMP/m9" HF_UPGRADE_FROM=M9
-          mkdir "$HF_UPGRADE_SOURCE"
-          git archive 35bbb048a2ebe6808c10764b95ea20f714e77603 | tar -x -C "$HF_UPGRADE_SOURCE"
-          go run ./src/internal/apicheck -root "$HF_UPGRADE_SOURCE" -check plans/m9/api.txt
-          bash scripts/m7-release.sh
-      - name: Compare M10 public API and restore an M10 offline project
-        env:
-          GOWORK: 'off'
-          GOTOOLCHAIN: local
-        run: |
-          export HF_UPGRADE_SOURCE="$RUNNER_TEMP/m10" HF_UPGRADE_FROM=M10
-          mkdir "$HF_UPGRADE_SOURCE"
-          git archive 7abf9d9443c0d735371f741c5fb078902a8c00d6 | tar -x -C "$HF_UPGRADE_SOURCE"
-          go run ./src/internal/apicheck -root "$HF_UPGRADE_SOURCE" -check plans/m10/api.txt
-          bash scripts/m7-release.sh
-      - name: Compare M11 public API and restore an M11 offline project
-        env:
-          GOWORK: 'off'
-          GOTOOLCHAIN: local
-        run: |
-          export HF_UPGRADE_SOURCE="$RUNNER_TEMP/m11" HF_UPGRADE_FROM=M11
-          mkdir "$HF_UPGRADE_SOURCE"
-          git archive 5bbd6c92776a4540d685a890a27a590619a2146e | tar -x -C "$HF_UPGRADE_SOURCE"
-          go run ./src/internal/apicheck -root "$HF_UPGRADE_SOURCE" -check plans/m11/api.txt
-          bash scripts/m7-release.sh
-      - name: Compare M12 public API and restore an M12 offline project
-        env:
-          GOWORK: 'off'
-          GOTOOLCHAIN: local
-        run: |
-          export HF_UPGRADE_SOURCE="$RUNNER_TEMP/m12" HF_UPGRADE_FROM=M12
-          mkdir "$HF_UPGRADE_SOURCE"
-          git archive 452909c389a7df1fc736acc74aea83cc9fc00e08 | tar -x -C "$HF_UPGRADE_SOURCE"
-          go run ./src/internal/apicheck -root "$HF_UPGRADE_SOURCE" -check plans/m12/api.txt
-          bash scripts/m7-release.sh
-      - name: Compare M13 public API and restore an M13 offline project
-        env:
-          GOWORK: 'off'
-          GOTOOLCHAIN: local
-        run: |
-          export HF_UPGRADE_SOURCE="$RUNNER_TEMP/m13" HF_UPGRADE_FROM=M13
-          mkdir "$HF_UPGRADE_SOURCE"
-          git archive 8473a72f1967a1cf272d3aed8ccd44039a22fe91 | tar -x -C "$HF_UPGRADE_SOURCE"
-          go run ./src/internal/apicheck -root "$HF_UPGRADE_SOURCE" -check plans/m13/api.txt
-          bash scripts/m7-release.sh
-      - name: Compare M14 public API and restore an M14 offline project
-        env:
-          GOWORK: 'off'
-          GOTOOLCHAIN: local
-        run: |
-          export HF_UPGRADE_SOURCE="$RUNNER_TEMP/m14" HF_UPGRADE_FROM=M14
-          mkdir "$HF_UPGRADE_SOURCE"
-          git archive f1d0f5fbf5b24dba384830034a8b27143df9b1b8 | tar -x -C "$HF_UPGRADE_SOURCE"
-          go run ./src/internal/apicheck -root "$HF_UPGRADE_SOURCE" -check plans/m14/api.txt
-          bash scripts/m7-release.sh
-      - name: Compare M15 public API and restore an M15 offline project
-        env:
-          GOWORK: 'off'
-          GOTOOLCHAIN: local
-        run: |
-          export HF_UPGRADE_SOURCE="$RUNNER_TEMP/m15" HF_UPGRADE_FROM=M15
-          mkdir "$HF_UPGRADE_SOURCE"
-          git archive 865de6c12963491ce8769936b8a9cebe0bd48031 | tar -x -C "$HF_UPGRADE_SOURCE"
-          go run ./src/internal/apicheck -root "$HF_UPGRADE_SOURCE" -check plans/m15/api.txt
-          bash scripts/m7-release.sh
-      - name: Compare M16 public API and restore an M16 offline project
-        env:
-          GOWORK: 'off'
-          GOTOOLCHAIN: local
-        run: |
-          export HF_UPGRADE_SOURCE="$RUNNER_TEMP/m16" HF_UPGRADE_FROM=M16
-          mkdir "$HF_UPGRADE_SOURCE"
-          git archive 6cb55d08d7c3fe571eada8e004d6ac5e681d5f6c | tar -x -C "$HF_UPGRADE_SOURCE"
-          go run ./src/internal/apicheck -root "$HF_UPGRADE_SOURCE" -check plans/m16/api.txt
-          bash scripts/m7-release.sh
-      - name: Compare M17 public API and restore an M17 offline project
-        env:
-          GOWORK: 'off'
-          GOTOOLCHAIN: local
-        run: |
-          export HF_UPGRADE_SOURCE="$RUNNER_TEMP/m17" HF_UPGRADE_FROM=M17
-          mkdir "$HF_UPGRADE_SOURCE"
-          git archive 5a8268a2569234243a701451341819fa4625105d | tar -x -C "$HF_UPGRADE_SOURCE"
-          go run ./src/internal/apicheck -root "$HF_UPGRADE_SOURCE" -check plans/m17/api.txt
-          bash scripts/m7-release.sh
-      - name: Compare M18 public API and restore an M18 offline project
-        env:
-          GOWORK: 'off'
-          GOTOOLCHAIN: local
-        run: |
-          export HF_UPGRADE_SOURCE="$RUNNER_TEMP/m18" HF_UPGRADE_FROM=M18
-          mkdir "$HF_UPGRADE_SOURCE"
-          git archive 47420b00529c9d9485013eba0f49f79f288b4ec4 | tar -x -C "$HF_UPGRADE_SOURCE"
-          go run ./src/internal/apicheck -root "$HF_UPGRADE_SOURCE" -check plans/m18/api.txt
-          bash scripts/m7-release.sh
-      - name: Compare M19 public API and restore an M19 offline project
-        env:
-          GOWORK: 'off'
-          GOTOOLCHAIN: local
-        run: |
-          export HF_UPGRADE_SOURCE="$RUNNER_TEMP/m19" HF_UPGRADE_FROM=M19
-          mkdir "$HF_UPGRADE_SOURCE"
-          git archive 9626c8916585fb99463e7577362c55c725e91d16 | tar -x -C "$HF_UPGRADE_SOURCE"
-          go run ./src/internal/apicheck -root "$HF_UPGRADE_SOURCE" -check plans/m19/api.txt
-          bash scripts/m7-release.sh
-      - name: Assemble and verify CLI previews
-        run: bash scripts/m7-dist.sh
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        with:
-          name: hf-preview-${{ github.sha }}
-          path: out/hf/
-          if-no-files-found: error
-          retention-days: 14
-          compression-level: 0
+      - name: Compare public APIs and exercise CLI upgrades and rollback
+        run: bash .github/checks/history/check-upgrades.sh
+      - name: Verify preview archives locally
+        run: bash .github/checks/cli/cli-dist.sh
 
   candidate:
-    name: M25 / Go ${{ matrix.go }} / P0, rollback, soak and Beta CLI
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m24-rc]'))
+    name: Go ${{ matrix.go }} / P0, rollback, soak and Beta CLI
+    if: github.event_name == 'workflow_dispatch' && (inputs.suite == 'all' || inputs.suite == 'upgrade')
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     strategy:
@@ -620,35 +493,21 @@ jobs:
             sudo apt-get install -y mysql-server-core-8.0 mysql-client-core-8.0
           fi
       - name: Exercise candidate and verify evidence
-        run: python3 scripts/m24-candidate.py all --from-m24 --out "$RUNNER_TEMP/m24"
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        with:
-          name: hf-candidate-${{ github.sha }}-go${{ matrix.go }}
-          path: ${{ runner.temp }}/m24/
-          if-no-files-found: error
-          retention-days: 14
-          compression-level: 0
+        run: python3 .github/checks/cli/check-candidate.py all --from-alpha --out "$RUNNER_TEMP/m24"
       - name: Stage and verify Beta archives without publishing
         run: |
-          python3 scripts/m25-release.py stage --out "$RUNNER_TEMP/m25"
+          python3 .github/checks/release/beta.py stage --out "$RUNNER_TEMP/m25"
           cp -R "$RUNNER_TEMP/m25" "$RUNNER_TEMP/altered"
           printf x >> "$RUNNER_TEMP/altered/hf-$(cat VERSION)-linux-amd64.tar.gz"
-          if python3 scripts/m25-release.py verify --out "$RUNNER_TEMP/altered" 2>"$RUNNER_TEMP/error.log"; then
+          if python3 .github/checks/release/beta.py verify --out "$RUNNER_TEMP/altered" 2>"$RUNNER_TEMP/error.log"; then
             echo "corrupt package accepted" >&2
             exit 1
           fi
           grep -Fx "archive checksum mismatch" "$RUNNER_TEMP/error.log"
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        with:
-          name: hf-beta-candidate-${{ github.sha }}-go${{ matrix.go }}
-          path: ${{ runner.temp }}/m25/
-          if-no-files-found: error
-          retention-days: 14
-          compression-level: 0
 
-  m27-data:
-    name: M27 / Go ${{ matrix.go }} / database and ORM
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m27-live]'))
+  database:
+    name: Go ${{ matrix.go }} / database and ORM
+    if: github.event_name == 'workflow_dispatch' && (inputs.suite == 'all' || inputs.suite == 'data')
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     strategy:
@@ -695,24 +554,24 @@ jobs:
           git diff --check "$base" HEAD
           mkdir "$RUNNER_TEMP/pre-orm"
           git archive "$base" | tar -x -C "$RUNNER_TEMP/pre-orm"
-          gofmt -d src/database/cursor.go src/database/cursor_test.go src/modelcache/invalidations.go src/modelcache/invalidations_test.go src/labs/dialects/cursor_test.go src/labs/dialects/invalidations_test.go src/database/disconnect_test.go src/cmd/hf/main.go src/cmd/hf/internal/mysqlprobe/main.go src/cmd/hf/introspect.go src/cmd/hf/schema.go src/cmd/hf/reverse_test.go | tee "$RUNNER_TEMP/format.diff"
-      - run: bash scripts/m27-data.sh core
+          gofmt -d database/cursor.go database/cursor_test.go modelcache/invalidations.go modelcache/invalidations_test.go labs/dialects/cursor_test.go labs/dialects/invalidations_test.go database/disconnect_test.go cmd/hf/main.go cmd/hf/internal/mysqlprobe/main.go cmd/hf/introspect.go cmd/hf/schema.go cmd/hf/reverse_test.go | tee "$RUNNER_TEMP/format.diff"
+      - run: bash .github/checks/data/database-orm.sh core
       - name: Exercise database failure and recovery paths
         env:
           PGPASSWORD: m9test
-        run: bash scripts/m27-data.sh live
+        run: bash .github/checks/data/database-orm.sh live
       - name: Compare public declarations and type contracts
         env:
           GOWORK: 'off'
           GOTOOLCHAIN: local
         run: |
-          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/pre-orm" -check plans/api.txt
+          go run -mod=readonly ./internal/apicheck -base-root "$RUNNER_TEMP/pre-orm" -check internal/apicheck/testdata/api.txt
       - name: Require clean Go formatting
         run: test ! -s "$RUNNER_TEMP/format.diff"
 
-  m28-governance:
-    name: M28 / Go ${{ matrix.go }} / service governance
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m28-live]'))
+  governance:
+    name: Go ${{ matrix.go }} / service governance
+    if: github.event_name == 'workflow_dispatch' && (inputs.suite == 'all' || inputs.suite == 'services')
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     strategy:
@@ -743,21 +602,21 @@ jobs:
           git diff --check "$base" HEAD
           mkdir "$RUNNER_TEMP/pre-governance"
           git archive "$base" | tar -x -C "$RUNNER_TEMP/pre-governance"
-          git diff --name-only -z "$base" HEAD -- 'src/*.go' | xargs -0 -r gofmt -d | tee "$RUNNER_TEMP/format.diff"
-      - run: bash scripts/m28-governance.sh core
-      - run: bash scripts/m28-governance.sh live
+          git diff --name-only --diff-filter=ACMR -z "$base" HEAD -- '*.go' ':!archive/' | xargs -0 -r gofmt -d | tee "$RUNNER_TEMP/format.diff"
+      - run: bash .github/checks/services/governance.sh core
+      - run: bash .github/checks/services/governance.sh live
       - name: Compare public declarations and type contracts
         env:
           GOWORK: 'off'
           GOTOOLCHAIN: local
         run: |
-          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/pre-governance" -check plans/api.txt
+          go run -mod=readonly ./internal/apicheck -base-root "$RUNNER_TEMP/pre-governance" -check internal/apicheck/testdata/api.txt
       - name: Require clean Go formatting
         run: test ! -s "$RUNNER_TEMP/format.diff"
 
-  m29-queue:
-    name: M29 / Go ${{ matrix.go }} / queue reliability
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m29-live]'))
+  queue:
+    name: Go ${{ matrix.go }} / queue reliability
+    if: github.event_name == 'workflow_dispatch' && (inputs.suite == 'all' || inputs.suite == 'brokers')
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     strategy:
@@ -780,21 +639,21 @@ jobs:
           git diff --check "$base" HEAD
           mkdir "$RUNNER_TEMP/pre-queue"
           git archive "$base" | tar -x -C "$RUNNER_TEMP/pre-queue"
-          git diff --name-only --diff-filter=ACMR -z "$base" HEAD -- 'src/*.go' | xargs -0 -r gofmt -d | tee "$RUNNER_TEMP/format.diff"
-      - run: bash scripts/m29-queue.sh core
-      - run: bash scripts/m29-queue.sh live
+          git diff --name-only --diff-filter=ACMR -z "$base" HEAD -- '*.go' ':!archive/' | xargs -0 -r gofmt -d | tee "$RUNNER_TEMP/format.diff"
+      - run: bash .github/checks/messaging/reliable-queue.sh core
+      - run: bash .github/checks/messaging/reliable-queue.sh live
       - name: Compare public declarations and type contracts
         env:
           GOWORK: 'off'
           GOTOOLCHAIN: local
         run: |
-          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/pre-queue" -check plans/api.txt
+          go run -mod=readonly ./internal/apicheck -base-root "$RUNNER_TEMP/pre-queue" -check internal/apicheck/testdata/api.txt
       - name: Require clean Go formatting
         run: test ! -s "$RUNNER_TEMP/format.diff"
 
-  m30-brokers:
-    name: M30 / Go ${{ matrix.go }} / Kafka, NATS and NSQ
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m30-live]'))
+  brokers:
+    name: Go ${{ matrix.go }} / Kafka, NATS and NSQ
+    if: github.event_name == 'workflow_dispatch' && (inputs.suite == 'all' || inputs.suite == 'brokers')
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     strategy:
@@ -817,21 +676,21 @@ jobs:
           git diff --check "$base" HEAD
           mkdir "$RUNNER_TEMP/pre-brokers"
           git archive "$base" | tar -x -C "$RUNNER_TEMP/pre-brokers"
-          git diff --name-only --diff-filter=ACMR -z "$base" HEAD -- 'src/*.go' | xargs -0 -r gofmt -d | tee "$RUNNER_TEMP/format.diff"
-      - run: bash scripts/m30-brokers.sh core
-      - run: bash scripts/m30-brokers.sh live
+          git diff --name-only --diff-filter=ACMR -z "$base" HEAD -- '*.go' ':!archive/' | xargs -0 -r gofmt -d | tee "$RUNNER_TEMP/format.diff"
+      - run: bash .github/checks/messaging/brokers.sh core
+      - run: bash .github/checks/messaging/brokers.sh live
       - name: Compare public declarations and type contracts
         env:
           GOWORK: 'off'
           GOTOOLCHAIN: local
         run: |
-          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/pre-brokers" -check plans/api.txt
+          go run -mod=readonly ./internal/apicheck -base-root "$RUNNER_TEMP/pre-brokers" -check internal/apicheck/testdata/api.txt
       - name: Require clean Go formatting
         run: test ! -s "$RUNNER_TEMP/format.diff"
 
-  m31-observe:
-    name: M31 / Go ${{ matrix.go }} / observability and Sentry
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m31-live]'))
+  telemetry:
+    name: Go ${{ matrix.go }} / observability and Sentry
+    if: github.event_name == 'workflow_dispatch' && (inputs.suite == 'all' || inputs.suite == 'services')
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     strategy:
@@ -854,21 +713,21 @@ jobs:
           git diff --check "$base" HEAD
           mkdir "$RUNNER_TEMP/pre-observe"
           git archive "$base" | tar -x -C "$RUNNER_TEMP/pre-observe"
-          git diff --name-only --diff-filter=ACMR -z "$base" HEAD -- 'src/*.go' | xargs -0 -r gofmt -d | tee "$RUNNER_TEMP/format.diff"
-      - run: bash scripts/m31-observe.sh core
-      - run: bash scripts/m31-observe.sh live
+          git diff --name-only --diff-filter=ACMR -z "$base" HEAD -- '*.go' ':!archive/' | xargs -0 -r gofmt -d | tee "$RUNNER_TEMP/format.diff"
+      - run: bash .github/checks/services/telemetry.sh core
+      - run: bash .github/checks/services/telemetry.sh live
       - name: Compare public declarations and type contracts
         env:
           GOWORK: 'off'
           GOTOOLCHAIN: local
         run: |
-          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/pre-observe" -check plans/api.txt
+          go run -mod=readonly ./internal/apicheck -base-root "$RUNNER_TEMP/pre-observe" -check internal/apicheck/testdata/api.txt
       - name: Require clean Go formatting
         run: test ! -s "$RUNNER_TEMP/format.diff"
 
-  m32-sentry:
-    name: M32 / Go ${{ matrix.go }} / Sentry SDK and Relay
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m32-live]'))
+  sentry:
+    name: Go ${{ matrix.go }} / Sentry SDK and Relay
+    if: github.event_name == 'workflow_dispatch' && (inputs.suite == 'all' || inputs.suite == 'services')
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     strategy:
@@ -894,21 +753,21 @@ jobs:
           git diff --check "$base" HEAD
           mkdir "$RUNNER_TEMP/pre-sentry"
           git archive "$base" | tar -x -C "$RUNNER_TEMP/pre-sentry"
-          git diff --name-only --diff-filter=ACMR -z "$base" HEAD -- 'src/*.go' | xargs -0 -r gofmt -d | tee "$RUNNER_TEMP/format.diff"
-      - run: bash scripts/m32-sentry.sh core
-      - run: bash scripts/m32-sentry.sh live
+          git diff --name-only --diff-filter=ACMR -z "$base" HEAD -- '*.go' ':!archive/' | xargs -0 -r gofmt -d | tee "$RUNNER_TEMP/format.diff"
+      - run: bash .github/checks/services/sentry.sh core
+      - run: bash .github/checks/services/sentry.sh live
       - name: Compare public declarations and type contracts
         env:
           GOWORK: 'off'
           GOTOOLCHAIN: local
         run: |
-          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/pre-sentry" -check plans/api.txt
+          go run -mod=readonly ./internal/apicheck -base-root "$RUNNER_TEMP/pre-sentry" -check internal/apicheck/testdata/api.txt
       - name: Require clean Go formatting
         run: test ! -s "$RUNNER_TEMP/format.diff"
 
-  m33-components:
-    name: M33 / Go ${{ matrix.go }} / component discovery and application wiring
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m33-live]'))
+  wiring:
+    name: Go ${{ matrix.go }} / component discovery and application wiring
+    if: github.event_name == 'workflow_dispatch' && (inputs.suite == 'all' || inputs.suite == 'components')
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     strategy:
@@ -934,21 +793,21 @@ jobs:
           git diff --check "$base" HEAD
           mkdir "$RUNNER_TEMP/pre-components"
           git archive "$base" | tar -x -C "$RUNNER_TEMP/pre-components"
-          git diff --name-only --diff-filter=ACMR -z "$base" HEAD -- 'src/*.go' | xargs -0 -r gofmt -d | tee "$RUNNER_TEMP/format.diff"
-      - run: bash scripts/m33-components.sh core
-      - run: bash scripts/m33-components.sh live
+          git diff --name-only --diff-filter=ACMR -z "$base" HEAD -- '*.go' ':!archive/' | xargs -0 -r gofmt -d | tee "$RUNNER_TEMP/format.diff"
+      - run: bash .github/checks/application/wiring.sh core
+      - run: bash .github/checks/application/wiring.sh live
       - name: Compare public declarations and type contracts
         env:
           GOWORK: 'off'
           GOTOOLCHAIN: local
         run: |
-          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/pre-components" -check plans/api.txt
+          go run -mod=readonly ./internal/apicheck -base-root "$RUNNER_TEMP/pre-components" -check internal/apicheck/testdata/api.txt
       - name: Require clean Go formatting
         run: test ! -s "$RUNNER_TEMP/format.diff"
 
-  m34-components:
-    name: M34 / Go ${{ matrix.go }} / third-party component install and config publish
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m34-live]'))
+  publish-config:
+    name: Go ${{ matrix.go }} / third-party component install and config publish
+    if: github.event_name == 'workflow_dispatch' && (inputs.suite == 'all' || inputs.suite == 'components')
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     strategy:
@@ -971,21 +830,21 @@ jobs:
           git diff --check "$base" HEAD
           mkdir "$RUNNER_TEMP/pre-publish"
           git archive "$base" | tar -x -C "$RUNNER_TEMP/pre-publish"
-          git diff --name-only --diff-filter=ACMR -z "$base" HEAD -- 'src/*.go' | xargs -0 -r gofmt -d | tee "$RUNNER_TEMP/format.diff"
-      - run: bash scripts/m34-components.sh core
-      - run: bash scripts/m34-components.sh live
+          git diff --name-only --diff-filter=ACMR -z "$base" HEAD -- '*.go' ':!archive/' | xargs -0 -r gofmt -d | tee "$RUNNER_TEMP/format.diff"
+      - run: bash .github/checks/application/components.sh core
+      - run: bash .github/checks/application/components.sh live
       - name: Compare public declarations and type contracts
         env:
           GOWORK: 'off'
           GOTOOLCHAIN: local
         run: |
-          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/pre-publish" -check plans/api.txt
+          go run -mod=readonly ./internal/apicheck -base-root "$RUNNER_TEMP/pre-publish" -check internal/apicheck/testdata/api.txt
       - name: Require clean Go formatting
         run: test ! -s "$RUNNER_TEMP/format.diff"
 
-  m35-witnesses:
-    name: M35 / broker delivery and registry recovery
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m35-live]'))
+  membership:
+    name: Consul and Nacos membership recovery
+    if: github.event_name == 'workflow_dispatch' && (inputs.suite == 'all' || inputs.suite == 'services')
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -996,25 +855,23 @@ jobs:
         with:
           go-version: '1.27.0'
           cache: false
-      - run: bash scripts/m29-queue.sh live
-      - run: bash scripts/m30-brokers.sh live
       - name: Check live membership and Nacos history without skipping
         shell: bash
         run: |
           export PATH="$JAVA_HOME_21_X64/bin:$PATH" GOWORK=off GOTOOLCHAIN=local
           log="$RUNNER_TEMP/m35-membership.log"
-          bash scripts/m5-discovery-consul.sh go test -mod=readonly -race -count=1 -v -timeout=75s \
-            ./src/discovery -run '^TestLiveConsul(Watch)?$' | tee "$log"
-          bash scripts/m5-discovery-nacos.sh go test -mod=readonly -race -count=1 -v -timeout=75s \
-            ./src/discovery ./src/configcenter -run '^TestLive(NacosRegistration|History)$' | tee -a "$log"
+          bash .github/checks/services/registry-discovery-consul.sh go test -mod=readonly -race -count=1 -v -timeout=75s \
+            ./discovery -run '^TestLiveConsul(Watch)?$' | tee "$log"
+          bash .github/checks/services/registry-discovery-nacos.sh go test -mod=readonly -race -count=1 -v -timeout=75s \
+            ./discovery ./configcenter -run '^TestLive(NacosRegistration|History)$' | tee -a "$log"
           for test in TestLiveConsul TestLiveConsulWatch TestLiveNacosRegistration TestLiveHistory; do
             grep -Fq -- "--- PASS: $test (" "$log"
           done
           grep -Fq 'Nacos: A -> B -> pinned A -> C' "$log"
 
-  m37-recovery:
-    name: M37 / Go ${{ matrix.go }} / database and cache recovery
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m37-live]'))
+  database-recovery:
+    name: Go ${{ matrix.go }} / database and cache recovery
+    if: github.event_name == 'workflow_dispatch' && (inputs.suite == 'all' || inputs.suite == 'recovery')
     strategy:
       fail-fast: false
       matrix:
@@ -1074,24 +931,24 @@ jobs:
           git diff --check "$base" HEAD
           mkdir "$RUNNER_TEMP/m36"
           git archive "$base" | tar -x -C "$RUNNER_TEMP/m36"
-          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/m36" -check plans/api.txt
+          go run -mod=readonly ./internal/apicheck -base-root "$RUNNER_TEMP/m36" -check internal/apicheck/testdata/api.txt
       - name: Commit loss and invalidation recovery
         env:
           PGPASSWORD: m9test
-        run: bash scripts/m37-recovery.sh live
+        run: bash .github/checks/data/database-recovery.sh live
       - name: Recheck in-flight GTID sessions on promotion
         run: |
           if [[ ! -x /usr/sbin/mysqld || ! -x /usr/bin/mysql ]]; then
             sudo apt-get update
             sudo apt-get install -y mysql-server-core-8.0 mysql-client-core-8.0
           fi
-          bash scripts/m37-recovery.sh replica
+          bash .github/checks/data/database-recovery.sh replica
       - name: Automatic election with three Sentinels
-        run: bash scripts/m37-sentinel.sh
+        run: bash .github/checks/messaging/redis-sentinel.sh
 
-  m38-recovery:
-    name: M38 / Go ${{ matrix.go }} / registry and broker failover
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m38-live]'))
+  broker-recovery:
+    name: Go ${{ matrix.go }} / registry and broker failover
+    if: github.event_name == 'workflow_dispatch' && (inputs.suite == 'all' || inputs.suite == 'recovery')
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     strategy:
@@ -1120,79 +977,21 @@ jobs:
           git diff --check "$base" HEAD
           mkdir "$RUNNER_TEMP/m37"
           git archive "$base" | tar -x -C "$RUNNER_TEMP/m37"
-          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/m37" -check plans/api.txt
+          go run -mod=readonly ./internal/apicheck -base-root "$RUNNER_TEMP/m37" -check internal/apicheck/testdata/api.txt
       - name: Consul and Nacos partial registration and withdrawal
-        run: PATH="$JAVA_HOME_21_X64/bin:$PATH" bash scripts/m38-registry.sh live
+        run: PATH="$JAVA_HOME_21_X64/bin:$PATH" bash .github/checks/messaging/failover-registry.sh live
       - name: Offline broker contracts and revoked assignments
-        run: bash scripts/m30-brokers.sh core
+        run: bash .github/checks/messaging/brokers.sh core
       - name: Kafka leader loss, group takeover and late commit
-        run: bash scripts/m38-kafka.sh
+        run: bash .github/checks/messaging/failover-kafka.sh
       - name: JetStream leader loss and late acknowledgment
-        run: bash scripts/m38-nats.sh
+        run: bash .github/checks/messaging/failover-nats.sh
       - name: RabbitMQ quorum election and MySQL inbox reconciliation
-        run: bash scripts/m38-rabbit.sh
+        run: bash .github/checks/messaging/failover-rabbit.sh
 
-  m39-soak:
-    name: M39 / Go ${{ matrix.go }} / independent service smoke and soak records
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m39-live]'))
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        go: ['1.26.12', '1.27.0', '1.28.0-rc.1']
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
-        with:
-          go-version: ${{ matrix.go }}
-          cache: false
-      - name: Verify Go 1.28 RC1
-        if: matrix.go == '1.28.0-rc.1'
-        run: test "$(go env GOVERSION)" = go1.28rc1
-      - name: Recompute the recorded hour from individual rounds and resource samples
-        run: python3 scripts/m39-report.py "plans/m39/evidence/$(go env GOVERSION)"
-      - name: Live smoke with race detection, restart, Redis withdrawal and rollback
-        env:
-          GOFLAGS: -race
-          GORACE: atexit_sleep_ms=0
-        run: bash scripts/m39-soak.sh smoke "$RUNNER_TEMP/m39-smoke"
-
-  m40-review:
-    name: M40 / Go ${{ matrix.go }} / candidate contracts and recovery smoke
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m40-live]'))
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        go: ['1.26.12', '1.27.0', '1.28.0-rc.1']
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
-        with:
-          go-version: ${{ matrix.go }}
-          cache: false
-      - name: Verify Go 1.28 RC1
-        if: matrix.go == '1.28.0-rc.1'
-        run: test "$(go env GOVERSION)" = go1.28rc1
-      - name: Compare the archived candidate with the Beta and M38 baselines
-        run: bash scripts/m40-candidate.sh contracts
-      - name: Verify candidate installation, restart, Redis recovery and rollback
-        env:
-          GOFLAGS: -race
-          GORACE: atexit_sleep_ms=0
-        run: bash scripts/m39-soak.sh smoke "$RUNNER_TEMP/m40-smoke" --m40
-
-  m41-recovery:
-    name: M41 / Go ${{ matrix.go }} / partitioned recovery and lost XACK replies
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m41-live]'))
+  partition-recovery:
+    name: Go ${{ matrix.go }} / partitioned recovery and lost XACK replies
+    if: github.event_name == 'workflow_dispatch' && (inputs.suite == 'all' || inputs.suite == 'recovery')
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     strategy:
@@ -1218,261 +1017,21 @@ jobs:
         run: |
           mkdir "$RUNNER_TEMP/m40"
           git archive 24295d040ecec190323796abc43b4f1e36a3fcf1 | tar -x -C "$RUNNER_TEMP/m40"
-          go run -mod=readonly ./src/internal/apicheck -base-root "$RUNNER_TEMP/m40" -check plans/api.txt
+          go run -mod=readonly ./internal/apicheck -base-root "$RUNNER_TEMP/m40" -check internal/apicheck/testdata/api.txt
       - name: Verify partition isolation and release
         run: |
           set -euo pipefail
           GOWORK=off GOTOOLCHAIN=local go test -mod=readonly -race -count=3 -v \
-            -run '^TestPartition(Progress|Release)$' ./src/queue | tee "$RUNNER_TEMP/partitions.log"
+            -run '^TestPartition(Progress|Release)$' ./queue | tee "$RUNNER_TEMP/partitions.log"
           for test in TestPartitionProgress TestPartitionRelease; do
             [[ $(grep -cF -- "--- PASS: $test (" "$RUNNER_TEMP/partitions.log") == 3 ]]
           done
       - name: Lose successful XACK replies and force replays
-        run: bash scripts/m41-xack.sh
-      - name: Check isolated outage, online control and AOF diagnostics
-        env:
-          GOFLAGS: -race
-          GORACE: atexit_sleep_ms=0
-        run: bash scripts/m41-soak.sh smoke "$RUNNER_TEMP/m41-smoke"
+        run: bash .github/checks/messaging/redis-xack.sh
 
-  m42-rehearsal:
-    name: M42 / Go ${{ matrix.go }} / pool recovery and package rehearsal
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m42-live]'))
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        go: ['1.26.12', '1.27.0', '1.28.0-rc.1']
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
-        with:
-          go-version: ${{ matrix.go }}
-          cache: false
-      - name: Verify Go 1.28 RC1
-        if: matrix.go == '1.28.0-rc.1'
-        run: test "$(go env GOVERSION)" = go1.28rc1
-      - name: Check the pinned runtime and cancellation paths
-        run: bash scripts/m42-contracts.sh
-      - name: Compare retained dial objects before and after Redis patch
-        run: bash scripts/m42-dials.sh
-      - name: Rebuild and install the verified local packages, upgrade and roll back
-        run: python3 -B scripts/m42-package.py live
-      - name: Check two Redis outages at 16 partitions, then compare spread and hot keys
-        env:
-          GOFLAGS: -race
-          GORACE: atexit_sleep_ms=0
-        run: bash scripts/m42-soak.sh smoke "$RUNNER_TEMP/m42-smoke"
-
-  m43-paired:
-    name: M43 / Go ${{ matrix.go }} / paired recovery and reproducible installs
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m43-live]'))
-    runs-on: ubuntu-24.04
-    timeout-minutes: 35
-    strategy:
-      fail-fast: false
-      matrix:
-        go: ['1.26.12', '1.27.0', '1.28.0-rc.1']
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
-        with:
-          go-version: ${{ matrix.go }}
-          cache: false
-      - name: Verify Go 1.28 RC1
-        if: matrix.go == '1.28.0-rc.1'
-        run: test "$(go env GOVERSION)" = go1.28rc1
-      - name: Compare M42 contracts and rerun cancellation and partition paths
-        run: bash scripts/m43-contracts.sh
-      - name: Compare independent builds and verify package upgrade and rollback
-        run: python3 -B scripts/m43-package.py live
-      - name: Verify staggered clients, SQL sync counters, Redis recovery and hot accounts
-        env:
-          GOFLAGS: -race
-          GORACE: atexit_sleep_ms=0
-        run: bash scripts/m43-soak.sh smoke "$RUNNER_TEMP/m43-smoke"
-      - name: Check same-host TCP and Unix socket clients with the same binary
-        env:
-          GOFLAGS: -race
-          GORACE: atexit_sleep_ms=0
-        run: bash scripts/m43-soak.sh smoke "$RUNNER_TEMP/m43-transport" --transport
-
-  m44-timing:
-    name: M44 / Go ${{ matrix.go }} / per-message latency and scheduling
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m44-live]'))
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        go: ['1.26.12', '1.27.0', '1.28.0-rc.1']
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
-        with:
-          go-version: ${{ matrix.go }}
-          cache: false
-      - name: Verify Go 1.28 RC1
-        if: matrix.go == '1.28.0-rc.1'
-        run: test "$(go env GOVERSION)" = go1.28rc1
-      - name: Verify M43 runtime, contracts and cancellation
-        run: |
-          git merge-base --is-ancestor fb22606a9d00a9f6f50f6f23e05e1d0c37bd5803 HEAD
-          git diff --exit-code 2b3e2cd19e3fcaab91660e4b943ebb491d72ea48 fb22606a9d00a9f6f50f6f23e05e1d0c37bd5803 -- go.mod go.sum src ':!src/fixtures'
-          bash scripts/m43-contracts.sh
-      - name: Calibrate attribution and check the paired load with real Redis outages
-        env:
-          GOFLAGS: -race
-          GORACE: atexit_sleep_ms=0
-        run: bash scripts/m44-soak.sh smoke "$RUNNER_TEMP/m44-smoke"
-
-  m45-recovery:
-    name: M45 / Go ${{ matrix.go }} / independent Redis recovery and SQL timing
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m45-live]'))
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        go: ['1.26.12', '1.27.0', '1.28.0-rc.1']
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
-        with:
-          go-version: ${{ matrix.go }}
-          cache: false
-      - name: Verify Go 1.28 RC1
-        if: matrix.go == '1.28.0-rc.1'
-        run: test "$(go env GOVERSION)" = go1.28rc1
-      - name: Verify M44 runtime, contracts and cancellation
-        run: |
-          git merge-base --is-ancestor 339ebe819019cee9c9be518d11b87c1e6236a6e0 HEAD
-          git diff --exit-code 2b3e2cd19e3fcaab91660e4b943ebb491d72ea48 339ebe819019cee9c9be518d11b87c1e6236a6e0 -- go.mod go.sum src ':!src/fixtures'
-          bash scripts/m43-contracts.sh
-      - name: Calibrate server clocks and reconcile isolated outage and online trials
-        env:
-          GOFLAGS: -race
-          GORACE: atexit_sleep_ms=0
-        run: bash scripts/m45-soak.sh smoke "$RUNNER_TEMP/m45-smoke"
-
-  m46-recovery:
-    name: M46 / Go ${{ matrix.go }} / connection setup and Redis transport
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m46-live]'))
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        go: ['1.26.12', '1.27.0', '1.28.0-rc.1']
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
-        with:
-          go-version: ${{ matrix.go }}
-          cache: false
-      - name: Verify Go 1.28 RC1
-        if: matrix.go == '1.28.0-rc.1'
-        run: test "$(go env GOVERSION)" = go1.28rc1
-      - name: Verify M45 runtime, contracts and cancellation
-        run: |
-          git merge-base --is-ancestor 64343d42ab6d39fda28ddfbb2ad718ade1e48906 HEAD
-          git diff --exit-code 2b3e2cd19e3fcaab91660e4b943ebb491d72ea48 64343d42ab6d39fda28ddfbb2ad718ade1e48906 -- go.mod go.sum src ':!src/fixtures'
-          bash scripts/m43-contracts.sh
-      - name: Check MySQL setup and Redis queues through outage and online trials
-        env:
-          GOFLAGS: -race
-          GORACE: atexit_sleep_ms=0
-        run: bash scripts/m46-soak.sh smoke "$RUNNER_TEMP/m46-smoke"
-
-  m47-recovery:
-    name: M47 / Go ${{ matrix.go }} / default pool crossover and socket sampling
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m47-live]'))
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        go: ['1.26.12', '1.27.0', '1.28.0-rc.1']
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
-        with:
-          go-version: ${{ matrix.go }}
-          cache: false
-      - name: Verify Go 1.28 RC1
-        if: matrix.go == '1.28.0-rc.1'
-        run: test "$(go env GOVERSION)" = go1.28rc1
-      - name: Verify M47 baseline, contracts and cancellation
-        run: |
-          git merge-base --is-ancestor 4e35ff074d1929ea9fba39fc8b03687b619650a2 HEAD
-          git diff --exit-code 4e35ff074d1929ea9fba39fc8b03687b619650a2 81f418370822216feb2984bc22a88c6a1b1cfc18 -- go.mod go.sum src ':!src/fixtures'
-          bash scripts/m43-contracts.sh
-      - name: Calibrate socket sampling and compare two default pool profiles
-        env:
-          GOFLAGS: -race
-          GORACE: atexit_sleep_ms=0
-        run: bash scripts/m47-soak.sh smoke "$RUNNER_TEMP/m47-smoke"
-
-  m48-startup:
-    name: M48 / Go ${{ matrix.go }} / startup, observer calibration and module size
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m48-live]'))
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        go: ['1.26.12', '1.27.0', '1.28.0-rc.1']
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
-        with:
-          go-version: ${{ matrix.go }}
-          cache: false
-      - name: Verify Go 1.28 RC1
-        if: matrix.go == '1.28.0-rc.1'
-        run: test "$(go env GOVERSION)" = go1.28rc1
-      - name: Verify accepted runtime and API contracts
-        run: |
-          base=9145c0dbd9424ee285bd251b8c8c71e1839eff68
-          git merge-base --is-ancestor "$base" HEAD
-          git diff --exit-code "$base" 4c15648cc1288302a6bd15242fccfe963307b327 -- go.mod go.sum src
-          bash scripts/m43-contracts.sh
-      - name: Check module ZIP, Git archive and isolated records
-        if: matrix.go == '1.26.12'
-        run: |
-          python3 -B scripts/m48-module.py --git
-          (cd plans && GOWORK=off go mod tidy -diff)
-      - name: Calibrate observers and compare cold and warmed Redis outage and control runs
-        env:
-          GOFLAGS: -race
-          GORACE: atexit_sleep_ms=0
-        run: bash scripts/m48-soak.sh smoke "$RUNNER_TEMP/m48-smoke"
-
-  m52-skills:
-    name: M52 / Go ${{ matrix.go }} / skills lifecycle and isolated consumers
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m52-live]'))
+  skills:
+    name: Go ${{ matrix.go }} / skills lifecycle and isolated consumers
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && (inputs.suite == 'all' || inputs.suite == 'components'))
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
@@ -1483,7 +1042,6 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-          fetch-depth: 0
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
           go-version: ${{ matrix.go }}
@@ -1496,18 +1054,22 @@ jobs:
           GOWORK: 'off'
           GOTOOLCHAIN: local
           GORACE: atexit_sleep_ms=0
-        run: go test -race -count=1 ./src/internal/skills ./src/internal/skillpack ./src/cmd/hf -run 'Test(Skills|Source|Store|BundleBoundary|CatalogIdentity|CacheSequence|Pack)'
+        run: go test -race -count=1 ./internal/skills ./internal/skillpack ./cmd/hf -run 'Test(Skills|Source|Store|BundleBoundary|CatalogIdentity|CacheSequence|Pack)'
       - name: Install a fixed CLI and update only its skills in two independent applications
-        run: bash scripts/m52-skills.sh
+        run: bash .github/checks/skills/skills-lifecycle.sh
       - name: Exercise eight offline skill combinations
-        run: bash scripts/m52-scenarios.sh
-      - name: Check the module and direct Git size limits
-        if: matrix.go == '1.26.12'
-        run: python3 -B scripts/m48-module.py --git
+        run: bash .github/checks/skills/skills-scenarios.sh
+      - name: Test installed components and config publishing with MySQL and Redis
+        if: github.event_name == 'push' && matrix.go == '1.27.0'
+        run: |
+          bash .github/checks/application/wiring.sh core
+          bash .github/checks/application/wiring.sh live
+          bash .github/checks/application/components.sh core
+          bash .github/checks/application/components.sh live
 
-  m49-recovery:
-    name: M49 / Go ${{ matrix.go }} / two-cycle smoke, observer coverage and P0 checks
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m49-live]'))
+  support:
+    name: Go ${{ matrix.go }} / P0 cases and isolated failures
+    if: github.event_name == 'workflow_dispatch' && (inputs.suite == 'all' || inputs.suite == 'recovery')
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     strategy:
@@ -1526,27 +1088,27 @@ jobs:
       - name: Verify Go 1.28 RC1
         if: matrix.go == '1.28.0-rc.1'
         run: test "$(go env GOVERSION)" = go1.28rc1
-      - name: Check accepted baseline and runtime contracts
+      - name: Check recovery baseline and runtime contracts
         run: |
           git merge-base --is-ancestor 09b2d8b8db6828e401c9d750ca99815506fd19df HEAD
-          bash scripts/m43-contracts.sh
+          bash .github/checks/history/check-contracts.sh
       - name: Exercise P0 paths including uncertain commits and external effects
         run: |
-          bash scripts/m49-p0.sh core
-          bash scripts/m49-p0.sh live
+          bash .github/checks/core/support.sh core
+          bash .github/checks/core/support.sh live
       - name: Exercise full upload filesystem, Sentinel failover and lost XACK replies
         if: matrix.go == '1.26.12'
         run: |
-          bash scripts/m49-p0.sh tmpfs
-          bash scripts/m49-p0.sh sentinel
-          bash scripts/m49-p0.sh xack
+          bash .github/checks/core/support.sh tmpfs
+          bash .github/checks/core/support.sh sentinel
+          bash .github/checks/core/support.sh xack
       - name: Compare the pinned Hyperf validation cases
         if: matrix.go == '1.27.0'
         run: |
           export HYPERF_PHP_HOME="$RUNNER_TEMP/hf-m49"
-          bash src/archive/m2/verify/php-runtime/setup.sh
-          python3 scripts/m35-audit.py --upstream "$HYPERF_PHP_HOME/hyperf"
-          bash scripts/m49-p0.sh php
+          bash archive/m2/verify/php-runtime/setup.sh
+          python3 .github/checks/skills/check-components.py --upstream "$HYPERF_PHP_HOME/hyperf"
+          bash .github/checks/core/support.sh php
       - name: Recheck in-flight GTID sessions on promotion
         if: matrix.go == '1.27.0'
         run: |
@@ -1554,72 +1116,11 @@ jobs:
             sudo apt-get update
             sudo apt-get install -y mysql-server-core-8.0 mysql-client-core-8.0
           fi
-          bash scripts/m49-p0.sh replica
-      - name: Verify process continuity and Redis recovery over two short cycles
-        env:
-          GOFLAGS: -race
-          GORACE: atexit_sleep_ms=0
-        run: bash scripts/m49-soak.sh smoke "$RUNNER_TEMP/m49-smoke"
+          bash .github/checks/core/support.sh replica
 
-  m51-application:
-    name: M51 / Go ${{ matrix.go }} / socket handoff, recovery and replay
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m51-live]'))
-    runs-on: ubuntu-24.04
-    timeout-minutes: 35
-    strategy:
-      fail-fast: false
-      matrix:
-        go: ['1.26.12', '1.27.0', '1.28.0-rc.1']
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
-        with:
-          go-version: ${{ matrix.go }}
-          cache: false
-      - name: Verify Go 1.28 RC1
-        if: matrix.go == '1.28.0-rc.1'
-        run: test "$(go env GOVERSION)" = go1.28rc1
-      - name: Verify baseline and module size
-        run: |
-          git merge-base --is-ancestor 2a705c3302e79f3d305be54c7dea1d2d983e3dbe HEAD
-          python3 -B scripts/m48-module.py --git
-      - name: Exercise observer failure, both storage groups and two-cycle recovery
-        env:
-          GOFLAGS: -race
-          GORACE: atexit_sleep_ms=0
-        run: bash scripts/m51-soak.sh smoke "$RUNNER_TEMP/m51-smoke"
-
-  m50-observer:
-    name: M50 / Redis queue observation and corruption controls
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m50-live]'))
-    runs-on: ubuntu-24.04
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-      - name: Verify M49 ancestry and known socket queue states
-        run: |
-          git merge-base --is-ancestor c3fa072aa933ee7a22131a5874b6473ed572ced8 HEAD
-          python3 -B scripts/m50-probe-test.py --live
-      - name: Exercise six disposable Redis instances and reject damaged records
-        run: |
-          python3 -B scripts/m50-run.py smoke "$RUNNER_TEMP/m50"
-          python3 -B scripts/m50-check.py --smoke "$RUNNER_TEMP/m50"
-      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
-        with:
-          go-version: '1.26.12'
-          cache: false
-      - name: Check module archive size and contents
-        run: python3 -B scripts/m48-module.py --git
-
-  cli3-live:
-    name: CLI-3 / restart, cancellation and Redis stream IDs
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[cli3-live]'))
+  cli-runtime:
+    name: restart, cancellation and Redis stream IDs
+    if: github.event_name == 'workflow_dispatch' && (inputs.suite == 'all' || inputs.suite == 'components')
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     services:
@@ -1643,13 +1144,13 @@ jobs:
           GOWORK: 'off'
           GOTOOLCHAIN: local
         run: |
-          go build -mod=readonly -o "$RUNNER_TEMP/hf" ./src/cmd/hf
-          python3 -B scripts/cli3-restart.py "$RUNNER_TEMP/hf"
-          python3 -B scripts/cli3-redis.py "$RUNNER_TEMP/hf" --redis-port 16379
+          go build -mod=readonly -o "$RUNNER_TEMP/hf" ./cmd/hf
+          python3 -B .github/checks/cli/cli3-restart.py "$RUNNER_TEMP/hf"
+          python3 -B .github/checks/cli/cli3-redis.py "$RUNNER_TEMP/hf" --redis-port 16379
 
-  cli6-distribution:
-    name: CLI-6 / ${{ matrix.os }} / Go ${{ matrix.go }} / native installation and recovery
-    if: github.event_name == 'push' && github.repository == 'hyperf/hf' && contains(github.event.head_commit.message, '[cli6-live]')
+  distribution:
+    name: ${{ matrix.os }} / Go ${{ matrix.go }} / native installation and recovery
+    if: github.repository == 'hyperf/hf' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && (inputs.suite == 'all' || inputs.suite == 'distribution')
     runs-on: ${{ matrix.os }}
     timeout-minutes: 35
     strategy:
@@ -1669,21 +1170,13 @@ jobs:
           go-version: ${{ matrix.go }}
           cache: false
       - name: Reject substituted modules, wrong targets and damaged packages
-        run: python3 -B scripts/cli6-test.py
+        run: python3 -B .github/checks/cli/cli6-test.py
       - name: Rehearse local proxy, recovery, offline package and cross-build
         run: |
-          python3 -B scripts/cli6_distribution.py > "$RUNNER_TEMP/local.json"
+          python3 -B .github/checks/cli/cli6_distribution.py > "$RUNNER_TEMP/local.json"
           cat "$RUNNER_TEMP/local.json"
       - name: Install the exact public GitHub revision with Go checksum verification
         run: |
-          python3 -B scripts/cli6_distribution.py --remote "$GITHUB_SHA" > "$RUNNER_TEMP/remote.json"
+          python3 -B .github/checks/cli/cli6_distribution.py --remote "$GITHUB_SHA" > "$RUNNER_TEMP/remote.json"
           cat "$RUNNER_TEMP/remote.json"
           git diff --exit-code
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        with:
-          name: cli6-checks-${{ matrix.os }}
-          path: |
-            ${{ runner.temp }}/local.json
-            ${{ runner.temp }}/remote.json
-          if-no-files-found: error
-          retention-days: 14

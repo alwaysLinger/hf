@@ -1,5 +1,0 @@
-$ go build .
-# g0b.local/laravel/probew4b5z0zf
-./adapter.go:16:53: svc.RetryX undefined (type *core.Service has no field or method RetryX)
-
-exit 1

@@ -1,0 +1,85 @@
+name: HF historical checks
+
+on:
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: Replay records or run isolated historical smoke tests
+        required: true
+        type: choice
+        default: records
+        options:
+          - records
+          - all
+          - restart
+          - candidate
+          - partitions
+          - pool-upgrade
+          - paired-install
+          - scheduling
+          - sql-timing
+          - connections
+          - sockets
+          - startup
+          - recovery
+          - queue-observer
+          - handoff
+
+permissions:
+  contents: read
+
+jobs:
+  records:
+    if: inputs.suite == 'records' || inputs.suite == 'all'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check the frozen manifest, component lists, raw volumes and stopping decisions
+        run: python3 -B .github/checks/history/replay-history.py --worktree "$RUNNER_TEMP/history"
+
+  # Only the independent observer uses Python and Redis without building a Go app.
+  observer:
+    if: inputs.suite == 'queue-observer' || inputs.suite == 'all'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: bash .github/checks/history/history-smoke.sh queue-observer "$RUNNER_TEMP/history"
+
+  smoke:
+    if: inputs.suite != 'records' && inputs.suite != 'queue-observer'
+    name: Historical ${{ matrix.suite }} / Go ${{ matrix.go }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        go: ['1.26.12', '1.27.0', '1.28.0-rc.1']
+        suite: >-
+          ${{ inputs.suite == 'all'
+              && fromJSON('["restart","candidate","partitions","pool-upgrade","paired-install","scheduling","sql-timing","connections","sockets","startup","recovery","handoff"]')
+              || fromJSON(format('["{0}"]', inputs.suite)) }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: ${{ matrix.go }}
+          cache: false
+      - name: Verify the selected toolchain
+        env:
+          EXPECTED: ${{ matrix.go == '1.28.0-rc.1' && '1.28rc1' || matrix.go }}
+        run: test "$(GOTOOLCHAIN=local go env GOVERSION)" = "go$EXPECTED"
+      - name: Rebuild pinned applications and run short recovery checks
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: bash .github/checks/history/history-smoke.sh "$SUITE" "$RUNNER_TEMP/history"

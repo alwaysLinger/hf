@@ -1,2 +1,0 @@
-src/orm	func (*Tracked[T]).Save(ctx context.Context, tx *data.Scope) error
-src/orm	func (*Tracked[T]).SaveExcept(ctx context.Context, tx *data.Scope, keep func(*T, T)) error

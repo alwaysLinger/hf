@@ -2,12 +2,12 @@ go 1.26.12
 
 use (
 	.
-	./src/labs/dialects
-	./src/labs/jobs
-	./src/labs/kafka
-	./src/labs/nats
-	./src/labs/nsq
-	./src/labs/process
-	./src/labs/rabbit
-	./src/labs/scheduler
+	./labs/dialects
+	./labs/jobs
+	./labs/kafka
+	./labs/nats
+	./labs/nsq
+	./labs/process
+	./labs/rabbit
+	./labs/scheduler
 )

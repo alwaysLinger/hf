@@ -1,5 +1,0 @@
-go version go1.27.0 linux/amd64
-ok  	example.org/hfdiff	(cached)
-error obtaining VCS status: exit status 128
-	Use -buildvcs=false to disable VCS stamping.
-go build rc=1

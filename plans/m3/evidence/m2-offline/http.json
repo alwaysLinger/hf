@@ -1,9 +1,0 @@
-{
-  "cases": 64,
-  "matched": 62,
-  "expected_differences": 2,
-  "unexpected_mismatches": 0,
-  "registration": 7,
-  "php_origin": "saved",
-  "php_sha256": "e5f1cf1b26f8e2b127c1fbb6972aa2d44dd138b05a8df161d6b4292df507493d"
-}

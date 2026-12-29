@@ -1,8 +1,0 @@
-src.tgz: OK
-313db893ea5a43d42d155f765c466ac3b66a5d2e503fe550b1fbb67cae64304b  src.tgz
-go version go1.26.12 linux/amd64
-82d7af8873f53b615e73549514757a1592e8a038a81db9da40879290ec448e2a  controller/prefill_group.go
-96e392976a9b2a0f649edef0389d3aecbb91c2b1fc886ed0949bcf9e69cd1c14  model/prefill_group.go
-7e327124089e4946fd9cc523c7a57acb2eddda3ea3aa053e0a2e23d5ebc95128  go.mod
-83c00514f98278dab94cc4782e5bd729078650956cb11a728c51aeb5d5ccf36c  go.sum
-Byte-identical repeated captures

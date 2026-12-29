@@ -1,5 +1,0 @@
-src/database	field Cursor.Key any
-src/database	field Cursor.Value any
-src/database	func (Repository[T]).CursorPage(ctx context.Context, db Executor, q Query, boundary *Cursor, before bool, limit int) ([]T, bool, error)
-src/database	type Cursor struct
-src/modelcache	func NewInvalidationsFor(dialect database.Dialect, writer *database/sql.DB, table string, forget func(context.Context, string) error) (*Invalidations, error)

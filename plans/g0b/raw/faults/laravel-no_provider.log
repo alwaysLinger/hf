@@ -1,7 +1,0 @@
-$ go build .
-# g0b.local/laravel/probexv1z_6cr
-./adapter.go:13:25: not enough arguments in call to core.NewService
-	have (core.Store)
-	want (core.Store, core.Observer)
-
-exit 1
