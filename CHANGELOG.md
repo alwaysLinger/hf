@@ -5,6 +5,7 @@
 以下功能需要使用当前主线源码，未包含在 `v0.1.0-beta.1` 候选包内。
 
 - **破坏性变更**　框架源码移到仓库根目录，主模块仍为 `github.com/hyperf/hf`。根包由 `bundle` 改名为 `hf`。子包导入路径去掉 `/src`，CLI 改用 `go install github.com/hyperf/hf/cmd/hf@main`。旧项目可固定到迁移前的提交 `605c490`，按[升级与回退步骤](https://github.com/hyperf/hf-docs/blob/main/quick-start/install.md#从-src-布局迁移)同步更新依赖、随附运行时和装配代码。
+- [PHP Hyperf 调用 Go 服务](https://github.com/hyperf/hf-docs/blob/main/services/rpc.md#php-hyperf-调用-go-服务)　新增 `rpc.NewMultiplexServer`，允许 PHP Hyperf 的 `multiplex.default` 客户端调用 Go 处理器。支持按通道并发响应、心跳、并发上限和断连取消。
 - [开发手册](https://github.com/hyperf/hf-docs/blob/main/README.md)已迁至独立仓库。项目指南和 HF Skills 1.0.5 提供对应章节的入口。
 - [MySQL 读池](https://github.com/hyperf/hf-docs/blob/main/data/database.md#在同一读池内轮换首选端点)支持在 `read_addrs` 中使用 `round_robin(...)`，让指定读池在新建物理连接时轮换首选端点。同一池内的副本共享连接上限，已有连接继续复用。默认读池和写池仍按配置顺序建连。
 - [MySQL 组件](https://github.com/hyperf/hf-docs/blob/main/data/database.md#配置读写池和建连回退)关闭所建读写池的驱动日志，防止握手超时等诊断向标准错误泄露端点地址。全局 `mysql.SetLogger` 对这些池不再生效，其他池和返回错误不受影响。

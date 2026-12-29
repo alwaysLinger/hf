@@ -1,5 +1,5 @@
-// Package rpc implements the single-call Hyperf JSON-RPC 2.0 profile.
-// Methods are registered explicitly. Neither notifications nor batches are accepted.
+// Package rpc implements Hyperf single-call JSON-RPC 2.0 and multiplex.default.
+// Each server has an independent registry of explicitly enabled methods.
 package rpc
 
 import (
@@ -127,14 +127,14 @@ func meta(raw json.RawMessage) (telemetry.Meta, error) {
 	}
 	return m, nil
 }
-func invoke(ctx context.Context, h Handler, p json.RawMessage) (out json.RawMessage, failure *Error) {
+func invoke(ctx context.Context, call func() (any, error)) (out json.RawMessage, failure *Error) {
 	defer func() {
 		if recover() != nil {
 			out = nil
 			failure = &Error{Code: InternalError, Message: "Internal error"}
 		}
 	}()
-	result, err := h(ctx, p)
+	result, err := call()
 	if ctx.Err() != nil || errors.Is(err, context.DeadlineExceeded) {
 		return nil, &Error{Code: Timeout, Message: "Deadline exceeded"}
 	}
@@ -241,7 +241,7 @@ func (s *Server) Dispatch(parent context.Context, body []byte) (res Reply) {
 			res.Failure = &Error{Code: InternalError, Message: "Internal error"}
 		}
 	}()
-	res.Result, res.Failure = invoke(ctx, h, p)
+	res.Result, res.Failure = invoke(ctx, func() (any, error) { return h(ctx, p) })
 	// Metadata, ID and fixed fields fit within 4 KiB. Check the whole
 	// reply near the limit, or when a user-provided error contains raw JSON.
 	if res.Failure != nil || len(res.Result) > MaxBytes-4096 {

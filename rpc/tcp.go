@@ -14,6 +14,24 @@ import (
 // ServeTCP accepts Hyperf's length-prefixed JSON-RPC protocol. The listener
 // belongs to the server. Requests are sequential within a connection.
 func (s *Server) ServeTCP(parent context.Context, ln net.Listener, limit int, idle time.Duration) error {
+	return serveTCP(parent, ln, limit, idle, func(ctx context.Context, conn net.Conn) {
+		for ctx.Err() == nil {
+			if conn.SetReadDeadline(time.Now().Add(idle)) != nil {
+				return
+			}
+			body, e := protocol.Read(conn)
+			if e != nil {
+				return
+			}
+			reply := s.Respond(ctx, body)
+			if conn.SetWriteDeadline(time.Now().Add(idle)) != nil || protocol.Write(conn, reply) != nil {
+				return
+			}
+		}
+	})
+}
+
+func serveTCP(parent context.Context, ln net.Listener, limit int, idle time.Duration, serve func(context.Context, net.Conn)) error {
 	if ln == nil || limit < 1 || idle <= 0 {
 		return errors.New("rpc: listener, capacity and idle timeout required")
 	}
@@ -40,19 +58,7 @@ func (s *Server) ServeTCP(parent context.Context, ln net.Listener, limit int, id
 			defer conn.Close()
 			interrupt := context.AfterFunc(ctx, func() { conn.Close() })
 			defer interrupt()
-			for ctx.Err() == nil {
-				if conn.SetReadDeadline(time.Now().Add(idle)) != nil {
-					return
-				}
-				body, e := protocol.Read(conn)
-				if e != nil {
-					return
-				}
-				reply := s.Respond(ctx, body)
-				if conn.SetWriteDeadline(time.Now().Add(idle)) != nil || protocol.Write(conn, reply) != nil {
-					return
-				}
-			}
+			serve(ctx, conn)
 		})
 	}
 }

@@ -1,5 +1,5 @@
 {
-  "digest": "927497a305f88f3bb219097d40f0650d2a6750735d23a1d849c397cd49a9150d",
+  "digest": "38414e9e2a01ab0c5ca82e4b9d50b0a86e6f2c62c85a3fa15f9ce14f264e171f",
   "files": {
     "hf-aop/SKILL.md": "4ceec3acca47e79b97edb522e214f374c151a93748b7d15f56546cde56883e79",
     "hf-aop/references/checks.md": "5fc320b5a06f0fd83ce7f7345eb0cf5dc9db7d63398ade12a511e3227bb1cf3b",
@@ -79,8 +79,8 @@
     "hf-redis/references/checks.md": "3daff218c2ddeb7b916b2281fa6745960fe256e5a42cede8fec3f9c1c32dc135",
     "hf-response/SKILL.md": "b4a8a7c4d01cd2951d9ca6c855bc4d769616832949099e5fcfbe866a68edb675",
     "hf-response/references/checks.md": "05dc9e51fb52fac114b43143b1221618922bb837ed3428a69aef8053490bf758",
-    "hf-rpc/SKILL.md": "217216156955531f2327ac7eb14e6e159813741dec26fa261e8eab10a66d42f6",
-    "hf-rpc/references/checks.md": "8ad48407cd2eaaf7d2560ee94b51e0f4dcf277bcf71c3ec1d8c38dc510bab796",
+    "hf-rpc/SKILL.md": "24b0fcb652b1ab02d23ff3becbe09195f16e0a58a1819013b08e0446044129c0",
+    "hf-rpc/references/checks.md": "6ae6deedff75637049a822445173f47c99576285880a2e51557d2873717004d3",
     "hf-schedule/SKILL.md": "9abb968bfaf648572c637d793f88e62ab6a16239960254e8d37f1e0f116d5280",
     "hf-schedule/references/checks.md": "ebee15e0d8e233fa39a239d6eb9af703b750615127e8e2090339fb33dffdf390",
     "hf-search/SKILL.md": "069bcdd71388d9ebba66394fd4ca9b084496107c4c85581aa76f77064f22c401",
@@ -98,5 +98,5 @@
     "hf-weaving/SKILL.md": "e2721f77682441c6798c397828109723faa4d22a4abff7f6c817eb1cb52b08aa",
     "hf-weaving/references/checks.md": "a7b8aff33ae1e063a5d4deaf7de5d0664357629ba88490adf5db6e01c937061e"
   },
-  "version": "1.0.5"
+  "version": "1.0.8"
 }

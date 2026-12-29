@@ -2,6 +2,8 @@
 
 在目标版本运行 `go doc github.com/hyperf/hf/rpc.Invoke`，核对请求与响应类型参数及幂等标记。
 
+对接 PHP 时用 `rpc.NewMultiplexServer` 注册回显和失败路径，启动独立 TCP 监听器。让 Hyperf 的 `multiplex.default` 客户端检查返回值、上下文、心跳和异常数据。并发达到上限时新调用应返回 `-32000`，心跳仍有效。停服后等待处理器退出。
+
 ## 场景一 · 类型契约
 
 - 前置 本地生成的 billing 服务，确认请求结构和 `rpc billing` 参数。
