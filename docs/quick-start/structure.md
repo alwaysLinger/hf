@@ -33,7 +33,9 @@
 
 ## 添加业务包
 
-运行 `hf make listener note` 后，在 `modules/listener_note/entry.go` 修改事件和监听器。中间件、请求和切面采用同样的目录规则，见[四类生成器的用法](generators.md)。可用 `hf describe listeners` 核对监听器，也可用 `hf describe aspects` 查看织入声明。
+运行 `hf make listener note` 后，在 `modules/listener_note/entry.go` 修改事件和监听器。中间件、请求和切面采用同样的目录规则，见[四类生成器的用法](generators.md)。可用 `hf describe listeners` 核对监听器，也可用 `hf describe aspects` 查看 weave 声明。
+
+[编译期切面](../core/aop-examples.md)的绑定与目标放在同一个包。可复用的切面函数可以放在独立策略包。`hf aop gen` 创建的 `aop_<名称>_hook.go` 是可编辑的业务源码。编译器生成的入口只用于本次构建。用 `hf aop preview` 阅读入口，按需用 `hf aop sync` 将快照写回源码注释。
 
 把直接参与装配的业务包放在 `modules/` 下。模块内的函数和类型允许拆到多个 Go 文件中。纯计算、协议类型等不需要框架扫描的代码也可以放在普通 Go 包中，由业务模块导入。跨项目复用的一组服务可以做成[独立组件](../core/components.md)。
 

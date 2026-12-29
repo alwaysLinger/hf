@@ -2,7 +2,14 @@
 
 [开发手册](../README.md) · [依赖注入](di.md) · [调用上下文](context.md)
 
-切面把审计、参数规范化等横跨多个方法的逻辑放到业务方法外层。每个切面都能在调用 `next` 前后执行代码，也可以直接返回结果或错误。`hf generate` 根据声明生成公开方法，调用者像使用普通 Go 方法一样使用这些入口。
+切面把审计、参数规范化等横跨多个方法的逻辑放到业务方法外层。HF 提供两种织入方式，可以按目标逐步采用。
+
+| 需求 | 声明与构建方式 |
+| --- | --- |
+| 保留原生 Go 测试和构建流程，或需要多次调用下游 | 使用 `src/aspect` 和 `//hyperf:weave`。运行 `hf generate .` 生成公开方法，提交对应包装文件 |
+| 直接增强已有函数或方法，按签名改参、读取注解或修改结果 | 使用 `src/aop`。通过 `hf go test`、`hf go run` 和 `hf build` 织入，每层最多委托一次 |
+
+下文以第一种方式实现审计。已有项目可按[迁移指南](aop-migration.md)保留公开接口和测试。新项目可直接阅读[编译期 AOP 手册](aop-examples.md)。
 
 ## 为一组方法添加审计
 
@@ -110,7 +117,7 @@ go run . catalog:read private
 
 ## 编译期无侵入织入（`src/aop`）
 
-除上述落盘生成 `zz_hyperf_weave.gen.go` 的 `//hyperf:weave` 外，HF 还提供基于 Go `-toolexec` 的编译期织入包 `github.com/hyperf/hf/src/aop`：业务方法无需拆成公私有两套、不落盘生成文件、支持任意参数与返回值列表（不强制 `context.Context` 或 `error`）。完整 API、Hyperf 对照示例、编译后等价代码与 CLI 参数见[编译期 AOP 完整示例与 API 手册](aop-examples.md)。
+除上述落盘生成 `zz_hyperf_weave.gen.go` 的 `//hyperf:weave` 外，HF 还提供基于 Go `-toolexec` 的编译期织入包 `github.com/hyperf/hf/src/aop`：编译器在临时文件中生成入口，业务方法可以直接使用公开名称。普通函数和方法可省略上下文和末尾错误。泛型函数、泛型接收者方法、变参函数、`init` 和直接调用 `recover` 的目标不支持织入。完整 API、Hyperf 对照示例、编译后等价代码与 CLI 参数见[编译期 AOP 完整示例与 API 手册](aop-examples.md)。
 
 - **声明方式**：支持注释指令 `//hyperf:before <Advice>`、`//hyperf:aspect <Advice>`（与 `//hyperf:route`、`//hyperf:command`、`//hyperf:provide` 共存），也支持原生 Go 声明 `var _ = aop.Bind(target, hooks...)`、`aop.BindWithContext(...)` 与包内批量匹配 `aop.Match("*Service.Get*")`。
 - **切面形态**：支持强类型 `Before` / `Guard` / `Around`（`next func() (...)` 或 `next func(context.Context) (...)`）以及编译期校验的通用 `aop.Point`（4 种签名组合、`Proceed()` / `ProceedContext(ctx)`、`Arg` / `SetArg` / `Result` / `SetResult` / `Receiver`）。

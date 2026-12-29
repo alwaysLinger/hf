@@ -24,6 +24,18 @@ hf make listener note
 
 每个模块的 `entry.go` 可自由编辑。执行 `hf make` 时会自动生成装配和所需的方法包装。手工修改声明后运行 `hf generate .`，避免直接修改 `wired/` 或 `zz_hyperf_weave.gen.go`。
 
+## 为已有函数生成切面
+
+`hf make aspect` 创建 weave 示例模块。已有普通函数或方法可用 `hf aop gen` 在目标包内生成切面和显式 Bind。以下命令使用[迁移后的 Reader](../core/aop-migration.md)。
+
+~~~sh
+hf aop gen --dry-run --kind around --name Audit ./modules/catalog Reader.ReadOne
+hf aop gen --kind around --name Audit ./modules/catalog Reader.ReadOne
+hf go test ./modules/catalog
+~~~
+
+编辑 `modules/catalog/aop_Audit_hook.go` 添加业务逻辑。重复生成同名符号会报错。默认模板 point 可读取连接点，before 用于前置处理，guard 需要目标以 error 结尾，around 通过强类型 next 调用下游。
+
 ## 接入一条路由
 
 四个生成器都不会自动添加 HTTP 路由。在应用根目录新建 `modules/note/entry.go`，写入以下代码。示例只在本机演示公开接口。处理受限数据时，请把 `validation.Allow` 换成应用自己的授权函数。

@@ -102,6 +102,19 @@ hf version
 
 `hf make` 会更新装配。手工添加声明后运行 `hf generate .`。可直接修改生成器创建的业务源码。`hf generate .` 维护 `wired/zz_hyperf.gen.go` 和 `wired/manifest.json`。如需单独刷新一个包的 `zz_hyperf_weave.gen.go`，可运行 `hf weave ./modules/orders`，将路径替换为实际使用切面的包。
 
+## 编译期切面的文件操作
+
+以下命令使用[迁移后的 Reader](../core/aop-migration.md)。生成模板默认选择当前包。同步和清理默认选择 `./...`，可传包路径缩小范围。
+
+~~~sh
+hf aop gen --kind around --name Audit --dry-run ./modules/catalog Reader.ReadOne
+hf aop sync ./modules/catalog
+hf aop sync --check ./modules/catalog
+hf aop clean ./modules/catalog
+~~~
+
+去掉 `--dry-run` 会创建切面源码。`sync` 将预览写入注释，`--check` 只检查是否过期，`clean` 移除注释。编译参数 `--aop-annotate` 紧跟 `hf go build`、`hf go run` 或 `hf go test`，会在构建前同步整个 `./...`。普通构建无需快照。
+
 ## 环境诊断与 JSON 输出
 
 在任意目录执行 `hf doctor --system`。它会查询当前目录实际选中的 Go 工具链和工作区，展示正在运行的 `hf` 的位置、构建版本与来源。这个检查无需 HF 项目，也不会装配应用或读取应用配置。
@@ -224,7 +237,8 @@ hf describe aspects --json
 
 - 路由按路径和方法排序，列出处理函数与相对源码位置。`--method` 忽略大小写，`--path /users` 可匹配 `/users` 和 `/users/{id}`，不会匹配 `/users2`。
 - 监听器按匹配到的事件类型展开，再按优先级从高到低排列，同优先级保留注册顺序。
-- 切面按声明顺序列出织入目标和规则，具体方法的最终调用顺序还要核对生成的包装代码。
+- `hf describe aspects` 仅展示 weave 声明。编译期切面用 `hf aop explain [PACKAGE] TARGET` 查看顺序，用 `hf aop usages [PACKAGE] NAME` 反查切面或注解，用 `hf aop preview [PACKAGE] TARGET` 预览入口。三者默认扫描 `./...`。
+- weave 切面按声明顺序列出织入目标和规则，具体方法的最终调用顺序还要核对生成的包装代码。
 - 三种查询均支持 `--json`，无匹配时返回空数组。需要查看完整装配或某个入口的依赖链时，用 `hf inspect` 或 `hf explain`。
 
 ## 查找问题
