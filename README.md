@@ -38,12 +38,18 @@ hf build .
 看到 `LISTEN 127.0.0.1:9501` 后，在另一个终端检查服务。
 
 ~~~sh
-curl -fsS http://127.0.0.1:9501/healthz
+curl -fsS http://127.0.0.1:9501/
 ~~~
 
-返回 `ok` 表示服务已启动。在第一个终端按 `Ctrl+C` 停止服务。接下来可参考[快速入门](docs/quick-start/overview.md)添加业务接口。
+默认首页返回以下 JSON。
 
-在应用目录执行 `hf skills install` 安装 [HF 编程助手技能](docs/quick-start/skills.md)。全局安装用 `hf skills install -g`，单独更新技能用 `hf skills update`。
+~~~json
+{"method":"GET","message":"Hi, HF."}
+~~~
+
+访问 `/healthz` 可检查进程是否正常，预期返回 `ok`。在第一个终端按 `Ctrl+C` 停止服务。接下来可参考[快速入门](docs/quick-start/overview.md)添加业务接口。
+
+新项目根目录的 `AGENTS.md` 说明了项目结构、开发命令和验证步骤。在应用目录执行 `hf skills install` 安装 [HF 编程助手技能](docs/quick-start/skills.md)。全局安装用 `hf skills install -g`，单独更新技能用 `hf skills update`。
 
 ## 版本与迁移
 

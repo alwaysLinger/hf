@@ -4,6 +4,12 @@
 
 用 `//hyperf:route` 公开一个处理函数。需要按名称生成链接、统一添加前缀或给一组路由配置中间件时，在同一应用中提供 `*web.Router`。两种入口都接收标准库的 `*http.Request`。
 
+## 定制默认首页
+
+用当前版本的 `hf new` 创建项目后，`GET /` 返回 `{"method":"GET","message":"Hi, HF."}`。最小预设和服务预设的处理函数位于 `modules/app/base.go`，订单示例的处理函数位于 `modules/transport/`。修改已有的 `//hyperf:route GET /` 处理函数即可定制首页。不要为相同方法和路径再注册一个处理函数。同步修改项目根目录中针对首页响应的测试。
+
+首页只匹配根路径。没有匹配的路径仍返回 HTTP 404，健康检查继续使用 `/healthz`。
+
 ## 注册第一个接口
 
 以下 Web 示例可以逐个放入 `minimal` 项目的 `modules/app` 包。先[安装 hf](../quick-start/install.md)，再到工作目录运行以下命令。目标目录 `shop` 应尚未创建。

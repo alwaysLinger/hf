@@ -4,6 +4,7 @@
 
 以下功能需要使用当前主线源码，未包含在 `v0.1.0-beta.1` 候选包内。
 
+- [`hf new`](docs/quick-start/cli.md) 的全部预设新增默认首页 `GET /` 和项目级 `AGENTS.md`。首页返回 `{"method":"GET","message":"Hi, HF."}`。已有项目保持原样。
 - [HF Skills](docs/quick-start/skills.md) 支持按项目或当前用户安装、检查、更新、回退和卸载。技能可独立于工具更新，受管文件有本地修改时保留原内容。
 - **应用命令有不兼容变更。** [命令名改用空格分词](docs/quick-start/cli.md#多词命令与旧项目升级)，例如 `hf run app info` 和 `./dist/app jobs status ID`。请同步修改旧版冒号声明、帮助、脚本与进程参数，重新生成装配并构建。新增 `hf make command "report daily"`，可用 `hf help --app report daily --dir DIR` 查询。
 - [应用二进制](docs/quick-start/cli.md#部署环境的只读查询)增加 `help`、`list`、`version` 和 `--version`，`describe routes` 支持按方法和路径筛选。业务同名命令优先。工具端也支持 `hf -h`、`hf make api --help` 和 `hf version --json`。构建时可通过 `HF_APP_VERSION`、`HF_APP_COMMIT` 写入应用版本和提交号。

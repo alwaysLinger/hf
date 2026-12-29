@@ -16,6 +16,11 @@ func TestSameAssembly(t *testing.T){
  state,err:=di.Get[*store.State](app.Container)
  if err!=nil{t.Fatal(err)}
  if state.Booted.Load()!=1||state.Opens.Load()!=0{t.Fatal("boot or eager initialization")}
+ index:=httptest.NewRecorder()
+ app.HTTP.ServeHTTP(index,httptest.NewRequest("GET","/",nil))
+ if index.Code!=200||index.Header().Get("Content-Type")!="application/json"||index.Body.String()!=`{"method":"GET","message":"Hi, HF."}`{
+  t.Fatalf("GET /: %d %v %s",index.Code,index.Header(),index.Body)
+ }
  bad:=httptest.NewRecorder()
  app.HTTP.ServeHTTP(bad,httptest.NewRequest("GET","/orders/0",nil))
  if bad.Code!=422||state.Opens.Load()!=0{t.Fatal("denied calls initialized resource")}

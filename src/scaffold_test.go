@@ -170,3 +170,51 @@ func TestStarterComponents(t *testing.T) {
 	}
 	t.Log("512 starter selections rendered and checked for Go syntax and JSON validity")
 }
+
+func TestProjectAgentsGuide(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		opts  ProjectOptions
+		entry string
+	}{
+		{"default", ProjectOptions{}, "modules/transport/"},
+		{"orders", ProjectOptions{Preset: "orders"}, "modules/transport/"},
+		{"minimal", ProjectOptions{Preset: "minimal"}, "modules/app/"},
+		{"service", ProjectOptions{Preset: "service"}, "modules/app/"},
+		{"components", ProjectOptions{With: []string{"database", "queue"}}, "modules/app/"},
+	} {
+		for mode, version := range map[string]string{"bundled": "", "pinned": "v1.2.3"} {
+			t.Run(tc.name+"/"+mode, func(t *testing.T) {
+				root := filepath.Join(t.TempDir(), "app")
+				opts := tc.opts
+				opts.Version = version
+				const name = "example.org/demo"
+				if err := CreateProject(root, name, opts); err != nil {
+					t.Fatal(err)
+				}
+				b, err := os.ReadFile(filepath.Join(root, "AGENTS.md"))
+				if err != nil {
+					t.Fatal(err)
+				}
+				guide := string(b)
+				for _, required := range []string{name, tc.entry, "hf generate .", "hf check .", "go test", "Skills"} {
+					if !strings.Contains(guide, required) {
+						t.Errorf("missing %q", required)
+					}
+				}
+				if strings.Contains(guide, "[[") || strings.Contains(guide, "{{module}}") {
+					t.Error("unexpanded guide template")
+				}
+				if strings.Contains(guide, "framework/") != (version == "") || version != "" && !strings.Contains(guide, version) {
+					t.Error("guide does not match dependency mode")
+				}
+				for _, dir := range []string{"modules/transport/", "modules/app/", "config/"} {
+					_, err := os.Stat(filepath.Join(root, dir))
+					if strings.Contains(guide, dir) != (err == nil) {
+						t.Errorf("guide disagrees with project tree for %s", dir)
+					}
+				}
+			})
+		}
+	}
+}

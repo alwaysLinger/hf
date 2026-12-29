@@ -73,6 +73,15 @@ func skillsCommand(t *testing.T, client *http.Client, fail bool, args ...string)
 	return got
 }
 
+func bundledSkills(t *testing.T) skills.Bundle {
+	t.Helper()
+	b, err := skills.Builtin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b
+}
+
 func TestSkillsScopes(t *testing.T) {
 	home := skillHome(t)
 	project := t.TempDir()
@@ -93,7 +102,7 @@ func TestSkillsScopes(t *testing.T) {
 		t.Fatal("preview wrote files")
 	}
 	got := skillsCommand(t, nil, false, "install")
-	if got.InstalledVersion != "1.0.1" || got.Scope != "project" || len(got.Names) != 48 {
+	if got.InstalledVersion != bundledSkills(t).Version || got.Scope != "project" || len(got.Names) != 48 {
 		t.Fatal(got)
 	}
 	if len(skillsCommand(t, nil, false, "install", "--offline").Changes) != 0 {
@@ -127,11 +136,13 @@ func TestSkillsOnline(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, err := skills.Builtin()
-	if err != nil {
+	b := bundledSkills(t)
+	current := b.Version
+	var major, minor, patch uint64
+	if _, err := fmt.Sscanf(current, "%d.%d.%d", &major, &minor, &patch); err != nil {
 		t.Fatal(err)
 	}
-	b.Version = "1.1.0"
+	b.Version = fmt.Sprintf("%d.%d.%d", major, minor, patch+1)
 	key := "hf-http/SKILL.md"
 	b.Files[key] = append(b.Files[key], []byte("\nUpdated instructions.\n")...)
 	archive, err := skills.BuildArchive(b)
@@ -147,7 +158,7 @@ func TestSkillsOnline(t *testing.T) {
 		switch r.URL.Path {
 		case "/index.json":
 			w.Write(signed)
-		case "/hf-skills-1.1.0.zip":
+		case "/hf-skills-" + b.Version + ".zip":
 			w.Write(archive)
 		default:
 			http.NotFound(w, r)
@@ -158,13 +169,13 @@ func TestSkillsOnline(t *testing.T) {
 	t.Setenv("HF_SKILLS_PUBLIC_KEY", base64.StdEncoding.EncodeToString(pub))
 	t.Setenv("HF_SKILLS_INDEX", srv.URL+"/index.json")
 	client := srv.Client()
-	if got := skillsCommand(t, client, false, "update", "--check", "-g"); !got.UpdateAvailable || got.TargetVersion != "1.1.0" {
+	if got := skillsCommand(t, client, false, "update", "--check", "-g"); !got.UpdateAvailable || got.InstalledVersion != current || got.TargetVersion != b.Version {
 		t.Fatal(got)
 	}
 	if got := skillsCommand(t, client, false, "update", "--dry-run", "-g"); len(got.Changes) != 1 {
 		t.Fatal(got)
 	}
-	if got := skillsCommand(t, client, false, "update", "-g"); got.InstalledVersion != "1.1.0" {
+	if got := skillsCommand(t, client, false, "update", "-g"); got.InstalledVersion != b.Version {
 		t.Fatal(got)
 	}
 	path := filepath.Join(home, ".agents", "skills", key)
@@ -173,10 +184,10 @@ func TestSkillsOnline(t *testing.T) {
 	}
 	srv.Close()
 	skillsCommand(t, client, true, "update", "-g")
-	if got := skillsCommand(t, nil, false, "update", "-g", "--rollback"); got.InstalledVersion != "1.0.1" {
+	if got := skillsCommand(t, nil, false, "update", "-g", "--rollback"); got.InstalledVersion != current {
 		t.Fatal(got)
 	}
-	if got := skillsCommand(t, nil, false, "update", "-g", "--offline"); got.InstalledVersion != "1.1.0" {
+	if got := skillsCommand(t, nil, false, "update", "-g", "--offline"); got.InstalledVersion != b.Version {
 		t.Fatal(got)
 	}
 	if err := os.WriteFile(path, []byte("personal changes"), 0644); err != nil {
@@ -243,7 +254,8 @@ func TestSkillsPinAndProjectLock(t *testing.T) {
 	if err := os.WriteFile("go.mod", []byte("module github.com/hyperf/hf\n"), 0644); err != nil {
 		t.Fatal(err)
 	}
-	if !skillsCommand(t, nil, false, "install", "--version", "1.0.1", "--offline").Pinned {
+	current := bundledSkills(t).Version
+	if got := skillsCommand(t, nil, false, "install", "--version", current, "--offline"); !got.Pinned || got.InstalledVersion != current {
 		t.Fatal("missing version pin")
 	}
 	if got := skillsCommand(t, nil, false, "update"); got.Status != "pinned" {
@@ -266,7 +278,7 @@ func TestSkillsPinAndProjectLock(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := skillsCommand(t, nil, false, "install", "--offline")
-	if !got.Pinned || len(got.Names) != 48 || len(got.Changes) != 96 {
+	if !got.Pinned || got.InstalledVersion != current || len(got.Names) != 48 || len(got.Changes) != 96 {
 		t.Fatalf("incorrect lock restoration %v %d %d", got.Pinned, len(got.Names), len(got.Changes))
 	}
 }

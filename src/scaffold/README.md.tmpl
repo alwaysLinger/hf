@@ -14,6 +14,9 @@ hf run catalog migrate
 [[end]]go run . serve 127.0.0.1:19503
 ~~~
 
+See [AGENTS.md](AGENTS.md) for the project layout and verification commands.
+
+- `GET /` returns `{"method":"GET","message":"Hi, HF."}`.
 - `GET /healthz` checks the process. `GET /readyz` checks readiness.[[if .ORM]]
 - `POST /items` accepts `{"id":"7","name":"example"}`. Read it at `GET /items/7`.[[end]][[if .RPC]]
 - `POST /rpc` accepts JSON-RPC 2.0 methods `/app/ping` with `{}`[[if .ORM]] and `/catalog/find` with `{"id":"7"}`[[end]].[[end]][[if .Redis]]

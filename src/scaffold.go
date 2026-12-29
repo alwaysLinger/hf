@@ -16,13 +16,13 @@ type ProjectOptions struct {
 }
 
 type starter struct {
-	Module                                            string
+	Module, Version                                   string
 	Orders, RPC, ORM, Cache, Queue, Schedule, Metrics bool
 	Database, RedisOnly, Sentry, Legacy               bool
 }
 
 func selectStarter(name string, opts ProjectOptions) (starter, error) {
-	s := starter{Module: name}
+	s := starter{Module: name, Version: opts.Version}
 	switch opts.Preset {
 	case "":
 		s.Orders = len(opts.With) == 0
@@ -99,6 +99,8 @@ func (s starter) includes(path string) bool {
 	switch {
 	case strings.HasPrefix(path, "templates/"):
 		return s.Orders || path == "templates/main.go.tmpl" || path == "templates/go.mod.tmpl"
+	case path == "scaffold/AGENTS.md.tmpl":
+		return true
 	case strings.HasPrefix(path, "scaffold/"):
 		if s.Orders {
 			return false

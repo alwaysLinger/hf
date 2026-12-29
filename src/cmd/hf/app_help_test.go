@@ -191,12 +191,12 @@ func Hello(context.Context, []string) (string, error) { panic("unexpected comman
 		want   string
 		status int
 	}{
-		{[]string{"describe", "routes"}, "GET /healthz\nGET /readyz\n", 0},
-		{[]string{"describe", "routes", "--json"}, `[{"method":"GET","path":"/healthz"},{"method":"GET","path":"/readyz"}]` + "\n", 0},
+		{[]string{"describe", "routes"}, "GET /\nGET /healthz\nGET /readyz\n", 0},
+		{[]string{"describe", "routes", "--json"}, `[{"method":"GET","path":"/"},{"method":"GET","path":"/healthz"},{"method":"GET","path":"/readyz"}]` + "\n", 0},
 		{[]string{"describe", "routes", "--method", "get", "--path=/readyz/"}, "GET /readyz\n", 0},
 		{[]string{"describe", "routes", "--method=post", "--json"}, "[]\n", 0},
 		{[]string{"describe", "routes", "--path", "/health", "--json"}, "[]\n", 0},
-		{[]string{"describe", "routes", "--path", "/"}, "GET /healthz\nGET /readyz\n", 0},
+		{[]string{"describe", "routes", "--path", "/"}, "GET /\nGET /healthz\nGET /readyz\n", 0},
 		{[]string{"describe", "routes", "--path", "/healthz", "--path", "/readyz"}, "", 1},
 		{[]string{"describe", "routes", "--method", "--json"}, "", 1},
 		{[]string{"describe", "routes", "--path", "relative"}, "", 1},

@@ -16,19 +16,24 @@ v1=v0.1.0-m52.0
 v2=v0.1.0-m52.1
 module=github.com/hyperf/hf
 python3 scripts/m52-catalog.py
+python3 scripts/m52-check.py
 go mod download
 go build -o "$work/proxy-tool" ./src/internal/modproxy
 "$work/proxy-tool" . "$work/proxy" "$v1"
 proxy="$work/proxy/$module/@v"
 # Simulate a second HF revision by modifying only a private copy of the skill catalog.
-python3 - "$proxy/$v1.zip" "$work/next" <<'PY'
+python3 - "$proxy/$v1.zip" "$work/next" "$work/versions" <<'PY'
 from pathlib import Path
 import sys, zipfile
 with zipfile.ZipFile(sys.argv[1]) as z:
     z.extractall(sys.argv[2])
 root = next(Path(sys.argv[2]).glob("github.com/hyperf/hf@*/src/internal/skills"))
-assert (root/"catalog.version").read_text().strip() == "1.0.1"
-(root/"catalog.version").write_text("1.1.0\n")
+current = Path("src/internal/skills/catalog.version").read_text().strip()
+assert (root/"catalog.version").read_text().strip() == current
+major, minor, patch = map(int, current.split("."))
+target = f"{major}.{minor}.{patch + 1}"
+(root/"catalog.version").write_text(target + "\n")
+Path(sys.argv[3]).write_text(f"{current}\n{target}\n")
 with (root/"catalog/hf-http/SKILL.md").open("a") as f:
     f.write("\nSecond test catalog.\n")
 PY
@@ -54,8 +59,9 @@ done
 for app in local pinned; do
   (
     cd "$app"
+    test -s AGENTS.md
     snapshot() {
-      sha256sum go.mod
+      sha256sum go.mod AGENTS.md
       if [[ -e go.sum ]]; then sha256sum go.sum; fi
     }
     snapshot >"$work/$app.sha256"
@@ -71,10 +77,11 @@ for app in local pinned; do
     python3 - "$work" <<'PY'
 from pathlib import Path
 import json, sys
+current, target = (Path(sys.argv[1])/"versions").read_text().splitlines()
 preview, check, update = [json.loads((Path(sys.argv[1])/name).read_text()) for name in ("preview","check","update")]
 assert len(preview["changes"]) == 96 and preview["status"] == "preview"
-assert check["update_available"] and check["installed_version"] == "1.0.1" and check["target_version"] == "1.1.0"
-assert update["installed_version"] == "1.1.0" and len(update["changes"]) == 1
+assert check["update_available"] and check["installed_version"] == current and check["target_version"] == target
+assert update["installed_version"] == target and len(update["changes"]) == 1
 assert update["changes"][0] == {"path":"hf-http/SKILL.md", "action":"modify"}
 PY
     grep -Fxq 'Second test catalog.' .agents/skills/hf-http/SKILL.md

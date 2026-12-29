@@ -16,7 +16,9 @@ hf check .
 go run . service greeting 你好
 ~~~
 
-命令输出 `command:greeting:你好`。其中 `command` 来自调用上下文，`greeting` 是服务配置里的默认前缀，`你好` 是你传入的文本。
+创建项目时，`hf new` 会在应用根目录写入[项目指南 `AGENTS.md`](structure.md)，其中列出适合这个项目的开发与验证命令。
+
+最后一条命令输出 `command:greeting:你好`。其中 `command` 来自调用上下文，`greeting` 是服务配置里的默认前缀，`你好` 是你传入的文本。
 
 `hf make service` 已经生成并注册了命令、HTTP、RPC 和任务入口。打开 `modules/service_greeting/entry.go`，先找到 `Service.Execute`，再看 `Command` 和 `HTTP` 怎样把参数交给它。
 
@@ -43,11 +45,12 @@ go run . serve 127.0.0.1:9501
 看到 `LISTEN 127.0.0.1:9501` 后，打开第二个终端。
 
 ~~~sh
+curl -fsS http://127.0.0.1:9501/
 curl -fsS http://127.0.0.1:9501/healthz
 curl -fsS --json '{"text":"你好"}' http://127.0.0.1:9501/services/greeting
 ~~~
 
-第一个请求返回 `ok`。第二个请求返回如下 JSON。
+首页返回 `{"method":"GET","message":"Hi, HF."}`，健康检查返回 `ok`。第三个请求调用问候服务，返回以下 JSON。
 
 ~~~json
 {"value":"http:greeting:你好"}

@@ -56,6 +56,14 @@ func Exceptions()*web.ExceptionChain{return &web.ExceptionChain{web.JSONExceptio
 func Recorder()*telemetry.Recorder{return telemetry.NewRecorder()}
 [[end]]
 
+//hyperf:route GET /
+func Index(r *http.Request) (web.Response, error) {
+ return web.JSON(http.StatusOK, struct {
+  Method string `json:"method"`
+  Message string `json:"message"`
+ }{Method: r.Method, Message: "Hi, HF."})
+}
+
 //hyperf:route GET /healthz
 func Health(_ *http.Request)(web.Response,error){return web.Text(200,"ok"),nil}
 

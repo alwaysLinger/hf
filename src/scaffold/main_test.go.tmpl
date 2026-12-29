@@ -15,6 +15,11 @@ func TestApp(t *testing.T){
  defer func(){if err:=app.Close();err!=nil{t.Error(err)}}()
  info,err:=app.Call(t.Context(),"app info")
  if err!=nil||!strings.Contains(info,"env=test features=[[.Features]]"){t.Fatalf("%s (%v)",info,err)}
+ index:=httptest.NewRecorder()
+ app.HTTP.ServeHTTP(index,httptest.NewRequest("GET","/",nil))
+ if index.Code!=200||index.Header().Get("Content-Type")!="application/json"||index.Body.String()!=`{"method":"GET","message":"Hi, HF."}`{
+  t.Fatalf("GET /: %d %v %s",index.Code,index.Header(),index.Body)
+ }
  w:=httptest.NewRecorder()
  app.HTTP.ServeHTTP(w,httptest.NewRequest("GET","/healthz",nil))
  if w.Code!=200||w.Body.String()!="ok"{t.Fatal(w.Code,w.Body)}

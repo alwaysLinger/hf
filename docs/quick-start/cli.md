@@ -78,6 +78,8 @@ hf version
 | `hf new --preset service shop example.org/shop` | 商品目录、缓存、队列、定时任务、RPC 与指标 | MySQL 和 Redis |
 | `hf new orders example.org/orders` | 默认订单示例 | 默认使用本地文件 |
 
+所有预设都会在项目根目录创建 [`AGENTS.md`](structure.md)，并提供默认首页 `GET /`。访问首页可以看到 `{"method":"GET","message":"Hi, HF."}`。已有项目升级工具后不会自动添加首页或覆盖项目指南。
+
 `--with` 适用于最小应用。`cache` 会引入 `orm`，`schedule` 会引入 `queue`。`database`、`redis`、`sentry` 可单独选择。默认随附本地运行时。若已有可从 Go 模块代理下载的版本，可用 `hf new --require VERSION DIR MODULE` 固定依赖。请使用明确的模块版本号。
 
 ## 生成业务代码
@@ -328,7 +330,7 @@ HF_APP_VERSION=1.2.0 HF_APP_COMMIT=abc1234 hf build .
 
 - `list [--json]` 列出命令。内置 `list --json`、`help --json`、`-h --json` 和 `--help --json` 都返回含 `commands` 数组的对象。`serve` 排在首位，其余命令按名称排序，元素包含 `name`、`usage` 和可选的 `summary`、`example`。
 - `version [--json]` 和 `--version [--json]` 显示应用名、应用版本、提交号、HF 运行时来源与版本、构建用的 HF CLI 版本、Go 版本和目标平台。应用名默认取 Go 模块路径最后一段。构建时通过 `HF_APP_VERSION` 和 `HF_APP_COMMIT` 指定版本和提交号，未提供的值显示为 `unknown`。每项最多 128 个字符，仅支持 ASCII 字母、数字及 `.`、`_`、`+`、`-`。这两项会写入二进制，勿填入密钥或私有配置。查询本机工具版本用 `hf version`。
-- `describe routes [--method METHOD] [--path PREFIX] [--json]` 只列出构建时声明的 HTTP 方法和路径，不枚举运行时手工挂载的路由。筛选规则与 [`hf describe routes`](#查询路由监听器和切面) 一致。最小应用默认列出 `GET /healthz`、`GET /readyz`，最后一条命令筛选后返回 `[{"method":"GET","path":"/healthz"}]`。
+- `describe routes [--method METHOD] [--path PREFIX] [--json]` 只列出构建时声明的 HTTP 方法和路径，不枚举运行时手工挂载的路由。筛选规则与 [`hf describe routes`](#查询路由监听器和切面) 一致。最小应用默认列出 `GET /`、`GET /healthz` 和 `GET /readyz`，最后一条命令筛选后返回 `[{"method":"GET","path":"/healthz"}]`。
 
 `version --json` 返回 `application`、`version`、`commit`、`hf_framework`、`hf_cli`、`go_version` 和 `platform`。离线应用使用随附的本地框架时，`hf_framework` 显示 `local`。固定模块版本时可在这里核对实际运行时版本。
 
