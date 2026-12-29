@@ -1,7 +1,7 @@
 {
-  "digest": "67e31853b8c9cead8b3e281a9e1c8bdd0de1753b5a12ac187081628efa17e7f7",
+  "digest": "61404f94491c78c3254f1ca2f63258051460b1c1d6db1db914360aa91bee0022",
   "files": {
-    "hf-framework/SKILL.md": "53272da4dd2d317a33cbffa60191dbda5f470c504c9977c5ff137db123b97d1c",
+    "hf-framework/SKILL.md": "ccb23d7288c6a34492b178cbf171e8dee04c5ea37e52be383ecc7c8d996c97ec",
     "hf-framework/references/example-database.md": "2660bc5efe53440d5e30bf4046f18d876bc4a5d508843487c5e6bd9325f0ab79",
     "hf-framework/references/example-http.md": "cec8d96f31fa0122964e3e1a220abed906440a0811f695eba3741323abe51bf1",
     "hf-framework/references/example-project.md": "524bf784bf2743544017bfa4b50f0d6c1f96ea4c587a33c088ef69d5c022b9b7",
@@ -9,8 +9,8 @@
     "hf-framework/references/example-testing.md": "d825c6ba689fe7e956c4006d59c02d6227b4bc4ad6879e0f220fd5421eb8a2c0",
     "hf-framework/references/hf-aop.md": "463357c1f7cbfb291eab4201c8dd269738ce37e903c3cc424751e8516095f539",
     "hf-framework/references/hf-api.md": "6cbb51cf71fad0f55bc0008cab3b3cc62147d538c24f76a2b068baea15c84a2e",
-    "hf-framework/references/hf-brokers.md": "a22d45966ff9cce7d394dad886dad6f4786d6989919dd75a914a754d0b315572",
-    "hf-framework/references/hf-cache.md": "cd8e72baa91ca9f7abfc2899be17ffda0db8e495a4c17f8e3f4ee8075d978a3a",
+    "hf-framework/references/hf-brokers.md": "47e3c5e3f01ab836e4169e00f2d7ff22f7487bff5bbf1ee884342582ae729731",
+    "hf-framework/references/hf-cache.md": "15decf51edeaa2f6ff167f8eb14468d13ae4cdcbdec6a49929fb245c56988f27",
     "hf-framework/references/hf-ci.md": "b0988f55bcd8aa250b67c841d6498b7985380e6ccafc8651b46babfaf89d244d",
     "hf-framework/references/hf-cli.md": "1e3d9da098f2004c27298af0dab02df253c3990e618fe5bfbee4988900d3e81f",
     "hf-framework/references/hf-commands.md": "be803ba2ddfa749577d3a5be2f6d9938c50179f79bcd90af52986a53064c23e7",
