@@ -914,13 +914,22 @@ queue/rabbit	field Config.Exchange string
 queue/rabbit	field Config.Queue string
 queue/rabbit	field Config.RoutingKey string
 queue/rabbit	field Config.URL string
+queue/rabbit	field PublisherConfig.Confirm bool
+queue/rabbit	field PublisherConfig.Exchange string
+queue/rabbit	field PublisherConfig.Mandatory bool
+queue/rabbit	field PublisherConfig.URL string
 queue/rabbit	func (*Driver).Close() error
 queue/rabbit	func (*Driver).Consume(ctx context.Context, h queue.Handler) error
 queue/rabbit	func (*Driver).Publish(ctx context.Context, msg queue.Message) error
+queue/rabbit	func (*Publisher).Close() error
+queue/rabbit	func (*Publisher).Publish(ctx context.Context, routingKey string, msg github.com/rabbitmq/amqp091-go.Publishing) error
 queue/rabbit	func New(cfg Config) (*Driver, error)
+queue/rabbit	func NewPublisher(ctx context.Context, cfg PublisherConfig) (*Publisher, error)
 queue/rabbit	func NewWithDeadLetter(cfg Config, deadQueue string) (*Driver, error)
 queue/rabbit	type Config struct
 queue/rabbit	type Driver struct
+queue/rabbit	type Publisher struct
+queue/rabbit	type PublisherConfig struct
 queue/rabbit	var ErrUnroutable error
 queue/redisstream	field Config.Client github.com/redis/go-redis/v9.UniversalClient
 queue/redisstream	field Config.Group string

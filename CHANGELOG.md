@@ -12,6 +12,7 @@
 - [进程内 LRU 缓存](https://github.com/hyperf/hf-docs/blob/main/data/cache.md#进程内-lru-缓存)　新增 `cache.NewLocal`，按条数限制容量，命中更新淘汰顺序，固定有效期从最近一次写入计算。读写复制字节切片，无需启动 Redis。
 - [MySQL 读池](https://github.com/hyperf/hf-docs/blob/main/data/database.md#在同一读池内轮换首选端点)支持在 `read_addrs` 中使用 `round_robin(...)`，让指定读池在新建物理连接时轮换首选端点。同一池内的副本共享连接上限，已有连接继续复用。默认读池和写池仍按配置顺序建连。
 - [MySQL 组件](https://github.com/hyperf/hf-docs/blob/main/data/database.md#配置读写池和建连回退)关闭所建读写池的驱动日志，防止握手超时等诊断向标准错误泄露端点地址。全局 `mysql.SetLogger` 对这些池不再生效，其他池和返回错误不受影响。
+- [RabbitMQ 原始消息发布](https://github.com/hyperf/hf-docs/blob/main/services/queue.md#向已有-rabbitmq-交换机发布原始消息)　新增 `rabbit.NewPublisher`，复用连接向已有交换机逐条指定路由键、消息体和 AMQP 属性。可选发布确认和强制路由，结果不明时不会自动重发。
 - [`hf build --force`](https://github.com/hyperf/hf-docs/blob/main/quick-start/cli.md#覆盖构建)（简写 `-f`）可替换仅含 `app` 和匹配的 `SHA256SUMS` 的旧构建目录。默认仍拒绝覆盖。编译失败时保留旧产物，替换失败时尝试恢复。
 - [`hf new`](https://github.com/hyperf/hf-docs/blob/main/quick-start/cli.md) 的全部预设新增默认首页 `GET /` 和项目级 `AGENTS.md`。首页返回 `{"method":"GET","message":"Hi, HF."}`。已有项目保持原样。
 - [HF Skills](https://github.com/hyperf/hf-docs/blob/main/quick-start/skills.md) 支持按项目或当前用户安装、检查、更新、回退和卸载。技能可独立于工具更新，受管文件有本地修改时保留原内容。
