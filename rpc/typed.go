@@ -10,7 +10,10 @@ import (
 	"reflect"
 	"regexp"
 	"sync"
+	"time"
 	"unicode/utf8"
+
+	"github.com/hyperf/hf/discovery"
 )
 
 // Typed methods use explicit, required JSON fields. The order of fields also
@@ -158,6 +161,21 @@ func Register[In, Out any](s *Server, method string, handler func(context.Contex
 // Invoke sends named parameters using the client's trace, deadline and retry
 // policy. A result outside the declared contract returns ErrProtocol and zero Out.
 func Invoke[In, Out any](ctx context.Context, client *Client, method string, input In, idempotent bool) (Out, error) {
+	return invokeTyped[In, Out](ctx, client, method, input, idempotent, nil, nil)
+}
+
+// InvokeWithPool validates the same contract as Invoke and uses pool instead
+// of client.Next on every attempt. The caller owns the non-nil pool. A nil
+// backoff uses client.Policy.Backoff. Protocol errors are never retried.
+func InvokeWithPool[In, Out any](ctx context.Context, client *Client, method string, input In, idempotent bool, pool *discovery.Pool, backoff func(int) time.Duration) (Out, error) {
+	if pool == nil {
+		var zero Out
+		return zero, discovery.ErrInvalid
+	}
+	return invokeTyped[In, Out](ctx, client, method, input, idempotent, pool, backoff)
+}
+
+func invokeTyped[In, Out any](ctx context.Context, client *Client, method string, input In, idempotent bool, pool *discovery.Pool, backoff func(int) time.Duration) (Out, error) {
 	var zero Out
 	if client == nil || !utf8.ValidString(method) {
 		return zero, errors.New("rpc: invalid typed client")
@@ -170,12 +188,14 @@ func Invoke[In, Out any](ctx context.Context, client *Client, method string, inp
 		return zero, errors.New("rpc: invalid UTF-8 in request")
 	}
 	var value Out
-	_, err = client.call(ctx, Call{Method: method, Params: input, Idempotent: idempotent}, func(result json.RawMessage) error {
+	// Validate before the node report, span completion and circuit outcome.
+	validate := func(result json.RawMessage) error {
 		if !out.decode(result, reflect.ValueOf(&value).Elem(), false) {
 			return ErrProtocol
 		}
 		return nil
-	})
+	}
+	_, err = client.invoke(ctx, Call{Method: method, Params: input, Idempotent: idempotent}, validate, pool, backoff)
 	if err != nil {
 		return zero, err
 	}

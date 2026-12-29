@@ -11,10 +11,11 @@ Generate HF JSON-RPC methods and verify HTTP, TCP and multiplexed framing.
 3. PHP Hyperf 的 `multiplex.default` 客户端连接独立的 `rpc.NewMultiplexServer`。按路径注册处理器，自行解码 `Data` 并筛选可透传的 `Context`。为 `ServeTCP` 设置连接上限、每连接并发上限及读写期限，处理器须响应取消。只兼容 JSON 分支。
 4. 对成功和公开的 `*rpc.Error` 只在 `MultiplexResult.Context` 中返回允许传播的字段。内部错误或无上下文时应收到 `[]`。旧客户端确实需要时再用 `rpc.NewMultiplexServerWithOptions` 逐项允许缺少 ID、空值上下文、补路径斜线或映射协议错误。
 5. Go 调用 PHP 时先核对 `Hyperf\RpcMultiplex\TcpServer` 的协议和路径。用 `protocol.NewMux` 管理一条连接，通过 `Call` 发送含 `id`、`path`、`data` 的 JSON，按需传入 `extra` 和 `context`。逐次核对响应 ID 及 `result` 或 `error`，大整数业务标识按字符串传递。
+6. 强类型 JSON-RPC 要按节点摘除和探测时，复用服务的 `*discovery.Pool`，用 `rpc.InvokeWithPool[In, Out]`。最后三个参数依次为幂等标记、节点池和退避函数。每次从池中选址，忽略 `Next`，先校验结果再回报节点。仅对可重放操作传 `true`。参见 [hf-governance](hf-governance.md)。
 
 ## 核验
 
-在目标版本运行 `go doc github.com/hyperf/hf/rpc.Invoke`，核对请求与响应类型参数及幂等标记。
+在目标版本运行 `go doc github.com/hyperf/hf/rpc.Invoke`，核对请求与响应类型参数及幂等标记。需要节点反馈时另查 `go doc github.com/hyperf/hf/rpc.InvokeWithPool`，旧版随附框架可能没有此入口。
 
 对接 PHP 时用 `rpc.NewMultiplexServer` 注册回显和失败路径，启动独立 TCP 监听器。让 Hyperf 的 `multiplex.default` 客户端并发发送带不同 `trace` 的成功和失败请求，逐帧检查通道、ID、异常数据及筛选后的上下文。PHP 端抛出异常前可能不会更新本地上下文，应核对解包结果。并发达到上限时新调用应返回 `-32000`，心跳仍有效。停服后等待处理器退出。
 

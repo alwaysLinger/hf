@@ -1078,6 +1078,7 @@ rpc	func (HTTPError).Error() string
 rpc	func DecodeReply(raw []byte, expected telemetry.Meta) (Reply, error)
 rpc	func DecodeReplyFor(raw []byte, callID string, expected telemetry.Meta) (Reply, error)
 rpc	func Exchange(ctx context.Context, conn net.Conn, b []byte) ([]byte, error)
+rpc	func InvokeWithPool[In, Out any](ctx context.Context, client *Client, method string, input In, idempotent bool, pool *discovery.Pool, backoff func(int) time.Duration) (Out, error)
 rpc	func Invoke[In, Out any](ctx context.Context, client *Client, method string, input In, idempotent bool) (Out, error)
 rpc	func NewMultiplexServer(timeout time.Duration) (*MultiplexServer, error)
 rpc	func NewMultiplexServerWithOptions(timeout time.Duration, opts MultiplexOptions) (*MultiplexServer, error)

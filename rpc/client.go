@@ -49,13 +49,7 @@ type transportError struct{ error }
 
 func (t transportError) Unwrap() error { return t.error }
 func (c *Client) Call(ctx context.Context, call Call) (reply Reply, err error) {
-	return c.call(ctx, call, nil)
-}
-
-// Validate typed results before finishing either span and before the breaker
-// records the outcome. A contract error is a protocol failure, not a retry.
-func (c *Client) call(ctx context.Context, call Call, validate func(json.RawMessage) error) (reply Reply, err error) {
-	return c.invoke(ctx, call, validate, nil, nil)
+	return c.invoke(ctx, call, nil, nil, nil)
 }
 
 // CallWithPool selects and reports a node for each attempt instead of using

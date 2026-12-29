@@ -20,7 +20,14 @@ type Node struct {
 	Weight int // zero selects the default weight of one
 }
 
-var ErrNoNodes = errors.New("discovery: no healthy nodes")
+type noNodesError struct{}
+
+func (*noNodesError) Error() string { return "discovery: no healthy nodes" }
+
+// No request reached a dependency, even when the circuit allowed a probe.
+func (*noNodesError) CircuitNeutral() bool { return true }
+
+var ErrNoNodes error = &noNodesError{}
 var ErrInvalid = errors.New("discovery: invalid configuration")
 
 type Pool struct {
