@@ -98,8 +98,10 @@ jobs:
       - name: upload recovery on a full 64 KiB tmpfs
         if: matrix.suite == 'core'
         run: bash .github/checks/core/http-recovery.sh tmpfs
+      # Reuse the lab downloads and race builds from the workspace. The
+      # adapters suite itself still tests each module with GOWORK=off.
       - name: Check standalone adapters
-        if: matrix.suite == 'core'
+        if: matrix.suite == 'workspace'
         run: bash .github/checks/core/check.sh adapters
       - name: require recorded offline tests to stay enabled
         if: matrix.suite == 'core'
