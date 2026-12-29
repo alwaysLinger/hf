@@ -17,6 +17,7 @@
 | 排查编译期 AOP 绑定与生成入口 | `hf aop explain`、`hf aop usages`、`hf aop preview` | 项目源码与 Go 工具链 |
 | 生成切面和同步快照 | `hf aop gen`、`hf aop sync`、`hf aop clean` | 参见[编译期 AOP 手册](../core/aop-examples.md) |
 | [监听保存并重启服务](#开发时自动重启) | `hf dev`、`hf dev --with 'jobs run'` | 可写的项目源码、本机 Go 工具链，按需启动 Redis |
+| [构建应用或替换旧产物](#覆盖构建) | `hf build [--force] [--json] [DIR]` | 最新装配、Go 工具链和可写项目目录 |
 | 查部署包有哪些命令 | `./dist/app list [--json]`、`./dist/app --help` | 用新版 `hf build` 构建的二进制 |
 | 查部署包中一个命令的用法 | `./dist/app help app info`、`./dist/app app info -h` | 业务命令要已注册。传入字面值见[应用帮助](#查看应用帮助) |
 | [核对部署包版本](#部署环境的只读查询) | `./dist/app version [--json]`、`./dist/app --version [--json]` | 版本和提交号由构建方提供 |
@@ -295,6 +296,21 @@ hf build .
 
 在应用根目录运行时可读取相对路径下的配置。部署到其他位置时，按[部署说明](../services/deployment.md)配置运行目录、环境和密钥。执行 `hf help` 获取工具命令清单。
 
+### 覆盖构建
+
+默认情况下，`hf build` 发现 `dist/` 已存在即退出。确认可以替换旧产物后，在应用目录执行以下命令。简写为 `hf build -f`。若 `dist/` 尚不存在，两种写法都能完成首次构建。
+
+~~~sh
+hf build --force .
+(cd dist && sha256sum -c SHA256SUMS)
+~~~
+
+在 Linux 上，校验成功会显示 `app: OK`。从项目外调用时，可用 `hf build -f --json demo` 指定应用目录，检查[返回的目录和摘要](#环境诊断与-json-输出)。
+
+- 旧目录中只能有两个普通文件 `app` 和 `SHA256SUMS`，校验文件的格式和程序摘要必须匹配。目录或文件使用符号链接时会拒绝覆盖。文件缺失、目录中有其他条目或校验失败时也会停止。需保留旧版本或自建文件时，先把整个目录移到安全位置，再执行普通构建。
+- 工具在临时目录编译并写入校验文件，编译失败不改旧产物。替换失败时会尝试恢复旧目录。替换期间 `dist/` 可能短暂不可用，请在独立构建目录操作。避免用 `//go:embed` 包含旧产物，覆盖构建会拒绝这类输入。
+- 发布产物时使用项目根目录中的 `.hf-build.lock` 互斥。中断后如有残留，先确认没有构建正在发布，再检查 `dist/` 和 `.hf-build-previous-*/dist/`。若回滚受阻，旧产物会保留在备份目录中。核对校验文件与程序后手工恢复，处理完毕再清理空锁目录。
+
 ## 查看应用帮助
 
 下面的例子在空目录创建一个最小应用，标记构建版本并查看帮助。示例版本和提交号是演示值，正式构建时请替换为实际发布信息。
@@ -349,7 +365,7 @@ HF_APP_VERSION=1.2.0 HF_APP_COMMIT=abc1234 hf build .
 //hf:example jobs status order-1
 ~~~
 
-构建不会改写 `main.go`。修改声明后先运行 `hf generate .`。构建前请移走已有的 `dist/`。内置查询在进入 `main` 前返回，无需应用配置、数据库或 Redis，也不会监听端口。Go 的包初始化仍会执行，避免在包级变量或 `init` 中连接外部服务。
+构建不会改写 `main.go`。修改声明后先运行 `hf generate .`。已有 `dist/` 时，请先移走旧目录或使用[覆盖构建](#覆盖构建)。内置查询在进入 `main` 前返回，无需应用配置、数据库或 Redis，也不会监听端口。Go 的包初始化仍会执行，避免在包级变量或 `init` 中连接外部服务。
 
 若提示 `unknown command "--help"`，请通过 `hf version` 和 `type -a hf` 核对构建工具，再用更新后的工具重新构建。`hf update --force` 会重装解析到的版本。遇到代理延迟时，参照[直连说明](install.md#直接从-github-安装)检查版本。
 

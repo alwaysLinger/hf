@@ -55,7 +55,10 @@ Use `hf list` for development tools and `./dist/app list` for the commands in
 this build. Set `HF_APP_VERSION` and `HF_APP_COMMIT` before building to include
 public release identifiers. Built-in route queries show declared HTTP routes only.
 To pass a literal help flag to a business command, use `COMMAND -- --help`.
-Move an existing `dist/` aside before rebuilding.
+By default, `hf build` refuses to overwrite `dist/`. Move it aside to keep
+the old version. To replace it, run `CGO_ENABLED=0 hf build --force .` in the
+project root. The `dist/` directory must contain only `app` and its matching
+`SHA256SUMS`. Symbolic links are rejected.
 
 The image listens on port 8080 by default. Provide reachable service endpoints
 in the container network. Publish only on a trusted interface. This minimal

@@ -22,12 +22,20 @@ func buildProject(args []string) error {
 // Publish the executable and its checksum together. Config and credentials
 // stay outside the artifact. No application code is run here.
 func (o *projectOutput) build(args []string) error {
-	dir := "."
-	if len(args) > 1 || len(args) == 1 && (args[0] == "" || strings.HasPrefix(args[0], "-")) {
-		return o.invalidArguments(errors.New(usage))
+	var dir string
+	force := false
+	for _, arg := range args {
+		switch {
+		case (arg == "--force" || arg == "-f") && !force:
+			force = true
+		case arg != "" && !strings.HasPrefix(arg, "-") && dir == "":
+			dir = arg
+		default:
+			return o.invalidArguments(errors.New(usage))
+		}
 	}
-	if len(args) == 1 {
-		dir = args[0]
+	if dir == "" {
+		dir = "."
 	}
 	root, err := filepath.Abs(dir)
 	if err != nil {
@@ -38,10 +46,11 @@ func (o *projectOutput) build(args []string) error {
 		return err
 	}
 	dest := filepath.Join(root, "dist")
-	if err := checkBuildDestination(dest); err != nil {
+	previous, err := previousBuild(dest, force)
+	if err != nil {
 		return err
 	}
-	plan, usesAOP, err := checkedBuildPlan(root)
+	plan, usesAOP, err := checkedBuildPlan(root, previous != nil)
 	if err != nil {
 		return err
 	}
@@ -69,10 +78,7 @@ func (o *projectOutput) build(args []string) error {
 	if err := os.WriteFile(filepath.Join(stage, "SHA256SUMS"), []byte(sums), 0644); err != nil {
 		return err
 	}
-	if err := checkBuildDestination(dest); err != nil {
-		return err
-	}
-	if err := os.Rename(stage, dest); err != nil {
+	if err := publishBuild(stage, dest, previous); err != nil {
 		return err
 	}
 	o.data = struct {
@@ -97,7 +103,7 @@ func checkBuildDestination(dest string) error {
 // A non-main package would build an archive. Also refuse Go embed patterns
 // that would silently compile the project's runtime config into the binary.
 // Returns whether the build graph uses compile-time AOP.
-func checkBuildInputs(root string) (bool, error) {
+func checkBuildInputs(root string, replacing bool) (bool, error) {
 	b, err := goOutput(root, "list", "-mod=readonly", "-deps", "-json=DepOnly,ImportPath,Name,Dir,EmbedFiles,GoFiles,CgoFiles,Module", ".")
 	if err != nil {
 		return false, err
@@ -162,6 +168,9 @@ func checkBuildInputs(root string) (bool, error) {
 			if err != nil || !filepath.IsLocal(rel) {
 				continue
 			}
+			if replacing && strings.HasPrefix(filepath.ToSlash(rel), "dist/") {
+				return false, errors.New("hf build: previous dist artifacts must not be embedded")
+			}
 			base := filepath.Base(rel)
 			if strings.HasPrefix(filepath.ToSlash(rel), "config/") || strings.HasPrefix(filepath.ToSlash(rel), "secrets/") || base == ".env" || strings.HasPrefix(base, ".env.") {
 				return false, errors.New("hf build: runtime configuration must not be embedded")
@@ -174,14 +183,14 @@ func checkBuildInputs(root string) (bool, error) {
 	return usesAOP, nil
 }
 
-func checkedBuildPlan(root string) (*compiler.Plan, bool, error) {
+func checkedBuildPlan(root string, replacing bool) (*compiler.Plan, bool, error) {
 	plan, err := compiler.Generate(root, true)
 	if err != nil {
 		return nil, false, assemblyFailure(fmt.Errorf("check assembly before build: %w\nFor stale assembly, run hf generate %q.", err, root))
 	}
-	usesAOP, err := checkBuildInputs(root)
+	usesAOP, err := checkBuildInputs(root, replacing)
 	if err != nil {
-		return nil, false, diagnostic("invalid_build_inputs", "Build input validation failed.", "Check the main package and keep configuration and secrets out of embedded files.", err)
+		return nil, false, diagnostic("invalid_build_inputs", "Build input validation failed.", "Check the main package and keep configuration, secrets and previous artifacts out of embedded files.", err)
 	}
 	if usesAOP {
 		if err := internalaop.Check(root, []string{"-mod=readonly"}, "."); err != nil {

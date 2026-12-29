@@ -25,7 +25,7 @@ var toolCommands = []toolCommand{
 	{"aop preview", "hf aop preview [PACKAGE] <Type.method|function>"},
 	{"aop sync", "hf aop sync [--check] [PACKAGE]"},
 	{"aop usages", "hf aop usages [PACKAGE] <advice>"},
-	{"build", "hf build [--json] [DIR]"},
+	{"build", "hf build [--force|-f] [--json] [DIR]"},
 	{"check", "hf check [--json] [DIR]"},
 	{"component add", "hf component add IMPORT_PATH [DIR]"},
 	{"component check", "hf component check [DIR]"},
@@ -135,7 +135,7 @@ func writeHelp(w io.Writer, args []string) error {
 		case "update":
 			text += "\n" + updateHelp
 		case "build":
-			text += "\n\nCheck the assembly and build dist/app and dist/SHA256SUMS. Move an existing dist/ aside first. Set HF_APP_VERSION and HF_APP_COMMIT to stamp public release identifiers."
+			text += "\n\nCheck the assembly and build dist/app and dist/SHA256SUMS. Use --force or -f to replace an existing dist/ only if it contains just app and its matching SHA256SUMS. Set HF_APP_VERSION and HF_APP_COMMIT to stamp public release identifiers."
 		case "dev":
 			text += "\n\nWatch source and configuration, rebuild and serve HTTP. Optionally select jobs run, jobs work, schedule or worker, e.g. hf dev --with \"jobs run,worker\"."
 		case "skills":

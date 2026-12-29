@@ -63,7 +63,7 @@ func compileDev(root, output string, args []string) error {
 	if err = checkDevRoles(plan.CommandHelp(), roles); err != nil {
 		return err
 	}
-	usesAOP, err := checkBuildInputs(root)
+	usesAOP, err := checkBuildInputs(root, false)
 	if err != nil {
 		return err
 	}

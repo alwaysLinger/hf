@@ -5,8 +5,8 @@
 ## 场景一 · 原样消费
 
 - 前置 独立临时目录、已解析的精确模块版本及匹配 Go 工具链。
-- 操作 `hf new --preset minimal --require "$version" demo example.org/demo`，进入 demo 关闭工作区，跑 `hf check .`、`go test -race -count=1 ./...` 和 `hf build .`。
-- 预期 无框架工作树替换，构建输出可验证，逐版本记录运行测试名，零测试不能算行为覆盖。
+- 操作 `hf new --preset minimal --require "$version" demo example.org/demo`，进入 demo 关闭工作区，跑 `hf check .`、`go test -race -count=1 ./...` 和 `hf build .`。若支持覆盖，记录旧摘要，在临时 `dist/` 添加无关文件，执行 `hf build --force .`。
+- 预期 无框架工作树替换，构建输出可验证，逐版本记录运行测试名，零测试不能算行为覆盖。覆盖检查应报错，旧摘要与目录内容保持不变。
 - 失败与清理 比对模块来源、缓存和工具链，销毁临时目录。
 
 ## 场景二 · 暴露污染

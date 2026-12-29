@@ -203,6 +203,6 @@ hf version
 hf list
 ~~~
 
-**运行 `./dist/app --help` 提示 `unknown command "--help"`。** 用 `type -a hf` 和 `hf version` 核对终端实际使用的工具。确认使用新版后，把旧的 `dist/` 移到安全位置，再在应用根目录运行 `hf build .`。构建拒绝覆盖已有目录。检查命令成功后再运行 `./dist/app --help`。直接执行 `go build` 不会加入这套[内置帮助、版本和路由查询](cli.md#查看应用帮助)。
+**运行 `./dist/app --help` 提示 `unknown command "--help"`。** 用 `type -a hf` 和 `hf version` 核对终端实际使用的工具。确认使用新版后，可在应用根目录运行 [`hf build --force .`](cli.md#覆盖构建)。如需保留旧产物或旧目录不符合覆盖条件，把 `dist/` 移到安全位置，再运行 `hf build .`。检查命令成功后再运行 `./dist/app --help`。直接执行 `go build` 不会加入这套[内置帮助、版本和路由查询](cli.md#查看应用帮助)。
 
 **升级了 hf，应用仍找不到新的 API。** 默认应用的 `go.mod` 通过 `replace` 指向本地 `framework/`。更新命令行工具不会改动已经生成的应用。先在相邻目录用新版工具生成相同预设，核对运行时和依赖差异，更新应用的运行时后重新生成并执行测试。

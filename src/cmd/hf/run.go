@@ -136,7 +136,7 @@ func compileProject(root string, mode []string) error {
 		}
 		return compileDev(root, out, mode[1:])
 	}
-	plan, usesAOP, err := checkedBuildPlan(root)
+	plan, usesAOP, err := checkedBuildPlan(root, false)
 	if err != nil {
 		return err
 	}

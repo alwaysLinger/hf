@@ -4,7 +4,7 @@
 
 ## 场景一 · 无工作树启动
 
-- 前置 构建 minimal 项目，临时运行目录只保留制品与挂载配置。
+- 前置 在独立 minimal 应用中用 `hf build .` 构建。确认支持覆盖后用 `hf build -f --json .` 重建，核对返回的 sha256。临时运行目录只保留制品与挂载配置。
 - 操作 在部署副本用 `sha256sum -c SHA256SUMS`，检查 `./app --help`。按模板设置 HF_CONFIG_DIR、HF_ENV=production、HF_CFG__APP__NAME 后 `./app app preflight`。
 - 预期 校验通过，帮助无需外部依赖，预检成功且不监听。另启动服务核对 /healthz 与 /readyz。
 - 失败与清理 核对环境名和挂载，停止服务，不复制开发凭据。

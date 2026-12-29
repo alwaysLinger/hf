@@ -49,6 +49,8 @@ curl -fsS http://127.0.0.1:9501/
 
 访问 `/healthz` 可检查进程是否正常，预期返回 `ok`。在第一个终端按 `Ctrl+C` 停止服务。接下来可参考[快速入门](docs/quick-start/overview.md)添加业务接口。
 
+再次构建时，可用 [`hf build --force`](docs/quick-start/cli.md#覆盖构建) 替换校验通过的旧产物。需要保留旧版本时，请先移走 `dist/`。
+
 新项目根目录的 `AGENTS.md` 说明了项目结构、开发命令和验证步骤。在应用目录执行 `hf skills install` 安装 [HF 编程助手技能](docs/quick-start/skills.md)。全局安装用 `hf skills install -g`，单独更新技能用 `hf skills update`。
 
 ## 版本与迁移

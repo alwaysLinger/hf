@@ -34,7 +34,7 @@ hf build .
 ./dist/app describe routes
 ~~~
 
-第一条命令列出 `POST /services/greeting` 及对应的 Go 函数和位置。构建前后的两次帮助查询都能看到 `service greeting TEXT`。最后一条显示构建时声明的 HTTP 方法和路径。下文继续用 `go run .` 运行正在编辑的源码。若要更新之前构建的应用，先移走旧 `dist/`，再执行 `hf build .`。
+第一条命令列出 `POST /services/greeting` 及对应的 Go 函数和位置。构建前后的两次帮助查询都能看到 `service greeting TEXT`。最后一条显示构建时声明的 HTTP 方法和路径。下文继续用 `go run .` 运行正在编辑的源码。若要更新之前构建的应用，可执行 [`hf build --force .`](cli.md#覆盖构建)。需要保留旧版本时，先移走 `dist/`，再执行 `hf build .`。
 
 ## 启动 HTTP 服务
 
