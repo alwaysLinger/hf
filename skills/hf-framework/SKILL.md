@@ -54,7 +54,7 @@ description: 使用 Go 框架 HF（github.com/hyperf/hf）创建或维护应用�
 - [hf-database · 仓储、分页与连接池](references/hf-database.md)
 - [hf-orm · 模型快照、部分保存与关联](references/hf-orm.md)
 - [hf-migrations · 规划可审查的数据库变更](references/hf-migrations.md)
-- [hf-cache · 缓存并发回填与持久化失效](references/hf-cache.md)
+- [hf-cache · 进程内 LRU、Redis 回填与持久化失效](references/hf-cache.md)
 - [hf-redis · Redis 客户端、会话与故障转移](references/hf-redis.md)
 - [hf-data-recovery · 定位读与提交结果对账](references/hf-data-recovery.md)
 

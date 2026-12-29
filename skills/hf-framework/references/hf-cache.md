@@ -1,4 +1,4 @@
-# 缓存并发回填与持久化失效
+# 进程内 LRU、Redis 回填与持久化失效
 
 提交后如何避免缓存旧值？Redis 拓扑与会话选 [hf-redis](hf-redis.md)。
 
@@ -8,10 +8,13 @@ Prevent stale HF cache fills and replay durable model invalidations.
 
 1. `cache.New(client, namespace)` 隔离环境，键含租户、权限和数据版本。为 `store.Remember` 指定 TTL 和期限，加载器可重复调用。刷新租约与 TTL 分开，`RememberAhead` 可能向其他请求返回尚未过期的旧值。
 2. 提交后 `store.Delete` 可撤销旧加载资格。仅回调无法抵御崩溃。先用 `go doc github.com/hyperf/hf/modelcache` 核实包可用。用 `modelcache.NewInvalidations` 建队列并按 `q.Migration(version)` 建表，同事务 `q.Enqueue(ctx, tx, key)`，所有强约束读入口用 `memo.WithInvalidations(q)`。队列与路由使用同一主库池，失效键完全一致。漏登记和并发窗口仍需直读主库。
+3. 需要单进程缓存时，使用 `cache.NewLocal(capacity, ttl)`，两个参数必须为正。按条目数淘汰，命中只更新 LRU 顺序，重新写入才重置 TTL。`Set` 和 `Get` 复制字节切片，按 `hit` 区分空值和未命中。实例由进程复用，跨进程失效需另行处理。
 
 ## 核验
 
 在目标版本运行 `go doc github.com/hyperf/hf/cache.Store.Remember`，检查加载回调如何接收取消和报告失败。
+
+在单进程用 `cache.NewLocal(2, 10*time.Second)`，从第 0 秒写 A、B，第 5 秒读 A，第 6 秒写 C。此时 B 应被淘汰，第 10 秒 A 过期、C 仍命中。可用 Go 的 `testing/synctest` 控制时间，无需 Redis。
 
 ## 场景一 · 旧加载器竞争
 
