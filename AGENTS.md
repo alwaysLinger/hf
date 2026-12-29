@@ -34,7 +34,7 @@
 
 - `make verify` 执行本地静态检查与反例。`make check` 还运行工作区、竞态、适配器、API、独立应用和本地模块代理安装。先准备各模块所需依赖。两者均不读取相邻仓库或历史提交。
 - `make parity-audit` 核对组件用例的实际执行和跳过。`make skills` 在隔离目录测安装、更新、回退、消费项目和五份示例。可用 `python3 .github/checks/skills/skills-discovery.py /path/to/hf` 对照本地 Codex 的项目与全局发现结果，单独报告模型是否实际选用了技能。CI 的 `workflow_dispatch` 可按能力选择专项。真实服务只在独立、已授权的环境执行。
-- 用 `make consul-interop` 单独验证 PHP Hyperf 和 Go 经 Consul 发现后双向调用 JSON-RPC。通过 `archive/m2/verify/php-runtime/setup.sh` 准备独立的 `HYPERF_PHP_HOME`。检查会在临时目录安装额外的锁定依赖，启动回环地址的 Consul 单机，核对健康状态、实际接收端和退出清理。
+- 用 `make consul-interop` 和 `make nacos-interop` 分别验证 PHP Hyperf 与 Go 经真实注册中心发现后双向调用 JSON-RPC。Nacos 1.4.7 HTTP v1 使用 JDK 21，另测权重、命名空间、分组和心跳恢复。通过 `archive/m2/verify/php-runtime/setup.sh` 准备独立的 `HYPERF_PHP_HOME`。检查会在临时目录安装额外的锁定依赖，在回环地址启动对应的单机服务，核对健康状态、实际接收端和退出清理。
 - 用 `make multiplex-interop` 单独验证 PHP Hyperf 与 Go 互为多路复用 RPC 客户端和服务端。按[双向互通说明](https://github.com/hyperf/hf-docs/blob/main/services/rpc.md#在本机验证双向互通)准备隔离的 `HYPERF_PHP_HOME`。两个方向都要实际执行，`php/m5.php` 的手工回包仅验证编解码。
 - `make history` 从固定提交在临时目录校验文件和复算历史。浅检出须先按 `python3 .github/checks/history/replay-history.py -h` 准备对象。需要旧版构建和故障脚本时，在完整克隆执行 `python3 .github/checks/history/replay-history.py --verify-only --worktree /new/external/path`。历史短测从独立的 HF historical checks 工作流启动。历史回放不能替代当前验收，不得由短测自动启动正式长测。
 - 发行核查只运行 `verify`。原始 Beta 包的离线校验使用 `python3 .github/checks/release/original.py --archive /path/to/original.zip`。下载失败、缺卷或校验不一致时停止，保留现场。

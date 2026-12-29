@@ -1,5 +1,5 @@
 {
-    "name": "hyperf/hf-consul-interop",
+    "name": "hyperf/hf-registry-interop",
     "description": "Extra HTTP and balancing dependencies for the isolated Consul tests",
     "license": "MIT",
     "require": {
