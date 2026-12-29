@@ -25,7 +25,7 @@ func output(t *testing.T, dir string) string {
 }
 func module(t *testing.T, source string) string {
 	t.Helper()
-	root, err := filepath.Abs("../..")
+	root, err := filepath.Abs("..")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -41,30 +41,38 @@ jobs:
       - name: Verify Go 1.28 RC1
         if: matrix.go == '1.28.0-rc.1'
         run: test "$(go env GOVERSION)" = go1.28rc1
-      - run: bash .github/checks/core/check.sh workspace
-      - name: Verify core behavior, APIs and consumers
+      - name: Verify workspace, core behavior, APIs and consumers
         shell: bash
         run: |
           set -euo pipefail
-          log="$RUNNER_TEMP/hf-core.log"
+          log="$RUNNER_TEMP/hf-check.log"
           trap 'rm -f -- "$log"' EXIT
-          if bash .github/checks/core/check.sh core 2>&1 | tee "$log"; then
-            exit 0
-          else
-            status=$?
-          fi
-          # Check annotations remain readable even when the runner log is unavailable.
-          # Only emit Go identifiers and HF package names. Never repeat test output.
-          awk '
-            $1 == "---" && $2 == "FAIL:" && $3 ~ /^Test[A-Za-z0-9_]+$/ {
-              if (!seen[$3]++ && count++ < 8) print "::error title=Core test failed::" $3
-            }
-            $1 == "FAIL" && $2 ~ /^github[.]com\/hyperf\/hf(\/[a-zA-Z0-9_./-]+)?$/ {
-              if (!seen[$2]++ && count++ < 8) print "::error title=Core package failed::" $2
-            }
-            /^WARNING: DATA RACE$/ && !race++ {print "::error title=Core race detector::Data race reported"}
-          ' "$log"
-          exit "$status"
+          for suite in workspace core; do
+            echo "::group::HF $suite"
+            if bash .github/checks/core/check.sh "$suite" 2>&1 | tee "$log"; then
+              echo "::endgroup::"
+              continue
+            else
+              status=$?
+            fi
+            echo "::endgroup::"
+            # Keep annotations useful without copying test output or environment values.
+            awk -v label="$suite" '
+              function report(kind, value) {
+                if (!seen[value]++ && count++ < 16)
+                  print "::error title=HF " label " " kind "::" value
+              }
+              $1 == "---" && $2 == "FAIL:" && $3 ~ /^(Test|Example)[A-Za-z0-9_]+$/ {
+                report("test failed", $3)
+              }
+              $1 == "FAIL" && $2 ~ /^github[.]com\/hyperf\/hf(\/[a-zA-Z0-9_./-]+)?$/ {
+                report("package failed", $2)
+              }
+              $1 ~ /^[a-zA-Z0-9_]+_test[.]go:[0-9]+:$/ { report("test location", $1) }
+              /^WARNING: DATA RACE$/ { report("race detector", "Data race reported") }
+            ' "$log"
+            exit "$status"
+          done
       - name: upload recovery on a full 64 KiB tmpfs
         run: bash .github/checks/core/http-recovery.sh tmpfs
       - run: bash .github/checks/core/check.sh adapters
