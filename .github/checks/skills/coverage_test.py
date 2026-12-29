@@ -65,8 +65,7 @@ class SkillsCoverage(unittest.TestCase):
             catalog, data = root / "catalog", root / "testdata"
             shutil.copytree(skills.CATALOG, catalog)
             shutil.copytree(skills.DATA, data)
-            for name in ("catalog.version", "SKILL.md.tmpl"):
-                shutil.copy(skills.CATALOG.parent / name, root)
+            shutil.copy(skills.DATA.parent / "SKILL.md.tmpl", root)
             entry = catalog / skills.ENTRY
             snapshot = data / "manifest.json"
             expected = entry.read_bytes(), snapshot.read_bytes()
@@ -118,10 +117,10 @@ class SkillsCoverage(unittest.TestCase):
     def test_manifest_requires_version_bump_when_contents_change(self):
         with tempfile.TemporaryDirectory() as tmp, redirect_stdout(io.StringIO()):
             root = Path(tmp)
-            version = root / "catalog.version"
-            version.write_text("1.0.0")
             catalog = root / "catalog"
             catalog.mkdir()
+            version = catalog / "catalog.version"
+            version.write_text("1.0.0")
             page = catalog / "SKILL.md"
             page.write_text("original")
             with patch.object(skills, "DATA", root), patch.object(skills, "CATALOG", catalog):

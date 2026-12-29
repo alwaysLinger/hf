@@ -234,8 +234,14 @@ func TestSkillsModuleArchive(t *testing.T) {
 		t.Fatal(err)
 	}
 	z := zip.NewWriter(f)
-	prefix := "github.com/hyperf/hf@v1.2.0/internal/skills/"
-	for path, contents := range map[string]string{"catalog.version": "1.2.0\n", "catalog/hf-demo/SKILL.md": "---\nname: hf-demo\ndescription: example\n---\n\nTest.", "elsewhere/go.go": "package unused"} {
+	prefix := "github.com/hyperf/hf@v1.2.0/"
+	for path, contents := range map[string]string{
+		"skills/catalog.version":                 "1.2.0\n",
+		"skills/hf-demo/SKILL.md":                "---\nname: hf-demo\ndescription: example\n---\n\nTest.",
+		"skills/hf-demo/references/example.md":   "# Example",
+		"skills/embed.go":                        "package skills",
+		"internal/skills/testdata/manifest.json": "{}",
+	} {
 		w, err := z.Create(prefix + path)
 		if err != nil {
 			t.Fatal(err)
@@ -255,7 +261,7 @@ func TestSkillsModuleArchive(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, err := moduleSkills(file, "v1.2.0", sum)
-	if err != nil || len(got.Files) != 1 || got.Version != "1.2.0" {
+	if err != nil || len(got.Files) != 2 || got.Version != "1.2.0" || string(got.Files["hf-demo/references/example.md"]) != "# Example" {
 		t.Fatal(got, err)
 	}
 	if _, err := moduleSkills(file, "v1.2.0", "h1:tampered"); err == nil {

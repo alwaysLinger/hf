@@ -29,19 +29,21 @@ go build -o "$work/proxy-tool" ./internal/modproxy
 "$work/proxy-tool" . "$work/proxy" "$v1"
 proxy="$work/proxy/$module/@v"
 # Simulate a second HF revision by modifying only a private copy of the skill catalog.
-python3 - "$proxy/$v1.zip" "$work/next" "$work/versions" "$topic" <<'PY'
+python3 - "$proxy/$v1.zip" "$work/next" "$work/versions" "$topic" "$module@$v1" <<'PY'
 from pathlib import Path
 import sys, zipfile
 with zipfile.ZipFile(sys.argv[1]) as z:
     z.extractall(sys.argv[2])
-root = next(Path(sys.argv[2]).glob("github.com/hyperf/hf@*/internal/skills"))
-current = Path("internal/skills/catalog.version").read_text().strip()
+root = Path(sys.argv[2]) / sys.argv[5] / "skills"
+current = Path("skills/catalog.version").read_text().strip()
 assert (root/"catalog.version").read_text().strip() == current
+assert (root/"hf-framework/SKILL.md").read_bytes() == Path("skills/hf-framework/SKILL.md").read_bytes()
+assert (root/sys.argv[4]).is_file()
 major, minor, patch = map(int, current.split("."))
 target = f"{major}.{minor}.{patch + 1}"
 (root/"catalog.version").write_text(target + "\n")
 Path(sys.argv[3]).write_text(f"{current}\n{target}\n")
-with (root/"catalog"/sys.argv[4]).open("a") as f:
+with (root/sys.argv[4]).open("a") as f:
     f.write("\nSecond test catalog.\n")
 PY
 "$work/proxy-tool" "$work/next/$module@$v1" "$work/proxy" "$v2"
@@ -118,21 +120,23 @@ PY
     "$hf" build .
     ./dist/app --help | grep -q ping
     test ! -e framework/internal/skills
+    test ! -e framework/skills
     test ! -e dist/.agents
   )
 done
 if [[ -n $previous ]]; then
   "$previous" version
   for app in local pinned; do (cd "$app" && snapshot) >"$app.before"; done
-  python3 - "$previous" "$hf" "$proxy" "$v1" <<'PY'
+  # Point main back to the real catalog, not the simulated next patch.
+  cp "$proxy/$v1.info" "$proxy/main.info"
+  python3 - "$previous" "$hf" "$module@$v1" <<'PY'
 from hashlib import sha256
 import json
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 
-old, new, proxy, revision = sys.argv[1:]
+old, new, revision = sys.argv[1:]
 current = json.loads(Path("catalog.json").read_text())
 target = current["version"]
 previous = "1.0.5"
@@ -157,72 +161,62 @@ def verify(folder, expected):
     for path, digest in expected["files"].items():
         assert sha256((folder / path).read_bytes()).hexdigest() == digest, path
 
-# Repackage the previous CLI's exact Markdown bytes. No checkout of a historical tree is needed.
+# The previous CLI only installs its own embedded Markdown. The current CLI
+# must handle both an unpinned installation and an explicit version pin.
 assert run(old, "install", "--offline")["installed_version"] == previous
+assert run(old, "install", "--offline", "--version", previous, app="pinned")["pinned"]
 legacy = json.loads((root / ".hf-skills.json").read_text())
 assert legacy["digest"] == "927497a305f88f3bb219097d40f0650d2a6750735d23a1d849c397cd49a9150d"
 verify(root, legacy)
 assert len(run(new)["skills"]) == 48 and len(legacy["files"]) == 96
-stage = Path("legacy/internal/skills")
-stage.mkdir(parents=True)
-Path("legacy/go.mod").write_text("module github.com/hyperf/hf\n\ngo 1.26.0\n")
-(stage / "catalog.version").write_text(previous + "\n")
-for name in legacy["files"]:
-    dest = stage / "catalog" / name
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(root / name, dest)
-prior = "v0.0.0-skills.0"
-subprocess.run(["./proxy-tool", "legacy", "proxy", prior], check=True)
-proxy = Path(proxy)
-shutil.copyfile(proxy / (prior + ".info"), proxy / "main.info")
-assert run(new, "install", "--version", previous, app="pinned")["pinned"]
+assert run(new, "update", app="pinned")["status"] == "pinned"
 verify(other, legacy)
-shutil.copyfile(proxy / (revision + ".info"), proxy / "main.info")
 
 # Both kinds of conflicts must leave a recoverable old installation.
 old_file = "hf-http/SKILL.md"
 original = (root / old_file).read_bytes()
 (root / old_file).write_text("user edit")
-run(old, "update", conflict=old_file)
+run(new, "update", conflict=old_file)
 run(new, "uninstall", conflict=old_file)
 assert (root / old_file).read_text() == "user edit"
 (root / old_file).write_bytes(original)
 entry = root / "hf-framework/SKILL.md"
 entry.parent.mkdir()
 entry.write_text("user skill")
-run(old, "update", conflict="hf-framework")
+run(new, "update", conflict="hf-framework")
 verify(root, legacy)
 entry.parent.rename(root / "third-party")
 
-check = run(old, "update", "--check")
+check = run(new, "update", "--check")
+assert check["source"] == revision and check["installed_version"] == previous
 assert check["update_available"] and check["target_version"] == target
-preview = run(old, "update", "--dry-run")
+preview = run(new, "update", "--dry-run")
 verify(root, legacy)
-upgrade = run(old, "update")
+upgrade = run(new, "update")
 assert preview["changes"] == upgrade["changes"]
 assert len(upgrade["changes"]) == len(legacy["files"]) + len(current["files"])
-assert run(old)["skills"] == ["hf-framework"]
+assert run(new)["skills"] == ["hf-framework"]
 verify(root, current)
 verify(other, legacy)
 assert not any((root / name).exists() for name in legacy["files"])
-assert run(old, "update")["status"] == "unchanged"
+assert run(new, "update")["status"] == "unchanged"
 assert run(new, "update", "--rollback", "--dry-run")["target_version"] == previous
 verify(root, current)
 assert run(new, "update", "--rollback")["installed_version"] == previous
 verify(root, legacy)
 assert run(new, "update", "--offline", "--version", target, app="pinned")["pinned"]
 verify(other, current)
-assert run(old, "update", "--rollback", app="pinned")["pinned"]
+assert run(new, "update", "--rollback", app="pinned")["pinned"]
 verify(other, legacy)
 for app, folder in (("local", root), ("pinned", other)):
     assert run(new, "uninstall", "--dry-run", app=app)["status"] == "preview"
     verify(folder, legacy)
-    assert run(old, "uninstall", app=app)["status"] == "uninstalled"
+    assert run(new, "uninstall", app=app)["status"] == "uninstalled"
     assert run(new, "uninstall", app=app)["status"] == "unchanged"
     assert run(new, app=app)["status"] == "not_installed"
     assert not any((folder / path).exists() for path in legacy["files"] | current["files"])
 assert (root / "third-party/SKILL.md").read_text() == "user skill"
-print(f"Skills {previous} -> {target} -> {previous}: both CLIs, isolated projects and conflicts passed")
+print(f"Skills {previous} -> {target} -> {previous}: offline legacy installs, current CLI migration, isolation and conflicts passed")
 PY
   for app in local pinned; do (cd "$app" && snapshot) | cmp - "$app.before"; done
 fi

@@ -80,18 +80,15 @@ func moduleSkills(path, version, sum string) (skills.Bundle, error) {
 	if err != nil || hash != sum {
 		return b, errors.New("HF skills module checksum mismatch")
 	}
-	prefix := hf.Framework + "@" + version + "/internal/skills/"
+	prefix := hf.Framework + "@" + version + "/skills/"
 	b.Files = map[string][]byte{}
 	total := 0
 	for _, file := range archive.File {
-		rel, ok := strings.CutPrefix(file.Name, prefix)
-		if !ok || file.FileInfo().IsDir() {
+		name, ok := strings.CutPrefix(file.Name, prefix)
+		if !ok || file.FileInfo().IsDir() || name == "embed.go" {
 			continue
 		}
-		name, content := strings.CutPrefix(rel, "catalog/")
-		if !content && rel != "catalog.version" {
-			continue
-		}
+		content := name != "catalog.version"
 		if !file.Mode().IsRegular() || file.Mode().Perm()&0111 != 0 || file.UncompressedSize64 > skills.MaxFile ||
 			content && (!skills.ValidPath(name) || b.Files[name] != nil || len(b.Files) >= skills.MaxFiles) ||
 			!content && (b.Version != "" || file.UncompressedSize64 > 65) {

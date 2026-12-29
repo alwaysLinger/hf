@@ -23,7 +23,7 @@ import (
 )
 
 const hfPackage = hf.Framework + "/cmd/hf"
-const updateUsage = `hf update [--check [--json] | --force] [--channel main|stable | --version VERSION]
+const updateUsage = `hf update [--check [--json] | --force | -f] [--channel main|stable | --version VERSION]
 hf update --rollback`
 
 type updateOptions struct {
@@ -46,7 +46,7 @@ func parseUpdate(args []string) (updateOptions, error) {
 			opts.check = true
 		case "--json":
 			opts.json = true
-		case "--force":
+		case "--force", "-f":
 			opts.force = true
 		case "--rollback":
 			opts.rollback = true
@@ -247,7 +247,7 @@ func (p updateProgress) verifyHF(ctx context.Context, path, target string) (stri
 const updateHelp = `Update the current hf executable without changing application dependencies.
 --check       Resolve and display the target without installing it.
 --json        Print the check result as JSON.
---force       Reinstall even if the target version is already installed.
+--force, -f   Reinstall even if the target version is already installed.
 --channel     Follow main or stable. Local and preview builds require an explicit target.
 --version     Install an exact Go module version, including an older version.
 --rollback    Swap hf with the local .hf.previous backup without using Go or the network.`
