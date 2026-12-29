@@ -4,6 +4,7 @@
 
 以下功能需要使用当前主线源码，未包含在 `v0.1.0-beta.1` 候选包内。
 
+- [Nacos 轮询与自动恢复](https://github.com/hyperf/hf-docs/blob/main/services/discovery.md#nacos-轮询与自动恢复) 提供 `Nacos.Watch`。查询失败时自动退避，恢复后继续更新原节点池，可配合快照时限停用旧地址。`Pool.Watch` 仍在首次错误时返回。修复 Nacos 将缺少健康标志的异常条目误当作不健康节点、导致误清空列表的问题。HF Skills 1.2.8 更新了服务发现指引。
 - 服务发现可按节点池[限制旧地址的使用时间](https://github.com/hyperf/hf-docs/blob/main/services/discovery.md#限制旧地址的使用时间)。`pool.SetMaxSnapshotAge` 默认关闭，非空快照到期时选址返回 `discovery.ErrStaleSnapshot`。HF Skills 1.2.7 同步更新服务发现、RPC 和熔断指引。
 - [PATCH 部分更新](https://github.com/hyperf/hf-docs/blob/main/web/request.md#用-patch-区分省略和零值) 可通过 `web.Bind` 和 `web.Optional[T].Get()` 区分省略、显式零值和可空字段的 `null`。HF Skills 1.2.6 增加了可运行的 HTTP 示例。
 - [强类型 RPC 切换节点](https://github.com/hyperf/hf-docs/blob/main/services/rpc.md#强类型调用切换节点) 可用 `rpc.InvokeWithPool` 同时校验结果、回报节点健康并控制退避。修复空池误判为服务恢复、退避期间取消或下一次尝试被限流时误触熔断的问题。HF Skills 1.2.4 同步更新调用示例。
