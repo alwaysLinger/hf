@@ -22,6 +22,7 @@
 
 ## 编码和测试
 
+- 新增、修改或移除功能后，必须同步更新受影响的开发文档（`docs/`）、Skills（`src/internal/skills/catalog/` 下的 `SKILL.md` 和 `references/`）及关联文档（如 `README.md`、手册索引、`CHANGELOG.md` 和阶段说明）。核对命令、配置、示例、预期结果和适用限制与实际行为一致。技能内容有变化时，同步更新技能版本和校验清单。
 - 使用 `context.Context` 传递取消信号和调用范围。明确请求、子任务及应用资源的所有者。并发与资源改动要覆盖失败、取消、逆序释放及重复关闭。同步回调内部用 `RequestShutdown`，避免阻塞等待自身。
 - 修改声明、模板或生成器后，用 `make generate` 更新主应用需要变动的生成物。不要手改 `zz_hyperf*.go` 和装配清单。运行 `GOWORK=off go run ./src/cmd/hf check .`，在临时目录生成独立应用验证升级或新功能。
 - 先 `gofmt` 本次修改的 Go 文件，再执行 `GOWORK=off go test -race -count=1 ./src/<包>`。修改 Go 模块时检查 `go mod tidy -diff`，公开接口变化与上期 `api.txt` 比较，复核新依赖及许可。文档至少执行 `python3 scripts/check-layout.py` 并验证可运行示例。
