@@ -186,6 +186,10 @@ if [[ $suite == all || $suite == records ]];then
   python3 ../scripts/m50-load-test.py
   python3 ../scripts/m50-probe-test.py
   python3 ../scripts/m50-check.py
+  python3 ../scripts/m51-observer-test.py
+  python3 ../scripts/m51-archive-test.py
+  python3 ../scripts/m51-test.py
+  python3 ../scripts/m51-check.py
   python3 labs/verify/recorded.py
   for script in ../scripts/*.sh labs/run.sh labs/*/*.sh;do bash -n "$script";done
 fi

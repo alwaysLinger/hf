@@ -1561,6 +1561,37 @@ jobs:
           GORACE: atexit_sleep_ms=0
         run: bash scripts/m49-soak.sh smoke "$RUNNER_TEMP/m49-smoke"
 
+  m51-application:
+    name: M51 / Go ${{ matrix.go }} / socket handoff, recovery and replay
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m51-live]'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        go: ['1.26.12', '1.27.0', '1.28.0-rc.1']
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: ${{ matrix.go }}
+          cache: false
+      - name: Verify Go 1.28 RC1
+        if: matrix.go == '1.28.0-rc.1'
+        run: test "$(go env GOVERSION)" = go1.28rc1
+      - name: Verify baseline and module size
+        run: |
+          git merge-base --is-ancestor 2a705c3302e79f3d305be54c7dea1d2d983e3dbe HEAD
+          python3 -B scripts/m48-module.py --git
+      - name: Exercise observer failure, both storage groups and two-cycle recovery
+        env:
+          GOFLAGS: -race
+          GORACE: atexit_sleep_ms=0
+        run: bash scripts/m51-soak.sh smoke "$RUNNER_TEMP/m51-smoke"
+
   m50-observer:
     name: M50 / Redis queue observation and corruption controls
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m50-live]'))

@@ -1,0 +1,137 @@
+package soak
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"os"
+	"strconv"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"golang.org/x/sys/unix"
+)
+
+var handoffSocket = os.Getenv("M51_SOCKET")
+var generation atomic.Uint64
+
+const handoffTimeout = 500 * time.Millisecond
+
+// Only C registers a duplicate. Keep the control channel for the entire
+// lifetime of that TCP connection, independent of the initial dial context.
+type handoff struct {
+	control *net.UnixConn
+	gen     uint64
+	once    sync.Once
+	err     error
+}
+
+func handoffError(op string, gen uint64, err error) {
+	fmt.Fprintf(os.Stderr, "M51_ERROR %s %d: %v\n", op, gen, err)
+	if e := os.WriteFile(handoffSocket+".error", []byte("failed"), 0600); e != nil {
+		fmt.Fprintln(os.Stderr, "M51_ERROR marker:", e)
+	}
+}
+
+func expectOK(control *net.UnixConn) error {
+	var buf [3]byte // reject a packet with an "ok" prefix and trailing data
+	n, err := control.Read(buf[:])
+	if err != nil {
+		return err
+	}
+	if string(buf[:n]) != "ok" {
+		return errors.New("observer did not acknowledge")
+	}
+	return nil
+}
+
+func register(ctx context.Context, tcp *net.TCPConn, gen uint64) (*net.UnixConn, error) {
+	arm := os.Getenv("M47_PROFILE")
+	local := tcp.LocalAddr().(*net.TCPAddr)
+	peer := tcp.RemoteAddr().(*net.TCPAddr)
+	if (arm != "detail" && arm != "stock") || !local.IP.IsLoopback() || !peer.IP.IsLoopback() || local.IP.To4() == nil || peer.IP.To4() == nil {
+		return nil, errors.New("expected a fixture arm and IPv4 loopback")
+	}
+	raw, err := tcp.SyscallConn()
+	if err != nil {
+		return nil, err
+	}
+	ctx, cancel := context.WithTimeout(ctx, handoffTimeout)
+	defer cancel()
+	conn, err := (&net.Dialer{}).DialContext(ctx, "unixpacket", handoffSocket)
+	if err != nil {
+		return nil, err
+	}
+	control := conn.(*net.UnixConn)
+	stop := context.AfterFunc(ctx, func() { control.Close() })
+	deadline, _ := ctx.Deadline()
+	if err = control.SetDeadline(deadline); err == nil {
+		msg := fmt.Appendf(nil, "open %s %d %d %d %d", arm, os.Getpid(), gen, local.Port, peer.Port)
+		var sent error
+		err = raw.Control(func(fd uintptr) {
+			rights := unix.UnixRights(int(fd))
+			n, m, e := control.WriteMsgUnix(msg, rights, nil)
+			sent = e
+			if e == nil && (n != len(msg) || m != len(rights)) {
+				sent = io.ErrShortWrite
+			}
+		})
+		if err == nil {
+			err = sent
+		}
+	}
+	if err == nil {
+		err = expectOK(control)
+	}
+	if !stop() || ctx.Err() != nil {
+		err = ctx.Err()
+	}
+	if err != nil {
+		control.Close()
+		return nil, err
+	}
+	return control, nil
+}
+
+func (c *sampleConn) attach(ctx context.Context) {
+	gen := generation.Add(1)
+	control, err := register(ctx, c.TCPConn, gen)
+	if err != nil {
+		handoffError("open", gen, err)
+		gen = 0
+	}
+	c.handoff = &handoff{control: control, gen: gen}
+}
+
+func (s *socketProbe) generationHeader() string {
+	if s == nil {
+		return "0"
+	}
+	return strconv.FormatUint(s.gen, 10)
+}
+
+func (c *sampleConn) Close() error {
+	h := c.handoff
+	if h == nil {
+		return c.TCPConn.Close()
+	}
+	h.once.Do(func() {
+		if u := h.control; u != nil {
+			err := u.SetDeadline(time.Now().Add(handoffTimeout))
+			if err == nil {
+				_, err = u.Write([]byte("close"))
+			}
+			if err == nil {
+				err = expectOK(u)
+			}
+			if err = errors.Join(err, u.Close()); err != nil {
+				handoffError("close", h.gen, err)
+			}
+		}
+		h.err = c.TCPConn.Close()
+	})
+	return h.err
+}

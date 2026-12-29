@@ -126,7 +126,7 @@ def aggregate(arms, plan, arm, subset, threshold):
     return dict(change=comparison, windows=windows)
 
 
-def measure(path, smoke, version, controls, *, initial=False):
+def measure(path, smoke, version, controls, *, initial=False, observer=independent, extra_files=()):
     name = path.name
     profile, outage, plan, expected = layout(version, name, smoke, initial=initial)
     run, clocks = load(path/"run.json"), load(path/"clocks.json")
@@ -134,8 +134,8 @@ def measure(path, smoke, version, controls, *, initial=False):
     check(clocks["reference"] == labels[0] and clocks["idle_image"] == run["images"][1] and
           list(clocks["anchors"]) == [f"c{n}" for n in labels], "wrong clock set")
     anchors = {c+"/"+p: t for c, phases in clocks["anchors"].items() for p, t in phases.items()}
-    suffixes = [".csv", "-queues.csv"] + (["-watch.csv"] if profile == "C" else [])
-    files = FILES | {p+s for p in anchors for s in suffixes}
+    suffixes = [".csv", "-queues.csv"] + (["-watch.csv"] if profile == "C" and observer is independent else [])
+    files = FILES | set(extra_files) | {p+s for p in anchors for s in suffixes}
     check({str(p.relative_to(path)) for p in path.rglob("*") if not p.is_dir()} == files, "missing or extra record")
     windows, arms, total, _, delays = paired["read_run"](path, smoke, version, ARMS, plan, prior["ordering"], expected)
     enabled = profile != "A"
@@ -143,7 +143,7 @@ def measure(path, smoke, version, controls, *, initial=False):
     check(total["committed"] == observed["finish"] == observed["connected"]+observed["reset"]
           == 2*observed["timeline"] and observed["socket"] == total["committed"]*enabled, "coverage")
     if profile == "C":
-        independent(path, anchors, probes, slow)
+        observer(path, anchors, probes, slow)
     usage = {a: resources(windows, a) for a in ARMS}
     cases = {}
     for arm in ARMS:
