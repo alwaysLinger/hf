@@ -7,8 +7,10 @@ import (
 	"encoding/binary"
 	"errors"
 	"io"
+	"math"
 	"net"
 	"os"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -44,6 +46,47 @@ func TestPublisherInputs(t *testing.T) {
 	cancel()
 	if _, err := NewPublisher(ctx, PublisherConfig{URL: "amqp://localhost"}); !errors.Is(err, context.Canceled) {
 		t.Fatal(err)
+	}
+}
+
+func TestPublisherNestedHeaders(t *testing.T) {
+	validate := func(value any) error {
+		return validatePublishing("key", amqp.Publishing{Headers: amqp.Table{"items": []any{value}}})
+	}
+	name := strings.Repeat("界", 85) // 255 UTF-8 bytes
+	if err := validate(amqp.Table{name: []any{math.MinInt32, math.MaxInt32, int64(math.MinInt64), int64(math.MaxInt64)}}); err != nil {
+		t.Fatal(err)
+	}
+	if validate(amqp.Table{name + "x": true}) == nil {
+		t.Error("accepted an oversized nested header name")
+	}
+	if validate(amqp.Table{"bad": make(chan int)}) == nil {
+		t.Error("skipped the AMQP field type validation")
+	}
+	if strconv.IntSize > 32 {
+		for _, n := range []int64{math.MinInt32 - 1, math.MaxInt32 + 1} {
+			if err := validate(amqp.Table{"n": int(n)}); err == nil || !strings.Contains(err.Error(), "int64") {
+				t.Errorf("expected int64 guidance for %d, got %v", n, err)
+			}
+		}
+	}
+}
+
+func TestPublisherHeaderDepth(t *testing.T) {
+	headers := amqp.Table{"value": true}
+	for range 32 {
+		headers = amqp.Table{"items": []any{headers}}
+	}
+	if err := validatePublishing("", amqp.Publishing{Headers: headers}); err != nil {
+		t.Fatal("64 nested containers must be accepted", err)
+	}
+	if validatePublishing("", amqp.Publishing{Headers: amqp.Table{"extra": headers}}) == nil {
+		t.Fatal("accepted 65 nested containers")
+	}
+	cycle := amqp.Table{}
+	cycle["loop"] = []any{cycle}
+	if validatePublishing("", amqp.Publishing{Headers: cycle}) == nil {
+		t.Fatal("accepted cyclic headers")
 	}
 }
 

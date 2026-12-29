@@ -3,6 +3,7 @@ package rabbit
 import (
 	"context"
 	"errors"
+	"math"
 	"net"
 	"sync"
 	"time"
@@ -86,7 +87,9 @@ func NewPublisher(ctx context.Context, cfg PublisherConfig) (*Publisher, error) 
 }
 
 // Publish sends msg.Body and AMQP properties without a queue.Message envelope.
-// It never retries. A timeout or disconnect can leave delivery uncertain.
+// Headers allow up to 64 nested tables or arrays below the root table.
+// Use int64 for header integers outside the signed 32-bit range.
+// Publish never retries. A timeout or disconnect can leave delivery uncertain.
 // Canceling while waiting for a turn leaves the connection intact. Canceling
 // in flight interrupts the connection; create a new publisher for future calls.
 func (p *Publisher) Publish(ctx context.Context, routingKey string, msg amqp.Publishing) error {
@@ -141,12 +144,43 @@ func validatePublishing(routingKey string, msg amqp.Publishing) error {
 			return errors.New("rabbit: routing key or AMQP property exceeds 255 bytes")
 		}
 	}
-	for name := range msg.Headers {
-		if len(name) > 255 {
-			return errors.New("rabbit: AMQP header name exceeds 255 bytes")
-		}
+	if err := validateHeader(msg.Headers, 0); err != nil {
+		return err
 	}
 	return msg.Headers.Validate()
+}
+
+// Bound recursion before the driver's own recursive type check, including
+// when a table or array contains itself.
+func validateHeader(value any, depth int) error {
+	if depth > 64 {
+		switch value.(type) {
+		case amqp.Table, []any:
+			return errors.New("rabbit: AMQP headers exceed 64 nesting levels")
+		}
+	}
+	switch v := value.(type) {
+	case amqp.Table:
+		for name, field := range v {
+			if len(name) > 255 {
+				return errors.New("rabbit: AMQP header name exceeds 255 bytes")
+			}
+			if err := validateHeader(field, depth+1); err != nil {
+				return err
+			}
+		}
+	case []any:
+		for _, field := range v {
+			if err := validateHeader(field, depth+1); err != nil {
+				return err
+			}
+		}
+	case int:
+		if v < math.MinInt32 || v > math.MaxInt32 {
+			return errors.New("rabbit: AMQP int header exceeds signed 32-bit range, use int64")
+		}
+	}
+	return nil
 }
 
 // Close is idempotent and interrupts an active Publish. Wait for Publish to
