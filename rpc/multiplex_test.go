@@ -140,6 +140,117 @@ func TestMultiplexServer(t *testing.T) {
 	wantPacket(t, conn, 42, `{"id":9007199254740993,"result":{"a":1},"context":[]}`)
 }
 
+func TestErrorResponseContext(t *testing.T) {
+	s, err := NewMultiplexServer(time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = s.Handle("/example/create", func(context.Context, MultiplexRequest) (MultiplexResult, error) {
+		out := MultiplexResult{Context: json.RawMessage(`{"trace":"demo-1"}`)}
+		return out, &Error{Code: 400, Message: "Invalid input"}
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	conn, _ := multiplexConn(t, s, 1)
+	sendPacket(t, conn, 7, `{"id":"r1","path":"/example/create","data":[],"context":{"trace":"demo-1","extra":"omit"}}`)
+	wantPacket(t, conn, 7, `{"id":"r1","error":{"code":400,"message":"Invalid input","data":[]},"context":{"trace":"demo-1"}}`)
+}
+
+func TestMultiplexOptions(t *testing.T) {
+	handler := func(_ context.Context, req MultiplexRequest) (MultiplexResult, error) {
+		out := MultiplexResult{Value: req.Path, Context: req.Context}
+		switch string(req.Data) {
+		case "[1]":
+			return out, errors.New("private")
+		case "[2]":
+			return out, &Error{Code: InternalError, Message: "Public"}
+		case "[3]":
+			panic("private")
+		}
+		return out, nil
+	}
+	strict, _ := NewMultiplexServer(time.Second)
+	if err := strict.Handle("/test", handler); err != nil {
+		t.Fatal(err)
+	}
+	conn, _ := multiplexConn(t, strict, 2)
+	sendPacket(t, conn, 1, `{"path":"/test","data":[]}`)
+	wantPacket(t, conn, 1, `{"id":null,"error":{"code":-32600,"message":"Invalid request","data":[]},"context":[]}`)
+	sendPacket(t, conn, 2, `{"id":2,"path":"/test","data":[],"context":null}`)
+	wantPacket(t, conn, 2, `{"id":2,"error":{"code":-32602,"message":"Invalid params","data":[]},"context":[]}`)
+	sendPacket(t, conn, 3, `{"id":3,"path":"test","data":[]}`)
+	wantPacket(t, conn, 3, `{"id":3,"error":{"code":-32601,"message":"Method not found","data":[]},"context":[]}`)
+
+	data := json.RawMessage(`{"class":"NotFound"}`)
+	opts := MultiplexOptions{
+		AllowMissingID: true, AllowNullContext: true, AddLeadingSlash: true,
+		ProtocolErrors: map[int]Error{
+			InvalidRequest: {Code: 400, Message: "Bad request"},
+			MethodNotFound: {Code: 404, Message: "Missing", Data: data},
+			InternalError:  {Code: 500, Message: "Failed"},
+		},
+	}
+	s, err := NewMultiplexServerWithOptions(time.Second, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	clear(opts.ProtocolErrors)
+	data[2] = 'x'
+	if err := s.Handle("/test", handler); err != nil {
+		t.Fatal(err)
+	}
+	conn, _ = multiplexConn(t, s, 2)
+	sendPacket(t, conn, 4, `{"path":"test","data":[],"context":null}`)
+	wantPacket(t, conn, 4, `{"id":null,"result":"/test","context":[]}`)
+	sendPacket(t, conn, 5, `{"id":"bad","id":5,"path":"test","data":[]}`)
+	wantPacket(t, conn, 5, `{"id":null,"error":{"code":400,"message":"Bad request","data":[]},"context":[]}`)
+	sendPacket(t, conn, 6, `{"id":6,"path":"test","data":[],"context":false}`)
+	wantPacket(t, conn, 6, `{"id":6,"error":{"code":-32602,"message":"Invalid params","data":[]},"context":[]}`)
+	sendPacket(t, conn, 7, `{"id":7,"path":"missing","data":[],"context":{"private":1}}`)
+	wantPacket(t, conn, 7, `{"id":7,"error":{"code":404,"message":"Missing","data":{"class":"NotFound"}},"context":[]}`)
+	for _, arg := range []int{1, 3} {
+		sendPacket(t, conn, 8, fmt.Sprintf(`{"id":8,"path":"/test","data":[%d],"context":{"private":1}}`, arg))
+		wantPacket(t, conn, 8, `{"id":8,"error":{"code":500,"message":"Failed","data":[]},"context":[]}`)
+	}
+	// A public error remains a business error even when its code coincides
+	// with a mapped protocol failure.
+	sendPacket(t, conn, 9, `{"id":9,"path":"/test","data":[2],"context":{"trace":"ok"}}`)
+	wantPacket(t, conn, 9, `{"id":9,"error":{"code":-32603,"message":"Public","data":[]},"context":{"trace":"ok"}}`)
+	sendPacket(t, conn, 10, `{"id":10,"path":"/test","data":[2],"context":["\ud800"]}`)
+	wantPacket(t, conn, 10, `{"id":10,"error":{"code":500,"message":"Failed","data":[]},"context":[]}`)
+}
+
+func TestMultiplexInvalidMappings(t *testing.T) {
+	for _, mapping := range []map[int]Error{
+		{123: {Code: 400, Message: "Unknown source"}},
+		{InvalidParams: {Message: "Zero code"}},
+		{InvalidParams: {Code: 400}},
+		{InvalidParams: {Code: 400, Message: "\xff"}},
+		{InvalidParams: {Code: 400, Message: "Bad", Data: json.RawMessage(`1`)}},
+		{InvalidParams: {Code: 400, Message: "Bad", Data: json.RawMessage(`{`)}},
+		{InvalidParams: {Code: 400, Message: "Bad", Data: json.RawMessage(`["\ud800"]`)}},
+		{InvalidParams: {Code: 400, Message: strings.Repeat("x", MaxBytes)}},
+	} {
+		if _, err := NewMultiplexServerWithOptions(time.Second, MultiplexOptions{ProtocolErrors: mapping}); err == nil {
+			t.Fatal("accepted invalid mapping")
+		}
+	}
+
+	// A mapping that fits with a null ID may exceed the response limit
+	// with a long ID. Preserve the ID and the original safe error.
+	s, err := NewMultiplexServerWithOptions(time.Second, MultiplexOptions{
+		ProtocolErrors: map[int]Error{InvalidParams: {Code: 400, Message: strings.Repeat("x", MaxBytes-128)}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	conn, _ := multiplexConn(t, s, 1)
+	id := strings.Repeat("i", 256)
+	sendPacket(t, conn, 1, fmt.Sprintf(`{"id":"%s","path":"/test","data":false}`, id))
+	wantPacket(t, conn, 1, fmt.Sprintf(`{"id":"%s","error":{"code":-32602,"message":"Invalid params","data":[]},"context":[]}`, id))
+}
+
 func TestMultiplexConcurrentWrites(t *testing.T) {
 	const count = 12
 	payload := strings.Repeat("x", 32<<10)
@@ -152,14 +263,22 @@ func TestMultiplexConcurrentWrites(t *testing.T) {
 		case <-release:
 		case <-ctx.Done():
 		}
-		return MultiplexResult{Value: payload}, nil
+		out := MultiplexResult{Value: payload, Context: req.Context}
+		if string(req.Data) == "[false]" {
+			return out, fmt.Errorf("private wrapper: %w", &Error{Code: 422, Message: "Invalid", Data: json.RawMessage(`{"field":"name"}`)})
+		}
+		return out, nil
 	})
 	conn, _ := multiplexConn(t, s, count)
 	want := make(map[uint32]string)
 	for i := range count {
 		channel := uint32(i + 11)
-		sendPacket(t, conn, channel, fmt.Sprintf(`{"id":%d,"path":"/echo","data":[]}`, i))
-		want[channel] = fmt.Sprintf(`{"id":%d,"result":"%s","context":[]}`, i, payload)
+		sendPacket(t, conn, channel, fmt.Sprintf(`{"id":%d,"path":"/echo","data":[%t],"context":{"trace":"t-%d"}}`, i, i%2 == 0, i))
+		if i%2 == 0 {
+			want[channel] = fmt.Sprintf(`{"id":%d,"result":"%s","context":{"trace":"t-%d"}}`, i, payload, i)
+		} else {
+			want[channel] = fmt.Sprintf(`{"id":%d,"error":{"code":422,"message":"Invalid","data":{"field":"name"}},"context":{"trace":"t-%d"}}`, i, i)
+		}
 	}
 	for range count {
 		select {
@@ -187,7 +306,7 @@ func TestMultiplexDeadline(t *testing.T) {
 		s, _ := NewMultiplexServer(time.Second)
 		s.Handle("/wait", func(ctx context.Context, _ MultiplexRequest) (MultiplexResult, error) {
 			<-ctx.Done()
-			return MultiplexResult{}, ctx.Err()
+			return MultiplexResult{Context: json.RawMessage(`{"trace":"private"}`)}, &Error{Code: 404, Message: "Late"}
 		})
 		server, client := net.Pipe()
 		defer client.Close()
@@ -200,11 +319,12 @@ func TestMultiplexDeadline(t *testing.T) {
 func TestMultiplexErrors(t *testing.T) {
 	s, _ := NewMultiplexServer(5 * time.Second)
 	s.Handle("/test", func(ctx context.Context, req MultiplexRequest) (MultiplexResult, error) {
+		private := MultiplexResult{Context: json.RawMessage(`{"trace":"private"}`)}
 		switch string(req.Data) {
 		case "[1]":
 			panic("private")
 		case "[2]":
-			return MultiplexResult{}, errors.New("private")
+			return private, errors.New("private")
 		case "[3]":
 			return MultiplexResult{}, &Error{Code: 404, Message: "Missing", Data: json.RawMessage(`{"reason":"absent"}`)}
 		case "[4]":
@@ -212,13 +332,21 @@ func TestMultiplexErrors(t *testing.T) {
 		case "[5]":
 			return MultiplexResult{Context: json.RawMessage(`"invalid"`)}, nil
 		case "[6]":
-			return MultiplexResult{}, &Error{Code: 1, Message: "private", Data: json.RawMessage(`1`)}
+			return private, &Error{Code: 1, Message: "private", Data: json.RawMessage(`1`)}
 		case "[7]":
 			return MultiplexResult{}, &Error{Code: 1, Message: "private", Data: json.RawMessage(strings.Repeat("[", 510) + strings.Repeat("]", 510))}
 		case "[8]":
 			return MultiplexResult{Context: json.RawMessage(`["\ud800"]`)}, nil
 		case "[9]":
 			return MultiplexResult{Value: json.RawMessage(`"\udc00"`)}, nil
+		case "[10]":
+			return MultiplexResult{Context: json.RawMessage(`["\ud800"]`)}, &Error{Code: 400, Message: "private"}
+		case "[11]":
+			return private, &Error{Code: 0, Message: "private"}
+		case "[12]":
+			return MultiplexResult{Value: make(chan int), Context: private.Context}, nil
+		case "[13]":
+			return MultiplexResult{Context: json.RawMessage(`{"trace":"` + strings.Repeat("x", MaxBytes) + `"}`)}, &Error{Code: 400, Message: "private"}
 		}
 		return MultiplexResult{}, nil
 	})
@@ -241,6 +369,10 @@ func TestMultiplexErrors(t *testing.T) {
 		{`{"id":7,"path":"/test","data":[7]}`, "7", InternalError},
 		{`{"id":8,"path":"/test","data":[8]}`, "8", InternalError},
 		{`{"id":9,"path":"/test","data":[9]}`, "9", InternalError},
+		{`{"id":10,"path":"/test","data":[10]}`, "10", InternalError},
+		{`{"id":11,"path":"/test","data":[11]}`, "11", InternalError},
+		{`{"id":12,"path":"/test","data":[12]}`, "12", InternalError},
+		{`{"id":13,"path":"/test","data":[13]}`, "13", InternalError},
 		{`{"id":"\udc00","path":"/test","data":[]}`, "null", InvalidRequest},
 	} {
 		sendPacket(t, conn, uint32(i+1), tc.input)

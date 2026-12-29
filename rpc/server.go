@@ -127,7 +127,9 @@ func meta(raw json.RawMessage) (telemetry.Meta, error) {
 	}
 	return m, nil
 }
-func invoke(ctx context.Context, call func() (any, error)) (out json.RawMessage, failure *Error) {
+
+// public identifies an explicit handler error, independently of its code.
+func invoke(ctx context.Context, call func() (any, error)) (out json.RawMessage, failure *Error, public bool) {
 	defer func() {
 		if recover() != nil {
 			out = nil
@@ -136,20 +138,20 @@ func invoke(ctx context.Context, call func() (any, error)) (out json.RawMessage,
 	}()
 	result, err := call()
 	if ctx.Err() != nil || errors.Is(err, context.DeadlineExceeded) {
-		return nil, &Error{Code: Timeout, Message: "Deadline exceeded"}
+		return nil, &Error{Code: Timeout, Message: "Deadline exceeded"}, false
 	}
 	if err != nil {
 		var f *Error
 		if errors.As(err, &f) && f != nil && f.Code != 0 && f.Message != "" {
-			return nil, f
+			return nil, f, true
 		}
-		return nil, &Error{Code: InternalError, Message: "Internal error"}
+		return nil, &Error{Code: InternalError, Message: "Internal error"}, false
 	}
 	buf, err := json.Marshal(result)
 	if err != nil {
-		return nil, &Error{Code: InternalError, Message: "Result encoding failed"}
+		return nil, &Error{Code: InternalError, Message: "Result encoding failed"}, false
 	}
-	return buf, nil
+	return buf, nil, false
 }
 func (s *Server) Dispatch(parent context.Context, body []byte) (res Reply) {
 	res.Version = "2.0"
@@ -241,7 +243,7 @@ func (s *Server) Dispatch(parent context.Context, body []byte) (res Reply) {
 			res.Failure = &Error{Code: InternalError, Message: "Internal error"}
 		}
 	}()
-	res.Result, res.Failure = invoke(ctx, func() (any, error) { return h(ctx, p) })
+	res.Result, res.Failure, _ = invoke(ctx, func() (any, error) { return h(ctx, p) })
 	// Metadata, ID and fixed fields fit within 4 KiB. Check the whole
 	// reply near the limit, or when a user-provided error contains raw JSON.
 	if res.Failure != nil || len(res.Result) > MaxBytes-4096 {

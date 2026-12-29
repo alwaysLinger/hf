@@ -60,19 +60,24 @@ Swoole\Coroutine\run(function () use ($port) {
     $container->set(MethodDefinitionCollectorInterface::class, new MethodDefinitionCollector());
     $container->get(RegisterProtocolListener::class)->process(new stdClass());
 
-    // The socket consumes heartbeats internally. Observe the real unpacker before it does.
+    // Observe frames before the socket consumes heartbeats or the formatter
+    // throws RequestException without copying the error context.
     $pong = new Swoole\Coroutine\Channel(1);
-    $container->set(PackerInterface::class, new class($pong) extends Packer {
+    $packer = new class($pong) extends Packer {
+        public array $reply = [];
         public function __construct(private Swoole\Coroutine\Channel $pong) {}
         public function unpack(string $data): Packet
         {
             $packet = parent::unpack($data);
             if ($packet->isHeartbeat() && $packet->getBody() === 'pong') {
                 $this->pong->push(true, 0.1);
+            } else {
+                $this->reply = json_decode($packet->getBody(), true, flags: JSON_THROW_ON_ERROR);
             }
             return $packet;
         }
-    });
+    };
+    $container->set(PackerInterface::class, $packer);
 
     try {
         $client = new Client($container, ExampleService::class, 'multiplex.default');
@@ -80,7 +85,9 @@ Swoole\Coroutine\run(function () use ($port) {
         $ctx->setData(['key' => 'value']);
         check($client->echo('hello') === 'hello', 'echo');
         check($ctx->getData() === ['key' => 'value', 'server' => 'go'], 'response context');
+        check($packer->reply['context'] === $ctx->getData(), 'success frame context');
         check($pong->pop(4) === true, 'no heartbeat reply');
+        $ctx->setData(['trace' => 'demo-1', 'extra' => 'omit']);
         foreach (['fail' => 404, 'nested' => -32603, 'unknown' => -32601] as $method => $code) {
             try {
                 $client->$method();
@@ -89,6 +96,9 @@ Swoole\Coroutine\run(function () use ($port) {
                 check($e->getCode() === $code, 'error code');
                 if ($method === 'fail') {
                     check($e->getMessage() === 'Missing' && $e->getThrowable() === ['reason' => 'absent'], 'error payload');
+                    check($packer->reply['context'] === ['trace' => 'demo-1'], 'filtered business error context');
+                } else {
+                    check($packer->reply['context'] === [], 'unexpected error context');
                 }
             }
         }

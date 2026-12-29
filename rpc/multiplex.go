@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net"
 	"strconv"
 	"sync"
@@ -25,8 +26,9 @@ type MultiplexRequest struct {
 	Context json.RawMessage
 }
 
-// MultiplexResult encodes nil Value as a successful null. Context defaults to
-// an empty PHP array. Only return request context that is safe to propagate.
+// MultiplexResult encodes nil Value as a successful null. Context is sent on
+// success and on explicit public *Error responses. It defaults to an empty
+// PHP array. Only include fields that are safe to propagate.
 type MultiplexResult struct {
 	Value   any
 	Context json.RawMessage
@@ -36,19 +38,57 @@ type MultiplexResult struct {
 // code, message and optional JSON object or array as data.
 type MultiplexHandler func(context.Context, MultiplexRequest) (MultiplexResult, error)
 
+const multiplexBusy = -32000
+
+// MultiplexOptions enables individual compatibility rules for older clients.
+// The zero value preserves strict request validation and protocol error codes.
+type MultiplexOptions struct {
+	// AllowMissingID treats an omitted id as JSON null.
+	AllowMissingID bool
+	// AllowNullContext turns an explicit null context into an empty PHP array.
+	AllowNullContext bool
+	// AddLeadingSlash prefixes nonempty request paths that lack a slash.
+	AddLeadingSlash bool
+	// ProtocolErrors replaces framework failures by code. Supported keys are
+	// ParseError, InvalidRequest, InvalidParams, MethodNotFound, InternalError,
+	// Timeout and -32000 (busy). Public handler errors are never remapped.
+	ProtocolErrors map[int]Error
+}
+
 // MultiplexServer serves the JSON profile of Hyperf multiplex.default.
 type MultiplexServer struct {
 	mu      sync.RWMutex
 	routes  map[string]MultiplexHandler
 	timeout time.Duration
+	options MultiplexOptions
 }
 
 // NewMultiplexServer sets the deadline for each handler.
 func NewMultiplexServer(timeout time.Duration) (*MultiplexServer, error) {
+	return NewMultiplexServerWithOptions(timeout, MultiplexOptions{})
+}
+
+// NewMultiplexServerWithOptions validates and copies the compatibility rules.
+// Mapped errors require a nonzero code, a message and optional PHP array data.
+func NewMultiplexServerWithOptions(timeout time.Duration, opts MultiplexOptions) (*MultiplexServer, error) {
 	if timeout <= 0 {
 		return nil, errors.New("rpc: positive timeout required")
 	}
-	return &MultiplexServer{routes: make(map[string]MultiplexHandler), timeout: timeout}, nil
+	mappings := opts.ProtocolErrors
+	opts.ProtocolErrors = make(map[int]Error, len(mappings))
+	for code, failure := range mappings {
+		switch code {
+		case ParseError, InvalidRequest, InvalidParams, MethodNotFound, InternalError, Timeout, multiplexBusy:
+		default:
+			return nil, fmt.Errorf("rpc: unknown multiplex protocol error %d", code)
+		}
+		if (multiplexReply{Failure: &failure}).encode() == nil {
+			return nil, fmt.Errorf("rpc: invalid multiplex error mapping for %d", code)
+		}
+		failure.Data = bytes.Clone(failure.Data)
+		opts.ProtocolErrors[code] = failure
+	}
+	return &MultiplexServer{routes: make(map[string]MultiplexHandler), timeout: timeout, options: opts}, nil
 }
 
 // Handle registers an exact path. Handlers may run concurrently.
@@ -66,7 +106,7 @@ func (s *MultiplexServer) Handle(path string, h MultiplexHandler) error {
 }
 
 // ServeTCP owns ln and at most maxConns connections. Each permits maxInFlight
-// handlers. Excess calls fail with -32000 so heartbeats still work.
+// handlers. Excess calls fail with -32000 by default so heartbeats still work.
 // idle bounds each frame read and write. Disconnects cancel active calls.
 // On shutdown ServeTCP waits for all handlers to return.
 func (s *MultiplexServer) ServeTCP(ctx context.Context, ln net.Listener, maxConns, maxInFlight int, idle time.Duration) error {
@@ -120,9 +160,9 @@ func (s *MultiplexServer) serveConn(parent context.Context, conn net.Conn, limit
 			write(0, []byte("pong"), false)
 			continue
 		}
-		req, failure := decodeMultiplex(body)
+		req, failure := decodeMultiplex(body, s.options)
 		if failure != nil {
-			write(channel, multiplexReply{ID: req.ID, Failure: failure}.encode(), false)
+			write(channel, s.protocolFailure(req.ID, failure), false)
 			continue
 		}
 		select {
@@ -131,8 +171,8 @@ func (s *MultiplexServer) serveConn(parent context.Context, conn net.Conn, limit
 				write(channel, s.respondMultiplex(ctx, req), true)
 			})
 		default:
-			busy := &Error{Code: -32000, Message: "Server busy"}
-			write(channel, multiplexReply{ID: req.ID, Failure: busy}.encode(), false)
+			busy := &Error{Code: multiplexBusy, Message: "Server busy"}
+			write(channel, s.protocolFailure(req.ID, busy), false)
 		}
 	}
 }
@@ -143,8 +183,11 @@ func phpArray(raw json.RawMessage) bool {
 	return len(b) > 0 && (b[0] == '[' || b[0] == '{')
 }
 
-func decodeMultiplex(body []byte) (req MultiplexRequest, failure *Error) {
+func decodeMultiplex(body []byte, opts MultiplexOptions) (req MultiplexRequest, failure *Error) {
 	obj, err := Object(body)
+	if err == nil && opts.AllowMissingID && obj["id"] == nil {
+		obj["id"] = json.RawMessage("null")
+	}
 	if err != nil || (!validID(obj["id"]) && string(obj["id"]) != "null") || !phpDecodable(obj["id"]) {
 		if len(body) <= MaxBytes && (!utf8.Valid(body) || !json.Valid(body)) {
 			return req, &Error{Code: ParseError, Message: "Parse error"}
@@ -155,7 +198,13 @@ func decodeMultiplex(body []byte) (req MultiplexRequest, failure *Error) {
 	if json.Unmarshal(obj["path"], &req.Path) != nil || req.Path == "" {
 		return req, &Error{Code: InvalidRequest, Message: "Invalid request"}
 	}
+	if opts.AddLeadingSlash && req.Path[0] != '/' {
+		req.Path = "/" + req.Path
+	}
 	req.Data, req.Extra, req.Context = obj["data"], obj["extra"], obj["context"]
+	if opts.AllowNullContext && string(req.Context) == "null" {
+		req.Context = json.RawMessage("[]")
+	}
 	if !phpArray(req.Data) ||
 		req.Extra != nil && string(req.Extra) != "null" && !phpArray(req.Extra) ||
 		req.Context != nil && !phpArray(req.Context) {
@@ -164,18 +213,30 @@ func decodeMultiplex(body []byte) (req MultiplexRequest, failure *Error) {
 	return req, nil
 }
 
+// Framework failures never inherit handler context or raw error details.
+func (s *MultiplexServer) protocolFailure(id json.RawMessage, failure *Error) []byte {
+	if mapped, ok := s.options.ProtocolErrors[failure.Code]; ok {
+		// Even a validated mapping can exceed MaxBytes with a long ID.
+		if b := (multiplexReply{ID: id, Failure: &mapped}).encode(); b != nil {
+			return b
+		}
+	}
+	return multiplexReply{ID: id, Failure: failure}.encode()
+}
+
 func (s *MultiplexServer) respondMultiplex(parent context.Context, req MultiplexRequest) []byte {
 	s.mu.RLock()
 	h := s.routes[req.Path]
 	s.mu.RUnlock()
 	if h == nil {
-		return multiplexReply{ID: req.ID, Failure: &Error{Code: MethodNotFound, Message: "Method not found"}}.encode()
+		return s.protocolFailure(req.ID, &Error{Code: MethodNotFound, Message: "Method not found"})
 	}
 	ctx, cancel := context.WithTimeout(parent, s.timeout)
 	defer cancel()
 	reply := multiplexReply{ID: bytes.Clone(req.ID)}
 	body, err := invocation.Run(ctx, invocation.RPC, req.Path, func(ctx context.Context) ([]byte, error) {
-		reply.Result, reply.Failure = invoke(ctx, func() (any, error) {
+		var public bool
+		reply.Result, reply.Failure, public = invoke(ctx, func() (any, error) {
 			if err := ctx.Err(); err != nil {
 				return nil, err
 			}
@@ -183,10 +244,16 @@ func (s *MultiplexServer) respondMultiplex(parent context.Context, req Multiplex
 			reply.Context = out.Context
 			return out.Value, err
 		})
-		return reply.encode(), nil
+		if reply.Failure != nil && !public {
+			return s.protocolFailure(reply.ID, reply.Failure), nil
+		}
+		if b := reply.encode(); b != nil {
+			return b, nil
+		}
+		return s.protocolFailure(reply.ID, &Error{Code: InternalError, Message: "Invalid response"}), nil
 	})
 	if err != nil {
-		return multiplexReply{ID: reply.ID, Failure: &Error{Code: InternalError, Message: "Internal error"}}.encode()
+		return s.protocolFailure(reply.ID, &Error{Code: InternalError, Message: "Internal error"})
 	}
 	return body
 }
@@ -198,15 +265,18 @@ type multiplexReply struct {
 	Context json.RawMessage `json:"context"`
 }
 
+// encode returns nil when the complete frame payload is unsafe to send.
 func (r multiplexReply) encode() []byte {
 	if r.Failure != nil {
 		// Do not mutate handler-owned errors, which may be shared across calls.
 		failure := *r.Failure
+		if failure.Code == 0 || failure.Message == "" || !utf8.ValidString(failure.Message) {
+			return nil
+		}
 		if len(failure.Data) == 0 {
 			failure.Data = json.RawMessage("[]")
 		}
 		r.Failure = &failure
-		r.Context = nil
 	}
 	if len(r.Context) == 0 {
 		r.Context = json.RawMessage("[]")
@@ -216,11 +286,7 @@ func (r multiplexReply) encode() []byte {
 			return b
 		}
 	}
-	b, _ := json.Marshal(multiplexReply{
-		ID: r.ID, Failure: &Error{Code: InternalError, Message: "Invalid response", Data: json.RawMessage("[]")},
-		Context: json.RawMessage("[]"),
-	})
-	return b
+	return nil
 }
 
 // phpDecodable checks already valid Go JSON. Hyperf uses json_decode with

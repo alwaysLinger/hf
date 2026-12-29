@@ -1025,6 +1025,10 @@ rpc	field Client.Transport net/http.RoundTripper
 rpc	field Error.Code int json:"code"
 rpc	field Error.Data encoding/json.RawMessage json:"data,omitempty"
 rpc	field Error.Message string json:"message"
+rpc	field MultiplexOptions.AddLeadingSlash bool
+rpc	field MultiplexOptions.AllowMissingID bool
+rpc	field MultiplexOptions.AllowNullContext bool
+rpc	field MultiplexOptions.ProtocolErrors map[int]Error
 rpc	field MultiplexRequest.Context encoding/json.RawMessage
 rpc	field MultiplexRequest.Data encoding/json.RawMessage
 rpc	field MultiplexRequest.Extra encoding/json.RawMessage
@@ -1054,6 +1058,7 @@ rpc	func DecodeReplyFor(raw []byte, callID string, expected telemetry.Meta) (Rep
 rpc	func Exchange(ctx context.Context, conn net.Conn, b []byte) ([]byte, error)
 rpc	func Invoke[In, Out any](ctx context.Context, client *Client, method string, input In, idempotent bool) (Out, error)
 rpc	func NewMultiplexServer(timeout time.Duration) (*MultiplexServer, error)
+rpc	func NewMultiplexServerWithOptions(timeout time.Duration, opts MultiplexOptions) (*MultiplexServer, error)
 rpc	func NewServer(timeout time.Duration, r *telemetry.Recorder) (*Server, error)
 rpc	func Object(b []byte) (map[string]encoding/json.RawMessage, error)
 rpc	func Register[In, Out any](s *Server, method string, handler func(context.Context, In) (Out, error)) error
@@ -1063,6 +1068,7 @@ rpc	type Error struct
 rpc	type HTTPError int
 rpc	type Handler func(context.Context, encoding/json.RawMessage) (any, error)
 rpc	type MultiplexHandler func(context.Context, MultiplexRequest) (MultiplexResult, error)
+rpc	type MultiplexOptions struct
 rpc	type MultiplexRequest struct
 rpc	type MultiplexResult struct
 rpc	type MultiplexServer struct
