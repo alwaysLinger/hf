@@ -64,5 +64,16 @@ func TestPoolSnapshotAge(t *testing.T) {
 		if err := call(); err != governance.ErrOpen || calls != 3 {
 			t.Fatal("prior failure forgotten", err, calls)
 		}
+
+		// A caller may explicitly classify local expiry as a service failure.
+		c.Policy.Breaker, _ = governance.NewBreaker(1, time.Minute)
+		c.Policy.CountsFailure = func(err error) bool { return err == discovery.ErrStaleSnapshot }
+		time.Sleep(time.Second)
+		if err := call(); err != discovery.ErrStaleSnapshot || calls != 3 {
+			t.Fatal(err, calls)
+		}
+		if err := call(); err != governance.ErrOpen || calls != 3 {
+			t.Fatal("custom classification ignored", err, calls)
+		}
 	})
 }
