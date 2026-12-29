@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Install one fixed CLI, then swap skill versions through an isolated Go proxy.
-# Optionally pass an absolute path to a trusted CLI with the 1.0.5 catalog.
+# Optionally pass an absolute path to a trusted CLI with the 1.0.5 or 1.1.9 catalog.
 set -euo pipefail
 cd -P "$(dirname "$0")/../../.."
 previous=${1:-}
@@ -21,7 +21,7 @@ trap cleanup EXIT
 v1=v0.1.0-skills.0
 v2=v0.1.0-skills.1
 module=github.com/hyperf/hf
-topic=hf-framework/references/hf-http.md
+topic=hf-assistant/references/hf-http.md
 python3 .github/checks/skills/skills-catalog.py
 cp internal/skills/testdata/manifest.json "$work/catalog.json"
 go mod download
@@ -37,7 +37,7 @@ with zipfile.ZipFile(sys.argv[1]) as z:
 root = Path(sys.argv[2]) / sys.argv[5] / "skills"
 current = Path("skills/catalog.version").read_text().strip()
 assert (root/"catalog.version").read_text().strip() == current
-assert (root/"hf-framework/SKILL.md").read_bytes() == Path("skills/hf-framework/SKILL.md").read_bytes()
+assert (root/"hf-assistant/SKILL.md").read_bytes() == Path("skills/hf-assistant/SKILL.md").read_bytes()
 assert (root/sys.argv[4]).is_file()
 major, minor, patch = map(int, current.split("."))
 target = f"{major}.{minor}.{patch + 1}"
@@ -71,7 +71,7 @@ for adapter in (".agents", ".claude"):
     root = Path.home() / adapter / "skills"
     files = {str(p.relative_to(root)): sha256(p.read_bytes()).hexdigest() for p in root.rglob("*.md")}
     assert files == manifest["files"]
-    assert [name for name in files if name.endswith("/SKILL.md")] == ["hf-framework/SKILL.md"]
+    assert [name for name in files if name.endswith("/SKILL.md")] == ["hf-assistant/SKILL.md"]
 PY
 snapshot() {
   # Include the offline runtime, application sources, module files and any binaries.
@@ -139,7 +139,11 @@ import sys
 old, new, revision = sys.argv[1:]
 current = json.loads(Path("catalog.json").read_text())
 target = current["version"]
-previous = "1.0.5"
+# Last multi-entry and last hf-framework catalogs, before each rename.
+catalogs = {
+    "1.0.5": ("927497a305f88f3bb219097d40f0650d2a6750735d23a1d849c397cd49a9150d", "hf-http"),
+    "1.1.9": ("c940f0b94a4d4eb1de91341cb5e2e6da0bf7f112e6a1692e92393f002c43bf3e", "hf-framework"),
+}
 root = Path("local/.agents/skills")
 other = Path("pinned/.agents/skills")
 
@@ -163,27 +167,31 @@ def verify(folder, expected):
 
 # The previous CLI only installs its own embedded Markdown. The current CLI
 # must handle both an unpinned installation and an explicit version pin.
-assert run(old, "install", "--offline")["installed_version"] == previous
+previous = run(old, "install", "--offline")["installed_version"]
+digest, name = catalogs[previous]
 assert run(old, "install", "--offline", "--version", previous, app="pinned")["pinned"]
 legacy = json.loads((root / ".hf-skills.json").read_text())
-assert legacy["digest"] == "927497a305f88f3bb219097d40f0650d2a6750735d23a1d849c397cd49a9150d"
+assert legacy["digest"] == digest
 verify(root, legacy)
-assert len(run(new)["skills"]) == 48 and len(legacy["files"]) == 96
+if previous == "1.0.5":
+    assert len(run(new)["skills"]) == 48 and len(legacy["files"]) == 96
+else:
+    assert run(new)["skills"] == [name] and len(legacy["files"]) == 54
 assert run(new, "update", app="pinned")["status"] == "pinned"
 verify(other, legacy)
 
 # Both kinds of conflicts must leave a recoverable old installation.
-old_file = "hf-http/SKILL.md"
+old_file = name + "/SKILL.md"
 original = (root / old_file).read_bytes()
 (root / old_file).write_text("user edit")
 run(new, "update", conflict=old_file)
 run(new, "uninstall", conflict=old_file)
 assert (root / old_file).read_text() == "user edit"
 (root / old_file).write_bytes(original)
-entry = root / "hf-framework/SKILL.md"
+entry = root / "hf-assistant/SKILL.md"
 entry.parent.mkdir()
 entry.write_text("user skill")
-run(new, "update", conflict="hf-framework")
+run(new, "update", conflict="hf-assistant")
 verify(root, legacy)
 entry.parent.rename(root / "third-party")
 
@@ -195,7 +203,7 @@ verify(root, legacy)
 upgrade = run(new, "update")
 assert preview["changes"] == upgrade["changes"]
 assert len(upgrade["changes"]) == len(legacy["files"]) + len(current["files"])
-assert run(new)["skills"] == ["hf-framework"]
+assert run(new)["skills"] == ["hf-assistant"]
 verify(root, current)
 verify(other, legacy)
 assert not any((root / name).exists() for name in legacy["files"])

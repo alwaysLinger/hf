@@ -55,12 +55,14 @@ curl -fsS http://127.0.0.1:9501/
 
 ## AI 编程助手
 
-新项目的 `AGENTS.md` 说明项目结构和验证步骤。运行 `hf skills install` 安装到当前应用，全局安装加 `-g`。用 `hf skills` 查看版本。唯一入口 [hf-framework](skills/hf-framework/SKILL.md) 按任务索引 [48 个主题和 5 份离线示例](skills/hf-framework/references/)。已有安装请先[更新 CLI，再升级或回退技能](https://github.com/hyperf/hf-docs/blob/main/quick-start/skills.md#升级与回退)。
+[hf-assistant](skills/hf-assistant/SKILL.md) 按项目约定协助开发、调试和测试 HF 业务应用，提供 [48 个主题和 5 份离线示例](skills/hf-assistant/references/)。例如，在 Codex 中输入 `$hf-assistant 参考现有订单模块，实现退款接口并补充事务回滚测试`。
+
+运行 `hf skills install` 安装到当前应用，全局安装加 `-g`。用 `hf skills` 查看版本。Skills 1.2.0 起只提供新入口，已安装 `hf-framework` 的用户请先阅读[升级与回退说明](https://github.com/hyperf/hf-docs/blob/main/quick-start/skills.md#升级与回退)。
 
 团队也可[使用 npx 安装](https://github.com/hyperf/hf-docs/blob/main/quick-start/skills.md#使用-npx-安装)。同一目录只用一种工具管理。
 
 ~~~sh
-npx skills add hyperf/hf --skill hf-framework
+npx skills add hyperf/hf --skill hf-assistant
 ~~~
 
 ## 版本与迁移

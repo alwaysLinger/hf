@@ -272,6 +272,14 @@ func (v *storeView) checkChanges(root *os.Root, changes []storeChange) error {
 		if root == nil {
 			continue
 		}
+		// A managed rename removes the old entry in this transaction. An
+		// external installation (including a link) would remain discoverable.
+		const legacy = "hf-framework/SKILL.md"
+		if name == "hf-assistant/SKILL.md" && action == "add" && v.raw[legacy] == nil {
+			if _, err := root.Lstat(legacy); !errors.Is(err, fs.ErrNotExist) {
+				errs = append(errs, v.conflict("hf-framework", errors.New("check the old entry, back up edits and remove it with the original installer before installing hf-assistant")))
+			}
+		}
 		skill, _, ok := strings.Cut(name, "/")
 		if ok && (v.Installed == nil || v.Installed.Files[skill+"/SKILL.md"] == "") {
 			// Keep the per-file plan but report a blocked directory only once.

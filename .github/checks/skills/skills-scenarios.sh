@@ -49,9 +49,9 @@ scenario() {
   echo "Skills $*"
   local skill page
   for skill in "$@"; do
-    page="hf-framework/references/hf-$skill.md"
+    page="hf-assistant/references/hf-$skill.md"
     cmp "$work/shop/.agents/skills/$page" "$root/skills/$page"
-    grep -Fq "(references/hf-$skill.md)" "$work/shop/.agents/skills/hf-framework/SKILL.md"
+    grep -Fq "(references/hf-$skill.md)" "$work/shop/.agents/skills/hf-assistant/SKILL.md"
   done
 }
 

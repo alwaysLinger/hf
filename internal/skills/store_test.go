@@ -205,6 +205,44 @@ func TestStorePinAndManifestOnly(t *testing.T) {
 	}
 }
 
+func TestStoreUnmanagedLegacyEntry(t *testing.T) {
+	const legacy = "hf-framework"
+	next := Bundle{Version: "1.2.0", Files: map[string][]byte{
+		"hf-assistant/SKILL.md": []byte("---\nname: hf-assistant\ndescription: demo\n---\n\n# Demo\n"),
+	}}
+	for _, kind := range []string{"directory", "symlink"} {
+		t.Run(kind, func(t *testing.T) {
+			dir := testStore(t)
+			old := filepath.Join(dir, legacy)
+			if kind == "symlink" {
+				if err := os.MkdirAll(dir, 0755); err != nil {
+					t.Fatal(err)
+				}
+				target := t.TempDir()
+				if err := os.Symlink(target, old); err != nil {
+					t.Skip(err)
+				}
+				old = target
+			}
+			putStoreFile(t, old, "SKILL.md", []byte("installed by npx"))
+			for _, preview := range []bool{true, false} {
+				state, err := Apply(t.Context(), dir, "install", next, false, preview)
+				if err == nil || !slices.Equal(state.Conflicts, []string{legacy}) || !strings.Contains(err.Error(), "original installer") {
+					t.Fatalf("expected actionable conflict, got %v, %v", state.Conflicts, err)
+				}
+				for _, name := range []string{manifestName, "hf-assistant"} {
+					if _, err := os.Lstat(filepath.Join(dir, name)); !errors.Is(err, fs.ErrNotExist) {
+						t.Fatalf("%s was written: %v", name, err)
+					}
+				}
+				if string(storeFile(t, dir, legacy+"/SKILL.md")) != "installed by npx" {
+					t.Fatal("unmanaged entry changed")
+				}
+			}
+		})
+	}
+}
+
 func TestStoreConflicts(t *testing.T) {
 	for _, scenario := range []string{"unknown skill", "case collision", "modified", "missing", "additional file", "corrupt manifest", "corrupt backup", "read-only", "symlink root", "symlink parent", "symlink file", "hard link", "symlink metadata"} {
 		t.Run(scenario, func(t *testing.T) {

@@ -11,7 +11,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 CATALOG = ROOT / "skills"
 DATA = ROOT / "internal/skills/testdata"
-ENTRY = "hf-framework/SKILL.md"
+NAME = "hf-assistant"
+ENTRY = f"{NAME}/SKILL.md"
 EXAMPLES = ("project", "http", "database", "queue", "testing")
 HANDBOOK = "https://github.com/hyperf/hf-docs/blob/main/"
 
@@ -66,7 +67,7 @@ def identifiers(package):
 
 
 def reference(key):
-    return CATALOG / "hf-framework" / "references" / (key + ".md")
+    return CATALOG / NAME / "references" / (key + ".md")
 
 
 def title(page):
@@ -97,11 +98,12 @@ def render(matrix):
     for marker, blocks in (("{{topics}}", "\n\n".join(topics)), ("{{examples}}", "\n".join(examples))):
         require(template.count(marker) == 1, f"expected one {marker} marker")
         template = template.replace(marker, blocks)
-    match = re.fullmatch(r"---\nname: hf-framework\ndescription: ([^\n]+)\n---\n\n# (.+)", template, re.S)
-    require(match, "hf-framework front matter")
+    match = re.fullmatch(rf"---\nname: {NAME}\ndescription: ([^\n]+)\n---\n\n# (.+)", template, re.S)
+    require(match, f"{NAME} front matter")
     description, body = match.groups()
     require(len(description) <= 1024 and not re.search(r": | #|[<>]", description), "description")
-    require("github.com/hyperf/hf" in description and "仅在" in description, "missing HF boundary")
+    require(all(term in description for term in ("github.com/hyperf/hf", "业务", "仅在", "PHP-only Hyperf")),
+            "missing HF application scope or activation boundary")
     for term in ("AGENTS.md", "go.mod", "hf list --json", "勿手改生成物", "授权", "秘密", "最小复现"):
         require(term in body, f"missing safety instruction {term}")
     return template
@@ -196,7 +198,7 @@ def main():
     require(CATALOG.is_dir() and not CATALOG.is_symlink(), "missing skills directory")
     require(all(re.fullmatch("hf-[a-z-]+", k) for k in matrix), "invalid topic name")
     refs = {f"{k}.md" for k in matrix} | {f"example-{k}.md" for k in EXAMPLES}
-    paths = {f"hf-framework/references/{name}" for name in refs}
+    paths = {f"{NAME}/references/{name}" for name in refs}
     actual = set()
     for path in CATALOG.rglob("*"):
         require(not path.is_symlink(), f"symlink in catalog: {path}")
@@ -213,7 +215,7 @@ def main():
     for name, item in matrix.items():
         check(name, item, matrix, status, scenarios)
     manifest(paths | {ENTRY}, args.write, entry)
-    print(f"hf-framework: {len(entry.encode())} entry bytes, {len(matrix)} topics, "
+    print(f"{NAME}: {len(entry.encode())} entry bytes, {len(matrix)} topics, "
           f"{len(scenarios)} scenarios, {len(EXAMPLES)} examples, 48 commands, 35 manual topics, "
           f"{len(status)} components. Static coverage only.")
 

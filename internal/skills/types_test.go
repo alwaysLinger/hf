@@ -75,11 +75,11 @@ func TestCatalogIdentity(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Equal(Names(b.Files), []string{"hf-framework"}) || len(b.Files) != 1+48+5 {
+	if !slices.Equal(Names(b.Files), []string{"hf-assistant"}) || len(b.Files) != 1+48+5 {
 		t.Fatal("expected a single entry, 48 topics and 5 examples")
 	}
 	for _, topic := range []string{"project", "http", "database", "queue", "testing"} {
-		if len(b.Files["hf-framework/references/example-"+topic+".md"]) == 0 {
+		if len(b.Files["hf-assistant/references/example-"+topic+".md"]) == 0 {
 			t.Errorf("missing Markdown example for %s", topic)
 		}
 	}
@@ -105,7 +105,7 @@ func TestCatalogIdentity(t *testing.T) {
 		}
 		t.Fatalf("embedded %s %s differs from manifest %s %s", b.Version, d, manifest.Version, manifest.Digest)
 	}
-	b.Files["hf-framework/SKILL.md"][0]++
+	b.Files["hf-assistant/SKILL.md"][0]++
 	again, err := Builtin()
 	if err != nil || d == Digest(b) || d != Digest(again) {
 		t.Fatal("content drift or mutable catalog", err)

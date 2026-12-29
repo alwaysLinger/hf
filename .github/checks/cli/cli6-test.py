@@ -6,7 +6,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from cli6_distribution import (MODULE, PACKAGE, ChecksumMismatch, check_build, check_remote,
+from cli6_distribution import (MODULE, PACKAGE, ChecksumMismatch, check_build, check_project_skills,
+                               check_remote,
                                check_upgrade, checkout, command, environment, fetch, file_hashes,
                                rollback, snapshot, unpack)
 
@@ -101,12 +102,26 @@ class DistributionTests(unittest.TestCase):
             rollback({"PATH": "/empty"}, Path("."), Path("/test/bin/hf"))
         run.assert_not_called()
 
+    def test_source_cli_skill_entry(self):
+        for version, name in (("1.1.9", "hf-framework"), ("1.2.0", "hf-assistant")):
+            with self.subTest(version=version), tempfile.TemporaryDirectory() as work:
+                app = Path(work)
+                skills = dict(source="bundled", installed_version=version, skills=[name])
+                root = app / ".agents/skills"
+                (root / name).mkdir(parents=True)
+                (root / name / "SKILL.md").touch()
+                self.assertEqual(check_project_skills(app, skills), version)
+                (root / "hf-extra").mkdir()
+                (root / "hf-extra/SKILL.md").touch()
+                with self.assertRaisesRegex(ValueError, "unexpected project skill"):
+                    check_project_skills(app, skills)
+
     def test_app_mutation_and_bad_archive(self):
         with tempfile.TemporaryDirectory() as work:
             root = Path(work)
             for name in ("go.mod", "go.sum", "dist/app", "dist/SHA256SUMS", "modules/logic.go",
                          "framework/go.mod", "wired/manifest.json", ".agents/skills/.hf-skills.json",
-                         ".agents/skills/hf-framework/SKILL.md"):
+                         ".agents/skills/hf-assistant/SKILL.md"):
                 file = root / name
                 file.parent.mkdir(parents=True, exist_ok=True)
                 file.write_bytes(b"a")
