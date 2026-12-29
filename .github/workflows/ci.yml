@@ -226,6 +226,8 @@ jobs:
           git archive 35bbb048a2ebe6808c10764b95ea20f714e77603 | tar -x -C "$HF_M9_SOURCE"
           python3 .github/checks/data/shop-upgrade.py
       - run: bash .github/checks/core/live.sh
+      - name: Verify transaction boundaries and typed PATCH in an isolated application
+        run: make test-refunds
       - name: rollback, retry, committed changes and Redis
         if: github.event_name == 'workflow_dispatch' && (inputs.suite == 'data' || inputs.suite == 'all')
         run: bash .github/checks/application/parity-live.sh
@@ -660,6 +662,14 @@ jobs:
         run: bash .github/checks/data/database-orm.sh live
       - name: Verify refund rollback and payment replay in an independent HF app
         run: make skills-orders
+      - name: Exercise offline applications and both sides of the hftest upgrade
+        run: |
+          base=10de0a0dfe7514deb86b77adf61aee9f32fefea8
+          git merge-base --is-ancestor "$base" HEAD
+          git worktree add --detach "$RUNNER_TEMP/pre-hftest" "$base"
+          trap 'git worktree remove "$RUNNER_TEMP/pre-hftest"' EXIT
+          GOWORK=off GOTOOLCHAIN=local go mod download
+          make test-app-compat HF_BASE="$RUNNER_TEMP/pre-hftest"
       - name: Compare public declarations and type contracts
         env:
           GOWORK: 'off'

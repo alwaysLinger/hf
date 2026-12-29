@@ -11,7 +11,7 @@ test:
 verify:
 	bash .github/checks/core/check.sh static
 
-.PHONY: history handbook skills skills-orders
+.PHONY: history handbook skills skills-orders test-refunds test-app-compat
 history:
 	python3 -B .github/checks/history/replay-history.py
 handbook:
@@ -22,6 +22,10 @@ skills:
 	bash .github/checks/skills/skills-scenarios.sh
 skills-orders:
 	bash .github/checks/skills/skills-orders.sh
+test-refunds:
+	python3 -B .github/checks/application/refunds.py
+test-app-compat:
+	bash .github/checks/cli/check-app-compat.sh "$(HF_BASE)"
 generate:
 	go run ./cmd/hf generate .
 live:
