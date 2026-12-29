@@ -2,6 +2,8 @@
 
 在目标版本运行 `go doc github.com/hyperf/hf/queue/nsq.NewWithLookupd`，区分传给发现端与发布端的地址。
 
+纯发布场景用 `rabbit.NewPublisher` 向独立 topic 交换机的两条路由各发一次。分别检查消息体字节、内容类型、持久化属性及各队列条数。开启强制路由和确认后，未绑定的路由应返回 `rabbit.ErrUnroutable`。先排空应用缓冲，再关闭发布器。
+
 ## 场景一 · 确认与持久接管
 
 - 前置 获准的独立 RabbitMQ 死信队列、Kafka 分区、复制的 JetStream 流，逐一实测。
