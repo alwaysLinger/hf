@@ -642,6 +642,37 @@ hftest/factory	func CreateMany[T any](ctx context.Context, save Savepoint, rows 
 hftest/factory	func New[T any](build func(seq uint64) T) Factory[T]
 hftest/factory	type Factory[T any] struct
 hftest/factory	type Savepoint func(context.Context, func(*data.Scope) error) error
+hftest/fake	field HTTPCall.Body []byte
+hftest/fake	field HTTPCall.Err error
+hftest/fake	field HTTPCall.Header net/http.Header
+hftest/fake	field HTTPCall.Method string
+hftest/fake	field HTTPCall.Status int
+hftest/fake	field HTTPCall.URL string
+hftest/fake	field PublishAttempt.Err error
+hftest/fake	field PublishAttempt.Message queue.Message
+hftest/fake	field Reply.Body []byte
+hftest/fake	field Reply.Err error
+hftest/fake	field Reply.Header net/http.Header
+hftest/fake	field Reply.Status int
+hftest/fake	func (*Events).Bus() *event.NamedDispatcher
+hftest/fake	func (*Events).Count(name string) (int, bool)
+hftest/fake	func (*Publisher).Attempts() []PublishAttempt
+hftest/fake	func (*Publisher).Publish(ctx context.Context, m queue.Message) error
+hftest/fake	func (*Publisher).Published() []queue.Message
+hftest/fake	func (*Transport).Calls() []HTTPCall
+hftest/fake	func (*Transport).Expect(method string, target string, replies ...Reply) error
+hftest/fake	func (*Transport).RoundTrip(r *net/http.Request) (*net/http.Response, error)
+hftest/fake	func (*Transport).Verify() error
+hftest/fake	func NewEvents(names ...string) (*Events, error)
+hftest/fake	func NewPublisher(results ...error) *Publisher
+hftest/fake	func NewTransport() *Transport
+hftest/fake	type Events struct
+hftest/fake	type HTTPCall struct
+hftest/fake	type PublishAttempt struct
+hftest/fake	type Publisher struct
+hftest/fake	type Reply struct
+hftest/fake	type Transport struct
+hftest/fake	var ErrUnexpectedCall error
 httpclient	field HTTP2Config.AllowH2C bool
 httpclient	field HTTP2Config.TLS *crypto/tls.Config
 httpclient	field HTTP2Config.Timeout time.Duration

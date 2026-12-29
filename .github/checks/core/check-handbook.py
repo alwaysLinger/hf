@@ -8,7 +8,7 @@ fixtures = root / "internal/acceptance/testdata"
 manual = Path(sys.argv[1])
 snippets = {
     "quick-start/overview": ("status.go",),
-    "quick-start/testing": ("greeting_test.go",),
+    "quick-start/testing": ("greeting_test.go", "notify_test.go"),
     "core/events": ("notice.go",),
     "core/aop": ("reader.go",),
     "core/aop-migration": ("reader_test.go", "after.go"),
@@ -34,4 +34,4 @@ if (len(rows) != 15 or any(len(row) != 4 or not all(row) for row in rows)
     raise SystemExit("core/support.md: incomplete or reordered support table")
 if (root / "VERSION").read_text().strip() not in (manual / "quick-start/install.md").read_text():
     raise SystemExit("quick-start/install.md: missing candidate version")
-print("Handbook matches six executable examples, 15 support rows and the candidate version")
+print("Handbook matches seven executable examples, 15 support rows and the candidate version")

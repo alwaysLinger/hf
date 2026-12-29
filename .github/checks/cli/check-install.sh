@@ -57,6 +57,8 @@ import (
     "github.com/hyperf/hf/graphql"
     "github.com/hyperf/hf/hftest"
     "github.com/hyperf/hf/hftest/factory"
+    "github.com/hyperf/hf/hftest/fake"
+    "github.com/hyperf/hf/queue"
 )
 
 func TestPinnedApp(t *testing.T) {
@@ -70,6 +72,14 @@ func TestPinnedApp(t *testing.T) {
         got, err := c.Call(t.Context(), "order", id)
         if err != nil || got != r.Body.String() { t.Fatal("order result mismatch", err) }
     }
+}
+
+func TestPinnedPublisher(t *testing.T) {
+    jobs := fake.NewPublisher(nil)
+    msg, err := queue.NewMessage("42", "notify", "paid")
+    if err != nil { t.Fatal(err) }
+    if err := jobs.Publish(t.Context(), msg); err != nil { t.Fatal(err) }
+    if got := jobs.Published(); len(got) != 1 || got[0].ID != "42" { t.Fatal("missing notification") }
 }
 
 func TestOptionalExtension(t *testing.T) {
@@ -89,7 +99,7 @@ go mod verify
 go test -mod=readonly -race -count=1 ./...
 go build -mod=readonly -trimpath -o "$work/consumer" .
 [[ "$("$work/consumer" notify 42)" == "handled notify:42" ]]
-echo "installed from local proxy; version pin, hftest, factory, optional GraphQL and clean consumer passed"
+echo "installed from local proxy; version pin, hftest, factory, fake, optional GraphQL and clean consumer passed"
 previous=${HF_UPGRADE_SOURCE:-${HF_M6_SOURCE:-}}
 if [[ -n $previous ]]; then
     # The archived releases still have their CLI and templates under src/.

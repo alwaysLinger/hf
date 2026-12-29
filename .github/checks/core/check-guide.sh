@@ -18,7 +18,7 @@ guide="$root/internal/acceptance/testdata/guide"
 mkdir -p modules/status modules/notice
 cp "$guide/status.go" modules/status/entry.go
 cp "$guide/notice.go" modules/notice/entry.go
-cp "$guide/greeting_test.go" .
+cp "$guide/greeting_test.go" "$guide/notify_test.go" .
 ../hf generate .
 ../hf check .
 ../hf explain 'GET /status/{name}'
@@ -28,4 +28,4 @@ go test -mod=readonly -race -count=1 ./...
 [[ $(go run . service greeting 你好) == command:greeting:你好 ]]
 [[ $(HF_CFG__SERVICES__GREETING__PREFIX=welcome go run . service greeting 你好) == command:welcome:你好 ]]
 [[ $(go run . notice send) == audit,notify ]]
-echo 'Guide: greeting, status route, application test and event listeners passed'
+echo 'Guide: greeting, status route, application test, fake dependencies and event listeners passed'

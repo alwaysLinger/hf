@@ -25,7 +25,7 @@ func TestRuntimePackageLayout(t *testing.T) {
 			t.Fatalf("unexpected runtime layout for %q: %v", version, err)
 		}
 		if version == "" {
-			for _, pkg := range []string{"hftest", "hftest/factory"} {
+			for _, pkg := range []string{"hftest", "hftest/factory", "hftest/fake"} {
 				files, err := filepath.Glob(filepath.Join(root, "framework", pkg, "*.go"))
 				if err != nil {
 					t.Fatal(err)

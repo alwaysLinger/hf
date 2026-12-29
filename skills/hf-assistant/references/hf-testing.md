@@ -11,6 +11,8 @@ Write HF regression tests for HTTP, commands, cancellation and real services.
 
 需要可复现的数据时，在测试文件中使用 `hftest/factory`。用 `New` 定义每行，按顺序用 `State` 派生，传入固定时钟和起始编号。每次构造都要独立分配 map、切片和指针。见[订单示例](example-testing.md)。
 
+用 `go list github.com/hyperf/hf/hftest/fake` 核实依赖。在测试中显式传入[队列发布器](hf-queue.md)、[HTTP 传输层](hf-http-client.md)或[独立事件总线](hf-events.md)。验证生成的装配时仅在隔离项目声明测试 provider，运行 `hf generate .`、`hf check .` 后再构建，测试绑定仅供该项目使用。
+
 ## 核验
 
 在目标版本运行 `hf help check`，在独立项目中先核对装配，`wired` 的导入路径取自应用模块名。构造自定义请求用 `c.Do(req)`。仅对包含字段错误码的 422 JSON 响应使用 `hftest.AssertFieldError`，见[HTTP 示例](example-http.md)。用 `hftest.AssertCount` 核对数据库行数时显式传入执行器、仓库和租户过滤条件，已提交结果用隔离写库复查。

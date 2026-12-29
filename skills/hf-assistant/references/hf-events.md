@@ -9,6 +9,8 @@ Dispatch an HF event in listener order and stop propagation.
 1. 用 `hf make listener note` 查看事件与监听器声明。在 `//hyperf:event` 具名结构体上定义业务 ID，处理函数用 `//hyperf:listen 50`。`hf generate .` 后按 `hf describe listeners --json` 核对次序。
 2. 注入 `*event.NamedDispatcher`，用 `kernel.Publish(ctx, bus, e)` 传非空事件指针。同步执行，高优先级在先，同分按注册顺序。错误会中断，已完成的外部动作不会自动撤销。重复通知用业务键约束。
 
+单测可用 `github.com/hyperf/hf/hftest/fake` 的 `fake.NewEvents(name)` 创建独立总线，检查错误后传 `seen.Bus()`。计数监听器优先级为 0。用 `seen.Count(name)` 同时检查次数与登记状态。生成应用要在首次分发前声明测试监听器，并重新生成装配，保留现有总线。
+
 ## 核验
 
 在目标版本运行 `go doc github.com/hyperf/hf/kernel.Publish`，核对事件总线类型与 payload 形态。

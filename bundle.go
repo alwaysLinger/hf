@@ -19,7 +19,7 @@ import (
 //go:embed governance/*.go telemetry/*.go protocol/*.go rpc/*.go discovery/*.go configcenter/*.go httpclient/*.go
 //go:embed queue/*.go queue/rabbit/*.go dag/*.go task/*.go process/*.go
 //go:embed collection/*.go snowflake/*.go
-//go:embed hftest/*.go hftest/factory/*.go
+//go:embed hftest/*.go hftest/factory/*.go hftest/fake/*.go
 //go:embed watcher/*.go carbon/*.go constants/*.go rpn/*.go translation/*.go view/*.go viewengine/*.go swagger/*.go filesystem/*.go elasticsearch/*.go scout/*.go data/tx.go
 //go:embed database/*.go orm/*.go logger/*.go macroable/*.go serializer/*.go stringable/*.go validation/*.go resource/*.go
 //go:embed all:scaffold starter/catalog/*.go starter/tasks/*.go cache/*.go queue/redisstream/*.go queue/reliable/*.go queue/reliable/transition.lua schedule/*.go

@@ -38,7 +38,7 @@ EXAMPLES = {
         "go test -count=1 -v -run '^TestReserve$' .",
     ],
     "queue": [
-        ("retry_test.go", "c9d3518101689791e4673ae6ce01be9f68d8c62fa108f8e4bd6040f284fa4d8b"),
+        ("retry_test.go", "d956bb6da3753c27c6446f3c99ae71446ec65c8dec3256ee21582acaa2b7ed09"),
         "go test -count=1 -v -run '^TestRetry$' .",
     ],
     "testing": [
