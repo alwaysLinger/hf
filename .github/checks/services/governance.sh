@@ -8,6 +8,7 @@ case "${1:-core}" in
     python3 .github/checks/core/check-tests.py
     tests=(TestBudgetBounds TestSharedAdmission TestRetrySchedule TestWindowBreaker TestRetryInterruption
            TestWeightedRandom TestNodeRecovery TestPoolFailover TestPoolRefreshDuringRetry TestGroupRollback
+           TestSnapshotAge TestSnapshotRefreshAge TestWatchSnapshotAge TestPoolSnapshotAge
            TestPoolHalfOpen TestTypedPoolFailover TestTypedPoolProtocol TestTypedPoolAdmission)
     packages=(./cache ./web ./governance ./discovery ./rpc)
     ;;
