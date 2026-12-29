@@ -6,9 +6,10 @@ Select RabbitMQ, Kafka, NATS JetStream or NSQ for HF consumers.
 
 ## 实施步骤
 
-1. 先查固定模块驱动，随附运行时可能缺少网络适配器。RabbitMQ 用 `rabbit.NewWithDeadLetter` 区分发布确认、成功 ACK 和永久失败拒收。Kafka 用 `kafka.New`，需要交接时允许取消处理器可选 `ConsumeRebalancing`，按分区核对下一偏移。
+1. 先查驱动版本。最小应用用 `hf new --with rabbit` 随附 RabbitMQ 适配器和 AMQP 依赖。只选 `queue` 提供 Redis 队列。RabbitMQ 用 `rabbit.NewWithDeadLetter` 区分发布确认、成功 ACK 和永久失败拒收。Kafka 用 `kafka.New`，需要交接时允许取消处理器可选 `ConsumeRebalancing`，按分区核对下一偏移。
 2. NATS JetStream 预建流及显式确认的持久消费者，按 AckWait 核对重投和 AckFloor。NSQ 用 `nsq.NewWithLookupd` 发现消费节点，发布仍走固定地址。四者都要稳定消息 ID、先提交业务、再确认、停消费后关驱动。
 3. 向已有 RabbitMQ 交换机写入原始消息时用 `rabbit.NewPublisher`，逐条传路由键和 `amqp.Publishing`，无需声明队列。`Confirm` 等待发布确认，启用 `Mandatory` 时必须同时启用确认。发送途中取消会中断连接，后续另建发布器，结果未知时先对账。
+4. 需要持久化 topic 交换机时用 `rabbit.NewPublisherWithOptions` 并显式选 `DeclareDurableTopic`，先核对配置权限和已有交换机类型。仅在 `Confirm` 和 `Mandatory` 都关闭时选 `ReuseChannel`，观察异步错误。用 `CloseTimeout` 限制空闲连接的关闭等待。
 
 ## 核验
 

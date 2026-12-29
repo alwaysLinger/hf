@@ -132,11 +132,16 @@ func TestPublisherHandshakeCancellation(t *testing.T) {
 	}
 }
 
-func TestLivePublisher(t *testing.T) {
+func livePublisherURL(t testing.TB) string {
+	t.Helper()
 	pw := os.Getenv("M4_RABBIT_PASSWORD")
 	if os.Getenv("M4B_BROKER") != "rabbit" || len(pw) != 36 {
 		t.Skip("requires disposable RabbitMQ")
 	}
+	return "amqp://hf4:" + pw + "@127.0.0.1:15672/"
+}
+
+func TestLivePublisher(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
 	defer cancel()
 	check := func(err error) {
@@ -145,7 +150,7 @@ func TestLivePublisher(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	cfg := PublisherConfig{URL: "amqp://hf4:" + pw + "@127.0.0.1:15672/", Exchange: "events.topic." + rand.Text()}
+	cfg := PublisherConfig{URL: livePublisherURL(t), Exchange: "events.topic." + rand.Text()}
 	// Only the observer owns the topology.
 	observer, err := amqp.Dial(cfg.URL)
 	check(err)
@@ -217,7 +222,7 @@ func TestLivePublisher(t *testing.T) {
 	// may retry the ambiguous message or let another caller inherit its ACK.
 	cfg.Confirm = true
 	for _, closeActive := range []bool{false, true} {
-		p, acked := dropPublisherACK(t, ctx, cfg)
+		p, acked := dropPublisherReply(t, ctx, cfg, PublisherOptions{}, 60, 80) // basic.ack
 		active, stop := context.WithCancel(ctx)
 		defer stop()
 		done := make(chan error, 1)
@@ -262,8 +267,8 @@ func TestLivePublisher(t *testing.T) {
 	}
 }
 
-// Forward both directions until the first basic.ack, then swallow broker replies.
-func dropPublisherACK(t *testing.T, ctx context.Context, cfg PublisherConfig) (*Publisher, <-chan struct{}) {
+// Withhold a broker method and any subsequent replies, including EOF.
+func dropPublisherReply(t *testing.T, ctx context.Context, cfg PublisherConfig, opts PublisherOptions, class, method byte) (*Publisher, <-chan struct{}) {
 	t.Helper()
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -276,14 +281,15 @@ func dropPublisherACK(t *testing.T, ctx context.Context, cfg PublisherConfig) (*
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = broker.Close() })
-	ack := make(chan struct{})
+	seen := make(chan struct{})
 	go func() {
 		client, err := ln.Accept()
 		if err != nil {
 			return
 		}
 		defer client.Close()
-		go func() { _, _ = io.Copy(broker, client); _ = broker.Close() }()
+		done := make(chan struct{})
+		go func() { defer close(done); _, _ = io.Copy(broker, client); _ = broker.Close() }()
 		var header [7]byte
 		for {
 			if _, err := io.ReadFull(broker, header[:]); err != nil {
@@ -297,9 +303,12 @@ func dropPublisherACK(t *testing.T, ctx context.Context, cfg PublisherConfig) (*
 			if _, err := io.ReadFull(broker, frame); err != nil {
 				return
 			}
-			if header[0] == 1 && n >= 4 && bytes.Equal(frame[:4], []byte{0, 60, 0, 80}) {
-				close(ack)
-				_, _ = io.Copy(io.Discard, broker)
+			if header[0] == 1 && n >= 4 && bytes.Equal(frame[:4], []byte{0, class, 0, method}) {
+				close(seen)
+				select {
+				case <-done:
+				case <-ctx.Done():
+				}
 				return
 			}
 			if _, err := client.Write(append(header[:], frame...)); err != nil {
@@ -308,10 +317,10 @@ func dropPublisherACK(t *testing.T, ctx context.Context, cfg PublisherConfig) (*
 		}
 	}()
 	cfg.URL = strings.Replace(cfg.URL, address, ln.Addr().String(), 1)
-	p, err := NewPublisher(ctx, cfg)
+	p, err := NewPublisherWithOptions(ctx, cfg, opts)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = p.Close() })
-	return p, ack
+	return p, seen
 }

@@ -35,6 +35,58 @@ func TestInvalidScaffold(t *testing.T) {
 	}
 }
 
+func TestNewRabbitPublisher(t *testing.T) {
+	t.Setenv("GOWORK", "off")
+	t.Setenv("GOTOOLCHAIN", "local")
+	// Cache the adapter with the framework's own checksums before going offline.
+	if _, err := goOutput(".", "list", "-mod=readonly", "-deps", "../../queue/rabbit"); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("GOPROXY", "off")
+	t.Setenv("GONOPROXY", "none")
+	root := filepath.Join(t.TempDir(), "demo")
+	if err := run([]string{"new", "--preset", "minimal", "--with", "rabbit", root}); err != nil {
+		t.Fatal(err)
+	}
+	probe := filepath.Join(root, "pubcheck")
+	if err := os.Mkdir(probe, 0700); err != nil {
+		t.Fatal(err)
+	}
+	const src = `package pubcheck
+import "github.com/hyperf/hf/queue/rabbit"
+var _ = rabbit.NewPublisher
+`
+	if err := os.WriteFile(filepath.Join(probe, "verify.go"), []byte(src), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := goOutput(root, "build", "-mod=readonly", "./pubcheck"); err != nil {
+		t.Fatal(err)
+	}
+	// The application and embedded runtime must both work independently.
+	sums, err := os.ReadFile("../../go.sum")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var want bytes.Buffer
+	for line := range bytes.Lines(sums) {
+		if bytes.HasPrefix(line, []byte("github.com/rabbitmq/amqp091-go ")) {
+			want.Write(line)
+		}
+	}
+	for _, dir := range []string{root, filepath.Join(root, "framework")} {
+		if _, err := goOutput(dir, "build", "-mod=readonly", hf.Framework+"/queue/rabbit"); err != nil {
+			t.Fatal(err)
+		}
+		data, err := os.ReadFile(filepath.Join(dir, "go.sum"))
+		if err != nil || want.Len() == 0 || !bytes.Contains(data, want.Bytes()) || bytes.Contains(data, []byte("github.com/redis/")) {
+			t.Fatalf("wrong dependency checksums in %s: %s (%v)", dir, data, err)
+		}
+	}
+	if p := planQuery(t, root, "", "upgrade", "--plan"); len(p.Changes) != 0 {
+		t.Fatalf("fresh rabbit project differs from the bundled runtime: %+v", p.Changes)
+	}
+}
+
 func TestProjectWorkflow(t *testing.T) {
 	t.Setenv("GOPROXY", "off")
 	t.Setenv("GOTOOLCHAIN", "local")

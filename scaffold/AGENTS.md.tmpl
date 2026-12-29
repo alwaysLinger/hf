@@ -21,6 +21,9 @@
 [[if .Redis -]]
 - Redis 测试使用独立实例及专用键前缀。[[if .Queue]]仅在隔离队列中测试消费、重试和消息确认。[[end]]
 [[end -]]
+[[if .Rabbit -]]
+- `modules/app/rabbit.go` 按需创建 RabbitMQ 发布器。用隔离交换机验证路由，发布完成后关闭连接。
+[[end -]]
 [[end -]]
 - 不手改 `wired/`、`zz_hyperf*.go` 或构建产物。不要在源码、配置、日志或示例中写入真实凭据。
 

@@ -1,5 +1,5 @@
 {
-  "digest": "9125131aef6bbb8e4c89eaada575b475a9a33bb11546721639883332e5c7048b",
+  "digest": "62f7f812127d8c241bd0b564c85893ab347480d28a12ad289f424cf05a54db1c",
   "files": {
     "hf-framework/SKILL.md": "ccb23d7288c6a34492b178cbf171e8dee04c5ea37e52be383ecc7c8d996c97ec",
     "hf-framework/references/example-database.md": "2660bc5efe53440d5e30bf4046f18d876bc4a5d508843487c5e6bd9325f0ab79",
@@ -9,10 +9,10 @@
     "hf-framework/references/example-testing.md": "d825c6ba689fe7e956c4006d59c02d6227b4bc4ad6879e0f220fd5421eb8a2c0",
     "hf-framework/references/hf-aop.md": "463357c1f7cbfb291eab4201c8dd269738ce37e903c3cc424751e8516095f539",
     "hf-framework/references/hf-api.md": "6cbb51cf71fad0f55bc0008cab3b3cc62147d538c24f76a2b068baea15c84a2e",
-    "hf-framework/references/hf-brokers.md": "47e3c5e3f01ab836e4169e00f2d7ff22f7487bff5bbf1ee884342582ae729731",
+    "hf-framework/references/hf-brokers.md": "57b3f473e0dffc7ee75bd8e1c74effb3e11d41889a34dc40ab0629bf8893c79e",
     "hf-framework/references/hf-cache.md": "15decf51edeaa2f6ff167f8eb14468d13ae4cdcbdec6a49929fb245c56988f27",
     "hf-framework/references/hf-ci.md": "b0988f55bcd8aa250b67c841d6498b7985380e6ccafc8651b46babfaf89d244d",
-    "hf-framework/references/hf-cli.md": "b7ef1c21fbfe237d40fb593c8db5a5802bad89282391a6de9edcff7e27775772",
+    "hf-framework/references/hf-cli.md": "5f2b46ad379cd203de9235d3ad631f2a96071b69c6ead1a4c9a564491db890d5",
     "hf-framework/references/hf-commands.md": "be803ba2ddfa749577d3a5be2f6d9938c50179f79bcd90af52986a53064c23e7",
     "hf-framework/references/hf-components.md": "f3f3e14628286043348dd47bbf087a37a89800000c22213b8a3736ca946535a9",
     "hf-framework/references/hf-config-center.md": "047faab63212e7668b7e8654670132e55711c6211f1053fdbaf4d75650987f47",
@@ -40,7 +40,7 @@
     "hf-framework/references/hf-orm.md": "ecba01a1eb64cef0cb4a6f22fae5d1b74645728c4296254734777fcf6a6ee1b7",
     "hf-framework/references/hf-performance.md": "7d512981e77fe089935c920fe015e9792ec614b53cbd42232e21d3d8f9dd7d6d",
     "hf-framework/references/hf-php-migration.md": "ce2d7d882d34af1157d07e8771942706013491edefd6085b9ee02b28405e403e",
-    "hf-framework/references/hf-project.md": "355ddd9823b86be062fa000e6a27060651f8e6ba89435ae0983010deb645ee1b",
+    "hf-framework/references/hf-project.md": "2484477b306d34ee44f5ff5827586c01d7ddf1112f8378cdc227ba06ebb58241",
     "hf-framework/references/hf-queue-recovery.md": "e7066c3cd57a495c74d8a7ed2f0d88b0920ab6929922c55f47432536d44c2ab8",
     "hf-framework/references/hf-queue.md": "fc4939cf3b1e5f8f5bf966c575d679e10a1315d31f137d78573019546d80c580",
     "hf-framework/references/hf-realtime.md": "ec4bf129e369743baf0699543be8c4fb6fe08e16fc20b67b4881d5e0cedbc3a0",
@@ -56,5 +56,5 @@
     "hf-framework/references/hf-view.md": "ada8e8ba4579f5fd4febfb6b896a43269d828835073decc5c608304951093717",
     "hf-framework/references/hf-weaving.md": "eb27bbc09665afb5d69496398b52de18cebd4e561a986c88088e3542582a400b"
   },
-  "version": "1.1.7"
+  "version": "1.1.8"
 }

@@ -6,7 +6,7 @@ Scaffold an HF app with a preset and optional cache.
 
 ## 实施步骤
 
-1. 先列实际依赖。`minimal` 可用 `--with` 逐项加功能，`cache` 连带 ORM，`schedule` 连带队列。`service` 已组合 RPC、ORM、缓存、队列、调度和指标，`orders` 适合看订单示例，后两者不加 `--with`。
+1. 先列实际依赖。`minimal` 可用 `--with` 逐项加功能，`cache` 连带 ORM，`schedule` 连带队列。只需要 RabbitMQ 发布器用 `--with rabbit`，需要同时加入 Redis 队列用 `--with queue,rabbit`。用 `go build -mod=readonly ./...` 验证依赖。`service` 已组合 RPC、ORM、缓存、队列、调度和指标，`orders` 适合看订单示例，后两者不加 `--with`。
 2. 在工作区外选未占用目录。默认保留随附的 `framework/` 和本地替换。需共享固定依赖时用 `hf new --preset minimal --require "$version" pinned example.org/pinned`，版本须可解析、可取回，检查模块路径。两种方式分别在新目录验证，业务拆分转 [hf-modules](hf-modules.md)。
 3. 新版 `hf new` 为所有预设生成项目根目录的 `AGENTS.md` 和首页 `GET /`。先读项目指引，按所选组件准备依赖。启动后核对首页 JSON `{"method":"GET","message":"Hi, HF."}`。更新工具或技能不会改造已有项目，勿覆盖团队自己的指引或首页。
 

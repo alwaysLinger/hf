@@ -24,7 +24,8 @@ See [AGENTS.md](AGENTS.md) for the project layout and verification commands.
 - Start `go run . worker` separately. `POST /jobs/demo` with `{"value":"go"}`, then poll `GET /jobs/demo`.[[if .ORM]] `POST /items/7/jobs` schedules the stored name as `item-7`.[[end]][[end]][[if .Schedule]]
 - Inspect `hf run schedule list` without dispatching. Run `go run . schedule` for UTC cron or `go run . schedule --once` to queue the current second immediately.[[end]][[if .Metrics]]
 - `GET /metrics` exposes the HTTP process's counters. [[if not .Sentry]]Each process logs spans to stderr.[[end]][[end]][[if .Sentry]]
-- Sentry is off by default. Configure `HF_CFG__SENTRY__DSN`, `HF_CFG__SENTRY__ENVIRONMENT`, `HF_CFG__SENTRY__RELEASE` and `HF_CFG__SENTRY__ENABLED=true` at runtime. Mount a trusted CA bundle for HTTPS in minimal images.[[end]]
+- Sentry is off by default. Configure `HF_CFG__SENTRY__DSN`, `HF_CFG__SENTRY__ENVIRONMENT`, `HF_CFG__SENTRY__RELEASE` and `HF_CFG__SENTRY__ENABLED=true` at runtime. Mount a trusted CA bundle for HTTPS in minimal images.[[end]][[if .Rabbit]]
+- `modules/app/rabbit.go` provides `OpenRabbitPublisher(ctx, url, exchange)`. Pass a secret AMQP URL and an existing exchange when you need a publisher. Startup does not connect to RabbitMQ. The example waits for broker confirmation but permits unroutable messages. Reuse the publisher and call `Close` after the last send.[[end]]
 
 Use `hf make service greeting` to add a typed service with HTTP, RPC, command and job handlers.[[if .Queue]]
 Use `jobs publish` and `jobs work` for registered jobs. They use a separate stream from `worker`.
