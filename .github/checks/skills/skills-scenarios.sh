@@ -47,10 +47,11 @@ PY
 
 scenario() {
   echo "Skills $*"
+  local skill page
   for skill in "$@"; do
-    for file in SKILL.md references/checks.md; do
-      cmp "$work/shop/.agents/skills/hf-$skill/$file" "$root/internal/skills/catalog/hf-$skill/$file"
-    done
+    page="hf-framework/references/hf-$skill.md"
+    cmp "$work/shop/.agents/skills/$page" "$root/internal/skills/catalog/$page"
+    grep -Fq "(references/hf-$skill.md)" "$work/shop/.agents/skills/hf-framework/SKILL.md"
   done
 }
 

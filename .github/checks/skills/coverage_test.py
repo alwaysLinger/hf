@@ -3,6 +3,8 @@ from contextlib import redirect_stdout
 import importlib.util
 import io
 import json
+import shutil
+import sys
 from pathlib import Path
 import tempfile
 import unittest
@@ -18,6 +20,7 @@ def load(name):
 
 components = load("check-components")
 skills = load("skills-catalog")
+examples = load("examples")
 
 
 class ComponentEvents(unittest.TestCase):
@@ -45,6 +48,66 @@ class ComponentEvents(unittest.TestCase):
 
 
 class SkillsCoverage(unittest.TestCase):
+    def test_single_entry_preserves_every_legacy_topic(self):
+        matrix = json.loads(skills.read(skills.DATA / "routing.json"))
+        entry = skills.render(matrix)
+        self.assertEqual(entry, skills.read(skills.CATALOG / skills.ENTRY))
+        for key in matrix:
+            self.assertEqual(entry.count(f"(references/{key}.md)"), 1, key)
+        self.assertEqual(tuple(examples.EXAMPLES), skills.EXAMPLES)
+        for key, steps in examples.EXAMPLES.items():
+            self.assertEqual(entry.count(f"(references/example-{key}.md)"), 1, key)
+            examples.read_example(key, steps)
+
+    def test_generation_and_drift(self):
+        with tempfile.TemporaryDirectory() as tmp, redirect_stdout(io.StringIO()):
+            root = Path(tmp)
+            catalog, data = root / "catalog", root / "testdata"
+            shutil.copytree(skills.CATALOG, catalog)
+            shutil.copytree(skills.DATA, data)
+            for name in ("catalog.version", "SKILL.md.tmpl"):
+                shutil.copy(skills.CATALOG.parent / name, root)
+            entry = catalog / skills.ENTRY
+            snapshot = data / "manifest.json"
+            expected = entry.read_bytes(), snapshot.read_bytes()
+            entry.unlink()
+            with patch.object(skills, "DATA", data), patch.object(skills, "CATALOG", catalog):
+                with patch.object(sys, "argv", ["skills-catalog.py", "--write"]):
+                    for _ in range(2):
+                        skills.main()
+                        self.assertEqual((entry.read_bytes(), snapshot.read_bytes()), expected)
+                with patch.object(sys, "argv", ["skills-catalog.py"]):
+                    entry.write_text("stale")
+                    with self.assertRaisesRegex(SystemExit, "generated SKILL.md"):
+                        skills.main()
+                    self.assertEqual(entry.read_text(), "stale")
+                    entry.write_bytes(expected[0])
+                    topic = skills.reference("hf-http")
+                    body = skills.read(topic)
+                    topic.write_text(body + "[bad](../SKILL.md)")
+                    with self.assertRaisesRegex(SystemExit, "unsafe link"):
+                        skills.main()
+                    topic.write_text(body)
+                    missing = skills.reference("example-http")
+                    missing.unlink()
+                    with self.assertRaisesRegex(SystemExit, "missing files"):
+                        skills.main()
+                    missing.symlink_to(topic)
+                    with self.assertRaisesRegex(SystemExit, "symlink"):
+                        skills.main()
+
+    def test_unreviewed_example_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp).resolve()
+            name = "example-http.md"
+            original = skills.read(examples.REFERENCES / name)
+            with patch.object(examples, "REFERENCES", directory):
+                for old, new, reason in (("hf generate .", "hf version", "command"),
+                                         ("package app", "package other", "Go snippet")):
+                    (directory / name).write_text(original.replace(old, new, 1))
+                    with self.assertRaisesRegex(SystemExit, reason):
+                        examples.read_example("http", examples.EXAMPLES["http"])
+
     def test_same_size_wrong_topic(self):
         routing = json.loads((skills.DATA / "routing.json").read_text(encoding="utf-8"))
         skills.inventory(routing, None)

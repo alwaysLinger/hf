@@ -225,7 +225,10 @@ func TestProjectAgentsGuide(t *testing.T) {
 					t.Fatal(err)
 				}
 				guide := string(b)
-				for _, required := range []string{name, tc.entry, "hf generate .", "hf check .", "go test", "Skills"} {
+				for _, required := range []string{
+					name, tc.entry, "hf generate .", "hf check .", "go test",
+					"hf skills", "hf-framework/SKILL.md", "references/", "quick-start/skills.md",
+				} {
 					if !strings.Contains(guide, required) {
 						t.Errorf("missing %q", required)
 					}
@@ -233,7 +236,7 @@ func TestProjectAgentsGuide(t *testing.T) {
 				if strings.Contains(guide, "[[") || strings.Contains(guide, "{{module}}") {
 					t.Error("unexpanded guide template")
 				}
-				if strings.Contains(guide, "framework/") != (version == "") || version != "" && !strings.Contains(guide, version) {
+				if strings.Contains(guide, "`framework/`") != (version == "") || version != "" && !strings.Contains(guide, version) {
 					t.Error("guide does not match dependency mode")
 				}
 				for _, dir := range []string{"modules/transport/", "modules/app/", "config/"} {

@@ -1,0 +1,21 @@
+---
+name: hf-framework
+description: 使用 Go 框架 HF（github.com/hyperf/hf）创建或维护应用、组件及框架源码。仅在项目已使用 HF 或用户明确要求采用 HF 时启用。Use for HF Go projects, including HTTP, DI, AOP, database, queues, RPC, testing and deployment. Skip unrelated Go projects and PHP-only Hyperf work.
+---
+
+# HF 应用开发
+
+先读项目的 `AGENTS.md` 和最近的 `go.mod`。模块名是 `github.com/hyperf/hf` 时检查是否位于框架源码或应用的随附运行时中。应用通常直接依赖该模块，可能用 `replace` 指向 `./framework`。遇到无关的嵌套模块就停止向上推断。没有 HF 依赖且用户未要求引入 HF 时，不套用下列约定。
+
+1. 在应用根目录用 `hf version`、`hf list --json` 和 `hf help` 核对工具。优先用当前依赖的 `go doc` 查 API。旧项目仍导入 `github.com/hyperf/hf/src/...` 时，先确认迁移范围，请勿混用两个版本。
+2. 从下方选最接近任务的主题。先读这一份，遇到跨组件问题再沿链接补读。旧名称如 `hf-http` 是主题标识。每个主题都提供实施步骤、两组验收场景和失败清理方法。
+3. 保留本地修改。更新声明后执行 `hf generate .` 和 `hf check .`，勿手改生成物。按项目选择 `go test ./...` 或编译期切面所需的 `hf go test ./...`。报告实际运行结果、跳过项和未测边界。失败时给出最小复现。
+4. 只使用合成数据，禁止输出秘密。触及外部服务、数据库迁移、队列消费或发布前确认授权和恢复办法。
+
+## 可运行示例
+
+{{examples}}
+
+## 按任务查找主题
+
+{{topics}}

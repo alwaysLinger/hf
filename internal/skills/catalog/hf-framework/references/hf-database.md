@@ -1,0 +1,43 @@
+# 仓储、分页与连接池
+
+设计商品分页和数据库访问层？提交状态不明选 [hf-data-recovery](hf-data-recovery.md)。
+
+Implement HF repository queries, cursor pagination and connection budgets.
+
+## 实施步骤
+
+1. 应用注册实际驱动。`database.NewRepository` 默认 MySQL，PostgreSQL、SQLite、SQL Server 用 `database.NewRepositoryFor` 配方言，核实列范围。按所有副本、读写池与部署重叠期分配连接，`database.ConfigurePool` 后观察 `db.Stats()`。
+2. MySQL 组件的 `database.read_addrs` 用逗号分读池，池内用 `|` 分隔共享连接额度的候选。副本可互换时，用 `round_robin(a:3306|b:3306)` 按新建物理连接轮换首选端点。复用连接不轮换，未启用轮换的读池和写池仍按序回退。GTID 定位要求每池固定一个实例。
+3. `q = q.Where("tenant_id", "=", tenant)` 用映射列与参数。`data.Within` 内只用传入的 tx，勿再向池借连接。`Paginate` 的总数和列表分两次查询，严格一致需同一快照。
+
+组件创建的 MySQL 读写池使用 `mysql.NopLogger`，握手及后续驱动诊断不写入 stderr。其他池的日志和调用方收到的错误不受影响。记录错误前仍需脱敏。
+
+## 核验
+
+在目标版本运行 `go doc github.com/hyperf/hf/database.Cursor`，先对照排序值、主键与数据库列类型。
+
+## 场景一 · 同名商品翻页
+
+- 前置 隔离库含标题 A、A、B 及唯一主键，排序列非空。
+- 操作 按 title 排序，`repo.CursorPage(ctx, db, q, nil, false, 2)` 后以末行标题与主键构造 `database.Cursor` 取下一页，从首行反向翻回。
+- 预期 同名项按键稳定排序，空页不越界。不混用 Join 和 Page，另列各驱动实测结果。
+- 失败与清理 核对过滤条件和排序是否变动，删除测试数据。
+
+## 场景二 · 连接预算耗尽
+
+- 前置 专属测试池最大连接一条，持有该连接。
+- 操作 用短期限 `context.WithTimeout` 从池执行查询，再释放占用重试读取。
+- 预期 首次等待可取消，`WaitCount` 增长，释放后读取可用。
+- 失败与清理 若超时不生效，检查驱动、上下文和连接归还，关闭专属池。
+
+### MySQL 组件补充检查
+
+- 用两个健康的隔离副本设置 `ReadAddrs="round_robin(a:3306|b:3306)"`、`MaxOpen=1`、`MaxIdle=0`。在新读池串行执行三次 `SELECT @@server_uuid` 并分别读取结果，预期依次命中 A、B、A。改用 `ReadAddrs="a:3306|b:3306"` 重建池，预期均命中 A。先关闭读池再关闭写池。
+- 在独立进程中让回环端点接受连接后保持静默，设置短读取超时和更长的调用期限。分别检查组件读写池的 `PingContext` 返回错误匹配 `ErrConnect`，stderr 无端点信息，最后关闭连接池和监听器。
+
+## PHP 对照边界
+
+- 部分迁移 · `hyperf/database`、`hyperf/db`、`hyperf/db-connection`、`hyperf/database-sqlite`、`hyperf/database-pgsql`、`hyperf/database-sqlserver`、`hyperf/paginator`
+- Go 原生替代 · `hyperf/pool`
+
+主线手册 · [数据库连接、查询与事务](https://github.com/hyperf/hf-docs/blob/main/data/database.md)
