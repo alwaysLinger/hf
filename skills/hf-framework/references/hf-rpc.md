@@ -1,4 +1,4 @@
-# 类型化 JSON-RPC 与传输边界
+# JSON-RPC 与 PHP Hyperf multiplex 服务
 
 把已有服务暴露为 JSON-RPC？protobuf 服务选 [hf-grpc](hf-grpc.md)。
 
@@ -8,10 +8,13 @@ Generate HF JSON-RPC methods and verify HTTP, TCP and multiplexed framing.
 
 1. 在含 rpc 的应用执行 `hf make rpc billing`，核对 `/billing/echo`。`//hyperf:rpc` 与手工 `rpc.Register` 二选一。业务错误只返回可公开的 `*rpc.Error`，`rpc.Invoke` 的幂等标记控制能否安全重试，全部尝试共享预算。
 2. HTTP 与 `Server.ServeTCP` 分开启动。后者按长度前缀顺序处理，用 `rpc.Exchange`。需并发乱序时另配支持请求编号的对端和 `protocol.NewMux`，两种帧不可混接。
+3. PHP Hyperf 的 `multiplex.default` 客户端连接独立的 `rpc.NewMultiplexServer`。按路径注册处理器，自行解码 `Data` 并筛选可透传的 `Context`。为 `ServeTCP` 设置连接上限、每连接并发上限及读写期限，处理器须响应取消。只兼容 JSON 分支。
 
 ## 核验
 
 在目标版本运行 `go doc github.com/hyperf/hf/rpc.Invoke`，核对请求与响应类型参数及幂等标记。
+
+对接 PHP 时用 `rpc.NewMultiplexServer` 注册回显和失败路径，启动独立 TCP 监听器。让 Hyperf 的 `multiplex.default` 客户端检查返回值、上下文、心跳和异常数据。并发达到上限时新调用应返回 `-32000`，心跳仍有效。停服后等待处理器退出。
 
 ## 场景一 · 类型契约
 

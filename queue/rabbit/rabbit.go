@@ -53,16 +53,24 @@ func NewWithDeadLetter(cfg Config, deadQueue string) (*Driver, error) {
 	return open(cfg, deadQueue)
 }
 
+func parseURL(url string) (amqp.URI, error) {
+	if !strings.HasPrefix(url, "amqp://") && !strings.HasPrefix(url, "amqps://") {
+		return amqp.URI{}, errors.New("rabbit: expected AMQP URL")
+	}
+	uri, err := amqp.ParseURI(url)
+	if err != nil {
+		// A URL parse error can contain the password.
+		return amqp.URI{}, errors.New("rabbit: invalid AMQP URL")
+	}
+	return uri, nil
+}
+
 func open(cfg Config, deadQueue string) (*Driver, error) {
 	if strings.TrimSpace(cfg.Queue) == "" || len(cfg.Queue) > 255 || len(cfg.Exchange) > 255 || len(cfg.RoutingKey) > 255 {
 		return nil, errors.New("rabbit: invalid queue or routing configuration")
 	}
-	if !strings.HasPrefix(cfg.URL, "amqp://") && !strings.HasPrefix(cfg.URL, "amqps://") {
-		return nil, errors.New("rabbit: expected AMQP URL")
-	}
-	if _, err := amqp.ParseURI(cfg.URL); err != nil {
-		// A URL parse error can contain the password.
-		return nil, errors.New("rabbit: invalid AMQP URL")
+	if _, err := parseURL(cfg.URL); err != nil {
+		return nil, err
 	}
 	conn, err := amqp.Dial(cfg.URL)
 	if err != nil {
@@ -101,26 +109,40 @@ func (d *Driver) Publish(ctx context.Context, msg queue.Message) error {
 	if err != nil {
 		return err
 	}
-	// A fresh channel isolates confirmations and returns, including after an
-	// ambiguous timeout. Each notification channel buffers one publication.
-	ch, err := d.conn.Channel()
-	if err != nil {
-		return err
-	}
-	defer ch.Close()
-	if err := ch.Confirm(false); err != nil {
-		return err
-	}
-	returns := ch.NotifyReturn(make(chan amqp.Return, 1))
-	confirms := ch.NotifyPublish(make(chan amqp.Confirmation, 1))
-	if err := ctx.Err(); err != nil {
-		return err
-	}
-	err = ch.PublishWithContext(ctx, d.exchange, d.key, true, false, amqp.Publishing{
+	return publish(ctx, d.conn, PublisherConfig{Exchange: d.exchange, Mandatory: true, Confirm: true}, d.key, amqp.Publishing{
 		ContentType: "application/json", DeliveryMode: amqp.Persistent,
 		MessageId: msg.ID, Type: msg.Name, Body: body,
 	})
+}
+
+func publish(ctx context.Context, conn *amqp.Connection, cfg PublisherConfig, key string, msg amqp.Publishing) (err error) {
+	// A fresh channel isolates confirmations and returns, including after an
+	// ambiguous timeout. Each notification channel buffers one publication.
+	ch, err := conn.Channel()
 	if err != nil {
+		return err
+	}
+	defer func() {
+		// Surface a broker exception during channel shutdown if there was
+		// no confirmation to establish the outcome.
+		if closeErr := ch.Close(); !cfg.Confirm && err == nil {
+			err = closeErr
+		}
+	}()
+	var returns chan amqp.Return
+	var confirms chan amqp.Confirmation
+	if cfg.Confirm {
+		if err := ch.Confirm(false); err != nil {
+			return err
+		}
+		returns = ch.NotifyReturn(make(chan amqp.Return, 1))
+		confirms = ch.NotifyPublish(make(chan amqp.Confirmation, 1))
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	err = ch.PublishWithContext(ctx, cfg.Exchange, key, cfg.Mandatory, false, msg)
+	if err != nil || !cfg.Confirm {
 		return err
 	}
 	select {

@@ -1,5 +1,5 @@
-// Package cache provides namespaced Redis byte caches and expiring leases.
-// The application owns the client. Use a synchronous client, not a pipeline.
+// Package cache provides local LRU caches, namespaced Redis caches and leases.
+// For Redis, the application owns the client. Use a synchronous client, not a pipeline.
 package cache
 
 import (

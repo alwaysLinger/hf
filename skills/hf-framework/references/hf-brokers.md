@@ -1,4 +1,4 @@
-# 按消费语义选择消息代理
+# RabbitMQ 原始消息发布与消息代理选型
 
 为消息消费选择合适的代理？账本与旧消费者确认选 [hf-queue-recovery](hf-queue-recovery.md)。
 
@@ -8,10 +8,13 @@ Select RabbitMQ, Kafka, NATS JetStream or NSQ for HF consumers.
 
 1. 先查固定模块驱动，随附运行时可能缺少网络适配器。RabbitMQ 用 `rabbit.NewWithDeadLetter` 区分发布确认、成功 ACK 和永久失败拒收。Kafka 用 `kafka.New`，需要交接时允许取消处理器可选 `ConsumeRebalancing`，按分区核对下一偏移。
 2. NATS JetStream 预建流及显式确认的持久消费者，按 AckWait 核对重投和 AckFloor。NSQ 用 `nsq.NewWithLookupd` 发现消费节点，发布仍走固定地址。四者都要稳定消息 ID、先提交业务、再确认、停消费后关驱动。
+3. 向已有 RabbitMQ 交换机写入原始消息时用 `rabbit.NewPublisher`，逐条传路由键和 `amqp.Publishing`，无需声明队列。`Confirm` 等待发布确认，启用 `Mandatory` 时必须同时启用确认。发送途中取消会中断连接，后续另建发布器，结果未知时先对账。
 
 ## 核验
 
 在目标版本运行 `go doc github.com/hyperf/hf/queue/nsq.NewWithLookupd`，区分传给发现端与发布端的地址。
+
+纯发布场景用 `rabbit.NewPublisher` 向独立 topic 交换机的两条路由各发一次。分别检查消息体字节、内容类型、持久化属性及各队列条数。开启强制路由和确认后，未绑定的路由应返回 `rabbit.ErrUnroutable`。先排空应用缓冲，再关闭发布器。
 
 ## 场景一 · 确认与持久接管
 

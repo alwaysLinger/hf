@@ -54,17 +54,17 @@ description: 使用 Go 框架 HF（github.com/hyperf/hf）创建或维护应用�
 - [hf-database · 仓储、分页与连接池](references/hf-database.md)
 - [hf-orm · 模型快照、部分保存与关联](references/hf-orm.md)
 - [hf-migrations · 规划可审查的数据库变更](references/hf-migrations.md)
-- [hf-cache · 缓存并发回填与持久化失效](references/hf-cache.md)
+- [hf-cache · 进程内 LRU、Redis 回填与持久化失效](references/hf-cache.md)
 - [hf-redis · Redis 客户端、会话与故障转移](references/hf-redis.md)
 - [hf-data-recovery · 定位读与提交结果对账](references/hf-data-recovery.md)
 
 ### 任务、消息与 RPC
 
 - [hf-queue · 注册任务与可靠消费](references/hf-queue.md)
-- [hf-brokers · 按消费语义选择消息代理](references/hf-brokers.md)
+- [hf-brokers · RabbitMQ 原始消息发布与消息代理选型](references/hf-brokers.md)
 - [hf-queue-recovery · 代理进度、业务账本与迟到确认](references/hf-queue-recovery.md)
 - [hf-schedule · 跨实例时刻与依赖任务](references/hf-schedule.md)
-- [hf-rpc · 类型化 JSON-RPC 与传输边界](references/hf-rpc.md)
+- [hf-rpc · JSON-RPC 与 PHP Hyperf multiplex 服务](references/hf-rpc.md)
 - [hf-grpc · 复用已有 protobuf 契约](references/hf-grpc.md)
 
 ### 服务协作与外部系统

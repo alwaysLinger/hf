@@ -116,6 +116,9 @@ async	func Token() string
 async	type Event struct
 async	type Queue struct
 async	var ErrLease error
+cache	func (*Local).Delete(key string)
+cache	func (*Local).Get(key string) ([]byte, bool)
+cache	func (*Local).Set(key string, value []byte)
 cache	func (*Lock).Release(ctx context.Context) error
 cache	func (*Lock).Renew(ctx context.Context, ttl time.Duration) error
 cache	func (*Store).Acquire(ctx context.Context, key string, ttl time.Duration) (*Lock, error)
@@ -126,6 +129,8 @@ cache	func (*Store).Remember(ctx context.Context, key string, ttl time.Duration,
 cache	func (*Store).RememberAhead(ctx context.Context, key string, ttl time.Duration, ahead time.Duration, load func(context.Context) ([]byte, error)) ([]byte, error)
 cache	func (*Store).Set(ctx context.Context, key string, value []byte, ttl time.Duration) error
 cache	func New(client github.com/redis/go-redis/v9.Cmdable, namespace string) (*Store, error)
+cache	func NewLocal(capacity int, ttl time.Duration) (*Local, error)
+cache	type Local struct
 cache	type Lock struct
 cache	type Store struct
 cache	var ErrBusy error
@@ -909,13 +914,22 @@ queue/rabbit	field Config.Exchange string
 queue/rabbit	field Config.Queue string
 queue/rabbit	field Config.RoutingKey string
 queue/rabbit	field Config.URL string
+queue/rabbit	field PublisherConfig.Confirm bool
+queue/rabbit	field PublisherConfig.Exchange string
+queue/rabbit	field PublisherConfig.Mandatory bool
+queue/rabbit	field PublisherConfig.URL string
 queue/rabbit	func (*Driver).Close() error
 queue/rabbit	func (*Driver).Consume(ctx context.Context, h queue.Handler) error
 queue/rabbit	func (*Driver).Publish(ctx context.Context, msg queue.Message) error
+queue/rabbit	func (*Publisher).Close() error
+queue/rabbit	func (*Publisher).Publish(ctx context.Context, routingKey string, msg github.com/rabbitmq/amqp091-go.Publishing) error
 queue/rabbit	func New(cfg Config) (*Driver, error)
+queue/rabbit	func NewPublisher(ctx context.Context, cfg PublisherConfig) (*Publisher, error)
 queue/rabbit	func NewWithDeadLetter(cfg Config, deadQueue string) (*Driver, error)
 queue/rabbit	type Config struct
 queue/rabbit	type Driver struct
+queue/rabbit	type Publisher struct
+queue/rabbit	type PublisherConfig struct
 queue/rabbit	var ErrUnroutable error
 queue/redisstream	field Config.Client github.com/redis/go-redis/v9.UniversalClient
 queue/redisstream	field Config.Group string
@@ -1011,6 +1025,13 @@ rpc	field Client.Transport net/http.RoundTripper
 rpc	field Error.Code int json:"code"
 rpc	field Error.Data encoding/json.RawMessage json:"data,omitempty"
 rpc	field Error.Message string json:"message"
+rpc	field MultiplexRequest.Context encoding/json.RawMessage
+rpc	field MultiplexRequest.Data encoding/json.RawMessage
+rpc	field MultiplexRequest.Extra encoding/json.RawMessage
+rpc	field MultiplexRequest.ID encoding/json.RawMessage
+rpc	field MultiplexRequest.Path string
+rpc	field MultiplexResult.Context encoding/json.RawMessage
+rpc	field MultiplexResult.Value any
 rpc	field Reply.Failure *Error json:"error,omitempty"
 rpc	field Reply.ID encoding/json.RawMessage json:"id"
 rpc	field Reply.Meta telemetry.Meta json:"context"
@@ -1019,6 +1040,8 @@ rpc	field Reply.Version string json:"jsonrpc"
 rpc	func (*Client).Call(ctx context.Context, call Call) (reply Reply, err error)
 rpc	func (*Client).CallWithPool(ctx context.Context, call Call, pool *discovery.Pool, backoff func(int) time.Duration) (Reply, error)
 rpc	func (*Error).Error() string
+rpc	func (*MultiplexServer).Handle(path string, h MultiplexHandler) error
+rpc	func (*MultiplexServer).ServeTCP(ctx context.Context, ln net.Listener, maxConns int, maxInFlight int, idle time.Duration) error
 rpc	func (*Server).Dispatch(parent context.Context, body []byte) (res Reply)
 rpc	func (*Server).Handle(method string, h Handler) error
 rpc	func (*Server).Respond(ctx context.Context, body []byte) []byte
@@ -1030,6 +1053,7 @@ rpc	func DecodeReply(raw []byte, expected telemetry.Meta) (Reply, error)
 rpc	func DecodeReplyFor(raw []byte, callID string, expected telemetry.Meta) (Reply, error)
 rpc	func Exchange(ctx context.Context, conn net.Conn, b []byte) ([]byte, error)
 rpc	func Invoke[In, Out any](ctx context.Context, client *Client, method string, input In, idempotent bool) (Out, error)
+rpc	func NewMultiplexServer(timeout time.Duration) (*MultiplexServer, error)
 rpc	func NewServer(timeout time.Duration, r *telemetry.Recorder) (*Server, error)
 rpc	func Object(b []byte) (map[string]encoding/json.RawMessage, error)
 rpc	func Register[In, Out any](s *Server, method string, handler func(context.Context, In) (Out, error)) error
@@ -1038,6 +1062,10 @@ rpc	type Client struct
 rpc	type Error struct
 rpc	type HTTPError int
 rpc	type Handler func(context.Context, encoding/json.RawMessage) (any, error)
+rpc	type MultiplexHandler func(context.Context, MultiplexRequest) (MultiplexResult, error)
+rpc	type MultiplexRequest struct
+rpc	type MultiplexResult struct
+rpc	type MultiplexServer struct
 rpc	type Reply struct
 rpc	type Server struct
 rpc	var ErrProtocol error

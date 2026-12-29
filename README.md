@@ -2,7 +2,7 @@
 
 HF 是一个 Go 应用框架，借鉴了 [Hyperf](https://github.com/hyperf/hyperf) 的组件设计，适合构建 Web 服务、微服务和后台任务。你可以从一个 HTTP 接口开始，按需加入数据库、缓存、消息队列和定时任务。
 
-框架通过 Go 类型和显式声明管理依赖。`hf` 命令行工具生成装配代码，让 HTTP、JSON-RPC、命令行和队列任务复用同一份业务逻辑。应用独立编译运行，无需 PHP 或 Swoole。
+框架通过 Go 类型和显式声明管理依赖。`hf` 命令行工具生成装配代码，让 HTTP、JSON-RPC、命令行和队列任务复用同一份业务逻辑。应用独立编译运行，无需 PHP 或 Swoole。已有 PHP 项目可通过 [Hyperf multiplex](https://github.com/hyperf/hf-docs/blob/main/services/rpc.md#php-hyperf-调用-go-服务) 调用 Go 服务。
 
 ## 快速安装 `hf`
 
@@ -77,6 +77,7 @@ npx skills add hyperf/hf --skill hf-framework
 | 命令行 | [命令速查](https://github.com/hyperf/hf-docs/blob/main/quick-start/cli.md) · [工具帮助](https://github.com/hyperf/hf-docs/blob/main/quick-start/cli.md#查询工具命令) · [应用命令](https://github.com/hyperf/hf-docs/blob/main/quick-start/cli.md#从源码查询应用命令) · [代码生成](https://github.com/hyperf/hf-docs/blob/main/quick-start/generators.md) |
 | 核心组件 | [配置](https://github.com/hyperf/hf-docs/blob/main/core/config.md) · [依赖注入](https://github.com/hyperf/hf-docs/blob/main/core/di.md) · [切面](https://github.com/hyperf/hf-docs/blob/main/core/aop.md) · [上下文](https://github.com/hyperf/hf-docs/blob/main/core/context.md) · [事件](https://github.com/hyperf/hf-docs/blob/main/core/events.md) · [生命周期](https://github.com/hyperf/hf-docs/blob/main/core/lifecycle.md) |
 | HTTP 服务 | [路由](https://github.com/hyperf/hf-docs/blob/main/web/routing.md) · [请求](https://github.com/hyperf/hf-docs/blob/main/web/request.md) · [响应](https://github.com/hyperf/hf-docs/blob/main/web/response.md) · [中间件](https://github.com/hyperf/hf-docs/blob/main/web/middleware.md) |
-| 数据访问 | [数据库](https://github.com/hyperf/hf-docs/blob/main/data/database.md) · [迁移](https://github.com/hyperf/hf-docs/blob/main/data/migrations.md) · [ORM](https://github.com/hyperf/hf-docs/blob/main/data/orm.md) · [缓存](https://github.com/hyperf/hf-docs/blob/main/data/cache.md) |
+| 数据访问 | [数据库](https://github.com/hyperf/hf-docs/blob/main/data/database.md) · [迁移](https://github.com/hyperf/hf-docs/blob/main/data/migrations.md) · [ORM](https://github.com/hyperf/hf-docs/blob/main/data/orm.md) · [缓存](https://github.com/hyperf/hf-docs/blob/main/data/cache.md) · [进程内 LRU 缓存](https://github.com/hyperf/hf-docs/blob/main/data/cache.md#进程内-lru-缓存) |
 | 任务与微服务 | [异步队列](https://github.com/hyperf/hf-docs/blob/main/services/queue.md) · [定时任务](https://github.com/hyperf/hf-docs/blob/main/services/scheduler.md) · [RPC](https://github.com/hyperf/hf-docs/blob/main/services/rpc.md) · [服务发现](https://github.com/hyperf/hf-docs/blob/main/services/discovery.md) |
 | 测试与运维 | [测试](https://github.com/hyperf/hf-docs/blob/main/quick-start/testing.md) · [可观测性](https://github.com/hyperf/hf-docs/blob/main/services/observability.md) · [部署](https://github.com/hyperf/hf-docs/blob/main/services/deployment.md) |
+| 消息代理 | [RabbitMQ 原始消息发布](https://github.com/hyperf/hf-docs/blob/main/services/queue.md#向已有-rabbitmq-交换机发布原始消息) · [Kafka、NATS 与 NSQ](https://github.com/hyperf/hf-docs/blob/main/services/brokers.md) |
