@@ -2,7 +2,7 @@
 
 HF 是一个 Go 应用框架，借鉴了 [Hyperf](https://github.com/hyperf/hyperf) 的组件设计，适合构建 Web 服务、微服务和后台任务。你可以从一个 HTTP 接口开始，按需加入数据库、缓存、消息队列和定时任务。
 
-框架通过 Go 类型和显式声明管理依赖。`hf` 命令行工具生成装配代码，让 HTTP、JSON-RPC、命令行和队列任务复用同一份业务逻辑。应用独立编译运行，无需 PHP 或 Swoole。已有 PHP 项目可通过 [Hyperf multiplex](https://github.com/hyperf/hf-docs/blob/main/services/rpc.md#php-hyperf-调用-go-服务) 调用 Go 服务，按需配置[业务错误上下文与协议迁移](https://github.com/hyperf/hf-docs/blob/main/services/rpc.md#业务错误上下文与协议迁移)。
+框架通过 Go 类型和显式声明管理依赖。`hf` 命令行工具生成装配代码，让 HTTP、JSON-RPC、命令行和队列任务复用同一份业务逻辑。应用独立编译运行，无需 PHP 或 Swoole。通过 Hyperf 的 `multiplex.default` 协议，可以[从 PHP 调用 Go 服务](https://github.com/hyperf/hf-docs/blob/main/services/rpc.md#php-hyperf-调用-go-服务)，也可以[从 Go 调用 PHP 服务](https://github.com/hyperf/hf-docs/blob/main/services/rpc.md#go-调用-php-hyperf-服务)。
 
 ## 快速安装 `hf`
 

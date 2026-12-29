@@ -9,6 +9,8 @@ import (
 	"time"
 )
 
+// TestHyperfMultiplex exercises the PHP codecs with the scripted peer in php/m5.php.
+// TestHyperfMultiplexServer covers upstream TcpServer dispatch.
 func TestHyperfMultiplex(t *testing.T) {
 	addr := os.Getenv("M5_MULTIPLEX_ADDR")
 	if addr == "" {
@@ -54,5 +56,5 @@ func TestHyperfMultiplex(t *testing.T) {
 			t.Fatal("lost channel, context, result or error")
 		}
 	}
-	t.Log("Hyperf multiplex real PHP: ping/pong, extra, 2 reversed replies, error.data and context matched")
+	t.Log("Hyperf multiplex PHP codec fixture: ping/pong, extra, 2 reversed replies, error.data and context matched")
 }

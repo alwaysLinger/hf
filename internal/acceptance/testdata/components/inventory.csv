@@ -61,7 +61,7 @@ rpc,P1,src/rpc/src/Request.php,Request,microservice,21,rpc/typed.go,rpc/typed_te
 rpc-client,P1,src/rpc-client/src/ServiceClient.php,ServiceClient,microservice,11,rpc/typed.go,rpc/typed_test.go,TestTypedInvoke,离线
 rpc-server,P1,src/rpc-server/src/RequestDispatcher.php,RequestDispatcher,microservice,13,rpc/server.go,rpc/rpc_test.go,TestDispatch,离线
 json-rpc,P1,src/json-rpc/src/DataFormatter.php,DataFormatter,json-rpc,27,rpc/server.go,rpc/rpc_test.go,TestDispatch,离线
-rpc-multiplex,P2,src/rpc-multiplex/src/Client.php,Client,rpc-multiplex,24,protocol/mux.go,protocol/php_test.go,TestHyperfMultiplex,PHP
+rpc-multiplex,P2,src/rpc-multiplex/src/Client.php,Client,rpc-multiplex,24,rpc/multiplex.go,rpc/multiplex_php_test.go,TestHyperfMultiplexClient,PHP
 grpc,P1,src/grpc/src/Parser.php,Parser,grpc,3,grpc/frame.go,grpc/interop_test.go,TestHyperfFrame,PHP
 grpc-client,P1,src/grpc-client/src/BaseClient.php,BaseClient,grpc,16,grpc/grpc.go,grpc/interop_test.go,TestGoCallsHyperf,PHP
 grpc-server,P1,src/grpc-server/src/CoreMiddleware.php,CoreMiddleware,grpc,9,grpc/grpc.go,grpc/interop_test.go,TestHyperfCallsGo,PHP

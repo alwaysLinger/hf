@@ -130,7 +130,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: hyperf/hf-docs
-          ref: aad1d624aad1b5ba0b1b39f1ffbb6c1605c1465e
+          ref: 8c78ca5d4860bb924ebcdf6f5a79a195ed349847
           path: handbook
           persist-credentials: false
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
@@ -318,6 +318,28 @@ jobs:
           go-version: '1.26.12'
           cache: false
       - run: bash .github/checks/messaging/jobs-brokers.sh
+
+  multiplex-interop:
+    name: PHP Hyperf / bidirectional multiplex.default
+    if: >-
+      github.event_name != 'workflow_dispatch' ||
+      inputs.suite == 'all' || inputs.suite == 'php' ||
+      inputs.suite == 'services' || inputs.suite == 'data'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.27.0'
+          cache: false
+      - name: Run the PHP client and server against Go with the race detector
+        run: |
+          export HYPERF_PHP_HOME="$RUNNER_TEMP/hf-multiplex"
+          bash archive/m2/verify/php-runtime/setup.sh
+          make multiplex-interop
 
   php-parity:
     name: 108 packages, PHP DI, AOP, config and coroutine parity
