@@ -10,7 +10,7 @@ case "${1:-core}" in
            TestWeightedRandom TestNodeRecovery TestPoolFailover TestPoolRefreshDuringRetry TestGroupRollback
            TestSnapshotAge TestSnapshotRefreshAge TestWatchSnapshotAge TestPoolSnapshotAge
            TestPoll TestNacosWatch TestNacosWatchCancellation
-           TestPoolHalfOpen TestTypedPoolFailover TestTypedPoolProtocol TestTypedPoolAdmission)
+           TestRPCDrain TestPoolHalfOpen TestTypedPoolFailover TestTypedPoolProtocol TestTypedPoolAdmission)
     packages=(./cache ./web ./governance ./discovery ./rpc)
     ;;
   live)

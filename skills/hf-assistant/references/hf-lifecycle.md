@@ -7,7 +7,7 @@ Roll back failed HF startup hooks and drain running work.
 ## 实施步骤
 
 1. 在构造函数或 `//hyperf:boot` 中向 `*kernel.Lifecycle` 追加具名 `kernel.Hook`，返回 Append 错误。Start 可取消，Stop 必须兼容半初始化，工厂与钩子只设一个释放者。
-2. 模板的 `kernel.Run` 处理 SIGTERM。先 `app.BeginDrain()` 摘流，保留存活探针。自托管由宿主摘流、停止监听和关闭应用。按摘流延迟、在途请求、清理耗时留出终止预算。同步回调仅调用 `app.RequestShutdown()`，外层再等待。`app.Shutdown(ctx)` 超时不代表清理停止。
+2. 模板的 `kernel.Run` 处理 SIGTERM。用 `app.BeginDrain()` 单向摘流，已注册的存活探针保留，`app.HTTP` 拒绝新请求并允许在途请求完成。单独启动的 RPC 监听器需另行管理。自托管由宿主摘流、停止监听和关闭应用。按摘流延迟、在途请求、清理耗时留出终止预算。同步回调仅调用 `app.RequestShutdown()`，外层再等待。`app.Shutdown(ctx)` 超时不代表清理停止。
 
 ## 核验
 

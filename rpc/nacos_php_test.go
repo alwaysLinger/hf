@@ -179,11 +179,8 @@ func (r *nacosReceipts) take() []string {
 	return ids
 }
 
-func (r *nacosReceipts) provider(f nacosFixture, node string, weight int, client *http.Client) (int, func()) {
-	t := f.t
-	srv, err := NewServer(3*time.Second, nil)
-	f.check(err)
-	f.check(Register(srv, pricingMethod, func(ctx context.Context, p pricingQuote) (pricingResult, error) {
+func (r *nacosReceipts) handler(t *testing.T, node string) func(context.Context, pricingQuote) (pricingResult, error) {
+	return func(ctx context.Context, p pricingQuote) (pricingResult, error) {
 		if p != (pricingQuote{pricingOrder, pricingAmount}) {
 			t.Errorf("unexpected quote %+v", p)
 		}
@@ -191,7 +188,14 @@ func (r *nacosReceipts) provider(f nacosFixture, node string, weight int, client
 		r.ids = append(r.ids, node+":"+telemetry.Current(ctx).RequestID)
 		r.mu.Unlock()
 		return pricingResult{p.ID, p.Amount, node}, nil
-	}))
+	}
+}
+
+func (r *nacosReceipts) provider(f nacosFixture, node string, weight int, client *http.Client) (int, func()) {
+	t := f.t
+	srv, err := NewServer(3*time.Second, nil)
+	f.check(err)
+	f.check(Register(srv, pricingMethod, r.handler(t, node)))
 	host := httptest.NewServer(srv)
 	t.Cleanup(host.Close)
 	stop := f.register(client, f.key(node), host, weight)

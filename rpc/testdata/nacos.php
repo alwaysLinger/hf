@@ -8,6 +8,7 @@ use Hyperf\LoadBalancer\LoadBalancerManager;
 use Hyperf\LoadBalancer\WeightedRoundRobin;
 use Hyperf\Rpc\Context;
 use Hyperf\Rpc\IdGenerator\IdGeneratorInterface;
+use Hyperf\RpcClient\Exception\RequestException;
 use Hyperf\RpcClient\ServiceClient;
 use Hyperf\ServiceGovernance\DriverManager;
 use Hyperf\ServiceGovernanceNacos\ConfigProvider;
@@ -71,16 +72,15 @@ function refreshQuotes(Container $container, string $name): void
     [$client, $pool, $context] = weightedClient($container, $name);
     $portA = 0;
     check(stream_set_blocking(STDIN, false), 'cannot read parent commands asynchronously');
-    foreach (['A', 'stale', 'empty', 'B'] as $phase) {
-        if ($phase === 'stale') {
-            // Keep the coroutine scheduler running while the parent withdraws
-            // A and observes two failed registry reads by this same client.
+    foreach (['A', 'stale', 'drain', 'empty', 'B'] as $phase) {
+        if ($phase === 'stale' || $phase === 'drain') {
+            // Keep refreshing while the parent withdraws A and drains it.
             $deadline = hrtime(true) + 20_000_000_000;
             while (($command = fgets(STDIN)) === false) {
-                check(!feof(STDIN) && hrtime(true) < $deadline, 'missing stale command');
+                check(!feof(STDIN) && hrtime(true) < $deadline, "missing $phase command");
                 Coroutine::sleep(0.025);
             }
-            check($command === "stale\n", 'unexpected parent command');
+            check($command === "$phase\n", 'unexpected parent command');
         } elseif ($phase === 'empty' || $phase === 'B') {
             $deadline = hrtime(true) + 12_000_000_000;
             $count = $phase === 'empty' ? 0 : 1;
@@ -106,6 +106,18 @@ function refreshQuotes(Container $container, string $name): void
             $portA = $port;
         }
         check(($port === $portA) === ($phase !== 'B'), "unexpected port for $phase");
+        if ($phase === 'drain') {
+            try {
+                $client->quote(ORDER_ID, AMOUNT);
+                throw new RuntimeException('unexpected quote from draining provider');
+            } catch (RequestException $e) {
+                // Hyperf's HTTP transporter discards non-200 responses.
+                // The provider checks the actual status independently.
+                check($e->getCode() === 0 && $e->getMessage() === 'Invalid response.', 'unexpected drain error');
+                report(['node' => $phase, 'port' => $port, 'error' => $e::class, 'code' => $e->getCode()]);
+                continue;
+            }
+        }
         $reply = $client->quote(ORDER_ID, AMOUNT);
         $expected = $phase === 'stale' ? 'A' : $phase;
         check($reply['node'] === $expected && $reply['id'] === ORDER_ID && $reply['amount'] === AMOUNT, "quote mismatch for $phase");

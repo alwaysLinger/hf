@@ -7,6 +7,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/http/httputil"
@@ -21,6 +23,18 @@ import (
 	"github.com/hyperf/hf/discovery"
 	"github.com/hyperf/hf/telemetry"
 )
+
+// PHP's transporter hides non-200 status codes. Capture the provider's
+// response separately from the IDs recorded inside the quote handler.
+type drainResponse struct {
+	http.ResponseWriter
+	status int
+}
+
+func (w *drainResponse) WriteHeader(code int) {
+	w.status = code
+	w.ResponseWriter.WriteHeader(code)
+}
 
 // Only discovery goes through the fault injector. Registration, withdrawal and
 // the independent catalog observer keep talking directly to the real server.
@@ -65,7 +79,46 @@ func TestHyperfNacosRefresh(t *testing.T) {
 	lookup := nacosFixture{&endpoint, f.group, f.namespace}
 
 	var receipts nacosReceipts
-	a, withdraw := receipts.provider(f, "A", 1, nil)
+	quote := receipts.handler(t, "A")
+	entered, release := make(chan struct{}), make(chan struct{})
+	resume := sync.OnceFunc(func() { close(release) })
+	defer resume()
+	app := newDrainProvider(t, func(ctx context.Context, p pricingQuote) (pricingResult, error) {
+		if telemetry.Current(ctx).RequestID == "php-stale" {
+			close(entered)
+			select {
+			case <-release:
+			case <-ctx.Done():
+				return pricingResult{}, ctx.Err()
+			}
+		}
+		return quote(ctx, p)
+	})
+	var rejected atomic.Int32
+	host := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !app.Draining() {
+			app.HTTP.ServeHTTP(w, r)
+			return
+		}
+		body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, MaxBytes))
+		var request struct{ ID, Method string }
+		if err != nil || json.Unmarshal(body, &request) != nil || request.ID != "php-drain" || request.Method != pricingMethod {
+			t.Errorf("unexpected late RPC: %+v %v", request, err)
+		}
+		r.Body = io.NopCloser(bytes.NewReader(body))
+		response := &drainResponse{ResponseWriter: w}
+		app.HTTP.ServeHTTP(response, r)
+		if response.status != http.StatusServiceUnavailable || w.Header().Get("Cache-Control") != "no-store" {
+			t.Errorf("draining HTTP response: %d %v", response.status, w.Header())
+			return
+		}
+		if rejected.Add(1) != 1 {
+			t.Error("duplicate request to draining A")
+		}
+	}))
+	t.Cleanup(host.Close)
+	a := host.Listener.Addr().(*net.TCPAddr).Port
+	withdraw := f.register(nil, f.key("A"), host, 1)
 	f.await(map[string]providerState{f.key("A"): {a, 1, true}}, "", 0)
 	ctx, cancel := context.WithTimeout(t.Context(), 50*time.Second)
 	pool := discovery.New()
@@ -144,9 +197,19 @@ func TestHyperfNacosRefresh(t *testing.T) {
 	}()
 	observe := func(phase string, port int, want ...string) {
 		t.Helper()
-		var report phpReport
+		var report struct {
+			phpReport
+			Error string
+			Code  *int
+		}
 		if !lines.Scan() || json.Unmarshal(lines.Bytes(), &report) != nil || report.Node != phase || report.Port != port {
 			t.Fatalf("expected PHP %s on %d, got %q", phase, port, lines.Text())
+		}
+		if phase == "drain" {
+			if report.Error != `Hyperf\RpcClient\Exception\RequestException` || report.Code == nil || *report.Code != 0 || rejected.Load() != 1 {
+				t.Fatalf("drain: PHP %+v, rejected=%d", report, rejected.Load())
+			}
+			t.Logf("php-drain HTTP 503 no-store, PHP %s code=%d", report.Error, *report.Code)
 		}
 		got := receipts.take()
 		// PHP may refresh B before Go has observed the new catalog entry.
@@ -174,7 +237,19 @@ func TestHyperfNacosRefresh(t *testing.T) {
 	call("expired", 1, discovery.ErrStaleSnapshot)
 	_, err = in.Write([]byte("stale\n"))
 	f.check(err)
+	// Start draining only after the stale request entered A. It must
+	// finish, while the next call on the same PHP client must not enter.
+	select {
+	case <-entered:
+	case <-time.After(5 * time.Second):
+		t.Fatal("stale quote did not enter A")
+	}
+	app.BeginDrain()
+	resume()
 	observe("stale", a, "A:php-stale")
+	_, err = in.Write([]byte("drain\n"))
+	f.check(err)
+	observe("drain", a)
 
 	setOffline(false)
 	call("empty", 0, discovery.ErrNoNodes)
