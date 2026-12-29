@@ -50,9 +50,21 @@ package main
 
 import (
     "context"
+    "net/http/httptest"
     "testing"
+    "example.org/pinned/wired"
     "github.com/hyperf/hf/graphql"
+    "github.com/hyperf/hf/hftest"
 )
+
+func TestPinnedApp(t *testing.T) {
+    t.Setenv("HF_ORDER_DIR", t.TempDir())
+    c := hftest.New(t, wired.Build)
+    r := c.Do(httptest.NewRequestWithContext(t.Context(), "GET", "/orders/42", nil))
+    hftest.AssertStatus(t, r, 200)
+    got, err := c.Call(t.Context(), "order", "42")
+    if err != nil || got != r.Body.String() { t.Fatal("order result mismatch", err) }
+}
 
 func TestOptionalExtension(t *testing.T) {
     l := graphql.NewLoader(t.Context(), 1, func(_ context.Context, ids []int) (map[int]string, error) {
@@ -66,7 +78,7 @@ go mod verify
 go test -mod=readonly -race -count=1 ./...
 go build -mod=readonly -trimpath -o "$work/consumer" .
 [[ "$("$work/consumer" notify 42)" == "handled notify:42" ]]
-echo "installed from local proxy; version pin, optional GraphQL and clean consumer passed"
+echo "installed from local proxy; version pin, hftest, optional GraphQL and clean consumer passed"
 previous=${HF_UPGRADE_SOURCE:-${HF_M6_SOURCE:-}}
 if [[ -n $previous ]]; then
     # The archived releases still have their CLI and templates under src/.

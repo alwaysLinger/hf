@@ -27,7 +27,7 @@ EXAMPLES = {
     "http": [
         "hf describe routes --method POST --json",
         ("modules/app/preview.go", "6fcb20a7b446e9b9a092bbd1953c7f65df546fb495fa674c679bb1f362ea4d17"),
-        ("preview_test.go", "812d0c7aa179a2f41a7ff971438ddb3d199018792960d0555d97ecfada21b0d4"),
+        ("preview_test.go", "d25101d3fa395d6271b25c7e0d1af8dac7939885757c821ef2841d513ef5a9ae"),
         "hf generate .",
         "hf check .",
         "hf describe routes --method POST --path /preview --json",

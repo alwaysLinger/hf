@@ -37,37 +37,30 @@ func Preview(r *http.Request) (web.Response, error) {
 }
 ```
 
-在应用根目录新建 `preview_test.go`。若模块名不同，按 `go.mod` 修改 `wired` 的导入路径。
+在应用根目录新建 `preview_test.go`。若模块名不同，按 `go.mod` 修改 `wired` 的导入路径。本例使用主线离线骨架的 `hftest` 包。旧项目可按[测试约定](hf-testing.md)使用原生 `httptest`，无需为此改动应用依赖。
 
 ```go
 package main
 
 import (
-	"net/http/httptest"
-	"strings"
 	"testing"
 
 	"example.org/shop/wired"
+	"github.com/hyperf/hf/hftest"
 )
 
 func TestPreview(t *testing.T) {
-	app, err := wired.Build()
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		if err := app.Close(); err != nil {
-			t.Error(err)
+	c := hftest.New(t, wired.Build)
+	for _, title := range []string{"茶杯", " "} {
+		rec, err := c.JSON(t.Context(), "POST", "/preview", map[string]string{"title": title})
+		if err != nil {
+			t.Fatal(err)
 		}
-	})
-	for body, want := range map[string]int{`{"title":"茶杯"}`: 200, `{"title":" "}`: 422} {
-		req := httptest.NewRequest("POST", "/preview", strings.NewReader(body))
-		req.Header.Set("Content-Type", "application/json")
-		rec := httptest.NewRecorder()
-		app.HTTP.ServeHTTP(rec, req)
-		if rec.Code != want {
-			t.Fatalf("POST /preview returned %d, want %d", rec.Code, want)
+		if title == " " {
+			hftest.AssertFieldError(t, rec, "title", "required")
+			continue
 		}
+		hftest.AssertStatus(t, rec, 200)
 	}
 }
 ```
@@ -79,4 +72,4 @@ hf describe routes --method POST --path /preview --json
 go test -count=1 -v -run '^TestPreview$' .
 ```
 
-路由表应列出 `POST /preview`。测试在进程内发请求，正常标题返回 200，空白标题返回 422。遇到 404 先核对[路由](hf-http.md)与生成结果，403 检查授权，415 检查请求头。若校验错误返回 500，检查应用是否注册了 `web.JSONExceptions`。详见[参数校验](hf-validation.md)。
+路由表应列出 `POST /preview`。测试在进程内发请求，正常标题返回 200，空白标题返回 422，`errors.title` 包含 `required`。遇到 404 先核对[路由](hf-http.md)与生成结果，403 检查授权，415 检查请求头。若校验错误返回 500，检查应用是否注册了 `web.JSONExceptions`。详见[参数校验](hf-validation.md)。

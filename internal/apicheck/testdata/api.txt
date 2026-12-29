@@ -625,6 +625,16 @@ grpc	type ClientConfig struct
 grpc	type ServerConfig struct
 grpc	var ErrFrame error
 grpc	var ErrMessage error
+hftest	func (*Client).App() *kernel.App
+hftest	func (*Client).Call(ctx context.Context, name string, args ...string) (string, error)
+hftest	func (*Client).Do(r *net/http.Request) *net/http/httptest.ResponseRecorder
+hftest	func (*Client).JSON(ctx context.Context, method string, target string, body any) (*net/http/httptest.ResponseRecorder, error)
+hftest	func AssertCount[T any](t testing.TB, db database.Executor, repo database.Repository[T], q database.Query, want int64)
+hftest	func AssertFieldError(t testing.TB, r *net/http/httptest.ResponseRecorder, field string, code string)
+hftest	func AssertStatus(t testing.TB, r *net/http/httptest.ResponseRecorder, want int)
+hftest	func DecodeJSON[T any](r *net/http/httptest.ResponseRecorder) (T, error)
+hftest	func New(t testing.TB, build func() (*kernel.App, error)) *Client
+hftest	type Client struct
 httpclient	field HTTP2Config.AllowH2C bool
 httpclient	field HTTP2Config.TLS *crypto/tls.Config
 httpclient	field HTTP2Config.Timeout time.Duration

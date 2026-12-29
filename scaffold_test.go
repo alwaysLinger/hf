@@ -24,6 +24,18 @@ func TestRuntimePackageLayout(t *testing.T) {
 		if _, err := os.Stat(filepath.Join(root, "framework", "kernel", "app.go")); (version == "" && err != nil) || (version != "" && !os.IsNotExist(err)) {
 			t.Fatalf("unexpected runtime layout for %q: %v", version, err)
 		}
+		if version == "" {
+			dir := filepath.Join(root, "framework", "hftest")
+			files, err := os.ReadDir(dir)
+			if err != nil || len(files) == 0 {
+				t.Fatalf("missing offline hftest package: %v", err)
+			}
+			for _, file := range files {
+				if strings.HasSuffix(file.Name(), "_test.go") {
+					t.Errorf("framework test copied into consumer: %s", file.Name())
+				}
+			}
+		}
 		err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 			if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") {
 				return err
@@ -31,6 +43,9 @@ func TestRuntimePackageLayout(t *testing.T) {
 			data, err := os.ReadFile(path)
 			if strings.Contains(string(data), Framework+"/src/") {
 				t.Errorf("stale HF import in %s", path)
+			}
+			if version != "" && strings.Contains(string(data), Framework+"/hftest") {
+				t.Errorf("pinned template requires hftest in %s", path)
 			}
 			return err
 		})

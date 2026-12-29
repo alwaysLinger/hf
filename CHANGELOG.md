@@ -4,6 +4,7 @@
 
 以下功能需要使用当前主线源码，未包含在 `v0.1.0-beta.1` 候选包内。
 
+- 新增 [`hftest` 应用测试包](https://github.com/hyperf/hf-docs/blob/main/quick-start/testing.md)。在测试中用 `hftest.New(t, wired.Build)` 复用同一应用执行 HTTP 请求和命令，核对响应、字段错误和数据库行数，测试结束时自动关闭应用。新建离线项目随附此包，旧项目保留原测试入口。HF Skills 1.2.1 同步更新测试示例。
 - [HF Skills 1.2.0](skills/hf-assistant/SKILL.md) 的唯一入口由 `hf-framework` 更名为 `hf-assistant`，用于开发、调试和测试 HF 业务应用。48 个主题标识和 5 个示例保留，旧入口没有别名。请按[升级与回退说明](https://github.com/hyperf/hf-docs/blob/main/quick-start/skills.md#升级与回退)迁移安装、脚本和显式调用。
 - `hf update` 遇到无法识别或权限不安全的备份时，提示保留文件并核实来源。首次创建备份时，若其他工具已写入同名文件，更新会停止并保留该文件。帮助和 HF Skills 1.1.9 增补了[按提交升级与离线回退](https://github.com/hyperf/hf-docs/blob/main/quick-start/install.md#按提交升级工具并离线回退)的步骤和单份备份限制。
 - [`hf new --with rabbit`](https://github.com/hyperf/hf-docs/blob/main/services/queue.md#在应用骨架中加入-rabbitmq) 可随附 RabbitMQ 发布器和依赖。`rabbit.NewPublisherWithOptions` 支持按需声明持久化 topic 交换机、在无确认且非强制路由时复用通道，并可限制空闲连接关闭时间。
