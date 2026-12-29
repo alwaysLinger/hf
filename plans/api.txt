@@ -145,14 +145,30 @@ src/collection	func KeyBy[T any, K comparable](items []T, key func(T) K) map[K]T
 src/collection	func Map[T, U any](items []T, fn func(T) U) []U
 src/collection	type Group[K comparable, T any] struct
 src/components/database	const HFConfigTemplate untyped string = "{\"max_open\":16,\"max_idle\":4,\"lifetime\":\"3m\",\"idle_timeout\":\"0s\"}"
+src/components/database	field ConnectionOptions.DSN string config:"dsn"
+src/components/database	field ConnectionOptions.DialTimeout string config:"dial_timeout"
+src/components/database	field ConnectionOptions.IdleTimeout time.Duration config:"idle_timeout"
+src/components/database	field ConnectionOptions.Lifetime time.Duration config:"lifetime"
+src/components/database	field ConnectionOptions.MaxIdle int config:"max_idle"
+src/components/database	field ConnectionOptions.MaxOpen int config:"max_open"
+src/components/database	field ConnectionOptions.ReadAddrs string config:"read_addrs"
+src/components/database	field ConnectionOptions.ReadTimeout string config:"read_timeout"
+src/components/database	field ConnectionOptions.WriteAddrs string config:"write_addrs"
+src/components/database	field ConnectionOptions.WriteTimeout string config:"write_timeout"
 src/components/database	field Options.DSN string config:"dsn"
 src/components/database	field Options.IdleTimeout time.Duration config:"idle_timeout"
 src/components/database	field Options.Lifetime time.Duration config:"lifetime"
 src/components/database	field Options.MaxIdle int config:"max_idle"
 src/components/database	field Options.MaxOpen int config:"max_open"
 src/components/database	func ConfigProvider() map[string]any
+src/components/database	func ConnectionDefaults() map[string]any
 src/components/database	func Open(opts *Options) (*database/sql.DB, func() error, error)
+src/components/database	func OpenRouter(writer *database/sql.DB, opts *ConnectionOptions) (*database.Router, func() error, error)
+src/components/database	func OpenWriter(opts *ConnectionOptions) (*database/sql.DB, func() error, error)
+src/components/database	func PoolOptions(o *ConnectionOptions) *Options
+src/components/database	type ConnectionOptions struct
 src/components/database	type Options struct
+src/components/database	var ErrConnect error
 src/components/queue	const HFConfigTemplate untyped string = "{\"group\":\"registry\",\"idle\":\"30s\"}"
 src/components/queue	field Options.Group string config:"group"
 src/components/queue	field Options.Idle time.Duration config:"idle"

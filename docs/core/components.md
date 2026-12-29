@@ -21,7 +21,7 @@ go test -mod=readonly ./...
 
 | 选择项 | 可注入对象 | 配置路径和默认值 |
 | --- | --- | --- |
-| `database` | `*sql.DB` | `database.dsn`、`max_open=16`、`max_idle=4`、`lifetime=3m`、`idle_timeout=0s` |
+| `database` | `*sql.DB`、[`*database.Router`](../data/database.md#配置读写池和建连回退) | `database.dsn`、`max_open=16`、`max_idle=4`、`lifetime=3m`、`idle_timeout=0s` |
 | `redis` | `*redis.Client` | `redis.addr`、`password`、`prefix`、`db=0`、`dial_timeout=2s` |
 | `queue` | `*queue.Registry`、`*redisstream.Driver` | `queue.group=registry`、`queue.idle=30s`，使用共享 Redis 客户端 |
 | `sentry` | `*sentry.Integration` | `sentry.enabled=false`、`dsn`、`environment`、`release`、`capacity=256`、`logs=false`、`metrics=false`、`profile_labels=false` |
