@@ -1,0 +1,34 @@
+# 按消费语义选择消息代理
+
+为消息消费选择合适的代理？账本与旧消费者确认选 [hf-queue-recovery](hf-queue-recovery.md)。
+
+Select RabbitMQ, Kafka, NATS JetStream or NSQ for HF consumers.
+
+## 实施步骤
+
+1. 先查固定模块驱动，随附运行时可能缺少网络适配器。RabbitMQ 用 `rabbit.NewWithDeadLetter` 区分发布确认、成功 ACK 和永久失败拒收。Kafka 用 `kafka.New`，需要交接时允许取消处理器可选 `ConsumeRebalancing`，按分区核对下一偏移。
+2. NATS JetStream 预建流及显式确认的持久消费者，按 AckWait 核对重投和 AckFloor。NSQ 用 `nsq.NewWithLookupd` 发现消费节点，发布仍走固定地址。四者都要稳定消息 ID、先提交业务、再确认、停消费后关驱动。
+
+## 核验
+
+在目标版本运行 `go doc github.com/hyperf/hf/queue/nsq.NewWithLookupd`，区分传给发现端与发布端的地址。
+
+## 场景一 · 确认与持久接管
+
+- 前置 获准的独立 RabbitMQ 死信队列、Kafka 分区、复制的 JetStream 流，逐一实测。
+- 操作 Rabbit 处理器返回 `queue.Permanent(err)` 查死信。Kafka 和 NATS 各投 A、B，确认 A 后切主，恢复原订阅。
+- 预期 逐代理记录确认、持久位置和 B 的接收 ID，区分重复与丢失。缺环境单列未测。
+- 失败与清理 先核对选主与复制，停止消费、恢复拓扑，仅清理测试主题。
+
+## 场景二 · 发现与节点持久性
+
+- 前置 两个 nsqd 及 lookupd，持久主题和 Channel 已在各节点创建。
+- 操作 启动 `d.Consume(ctx, handle)` 后注册第二个节点，分别发布不同 ID，再停第一个节点。
+- 预期 第二节点仍可消费，第一个节点积压需其自身恢复，未确认发布不能自动改地址重发。
+- 失败与清理 核对通告地址，恢复节点并对账，取消消费后关闭驱动。
+
+## PHP 对照边界
+
+- 部分迁移 · `hyperf/amqp`、`hyperf/kafka`、`hyperf/nats`、`hyperf/nsq`
+
+主线手册 · [Kafka、NATS 与 NSQ](https://github.com/hyperf/hf-docs/blob/main/services/brokers.md) · [异步队列](https://github.com/hyperf/hf-docs/blob/main/services/queue.md)

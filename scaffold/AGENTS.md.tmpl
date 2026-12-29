@@ -6,6 +6,8 @@
 [[else]]
 `go.mod` 通过 `replace` 引用随附的 `framework/`。保留该目录，把业务改动放到应用模块中。
 [[end]]
+可用 `hf skills` 查看本项目已安装的 [HF Skills](https://github.com/hyperf/hf-docs/blob/main/quick-start/skills.md)。使用 Skills 1.1.0 时，先查看 `hf-framework/SKILL.md`，按任务打开 `references/` 下对应的主题和离线示例。给接口添加校验时，查 `hf-http` 和 `hf-validation` 两个主题。保留团队约定，勿直接改写 `hf skills` 管理的文件。
+
 ## 修改位置
 
 - `main.go` 负责启动和命令分发。将需要 HF 装配的业务包放在 `modules/` 下。
@@ -27,4 +29,4 @@
 1. 先补回归测试。格式化改动的 Go 源文件。更改声明或依赖关系后运行 `hf generate .`，检查生成的代码和清单差异。
 2. 运行 `hf check .`，再用 `go test -mod=readonly ./...` 测试。使用编译期切面时改用 `hf go test ./...`，涉及并发或资源释放时加 `-race`。
 3. 用 `hf describe routes` 核对声明。可用 `hf serve 127.0.0.1:9501` 启动，在另一终端执行 `curl -fsS http://127.0.0.1:9501/`，默认应返回 `{"method":"GET","message":"Hi, HF."}`。验证后停止服务。
-4. 新增、修改或移除功能时，同步更新受影响的开发文档、项目维护的 Skills 和关联说明。用 `hf skills` 查询已安装的技能，避免直接修改工具管理的文件。说明实际验证结果和未测范围。
+4. 新增、修改或移除功能时，同步更新受影响的开发文档、项目维护的 Skills 和关联说明。说明实际验证结果和未测范围。

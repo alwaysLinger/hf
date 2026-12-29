@@ -14,7 +14,9 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -95,21 +97,26 @@ func TestSkillsScopes(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(project, "go.mod"), mod, 0644); err != nil {
 		t.Fatal(err)
 	}
-	if got := skillsCommand(t, nil, false, "install", "--dry-run"); len(got.Changes) != 96 {
+	b := bundledSkills(t)
+	if got := skillsCommand(t, nil, false, "install", "--dry-run"); len(got.Changes) != len(b.Files) {
 		t.Fatal("bad plan", len(got.Changes))
 	}
 	if _, err := os.Stat(filepath.Join(project, ".agents")); !os.IsNotExist(err) {
 		t.Fatal("preview wrote files")
 	}
 	got := skillsCommand(t, nil, false, "install")
-	if got.InstalledVersion != bundledSkills(t).Version || got.Scope != "project" || len(got.Names) != 48 {
+	if got.InstalledVersion != b.Version || got.Scope != "project" || !slices.Equal(got.Names, []string{"hf-framework"}) {
 		t.Fatal(got)
+	}
+	var text bytes.Buffer
+	if err := runSkills(t.Context(), &text, nil, nil); err != nil || !strings.Contains(text.String(), "installed "+b.Version+" (1 skill)\n") {
+		t.Fatal(text.String(), err)
 	}
 	if len(skillsCommand(t, nil, false, "install", "--offline").Changes) != 0 {
 		t.Fatal("not idempotent")
 	}
 	skillsCommand(t, nil, false, "install", "--agent", "claude", "-g")
-	globalPath := filepath.Join(home, ".claude", "skills", "hf-project", "SKILL.md")
+	globalPath := filepath.Join(home, ".claude", "skills", "hf-framework", "SKILL.md")
 	if _, err := os.Stat(globalPath); err != nil {
 		t.Fatal(err)
 	}
@@ -143,7 +150,7 @@ func TestSkillsOnline(t *testing.T) {
 		t.Fatal(err)
 	}
 	b.Version = fmt.Sprintf("%d.%d.%d", major, minor, patch+1)
-	key := "hf-http/SKILL.md"
+	key := "hf-framework/references/hf-http.md"
 	b.Files[key] = append(b.Files[key], []byte("\nUpdated instructions.\n")...)
 	archive, err := skills.BuildArchive(b)
 	if err != nil {
@@ -154,12 +161,22 @@ func TestSkillsOnline(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	var broken atomic.Int32
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/index.json":
 			w.Write(signed)
 		case "/hf-skills-" + b.Version + ".zip":
-			w.Write(archive)
+			data := archive
+			switch broken.Load() {
+			case 1:
+				w.Header().Set("Content-Length", fmt.Sprint(len(archive)))
+				data = archive[:len(archive)/2]
+			case 2:
+				data = bytes.Clone(archive)
+				data[len(data)/2] ^= 1
+			}
+			w.Write(data)
 		default:
 			http.NotFound(w, r)
 		}
@@ -172,6 +189,15 @@ func TestSkillsOnline(t *testing.T) {
 	if got := skillsCommand(t, client, false, "update", "--check", "-g"); !got.UpdateAvailable || got.InstalledVersion != current || got.TargetVersion != b.Version {
 		t.Fatal(got)
 	}
+	for _, failure := range []int32{1, 2} {
+		broken.Store(failure)
+		skillsCommand(t, client, true, "update", "-g")
+		// A partial or mismatched archive must not change the installation or be reusable offline.
+		if got := skillsCommand(t, nil, false, "update", "-g", "--offline"); got.Status != "unchanged" || got.InstalledVersion != current || got.Previous != "" {
+			t.Fatalf("failed download affected local state: %+v", got)
+		}
+	}
+	broken.Store(0)
 	if got := skillsCommand(t, client, false, "update", "--dry-run", "-g"); len(got.Changes) != 1 {
 		t.Fatal(got)
 	}
@@ -254,7 +280,8 @@ func TestSkillsPinAndProjectLock(t *testing.T) {
 	if err := os.WriteFile("go.mod", []byte("module github.com/hyperf/hf\n"), 0644); err != nil {
 		t.Fatal(err)
 	}
-	current := bundledSkills(t).Version
+	b := bundledSkills(t)
+	current := b.Version
 	if got := skillsCommand(t, nil, false, "install", "--version", current, "--offline"); !got.Pinned || got.InstalledVersion != current {
 		t.Fatal("missing version pin")
 	}
@@ -278,19 +305,26 @@ func TestSkillsPinAndProjectLock(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := skillsCommand(t, nil, false, "install", "--offline")
-	if !got.Pinned || got.InstalledVersion != current || len(got.Names) != 48 || len(got.Changes) != 96 {
+	if !got.Pinned || got.InstalledVersion != current || !slices.Equal(got.Names, skills.Names(b.Files)) || len(got.Changes) != len(b.Files) {
 		t.Fatalf("incorrect lock restoration %v %d %d", got.Pinned, len(got.Names), len(got.Changes))
 	}
 }
 
 func TestSkillsFromSignedFile(t *testing.T) {
-	skillHome(t)
+	home := skillHome(t)
 	t.Chdir(t.TempDir())
 	pub, key, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
 		t.Fatal(err)
 	}
-	b := skills.Bundle{Version: "1.2.3", Files: map[string][]byte{"hf-demo/SKILL.md": []byte("---\nname: hf-demo\ndescription: demo\n---\n\nExample.\n")}}
+	// A small fixture in the previous layout. The lifecycle script can also
+	// exercise the complete 1.0.5 catalog with an actual previous CLI.
+	const oldPath = "hf-http/SKILL.md"
+	b := skills.Bundle{Version: "1.0.5", Files: map[string][]byte{
+		oldPath:                        []byte("---\nname: hf-http\ndescription: demo\n---\n\nExample.\n"),
+		"hf-http/references/checks.md": []byte("Previous checks.\n"),
+		"hf-project/SKILL.md":          []byte("---\nname: hf-project\ndescription: project\n---\n\nPrevious project guide.\n"),
+	}}
 	data, err := skills.BuildArchive(b)
 	if err != nil {
 		t.Fatal(err)
@@ -309,12 +343,75 @@ func TestSkillsFromSignedFile(t *testing.T) {
 	}
 	skillsCommand(t, nil, true, "install", "--from", "test.hfskills", "-g")
 	t.Setenv("HF_SKILLS_PUBLIC_KEY", base64.StdEncoding.EncodeToString(pub))
-	got := skillsCommand(t, nil, false, "install", "--from", "test.hfskills", "-g")
-	if got.InstalledVersion != b.Version || len(got.Names) != 1 {
+	current := bundledSkills(t)
+	plan := skillsCommand(t, nil, false, "install", "--from", "test.hfskills", "--dry-run", "-g")
+	if plan.Status != "preview" || plan.TargetVersion != b.Version || plan.Pinned || len(plan.Changes) != len(b.Files) {
+		t.Fatal("unexpected signed import preview", plan)
+	}
+	skillsCommand(t, nil, true, "install", "--from", "test.hfskills", "--version", current.Version, "-g")
+	got := skillsCommand(t, nil, false, "install", "--from", "test.hfskills", "--version", b.Version, "-g")
+	if got.InstalledVersion != b.Version || !got.Pinned || !slices.Equal(got.Names, []string{"hf-http", "hf-project"}) {
 		t.Fatal(got)
+	}
+	var text bytes.Buffer
+	if err := runSkills(t.Context(), &text, []string{"-g"}, nil); err != nil || !strings.Contains(text.String(), "installed "+b.Version+" (2 skills) [pinned]\n") {
+		t.Fatal(text.String(), err)
 	}
 	skillsCommand(t, nil, true, "install", "--offline", "-g")
 	if got := skillsCommand(t, nil, false, "-g"); got.InstalledVersion != b.Version {
 		t.Fatal("failed request affected installation")
 	}
+	t.Setenv("HF_SKILLS_PUBLIC_KEY", "")
+	if got := skillsCommand(t, nil, false, "update", "--offline", "-g"); got.Status != "pinned" {
+		t.Fatal("ignored existing pin", got)
+	}
+	root := filepath.Join(home, ".agents", "skills")
+	old := filepath.Join(root, oldPath)
+	entry := filepath.Join(root, "hf-framework", "SKILL.md")
+	update := []string{"update", "--offline", "--version", current.Version, "-g"}
+	verify := func(path string, want []byte) {
+		t.Helper()
+		if body, err := os.ReadFile(path); err != nil || !bytes.Equal(body, want) {
+			t.Fatalf("unexpected contents of %s: %v", path, err)
+		}
+	}
+	if err := os.Mkdir(filepath.Dir(entry), 0755); err != nil {
+		t.Fatal(err)
+	}
+	user := []byte("user-owned file")
+	if err := os.WriteFile(entry, user, 0644); err != nil {
+		t.Fatal(err)
+	}
+	if got := skillsCommand(t, nil, true, update...); !slices.Contains(got.Conflicts, "hf-framework") {
+		t.Fatal("unmanaged directory was not reported", got)
+	}
+	verify(entry, user)
+	verify(old, b.Files[oldPath])
+	// Moving the user's directory out of the way must allow a clean retry.
+	if err := os.Rename(filepath.Dir(entry), filepath.Join(root, "third-party")); err != nil {
+		t.Fatal(err)
+	}
+	preview := skillsCommand(t, nil, false, append(update, "--dry-run")...)
+	if preview.Status != "preview" || len(preview.Changes) != len(current.Files)+len(b.Files) {
+		t.Fatal("incomplete upgrade plan", preview)
+	}
+	verify(old, b.Files[oldPath])
+	got = skillsCommand(t, nil, false, update...)
+	if !slices.Equal(preview.Changes, got.Changes) || !got.Pinned || got.Previous != b.Version || got.InstalledVersion != current.Version {
+		t.Fatal("upgrade differs from preview", got)
+	}
+	verify(entry, current.Files["hf-framework/SKILL.md"])
+	if got := skillsCommand(t, nil, false, "update", "--rollback", "-g"); got.InstalledVersion != b.Version || !got.Pinned {
+		t.Fatal("rollback lost the prior pin", got)
+	}
+	for path, data := range b.Files {
+		verify(filepath.Join(root, path), data)
+	}
+	skillsCommand(t, nil, false, "uninstall", "-g")
+	for _, file := range []string{old, entry} {
+		if _, err := os.Stat(file); !os.IsNotExist(err) {
+			t.Fatal("left a managed file behind", file, err)
+		}
+	}
+	verify(filepath.Join(root, "third-party", "SKILL.md"), user)
 }

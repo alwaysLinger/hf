@@ -17,6 +17,7 @@ history:
 handbook:
 	bash .github/checks/core/verify-handbook.sh "$(HF_DOCS)" "$(HF_DOCS_SHA)"
 skills:
+	python3 -B .github/checks/skills/examples.py
 	bash .github/checks/skills/skills-lifecycle.sh
 	bash .github/checks/skills/skills-scenarios.sh
 generate:

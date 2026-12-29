@@ -130,7 +130,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: hyperf/hf-docs
-          ref: aa8bba6f3322e7df548bb915876f83fd1057e8cd
+          ref: 1be35fdcff924248cccecd2c584449240e511d86
           path: handbook
           persist-credentials: false
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
@@ -1065,7 +1065,9 @@ jobs:
         run: go test -race -count=1 ./internal/skills ./internal/skillpack ./cmd/hf -run 'Test(Skills|Source|Store|BundleBoundary|CatalogIdentity|CacheSequence|Pack)'
       - name: Install a fixed CLI and update only its skills in two independent applications
         run: bash .github/checks/skills/skills-lifecycle.sh
-      - name: Exercise eight offline skill combinations
+      - name: Run the five offline examples from the HF skill
+        run: python3 -B .github/checks/skills/examples.py
+      - name: Exercise eight offline topic combinations
         run: bash .github/checks/skills/skills-scenarios.sh
       - name: Test installed components and config publishing with MySQL and Redis
         if: github.event_name == 'push' && matrix.go == '1.27.0'

@@ -22,7 +22,7 @@
 
 ## 编码和测试
 
-- 新增、修改或移除功能时，必须在同一任务中更新 `hyperf/hf-docs` 的对应章节和索引，同步更新受影响的 Skills（`internal/skills/catalog/` 下的 `SKILL.md` 和 `references/`）、模板、README、CHANGELOG 与相关说明。核对命令、配置、示例、预期输出和限制。技能变更先升级 `catalog.version`，再运行 `python3 .github/checks/skills/skills-catalog.py --write`，复核清单和主题映射。
+- 新增、修改或移除功能时，必须在同一任务中更新 `hyperf/hf-docs` 的对应章节和索引，同步更新受影响的 HF 技能主题（`internal/skills/catalog/hf-framework/references/`）、模板、README、CHANGELOG 与相关说明。核对命令、配置、示例、预期输出和限制。技能变更先升级 `internal/skills/catalog.version`。入口约定写在 `internal/skills/SKILL.md.tmpl`，主题对应关系在 `internal/skills/testdata/routing.json`。按旧主题名维护参考页和验收场景，在 `example-*.md` 维护可运行示例。执行 `python3 .github/checks/skills/skills-catalog.py --write` 生成唯一的 `hf-framework/SKILL.md` 和清单，复核索引与摘要。无参数运行该命令只检查差异。
 - 先核对两仓身份、分支和本地改动。手册在目标仓提交并回读后，更新 CI 的手册固定提交，用 `make handbook HF_DOCS=/path/to/hf-docs HF_DOCS_SHA=<已审阅的完整提交号>` 检查链接、示例和 Skills。只执行可信提交中的验证代码。交付说明列出两仓提交、各自的验证和回退方式。如果权限受限，保留已有内容与可用入口，在 Issue 中列出未同步章节、原因和补做步骤。
 - 使用 `context.Context` 传递取消信号和调用范围。明确请求、子任务及应用资源的所有者。并发与资源改动要覆盖失败、取消、逆序释放及重复关闭。同步回调内部用 `RequestShutdown`，避免阻塞等待自身。
 - 修改声明、模板或生成器后，用 `make generate` 更新主应用需要变动的生成物。不要手改 `zz_hyperf*.go` 和装配清单。运行 `GOWORK=off go run ./cmd/hf check .`，在临时目录生成独立应用验证升级或新功能。
@@ -33,7 +33,7 @@
 ## 验证入口
 
 - `make verify` 执行本地静态检查与反例。`make check` 还运行工作区、竞态、适配器、API、独立应用和本地模块代理安装。先准备各模块所需依赖。两者均不读取相邻仓库或历史提交。
-- `make parity-audit` 核对组件用例的实际执行和跳过。`make skills` 在隔离目录测安装、更新、回退和消费项目。CI 的 `workflow_dispatch` 可按能力选择专项。真实服务只在独立、已授权的环境执行。
+- `make parity-audit` 核对组件用例的实际执行和跳过。`make skills` 在隔离目录测安装、更新、回退、消费项目和五份示例。可用 `python3 .github/checks/skills/skills-discovery.py /path/to/hf` 对照本地 Codex 的项目与全局发现结果，单独报告模型是否实际选用了技能。CI 的 `workflow_dispatch` 可按能力选择专项。真实服务只在独立、已授权的环境执行。
 - `make history` 从固定提交在临时目录校验文件和复算历史。浅检出须先按 `python3 .github/checks/history/replay-history.py -h` 准备对象。需要旧版构建和故障脚本时，在完整克隆执行 `python3 .github/checks/history/replay-history.py --verify-only --worktree /new/external/path`。历史短测从独立的 HF historical checks 工作流启动。历史回放不能替代当前验收，不得由短测自动启动正式长测。
 - 发行核查只运行 `verify`。原始 Beta 包的离线校验使用 `python3 .github/checks/release/original.py --archive /path/to/original.zip`。下载失败、缺卷或校验不一致时停止，保留现场。
 
