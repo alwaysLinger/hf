@@ -1,5 +1,5 @@
 . TestStarterComponents
-cache TestBudgetBounds
+cache TestBudgetBounds TestLocalLRUFixedTTL TestLocalConcurrentBound
 cmd/hf TestComponentPin TestComponentPublish TestComponentSwap TestLiveReverseMigration TestM15Components TestReverseDDL
 config TestComponentMounts TestComponentOverrides TestM16ProfileLayers
 data TestM37CommitOutcomes TestM37CommitReplyMySQL

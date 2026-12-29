@@ -2,6 +2,8 @@
 
 在目标版本运行 `go doc github.com/hyperf/hf/cache.Store.Remember`，检查加载回调如何接收取消和报告失败。
 
+在单进程用 `cache.NewLocal(2, 10*time.Second)`，从第 0 秒写 A、B，第 5 秒读 A，第 6 秒写 C。此时 B 应被淘汰，第 10 秒 A 过期、C 仍命中。可用 Go 的 `testing/synctest` 控制时间，无需 Redis。
+
 ## 场景一 · 旧加载器竞争
 
 - 前置 独立 Redis 前缀，用通道阻塞加载器。
