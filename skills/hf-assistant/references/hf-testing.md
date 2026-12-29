@@ -9,6 +9,8 @@ Write HF regression tests for HTTP, commands, cancellation and real services.
 1. 先写能失败的用例。纯业务直接测。用 `go list github.com/hyperf/hf/hftest` 核对项目依赖，若可用，在测试文件中用 `c := hftest.New(t, wired.Build)` 为每个测试构建和清理应用。旧应用可沿用 `wired.Build()`、`app.Call`、`app.HTTP.ServeHTTP`，用 `t.Cleanup` 检查 Close 错误。`t.Setenv` 与并行测试分开。网络断连、协议和真实依赖需单独环境。
 2. 检查 `hf check .`，按是否有编译期切面选 `go test -race -count=1 ./...` 或 `hf go test -race -count=1 ./...`。逐项列实际运行、失败、跳过、模拟、未测。缺平台或外部依赖需报告。
 
+需要可复现的数据时，在测试文件中使用 `hftest/factory`。用 `New` 定义每行，按顺序用 `State` 派生，传入固定时钟和起始编号。每次构造都要独立分配 map、切片和指针。见[订单示例](example-testing.md)。
+
 ## 核验
 
 在目标版本运行 `hf help check`，在独立项目中先核对装配，`wired` 的导入路径取自应用模块名。构造自定义请求用 `c.Do(req)`。仅对包含字段错误码的 422 JSON 响应使用 `hftest.AssertFieldError`，见[HTTP 示例](example-http.md)。用 `hftest.AssertCount` 核对数据库行数时显式传入执行器、仓库和租户过滤条件，已提交结果用隔离写库复查。

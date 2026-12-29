@@ -118,7 +118,8 @@ PY
     grep -q notes "$work/routes"
     "$hf" run ping hello | grep -Fx 'ping: hello'
     "$hf" build .
-    ./dist/app --help | grep -q ping
+    # Drain all help output so an early match cannot kill the app with SIGPIPE.
+    ./dist/app --help | grep -F ping >/dev/null
     test ! -e framework/internal/skills
     test ! -e framework/skills
     test ! -e dist/.agents

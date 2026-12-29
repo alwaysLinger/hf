@@ -9,6 +9,8 @@ Track dirty fields, preload relations and soft-delete HF models.
 1. `hf make model Product products id:uint64,category_id:uint64,title:string,deleted_at:nulltime` 与只读 MySQL 反查 `hf make model --from-db Product products` 在不同副本比较。核对主键、空值和转换，`orm.JSON[T]` 的 SQL NULL 与 JSON null 分开。
 2. `orm.New` 配 Key 和完整软删除选项，缺省删除可能物理删行。`Track` 使用独立快照，`Replace` 后按 SQL 列名看 `IsDirty`。事务内保存，On 事件可失败，外部通知放 AfterCommit。关联用 `orm.Batch` 配 `orm.HasMany`。
 
+用测试工厂写入隔离库时，在 `data.Within` 内调用 `factory.CreateMany(ctx, tx.Nested, rows, model.Create)`。SQL Server 传 `tx.NestedSQLServer`。复合键使用业务写入函数。保存点回滚成功时只撤销本批写入和提交钩子，已发生的外部操作无法撤回。检查最终事务状态，遇到 `Unknown` 或带回调错误的 `Committed` 不要自动重试。
+
 ## 核验
 
 在目标版本运行 `go doc github.com/hyperf/hf/orm.Options`，查清软删除列、判定、赋值及事件回调契约。

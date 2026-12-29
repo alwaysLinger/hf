@@ -635,6 +635,13 @@ hftest	func AssertStatus(t testing.TB, r *net/http/httptest.ResponseRecorder, wa
 hftest	func DecodeJSON[T any](r *net/http/httptest.ResponseRecorder) (T, error)
 hftest	func New(t testing.TB, build func() (*kernel.App, error)) *Client
 hftest	type Client struct
+hftest/factory	func (Factory[T]).Make(seq uint64) T
+hftest/factory	func (Factory[T]).MakeMany(first uint64, n int) ([]T, error)
+hftest/factory	func (Factory[T]).State(change func(*T)) Factory[T]
+hftest/factory	func CreateMany[T any](ctx context.Context, save Savepoint, rows []T, create func(context.Context, *data.Scope, T) error) error
+hftest/factory	func New[T any](build func(seq uint64) T) Factory[T]
+hftest/factory	type Factory[T any] struct
+hftest/factory	type Savepoint func(context.Context, func(*data.Scope) error) error
 httpclient	field HTTP2Config.AllowH2C bool
 httpclient	field HTTP2Config.TLS *crypto/tls.Config
 httpclient	field HTTP2Config.Timeout time.Duration

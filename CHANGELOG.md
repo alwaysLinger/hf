@@ -4,6 +4,7 @@
 
 以下功能需要使用当前主线源码，未包含在 `v0.1.0-beta.1` 候选包内。
 
+- 新增 [`hftest/factory` 测试数据工厂](https://github.com/hyperf/hf-docs/blob/main/data/orm.md#在测试中批量创建商品)。用指定序号生成数据，派生状态互相独立。通过现有事务保存点批量写入，某行失败时撤销本批写入和提交钩子。HF Skills 1.2.3 增加可执行的订单示例。
 - 增加 [Go 与 PHP Hyperf 多路复用 RPC 双向互通检查](https://github.com/hyperf/hf-docs/blob/main/services/rpc.md#在本机验证双向互通)。`make multiplex-interop` 分别使用上游 PHP 客户端和服务端，检查同一连接上的乱序响应、心跳、错误及上下文隔离。
 - 新增 [`hftest` 应用测试包](https://github.com/hyperf/hf-docs/blob/main/quick-start/testing.md)。在测试中用 `hftest.New(t, wired.Build)` 复用同一应用执行 HTTP 请求和命令，核对响应、字段错误和数据库行数，测试结束时自动关闭应用。新建离线项目随附此包，旧项目保留原测试入口。HF Skills 1.2.1 同步更新测试示例。
 - [HF Skills 1.2.0](skills/hf-assistant/SKILL.md) 的唯一入口由 `hf-framework` 更名为 `hf-assistant`，用于开发、调试和测试 HF 业务应用。48 个主题标识和 5 个示例保留，旧入口没有别名。请按[升级与回退说明](https://github.com/hyperf/hf-docs/blob/main/quick-start/skills.md#升级与回退)迁移安装、脚本和显式调用。

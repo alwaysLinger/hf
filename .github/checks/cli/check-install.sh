@@ -51,19 +51,25 @@ package main
 import (
     "context"
     "net/http/httptest"
+    "strconv"
     "testing"
     "example.org/pinned/wired"
     "github.com/hyperf/hf/graphql"
     "github.com/hyperf/hf/hftest"
+    "github.com/hyperf/hf/hftest/factory"
 )
 
 func TestPinnedApp(t *testing.T) {
     t.Setenv("HF_ORDER_DIR", t.TempDir())
     c := hftest.New(t, wired.Build)
-    r := c.Do(httptest.NewRequestWithContext(t.Context(), "GET", "/orders/42", nil))
-    hftest.AssertStatus(t, r, 200)
-    got, err := c.Call(t.Context(), "order", "42")
-    if err != nil || got != r.Body.String() { t.Fatal("order result mismatch", err) }
+    ids, err := factory.New(func(id uint64) string { return strconv.FormatUint(id, 10) }).MakeMany(42, 2)
+    if err != nil || len(ids) != 2 || ids[0] != "42" || ids[1] != "43" { t.Fatal("order sequence", err) }
+    for _, id := range ids {
+        r := c.Do(httptest.NewRequestWithContext(t.Context(), "GET", "/orders/"+id, nil))
+        hftest.AssertStatus(t, r, 200)
+        got, err := c.Call(t.Context(), "order", id)
+        if err != nil || got != r.Body.String() { t.Fatal("order result mismatch", err) }
+    }
 }
 
 func TestOptionalExtension(t *testing.T) {
@@ -74,11 +80,16 @@ func TestOptionalExtension(t *testing.T) {
 }
 GO
 go list -mod=mod -deps -test ./... >/dev/null
+go list -mod=readonly -deps . > "$work/production-deps"
+if grep -Fq "$module/hftest" "$work/production-deps"; then
+    echo "production entry point depends on hftest" >&2
+    exit 1
+fi
 go mod verify
 go test -mod=readonly -race -count=1 ./...
 go build -mod=readonly -trimpath -o "$work/consumer" .
 [[ "$("$work/consumer" notify 42)" == "handled notify:42" ]]
-echo "installed from local proxy; version pin, hftest, optional GraphQL and clean consumer passed"
+echo "installed from local proxy; version pin, hftest, factory, optional GraphQL and clean consumer passed"
 previous=${HF_UPGRADE_SOURCE:-${HF_M6_SOURCE:-}}
 if [[ -n $previous ]]; then
     # The archived releases still have their CLI and templates under src/.

@@ -25,14 +25,18 @@ func TestRuntimePackageLayout(t *testing.T) {
 			t.Fatalf("unexpected runtime layout for %q: %v", version, err)
 		}
 		if version == "" {
-			dir := filepath.Join(root, "framework", "hftest")
-			files, err := os.ReadDir(dir)
-			if err != nil || len(files) == 0 {
-				t.Fatalf("missing offline hftest package: %v", err)
-			}
-			for _, file := range files {
-				if strings.HasSuffix(file.Name(), "_test.go") {
-					t.Errorf("framework test copied into consumer: %s", file.Name())
+			for _, pkg := range []string{"hftest", "hftest/factory"} {
+				files, err := filepath.Glob(filepath.Join(root, "framework", pkg, "*.go"))
+				if err != nil {
+					t.Fatal(err)
+				}
+				if len(files) == 0 {
+					t.Fatalf("missing offline %s package", pkg)
+				}
+				for _, file := range files {
+					if strings.HasSuffix(file, "_test.go") {
+						t.Errorf("framework test copied into consumer: %s", file)
+					}
 				}
 			}
 		}

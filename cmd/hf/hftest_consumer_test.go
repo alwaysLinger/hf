@@ -48,6 +48,7 @@ const ordersHFTestProbe = `package main
 
 import (
 	"errors"
+	"strconv"
 	"testing"
 
 	"example.org/shop/modules/orders"
@@ -55,6 +56,7 @@ import (
 	"example.org/shop/wired"
 	"github.com/hyperf/hf/di"
 	"github.com/hyperf/hf/hftest"
+	"github.com/hyperf/hf/hftest/factory"
 )
 
 func TestHFTestConsumer(t *testing.T) {
@@ -62,17 +64,27 @@ func TestHFTestConsumer(t *testing.T) {
 	c := hftest.New(t, wired.Build)
 	state, err := di.Get[*store.State](c.App().Container)
 	if err != nil { t.Fatal(err) }
-	bad, err := c.JSON(t.Context(), "POST", "/orders", orders.Request{ID: "42", Amount: "0.00"})
+	base := factory.New(func(id uint64) orders.Request {
+		return orders.Request{ID: strconv.FormatUint(id, 10), Amount: "1.23"}
+	})
+	invalid := base.State(func(r *orders.Request) { r.Amount = "0.00" })
+	bad, err := c.JSON(t.Context(), "POST", "/orders", invalid.Make(42))
 	if err != nil { t.Fatal(err) }
 	hftest.AssertFieldError(t, bad, "amount", "amount")
 	if state.Opens.Load() != 0 { t.Fatal("invalid order initialized the receipt resource") }
 
-	r, err := c.JSON(t.Context(), "POST", "/orders", orders.Request{ID: "42", Amount: "1.23"})
-	if err != nil { t.Fatal(err) }
-	hftest.AssertStatus(t, r, 201)
-	got, err := c.Call(t.Context(), "receipt", "42")
-	if err != nil || got != r.Body.String() || state.Opens.Load() != 1 {
-		t.Fatal("HTTP and command did not share the newly created receipt", err)
+	rows, err := base.MakeMany(42, 2)
+	if err != nil || len(rows) != 2 || rows[0].ID != "42" || rows[1].ID != "43" {
+		t.Fatal("unexpected order sequence", err)
+	}
+	for _, row := range rows {
+		r, err := c.JSON(t.Context(), "POST", "/orders", row)
+		if err != nil { t.Fatal(err) }
+		hftest.AssertStatus(t, r, 201)
+		got, err := c.Call(t.Context(), "receipt", row.ID)
+		if err != nil || got != r.Body.String() || state.Opens.Load() != 1 {
+			t.Fatal("HTTP and command did not share the newly created receipt", err)
+		}
 	}
 
 	var other *store.State

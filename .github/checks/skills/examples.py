@@ -44,6 +44,8 @@ EXAMPLES = {
     "testing": [
         "HF_HTTP_MAX_JSON_BYTES=bad go test -count=1 -v -run '^TestApp$' .",
         "HF_HTTP_MAX_JSON_BYTES=1048576 go test -count=1 -v -run '^TestApp$' .",
+        ("orders_test.go", "b8281d2f6b3c025900f1156512fb2cb9c05b164d9e5bf2523abad150a3850e8f"),
+        "go test -count=1 -v -run '^TestOrderFactory$' .",
     ],
 }
 
