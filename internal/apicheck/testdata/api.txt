@@ -1166,6 +1166,7 @@ session	type Options struct
 session	type Session struct
 session	var ErrClosed error
 session	var ErrConflict error
+skills	func Files() io/fs.FS
 snowflake	const EpochMS int64 = 1560960000000
 snowflake	field Meta.DC int64 json:"dc"
 snowflake	field Meta.Epoch int64 json:"epoch"

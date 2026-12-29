@@ -9,8 +9,8 @@ from hashlib import sha256
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-CATALOG = ROOT / "internal/skills/catalog"
-DATA = CATALOG.parent / "testdata"
+CATALOG = ROOT / "skills"
+DATA = ROOT / "internal/skills/testdata"
 ENTRY = "hf-framework/SKILL.md"
 EXAMPLES = ("project", "http", "database", "queue", "testing")
 HANDBOOK = "https://github.com/hyperf/hf-docs/blob/main/"
@@ -82,7 +82,7 @@ def local_links(text, known, origin):
 
 
 def render(matrix):
-    template = read(CATALOG.parent / "SKILL.md.tmpl")
+    template = read(DATA.parent / "SKILL.md.tmpl")
     groups = {}
     for name, item in matrix.items():
         link = f"[{name} · {title(reference(name))}](references/{name}.md)"
@@ -154,7 +154,7 @@ def check(name, item, matrix, status, scenarios):
 
 
 def manifest(paths, write, entry=None):
-    version = read(CATALOG.parent / "catalog.version").strip()
+    version = read(CATALOG / "catalog.version").strip()
     require(re.fullmatch(r"(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}", version), "version")
     files = {}
     for name in sorted(paths):
@@ -193,13 +193,15 @@ def main():
     for language in ("zh", "en"):
         require(len({item[language] for item in matrix.values()}) == 48, f"duplicate {language} prompt")
     status = inventory(matrix, args.manual)
-    require(CATALOG.is_dir() and not CATALOG.is_symlink(), "missing internal/skills/catalog")
+    require(CATALOG.is_dir() and not CATALOG.is_symlink(), "missing skills directory")
     require(all(re.fullmatch("hf-[a-z-]+", k) for k in matrix), "invalid topic name")
     refs = {f"{k}.md" for k in matrix} | {f"example-{k}.md" for k in EXAMPLES}
     paths = {f"hf-framework/references/{name}" for name in refs}
     actual = set()
     for path in CATALOG.rglob("*"):
         require(not path.is_symlink(), f"symlink in catalog: {path}")
+        if path.is_file() and path.relative_to(CATALOG).as_posix() in {"catalog.version", "embed.go"}:
+            continue
         if not path.is_dir():
             actual.add(path.relative_to(CATALOG).as_posix())
     require(actual - {ENTRY} == paths, f"unknown or missing files: {(actual - {ENTRY}) ^ paths}")

@@ -50,7 +50,7 @@ scenario() {
   local skill page
   for skill in "$@"; do
     page="hf-framework/references/hf-$skill.md"
-    cmp "$work/shop/.agents/skills/$page" "$root/internal/skills/catalog/$page"
+    cmp "$work/shop/.agents/skills/$page" "$root/skills/$page"
     grep -Fq "(references/hf-$skill.md)" "$work/shop/.agents/skills/hf-framework/SKILL.md"
   done
 }
