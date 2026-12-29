@@ -17,6 +17,7 @@ const mainBuild = "v0.0.0-20261228063122-c4198228852f"
 func TestUpdateOptions(t *testing.T) {
 	for _, args := range [][]string{
 		{"--force", "--check"}, {"--force", "--rollback"}, {"--force=false"}, {"--force", "--json"},
+		{"-f", "--check"}, {"--rollback", "-f"}, {"-f=false"}, {"-f", "--json"},
 		{"--json"}, {"--check", "--rollback"}, {"--rollback", "--channel", "stable"},
 		{"--version", "v1.0.0", "--channel", "main"}, {"--channel", "beta"}, {"--channel="},
 		{"--check", "foo"}, {"--version", "main"}, {"--version", "v1.2"},
@@ -32,6 +33,19 @@ func TestUpdateOptions(t *testing.T) {
 		{"--version=v1.2.0-beta.1"}, {"--channel=stable"}, {"--check", "--channel", "main"}} {
 		if _, err := parseUpdate(args); err != nil {
 			t.Errorf("%v: %v", args, err)
+		}
+	}
+}
+
+func TestUpdateForceAlias(t *testing.T) {
+	for _, args := range [][]string{nil, {"--channel", "main"}, {"--channel=stable"}, {"--version", mainBuild}} {
+		long, err := parseUpdate(append(args, "--force"))
+		if err != nil || !long.force {
+			t.Fatalf("expected --force with %v: %+v, %v", args, long, err)
+		}
+		short, err := parseUpdate(append([]string{"-f"}, args...))
+		if err != nil || short != long {
+			t.Errorf("-f with %v: got %+v, %v, want %+v", args, short, err, long)
 		}
 	}
 }

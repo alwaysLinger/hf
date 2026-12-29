@@ -17,7 +17,7 @@ hf version
 
 旧项目如果仍导入 `github.com/hyperf/hf/src/...`，请先阅读[包路径迁移与回退指南](https://github.com/hyperf/hf-docs/blob/main/quick-start/install.md#从-src-布局迁移)。
 
-安装后可用 `hf update --check` 检查新版本，执行 `hf update` 更新命令行工具。已有应用的依赖保持不变。详见[版本选择、重装与回滚](https://github.com/hyperf/hf-docs/blob/main/quick-start/cli.md#更新-hf)。
+安装后可用 `hf update --check` 检查新版本，执行 `hf update` 更新命令行工具。如需重装相同版本，使用 `hf update --force` 或 `hf update -f`。已有应用的依赖保持不变。详见[版本选择、重装与回滚](https://github.com/hyperf/hf-docs/blob/main/quick-start/cli.md#更新-hf)。
 
 ## 快速创建项目
 
@@ -53,7 +53,15 @@ curl -fsS http://127.0.0.1:9501/
 
 再次构建时，可用 [`hf build --force`](https://github.com/hyperf/hf-docs/blob/main/quick-start/cli.md#覆盖构建) 替换校验通过的旧产物。需要保留旧版本时，请先移走 `dist/`。
 
-新项目的 `AGENTS.md` 说明项目结构和验证步骤。可在应用目录用 `hf skills install` 安装 [HF 编程助手技能](https://github.com/hyperf/hf-docs/blob/main/quick-start/skills.md)，全局安装加 `-g`。运行 `hf skills` 查看已装版本。Skills 1.1.0 从 `hf-framework` 进入，按任务查阅[主题和离线示例](https://github.com/hyperf/hf-docs/blob/main/quick-start/skills.md#按任务查阅离线示例)。使用旧版技能的项目可[单独更新与回退](https://github.com/hyperf/hf-docs/blob/main/quick-start/skills.md#升级与回退)。
+## AI 编程助手
+
+新项目的 `AGENTS.md` 说明项目结构和验证步骤。运行 `hf skills install` 安装到当前应用，全局安装加 `-g`。用 `hf skills` 查看版本。唯一入口 [hf-framework](skills/hf-framework/SKILL.md) 按任务索引 [48 个主题和 5 份离线示例](skills/hf-framework/references/)。已有安装请先[更新 CLI，再升级或回退技能](https://github.com/hyperf/hf-docs/blob/main/quick-start/skills.md#升级与回退)。
+
+团队也可[使用 npx 安装](https://github.com/hyperf/hf-docs/blob/main/quick-start/skills.md#使用-npx-安装)。同一目录只用一种工具管理。
+
+~~~sh
+npx skills add hyperf/hf --skill hf-framework
+~~~
 
 ## 版本与迁移
 

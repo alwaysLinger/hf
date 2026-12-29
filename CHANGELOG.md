@@ -4,6 +4,8 @@
 
 以下功能需要使用当前主线源码，未包含在 `v0.1.0-beta.1` 候选包内。
 
+- [HF Skills 1.1.1](skills/hf-framework/SKILL.md) 的源码移到根目录 `skills/`，可用 `hf skills` 管理，也可[通过 npx 安装](https://github.com/hyperf/hf-docs/blob/main/quick-start/skills.md#使用-npx-安装)。旧 CLI 无法从新目录在线更新，请先升级 CLI。已有受管安装可原地升级。
+- [`hf update -f`](https://github.com/hyperf/hf-docs/blob/main/quick-start/cli.md#更新-hf) 与 `hf update --force` 等价，可强制重装选定版本。HF Skills 1.1.1 同步更新了 `hf-cli` 主题。
 - [HF Skills 1.1.0](https://github.com/hyperf/hf-docs/blob/main/quick-start/skills.md#升级与回退) 将 1.0.5 的 48 个独立技能合并为 `hf-framework`，旧名称保留为主题名。请把显式选择旧技能的配置改为选择 `hf-framework` 并指定主题。随包提供 5 个离线示例。升级前用 `hf skills update --dry-run` 核对文件变化，升级后可用 `hf skills update --rollback` 恢复上一版。
 - **破坏性变更**　框架源码移到仓库根目录，主模块仍为 `github.com/hyperf/hf`。根包由 `bundle` 改名为 `hf`。子包导入路径去掉 `/src`，CLI 改用 `go install github.com/hyperf/hf/cmd/hf@main`。旧项目可固定到迁移前的提交 `605c490`，按[升级与回退步骤](https://github.com/hyperf/hf-docs/blob/main/quick-start/install.md#从-src-布局迁移)同步更新依赖、随附运行时和装配代码。
 - [开发手册](https://github.com/hyperf/hf-docs/blob/main/README.md)已迁至独立仓库。项目指南和 HF Skills 1.0.5 提供对应章节的入口。

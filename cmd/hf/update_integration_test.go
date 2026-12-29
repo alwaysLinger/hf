@@ -137,7 +137,10 @@ func main() {
 	if len(entries) != 1 {
 		t.Fatalf("check or invalid candidate left files behind: %v", entries)
 	}
-	for _, args := range [][]string{{"update", "--force"}, {"update", "--version", stable, "--force"}} {
+	for _, args := range [][]string{
+		{"update", "--force"}, {"update", "-f"},
+		{"update", "--version", stable, "--force"}, {"update", "--version", stable, "-f"},
+	} {
 		out, log := run(true, args...)
 		if strings.ContainsAny(log, "\r\x1b") || strings.Contains(out, "/5]") {
 			t.Fatalf("unexpected non-terminal progress: stdout %q, stderr %q", out, log)

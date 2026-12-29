@@ -68,7 +68,7 @@ def main():
     if not shutil.which("codex"):
         parser.error("this optional check requires the Codex CLI")
     root = Path(__file__).resolve().parents[3]
-    page = root / "internal/skills/catalog/hf-framework/SKILL.md"
+    page = root / "skills/hf-framework/SKILL.md"
     expected = {"hf-framework": page.read_text().splitlines()[2].removeprefix("description: ")}
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp).resolve()
