@@ -66,6 +66,10 @@ services-nacos:
 services-consul:
 	bash .github/checks/services/services-check.sh consul
 
+.PHONY: consul-interop
+consul-interop:
+	bash .github/checks/services/consul-interop.sh
+
 .PHONY: multiplex-interop
 multiplex-interop:
 	bash .github/checks/services/protocols-interop.sh multiplex
