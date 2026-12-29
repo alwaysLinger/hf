@@ -30,6 +30,12 @@ func run(args []string) error {
 		return writeHelp(os.Stdout, nil)
 	}
 	switch args[0] {
+	case "aop-tool":
+		return runAOPTool(args[1:])
+	case "aop":
+		return runAOPInspect(args[1:])
+	case "go":
+		return runAOPGo(args[1:])
 	case "help":
 		return writeHelp(os.Stdout, args[1:])
 	case "list":
@@ -130,7 +136,7 @@ func main() {
 		err = run(os.Args[1:])
 	}
 	if err != nil {
-		if code, ok := err.(applicationExit); ok {
+		if code, ok := errors.AsType[applicationExit](err); ok {
 			os.Exit(int(code))
 		}
 		fmt.Fprintln(os.Stderr, err)

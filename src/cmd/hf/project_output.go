@@ -110,6 +110,9 @@ func (o *projectOutput) checkProject(args []string) error {
 	if err != nil {
 		return assemblyFailure(err)
 	}
+	if _, err := checkAOP(dir); err != nil {
+		return assemblyFailure(err)
+	}
 	return o.assembly(dir, plan)
 }
 

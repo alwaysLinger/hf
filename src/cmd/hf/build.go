@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	internalaop "github.com/hyperf/hf/src/internal/aop"
 	"github.com/hyperf/hf/src/internal/compiler"
 )
 
@@ -40,7 +41,7 @@ func (o *projectOutput) build(args []string) error {
 	if err := checkBuildDestination(dest); err != nil {
 		return err
 	}
-	plan, err := checkedBuildPlan(root)
+	plan, usesAOP, err := checkedBuildPlan(root)
 	if err != nil {
 		return err
 	}
@@ -50,7 +51,7 @@ func (o *projectOutput) build(args []string) error {
 	}
 	defer os.RemoveAll(stage)
 	app := filepath.Join(stage, "app")
-	if err := buildExecutable(root, app, plan); err != nil {
+	if err := buildExecutable(root, app, plan, usesAOP); err != nil {
 		return diagnostic("build_failed", "Could not compile the application.", "Check the application sources and Go build flags.", err)
 	}
 
@@ -95,41 +96,66 @@ func checkBuildDestination(dest string) error {
 
 // A non-main package would build an archive. Also refuse Go embed patterns
 // that would silently compile the project's runtime config into the binary.
-func checkBuildInputs(root string) error {
-	b, err := goOutput(root, "list", "-mod=readonly", "-deps", "-json=DepOnly,Name,Dir,EmbedFiles", ".")
+// Returns whether the build graph uses compile-time AOP.
+func checkBuildInputs(root string) (bool, error) {
+	b, err := goOutput(root, "list", "-mod=readonly", "-deps", "-json=DepOnly,ImportPath,Name,Dir,EmbedFiles,GoFiles,CgoFiles,Module", ".")
 	if err != nil {
-		return err
+		return false, err
 	}
 	secrets := os.Getenv("HF_SECRETS_DIR")
 	if secrets != "" {
 		if !filepath.IsAbs(secrets) {
-			return errors.New("hf build: HF_SECRETS_DIR requires an absolute path")
+			return false, errors.New("hf build: HF_SECRETS_DIR requires an absolute path")
 		}
 		if resolved, err := filepath.EvalSymlinks(secrets); err == nil {
 			secrets = resolved
 		} else if !os.IsNotExist(err) {
-			return errors.New("hf build: cannot check mounted secret path")
+			return false, errors.New("hf build: cannot check mounted secret path")
 		}
 	}
 	main := false
+	usesAOP := false
 	dec := json.NewDecoder(bytes.NewReader(b))
 	for dec.More() {
 		var pkg struct {
 			DepOnly    bool
+			ImportPath string
 			Name, Dir  string
 			EmbedFiles []string
+			GoFiles    []string
+			CgoFiles   []string
+			Module     *struct{ Main bool }
 		}
 		if err := dec.Decode(&pkg); err != nil {
-			return err
+			return false, err
 		}
 		if !pkg.DepOnly && pkg.Name == "main" {
 			main = true
+		}
+		if pkg.ImportPath == internalaop.RuntimePath {
+			usesAOP = true
+		} else if !usesAOP && pkg.Module != nil && pkg.Module.Main {
+			for _, list := range [][]string{pkg.GoFiles, pkg.CgoFiles} {
+				for _, name := range list {
+					data, err := os.ReadFile(filepath.Join(pkg.Dir, name))
+					if err != nil {
+						return false, err
+					}
+					if internalaop.HasDirective(data) {
+						usesAOP = true
+						break
+					}
+				}
+				if usesAOP {
+					break
+				}
+			}
 		}
 		for _, file := range pkg.EmbedFiles {
 			full := filepath.Join(pkg.Dir, file)
 			if secrets != "" {
 				if part, err := filepath.Rel(secrets, full); err == nil && filepath.IsLocal(part) {
-					return errors.New("hf build: mounted secrets must not be embedded")
+					return false, errors.New("hf build: mounted secrets must not be embedded")
 				}
 			}
 			rel, err := filepath.Rel(root, full)
@@ -138,23 +164,29 @@ func checkBuildInputs(root string) error {
 			}
 			base := filepath.Base(rel)
 			if strings.HasPrefix(filepath.ToSlash(rel), "config/") || strings.HasPrefix(filepath.ToSlash(rel), "secrets/") || base == ".env" || strings.HasPrefix(base, ".env.") {
-				return errors.New("hf build: runtime configuration must not be embedded")
+				return false, errors.New("hf build: runtime configuration must not be embedded")
 			}
 		}
 	}
 	if !main {
-		return errors.New("hf build: expected a main package in the project root")
+		return false, errors.New("hf build: expected a main package in the project root")
 	}
-	return nil
+	return usesAOP, nil
 }
 
-func checkedBuildPlan(root string) (*compiler.Plan, error) {
+func checkedBuildPlan(root string) (*compiler.Plan, bool, error) {
 	plan, err := compiler.Generate(root, true)
 	if err != nil {
-		return nil, assemblyFailure(fmt.Errorf("check assembly before build: %w\nFor stale assembly, run hf generate %q.", err, root))
+		return nil, false, assemblyFailure(fmt.Errorf("check assembly before build: %w\nFor stale assembly, run hf generate %q.", err, root))
 	}
-	if err := checkBuildInputs(root); err != nil {
-		return nil, diagnostic("invalid_build_inputs", "Build input validation failed.", "Check the main package and keep configuration and secrets out of embedded files.", err)
+	usesAOP, err := checkBuildInputs(root)
+	if err != nil {
+		return nil, false, diagnostic("invalid_build_inputs", "Build input validation failed.", "Check the main package and keep configuration and secrets out of embedded files.", err)
 	}
-	return plan, nil
+	if usesAOP {
+		if err := internalaop.Check(root, []string{"-mod=readonly"}, "."); err != nil {
+			return nil, false, fmt.Errorf("check aop before build: %w", err)
+		}
+	}
+	return plan, usesAOP, nil
 }

@@ -136,11 +136,11 @@ func compileProject(root string, mode []string) error {
 		}
 		return compileDev(root, out, mode[1:])
 	}
-	plan, err := checkedBuildPlan(root)
+	plan, usesAOP, err := checkedBuildPlan(root)
 	if err != nil {
 		return err
 	}
-	return buildExecutable(root, out, plan)
+	return buildExecutable(root, out, plan, usesAOP)
 }
 
 func waitApplication(cmd *exec.Cmd, interrupts <-chan os.Signal) error {

@@ -12,6 +12,9 @@
 | [诊断本机环境](#环境诊断与-json-输出) | `hf doctor --system`、`hf doctor --system --json` | 可在项目外执行 |
 | [从源码查应用命令](#从源码查询应用命令) | `hf list --app [--json] [DIR]`、`hf help --app NAME [DIR]` | 应用源码、本地 Go 工具链、已就绪的依赖和最新装配 |
 | [从源码运行应用](#从源码运行应用) | `hf run COMMAND [ARG...]`、`hf serve [地址]` | 最新装配、本机 Go 工具链和应用所需配置 |
+| 带编译期 AOP 运行与测试 | `hf go run`、`hf go test`、`hf go build` | 使用 `src/aop` 或 `//hyperf:before` / `//hyperf:aspect` 的项目 |
+| 排查编译期 AOP 绑定与生成入口 | `hf aop explain`、`hf aop usages`、`hf aop preview` | 项目源码与 Go 工具链 |
+| 生成切面和同步快照 | `hf aop gen`、`hf aop sync`、`hf aop clean` | 参见[编译期 AOP 手册](../core/aop-examples.md) |
 | [监听保存并重启服务](#开发时自动重启) | `hf dev`、`hf dev --with jobs:run` | 可写的项目源码、本机 Go 工具链，按需启动 Redis |
 | 查部署包有哪些命令 | `./dist/app --help`、`./dist/app --help --json` | 用新版 `hf build` 构建的二进制 |
 | 查部署包中一个命令的用法 | `./dist/app serve -h`、`./dist/app app:info --help` | 业务命令要已注册。传入字面值见[应用帮助](#查看应用帮助) |
@@ -98,6 +101,19 @@ hf version
 | `hf make model`、`hf make migration` | 根据表结构生成模型或迁移，见[模型](../data/orm.md)和[迁移](../data/migrations.md) |
 
 `hf make` 会更新装配。手工添加声明后运行 `hf generate .`。可直接修改生成器创建的业务源码。`hf generate .` 维护 `wired/zz_hyperf.gen.go` 和 `wired/manifest.json`。如需单独刷新一个包的 `zz_hyperf_weave.gen.go`，可运行 `hf weave ./modules/orders`，将路径替换为实际使用切面的包。
+
+## 编译期切面的文件操作
+
+以下命令使用[迁移后的 Reader](../core/aop-migration.md)。生成模板默认选择当前包。同步和清理默认选择 `./...`，可传包路径缩小范围。
+
+~~~sh
+hf aop gen --kind around --name Audit --dry-run ./modules/catalog Reader.ReadOne
+hf aop sync ./modules/catalog
+hf aop sync --check ./modules/catalog
+hf aop clean ./modules/catalog
+~~~
+
+去掉 `--dry-run` 会创建切面源码。`sync` 将预览写入注释，`--check` 只检查是否过期，`clean` 移除注释。编译参数 `--aop-annotate` 紧跟 `hf go build`、`hf go run` 或 `hf go test`，会在构建前同步整个 `./...`。普通构建无需快照。
 
 ## 环境诊断与 JSON 输出
 
@@ -221,7 +237,8 @@ hf describe aspects --json
 
 - 路由按路径和方法排序，列出处理函数与相对源码位置。`--method` 忽略大小写，`--path /users` 可匹配 `/users` 和 `/users/{id}`，不会匹配 `/users2`。
 - 监听器按匹配到的事件类型展开，再按优先级从高到低排列，同优先级保留注册顺序。
-- 切面按声明顺序列出织入目标和规则，具体方法的最终调用顺序还要核对生成的包装代码。
+- `hf describe aspects` 仅展示 weave 声明。编译期切面用 `hf aop explain [PACKAGE] TARGET` 查看顺序，用 `hf aop usages [PACKAGE] NAME` 反查切面或注解，用 `hf aop preview [PACKAGE] TARGET` 预览入口。三者默认扫描 `./...`。
+- weave 切面按声明顺序列出织入目标和规则，具体方法的最终调用顺序还要核对生成的包装代码。
 - 三种查询均支持 `--json`，无匹配时返回空数组。需要查看完整装配或某个入口的依赖链时，用 `hf inspect` 或 `hf explain`。
 
 ## 查找问题

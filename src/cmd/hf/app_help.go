@@ -64,7 +64,7 @@ func applicationHelp(plan *compiler.Plan) (appHelp, error) {
 
 // Add one virtual source file to package main. Keep both the backing file and
 // the overlay out of the application, including its embed patterns and dist.
-func buildExecutable(root, output string, plan *compiler.Plan) error {
+func buildExecutable(root, output string, plan *compiler.Plan, usesAOP bool) error {
 	help, err := applicationHelp(plan)
 	if err != nil {
 		return err
@@ -75,15 +75,19 @@ func buildExecutable(root, output string, plan *compiler.Plan) error {
 	} else if !os.IsNotExist(err) {
 		return err
 	}
-	// An explicit build flag would silently replace the user's overlay and
-	// compile different sources than the assembly check inspected.
+	// An explicit build flag would silently replace the user's overlay or
+	// toolexec and compile different sources than the assembly check inspected.
 	flags, err := goOutput(root, "env", "GOFLAGS")
 	if err != nil {
 		return err
 	}
 	for _, flag := range strings.Fields(string(flags)) {
-		if strings.HasPrefix(strings.TrimLeft(flag, "'\"-"), "overlay=") {
+		trimmed := strings.TrimLeft(flag, "'\"-")
+		if strings.HasPrefix(trimmed, "overlay=") {
 			return errors.New("hf build: cannot combine GOFLAGS -overlay with application help")
+		}
+		if usesAOP && (trimmed == "toolexec" || strings.HasPrefix(trimmed, "toolexec=")) {
+			return errors.New("hf build: cannot combine GOFLAGS -toolexec with compile-time AOP")
 		}
 	}
 	tmp, err := os.MkdirTemp("", "hf-help-*")
@@ -111,6 +115,15 @@ func buildExecutable(root, output string, plan *compiler.Plan) error {
 	if err := os.WriteFile(overlay, data, 0600); err != nil {
 		return err
 	}
-	_, err = goOutput(root, "build", "-mod=readonly", "-trimpath", "-buildvcs=false", "-overlay="+overlay, "-o", output, ".")
+	buildArgs := []string{"build", "-mod=readonly", "-trimpath", "-buildvcs=false", "-overlay=" + overlay}
+	if usesAOP {
+		flag, err := aopToolexecFlag(root, "", "-mod=readonly")
+		if err != nil {
+			return err
+		}
+		buildArgs = append(buildArgs, flag)
+	}
+	buildArgs = append(buildArgs, "-o", output, ".")
+	_, err = goOutput(root, buildArgs...)
 	return err
 }

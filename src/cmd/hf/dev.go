@@ -63,7 +63,8 @@ func compileDev(root, output string, args []string) error {
 	if err = checkDevRoles(plan.CommandHelp(), roles); err != nil {
 		return err
 	}
-	if err = checkBuildInputs(root); err != nil {
+	usesAOP, err := checkBuildInputs(root)
+	if err != nil {
 		return err
 	}
 	if plan.UsesProfile() {
@@ -75,7 +76,7 @@ func compileDev(root, output string, args []string) error {
 			return err
 		}
 	}
-	return buildExecutable(root, output, plan)
+	return buildExecutable(root, output, plan, usesAOP)
 }
 
 type devExit struct {
