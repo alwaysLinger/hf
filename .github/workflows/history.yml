@@ -1,6 +1,14 @@
 name: HF historical checks
 
 on:
+  # Automatic runs only check the short recovery suites when their harness changes.
+  push:
+    branches: [main]
+    paths:
+      - '.github/checks/history/calibration/**'
+      - '.github/checks/history/prepare-calibration*.py'
+      - '.github/checks/history/history-smoke.sh'
+      - '.github/workflows/history.yml'
   workflow_dispatch:
     inputs:
       suite:
@@ -55,7 +63,7 @@ jobs:
       - run: bash .github/checks/history/history-smoke.sh queue-observer "$RUNNER_TEMP/history"
 
   smoke:
-    if: inputs.suite != 'records' && inputs.suite != 'queue-observer'
+    if: github.event_name == 'push' || (inputs.suite != 'records' && inputs.suite != 'queue-observer')
     name: Historical ${{ matrix.suite }} / Go ${{ matrix.go }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -64,7 +72,9 @@ jobs:
       matrix:
         go: ['1.26.12', '1.27.0', '1.28.0-rc.1']
         suite: >-
-          ${{ inputs.suite == 'all'
+          ${{ github.event_name == 'push'
+              && fromJSON('["recovery","handoff","calibration"]')
+              || inputs.suite == 'all'
               && fromJSON('["restart","candidate","partitions","pool-upgrade","paired-install","scheduling","sql-timing","connections","sockets","startup","recovery","handoff","calibration"]')
               || fromJSON(format('["{0}"]', inputs.suite)) }}
     steps:
