@@ -1,10 +1,24 @@
 #!/usr/bin/env bash
-# Run after .github/checks/core/live.sh against the same fresh loopback database.
+# Only the full shop flow requires the database from .github/checks/core/live.sh.
 set -euo pipefail
+umask 077
 cd "$(dirname "$0")/../../.."
-export GOWORK=off GOTOOLCHAIN=local GORACE=atexit_sleep_ms=0 M3_DB_PORT=13306
-: "${HYPERF_PHP_HOME:?use the isolated M3 runtime}"
-unset M3_INJECT HF_AUDIT_JOBS
+if (( $# > 1 )) || [[ $# == 1 && $1 != multiplex ]]; then
+    echo 'usage: bash .github/checks/services/protocols-interop.sh [multiplex]' >&2
+    exit 2
+fi
+export GOWORK=off GOTOOLCHAIN=local GORACE=atexit_sleep_ms=0
+unset M5_MULTIPLEX_ADDR M3_INJECT HF_AUDIT_JOBS
+home=${HYPERF_PHP_HOME:?provide the isolated runtime from archive/m2/verify/php-runtime/setup.sh}
+if [[ $home != /* || ! -x "$home/bin/php" || ! -f "$home/root/vendor/autoload.php" ]]; then
+    echo 'expected an absolute HYPERF_PHP_HOME with bin/php and root/vendor/autoload.php' >&2
+    exit 1
+fi
+# Verify the Swoole CLI 6.3.2 executable and the extracted Hyperf 3.2.9 sources.
+echo "d4674bd3c4b4d5a298daa55bb7c6670f7ec651f168a1d3887aaf502f492f7acc  $home/bin/php" | sha256sum -c -
+python3 -B .github/checks/skills/check-components.py --upstream "$home/hyperf"
+"$home/bin/php" -r 'printf("PHP %s / Swoole %s\n", PHP_VERSION, SWOOLE_VERSION);'
+go version
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 archive=${M5_MULTIPLEX_ZIP:-"$tmp/mux.zip"}
@@ -23,7 +37,23 @@ fi
 echo "648de9cfaa051956a594c2bc79b8779865fd55c3fd7a71fbc08d95c91f1629fb  $socket" | sha256sum -c --quiet -
 unzip -q "$socket" -d "$tmp"
 export M5_MULTIPLEX_SOCKET_SRC="$tmp/hyperf-multiplex-socket-81ff3fb/src"
-go test -race -count=1 -timeout=30s -v -run '^TestHyperfMultiplexClient$' ./rpc
-go build -race -o "$tmp/shop" ./cmd/shop
-go test -race -run '^$' ./protocol
+
+# An empty -run selection and a skipped test both have a zero exit status.
+check_direction() {
+    local package=$1 name=$2 log="$tmp/$2.log"
+    go test -mod=readonly -race -count=1 -timeout=30s -v -run "^${name}$" "$package" | tee "$log" || return 1
+    if ! grep -q "^--- PASS: $name " "$log" || grep -Eq '^[[:space:]]*--- SKIP:' "$log"; then
+        echo "expected $package $name to run and pass without skips" >&2
+        return 1
+    fi
+}
+status=0
+check_direction ./rpc TestHyperfMultiplexClient || status=1
+check_direction ./protocol TestHyperfMultiplexServer || status=1
+if (( status != 0 )) || [[ ${1:-} == multiplex ]]; then
+    exit "$status"
+fi
+
+export M3_DB_PORT=13306
+go build -mod=readonly -race -o "$tmp/shop" ./cmd/shop
 python3 .github/checks/services/registry-flow.py "$tmp/shop" --php
