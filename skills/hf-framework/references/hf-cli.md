@@ -7,15 +7,16 @@ Diagnose PATH and update or roll back the HF CLI.
 ## 实施步骤
 
 1. 用 `type -a hf`、`hf version`、`hf doctor --system --json` 对照当前工具路径、来源、构建 Go 与实际选中的 Go。核对 GOBIN、shell 缓存、代理能见版本，路径脱敏，勿粘贴代理凭证。用 `hf list --json` 或 `hf help` 比较能力。
-2. `hf update --check --channel main` 关注解析后的精确伪版本及提交前缀。若代理仍报告同版，确认允许直连后用 `hf update --check --channel main --direct` 复核。仅本次为 HF 增加 `GONOPROXY` 规则，其他依赖及校验策略不变。`hf update --force`（简写 `hf update -f`）只强制安装选定版本。先用 `hf help update` 核对当前 CLI 支持的参数，不与 `--check` 或 `--rollback` 同用。稳定渠道无正式版时保留当前程序。获准替换后复查版本、能力和同目录备份，按需 `hf update --rollback`。
-3. 如果 `hf update` 因旧入口的 `.hf.previous` 停止，先核对来源、所有者和权限，用 `go version -m` 确认旧入口为 `github.com/hyperf/hf/src/cmd/hf`。按命令行手册“另存旧入口的备份”一节将确认可信的备份另存到空目录，再重试更新。不要执行或覆盖旧文件。`go install` 会留下旧备份，`--rollback` 只接受当前入口。
-4. `hf skills` 查看本地受管技能。源码位于 `skills/hf-framework/`，旧 CLI 需先升级才能在线读取新目录。若已用 `npx skills` 安装，继续用原工具管理该目录。应用升级先做 `hf upgrade --plan --json`，另行验证依赖与重建。工具升级不会自动更新项目模板、装配或已交付程序。
+2. 用 `hf update --check --channel main` 核对伪版本及提交前缀。若代理仍报告同版，确认允许直连后用 `hf update --check --channel main --direct` 复核。仅本次为 HF 增加 `GONOPROXY` 规则，其他依赖及校验策略不变。稳定渠道无正式版时保留当前程序。
+3. 更新前核实同目录的 `.hf.previous`。每次替换都只保留上一份，包括用 `hf update --force`（简写 `hf update -f`）重装同版。重装不能与 `--check` 或 `--rollback` 同用。`go install` 会留下旧备份。若来源、权限可信且 `go version -m` 显示旧入口 `github.com/hyperf/hf/src/cmd/hf`，按命令行手册“另存旧入口的备份”操作后重试。未知文件保持原样，不执行或移动。
+4. 固定提交时，将 `REVISION` 设为完整提交号，在应用外用 `target=$(GOWORK=off go list -m -f '{{.Version}}' "github.com/hyperf/hf@$REVISION")` 解析精确版本。用 `hf update --check --version "$target" --json` 核对安装路径和版本方向。获准后运行 `hf update --version "$target"`。显式版本允许降级。
+5. 用 `hf skills` 查看已装技能。源码位于 `skills/hf-framework/`，旧 CLI 需先升级才能在线读取新目录。若用 `npx skills` 安装，继续用原工具管理该目录。应用升级先做 `hf upgrade --plan --json`，另行验证依赖与重建。
 
 使用 `hf new --with rabbit` 生成带 RabbitMQ 发布器的最小应用，预先准备好 AMQP 模块缓存或可用的模块代理。
 
 ## 核验
 
-在目标版本运行 `hf help update`，核对是否支持选渠道、直连复核、指定版本、同版重装和回退。
+用 `hf help update` 确认选项。在独立副本中对比升级前后的 `hf version` 和构建信息，确认备份与原工具逐字节一致。需要回退时，`hf update --rollback` 离线交换当前工具与同入口的可信备份。复核原工具摘要，重跑应用测试。两次操作均应保留源码、模块、随附运行时、生成物、部署文件和已装 Skills。
 
 ## 场景一 · 两个工具共存
 

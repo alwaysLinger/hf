@@ -60,9 +60,16 @@ jobs:
           HF_RELEASE_READ_TOKEN: ${{ github.token }}
       - name: Download and verify original release assets
         if: matrix.go == '1.27.0'
-        run: python3 .github/checks/release/original.py --fetch "$RUNNER_TEMP/original-assets"
+        run: |
+          python3 .github/checks/release/original.py --fetch "$RUNNER_TEMP/original-assets" \
+            --save-zip "$RUNNER_TEMP/original.zip"
         env:
           GH_TOKEN: ${{ github.token }}
+      - name: Recheck the original ZIP offline and reject incompatible CLI backups
+        if: matrix.go == '1.27.0'
+        run: |
+          python3 .github/checks/release/original.py --archive "$RUNNER_TEMP/original.zip"
+          bash .github/checks/cli/check-legacy-backup.sh "$RUNNER_TEMP/original-assets"
       - name: Run original Linux binary with the original verifier
         if: matrix.go == '1.27.0'
         run: |

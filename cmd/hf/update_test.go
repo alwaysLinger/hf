@@ -7,12 +7,26 @@ import (
 	"path/filepath"
 	"runtime"
 	"runtime/debug"
+	"strings"
 	"testing"
 
 	"github.com/hyperf/hf"
 )
 
 const mainBuild = "v0.0.0-20261228063122-c4198228852f"
+
+func TestUpdateHelp(t *testing.T) {
+	var help strings.Builder
+	if err := writeHelp(&help, []string{"update"}); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"hf update --check --version VERSION", "hf update --version VERSION",
+		"pseudo-version", ".hf.previous", hfPackage} {
+		if !strings.Contains(help.String(), want) {
+			t.Errorf("missing %q in update help", want)
+		}
+	}
+}
 
 func TestUpdateOptions(t *testing.T) {
 	for _, args := range [][]string{
@@ -21,7 +35,7 @@ func TestUpdateOptions(t *testing.T) {
 		{"-f", "--check"}, {"--rollback", "-f"}, {"-f=false"}, {"-f", "--json"},
 		{"--json"}, {"--check", "--rollback"}, {"--rollback", "--channel", "stable"},
 		{"--version", "v1.0.0", "--channel", "main"}, {"--channel", "beta"}, {"--channel="},
-		{"--check", "foo"}, {"--version", "main"}, {"--version", "v1.2"},
+		{"--check", "foo"}, {"--version", "main"}, {"--version", "c4198228852f"}, {"--version", "v1.2"},
 		{"--version", "v2.1.0"}, {"--version", "v1.0.0+incompatible"}, {"--version", "example.org/hf@v1.0.0"},
 		{"--version", "v1.0.0", "--version", "v1.1.0"}, {"--check=false"}, {"--rollback=false"},
 	} {

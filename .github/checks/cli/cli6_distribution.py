@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -27,14 +28,18 @@ def digest(file):
     return hashlib.sha256(file.read_bytes()).hexdigest()
 
 
-def snapshot(root):
+def file_hashes(root):
     files = {}
     for path in sorted(root.rglob("*")):
         require(not path.is_symlink(), "unexpected application symlink")
         if path.is_file():
             files[path.relative_to(root).as_posix()] = digest(path)
     require(files, "empty application")
-    return hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()
+    return files
+
+
+def snapshot(root):
+    return hashlib.sha256(json.dumps(file_hashes(root), sort_keys=True).encode()).hexdigest()
 
 
 def check_remote(row, sha):
@@ -166,6 +171,33 @@ def fetch(env, work, sha):
         return row
 
 
+def check_upgrade(source, target):
+    require(target and all(re.fullmatch("[0-9a-f]{40}", sha) for sha in (source, target)) and source != target,
+            "--upgrade-from requires a full SHA different from --remote")
+
+
+def rollback(env, app, binary):
+    # Keep the real tool and its backup accessible without Go, Git or network access.
+    offline = dict(PATH=str(binary.parent), HOME=str(binary.parent), GOPROXY="off",
+                   GOMODCACHE=str(binary.parent / "empty"))
+    prefix, isolation = [], None
+    if sys.platform == "linux" and (tool := shutil.which("unshare", path=env["PATH"])):
+        namespace = [tool, "--user", "--map-root-user", "--net", "--"]
+        if subprocess.run([*namespace, "/bin/true"], env=offline, capture_output=True).returncode == 0:
+            prefix, isolation = namespace, "linux-network-namespace"
+    if not prefix and sys.platform == "linux" and (trace := shutil.which("strace", path=env["PATH"])):
+        # Some hosts prohibit unprivileged network namespaces.
+        prefix = [trace, "-f", "-qq", "-o", os.devnull, "-e", "trace=network",
+                  "-e", "inject=socket:error=ENETDOWN", "--"]
+        isolation = "linux-socket-denied"
+    if sys.platform == "darwin" and Path("/usr/bin/sandbox-exec").is_file():
+        prefix = ["/usr/bin/sandbox-exec", "-p", "(version 1)(allow default)(deny network*)"]
+        isolation = "macos-deny-network"
+    require(prefix, "offline rollback requires Linux unshare or strace, or macOS sandbox-exec")
+    command(offline, app, *prefix, binary, "update", "--rollback")
+    return isolation
+
+
 class Trial:
     def __init__(self, env, work, report):
         self.work, self.report = work, report
@@ -213,25 +245,132 @@ class Trial:
     def install(self, version, **settings):
         command(dict(self.env, **settings), self.work, "go", "install", "-trimpath", PACKAGE+"@"+version)
 
-    def applications(self, version):
+    def project_skills(self, app, binary, *args):
+        # Never inspect the developer's global installation or signed cache.
+        env = dict(self.env, HOME=str(self.work))
+        return json.loads(command(env, app, binary, "skills", *args, "--json"))
+
+    def applications(self, version, *, custom=False):
         for name, flags in (("bundled", []), ("pinned", ["--require", version])):
             app = self.apps / name
             self.run(self.hf, "new", "--preset", "minimal", *flags, app, f"example.org/{name}")
+            if custom:
+                (app / "modules/app/owner.go").write_text('''package app
+
+import "context"
+
+//hyperf:command owner
+func Owner(context.Context, []string) (string, error) { return "local application", nil }
+''')
+                self.run(self.hf, "generate", ".", cwd=app)
+                skills = self.project_skills(app, self.hf, "install", "--offline")
+                require(skills["source"] == "bundled" and skills["installed_version"]
+                        and (app / ".agents/skills/hf-framework/SKILL.md").is_file(), "missing project skills")
+                self.report["skills"][name] = skills["installed_version"]
             self.run(self.hf, "check", ".", cwd=app)
             if name == "pinned":
                 dep = json.loads(self.run("go", "list", "-mod=readonly", "-m", "-json", MODULE, cwd=app))
                 require(dep["Version"] == version and not dep.get("Replace"), "wrong dependency")
+            else:
+                require((app / "framework/go.mod").is_file(), "missing bundled framework")
+            if custom or name == "pinned":
                 self.run(self.hf, "build", ".", cwd=app)
                 require((app / "dist/SHA256SUMS").read_text() == digest(app / "dist/app")+"  app\n",
                         "deployment checksum mismatch")
-            else:
-                require((app / "framework/go.mod").is_file(), "missing bundled framework")
         self.original = snapshot(self.apps)
         self.report["apps_before"] = self.original
 
-    def remote(self, sha):
+    def exercise(self, app, binary):
+        self.run("go", "test", "-mod=readonly", "-count=1", "./...", cwd=app)
+        for cmd in ((binary, "run", "owner"), (app / "dist/app", "owner")):
+            require(self.run(*cmd, cwd=app) == "local application", "custom command changed")
+        state = self.project_skills(app, binary)
+        require(state["status"] == "installed" and state["scope"] == "project" and
+                state["installed_version"] == self.report["skills"][app.name], "project skills changed")
+        require(snapshot(self.apps) == self.original, "application changed during verification")
+
+    def copy_cli(self, name, source):
+        binary = self.work / name / "hf"
+        binary.parent.mkdir(mode=0o700)
+        shutil.copyfile(source, binary)
+        binary.chmod(0o700)
+        return binary, binary.with_name(".hf.previous")
+
+    def check_proxy(self, app, version):
+        # Simulate stale metadata, then check live main without ever installing it.
+        # Only the two exact versions verified by fetch() are used for installation.
+        binary, backup = self.copy_cli("proxy-check", self.hf)
+        proxy = self.work / "stale"
+        path = proxy / MODULE / "@v/main.info"
+        path.parent.mkdir(parents=True)
+        shutil.copyfile(self.archive(version).with_suffix(".info"), path)
+        env = dict(self.env, GOPROXY=proxy.as_uri(), GONOPROXY="none")
+        args = (binary, "update", "--check", "--channel", "main", "--json")
+        stale = json.loads(command(env, app, *args))
+        direct = json.loads(command(env, app, *args, "--direct"))
+        require(stale["current"] == stale["target"] == direct["current"] == version
+                and not stale["update_available"] and direct["update_available"]
+                and direct["target"] != version, "failed to distinguish cached and direct main")
+        require(digest(binary) == digest(self.hf) and not backup.exists(), "check replaced the executable")
+        self.report["proxy"] = dict(simulated_main=version, direct_main=direct["target"])
+
+    def upgrade(self, source, target):
+        start = time.monotonic()
+        old, new = (fetch(self.env, self.work, sha) for sha in (source, target))
+        first, second = old["Version"], new["Version"]
+        # go mod download returns the path to the .info file, not the commit time.
+        times = [json.loads(self.archive(v).with_suffix(".info").read_bytes())["Time"] for v in (first, second)]
+        require(first != second and old["Sum"] != new["Sum"] and times[0] < times[1],
+                "expected a different, newer target module")
+        self.report.update(upgrade_from=source, skills={})
+        for row in (old, new):
+            self.check_zip(row["Version"])
+            require(self.report["archives"][row["Version"]]["sum"] == row["Sum"], "download checksum mismatch")
+        self.install(first)
+        original = self.record("remote-pinned", start, first)
+        self.applications(first, custom=True)
+        self.report["files"] = file_hashes(self.apps)
+        for name in ("bundled", "pinned"):
+            app = self.apps / name
+            binary, backup = self.copy_cli(name, self.hf)
+            self.exercise(app, binary)
+            check = json.loads(self.run(binary, "update", "--check", "--json", "--version", second, cwd=app))
+            require(check["current"] == first and check["target"] == second and check["update_available"]
+                    and check["channel"] == "version" and check["path"] == str(binary)
+                    and digest(binary) == original and not backup.exists(), "incorrect pre-upgrade check")
+            start = time.monotonic()
+            self.run(binary, "update", "--version", second, cwd=app)
+            require(digest(backup) == original, "incorrect backup after update")
+            current = self.record(name+"-upgrade", start, second, binary=binary, backup_sha256=original)
+            self.exercise(app, binary)
+
+            start = time.monotonic()
+            isolation = rollback(self.env, app, binary)
+            require(digest(backup) == current and set(binary.parent.iterdir()) == {binary, backup},
+                    "incorrect backup or leftover files after rollback")
+            restored = self.record(name+"-rollback", start, first, binary=binary, backup_sha256=current,
+                                   isolation=isolation)
+            require(restored == original, "rollback did not restore the original bytes")
+            self.exercise(app, binary)
+
+        # Reinstallation replaces the one backup. Never do this on a test pair.
+        start = time.monotonic()
+        app = self.apps / "pinned"
+        upgraded = self.work / "pinned/.hf.previous"
+        forced, prior = self.copy_cli("force", upgraded)
+        initial = forced.stat()
+        self.run(forced, "update", "-f", "--version", second, cwd=app)
+        require(os.path.samestat(initial, prior.stat()) and not os.path.samestat(initial, forced.stat())
+                and digest(prior) == digest(upgraded),
+                "short force option did not preserve the previous tool")
+        self.record("force", start, second, binary=forced, backup_sha256=digest(prior))
+        self.check_proxy(app, first)
+
+    def remote(self, sha, upgrade_from=None):
         self.env.update(GONOPROXY=MODULE, GONOSUMDB="none", GOSUMDB="sum.golang.org",
                         GOPROXY="https://proxy.golang.org,direct")
+        if upgrade_from:
+            return self.upgrade(upgrade_from, sha)
         start = time.monotonic()
         row = fetch(self.env, self.work, sha)
         version = row["Version"]
@@ -320,6 +459,11 @@ def summary(report):
     # Only include measured counts and fixed labels, never environment values.
     steps = {r["step"]: r for r in report["checks"]}
     first = steps["remote-pinned" if report["mode"] == "github" else "clean-install"]
+    if "upgrade_from" in report:
+        target = steps["pinned-upgrade"]
+        return (f"Two applications, {len(report['files'])} files unchanged, "
+                f"{steps['pinned-rollback']['isolation']}, "
+                f"original {first['sha256']}, upgraded {target['sha256']}, restored original")
     archive = report["archives"][first["version"]]
     return (f"{len(steps)} checks, install {first['elapsed_ms']} ms, hf {first['bytes']} bytes, "
             f"module ZIP {archive['bytes']} bytes, expanded {archive['expanded_bytes']} bytes, "
@@ -329,7 +473,10 @@ def summary(report):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--remote", metavar="SHA", help="check the public GitHub revision at HEAD")
+    parser.add_argument("--upgrade-from", metavar="SHA", help="upgrade an older public commit to --remote")
     args = parser.parse_args()
+    if args.upgrade_from is not None:
+        check_upgrade(args.upgrade_from, args.remote)
     env = environment(os.environ)
     sha, dirty = checkout(env, args.remote, os.environ)
     remote = args.remote is not None
@@ -343,7 +490,7 @@ def main():
         require(not work.is_relative_to(ROOT), "TMPDIR must be outside the checkout")
         if remote:
             trial = Trial(env, work, report)
-            trial.remote(sha)
+            trial.remote(sha, args.upgrade_from)
         else:
             trial = Trial(dict(env, **file_proxy(env, work)), work, report)
             trial.local()

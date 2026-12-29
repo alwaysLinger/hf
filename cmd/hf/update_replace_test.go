@@ -39,6 +39,31 @@ func hfFileInfo(t *testing.T, path string) os.FileInfo {
 	return info
 }
 
+func TestUpdateKeepLateBackup(t *testing.T) {
+	for _, existing := range []bool{false, true} {
+		staged, _, backup := hfFiles(t)
+		var prior os.FileInfo
+		if existing {
+			if err := os.WriteFile(backup, []byte("trusted"), 0700); err != nil {
+				t.Fatal(err)
+			}
+			prior = hfFileInfo(t, backup)
+			if err := os.Rename(backup, backup+".saved"); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := os.WriteFile(backup, []byte("unrelated"), 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err := saveHFBackup(staged, backup, prior); err == nil {
+			t.Errorf("overwrote late backup (had prior backup: %t)", existing)
+			continue
+		}
+		requireHFFile(t, backup, "unrelated")
+		requireHFFile(t, staged, "current")
+	}
+}
+
 func TestUpdateReplaceAndRollback(t *testing.T) {
 	path, next, backup := hfFiles(t)
 	initial := hfFileInfo(t, path)

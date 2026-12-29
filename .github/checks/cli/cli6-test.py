@@ -7,7 +7,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 from cli6_distribution import (MODULE, PACKAGE, ChecksumMismatch, check_build, check_remote,
-                               checkout, command, environment, fetch, snapshot, unpack)
+                               check_upgrade, checkout, command, environment, fetch, file_hashes,
+                               rollback, snapshot, unpack)
 
 
 class DistributionTests(unittest.TestCase):
@@ -86,13 +87,30 @@ class DistributionTests(unittest.TestCase):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 check_build({**row, **change}, *want)
 
+    def test_two_commits_required(self):
+        first, second = "1" * 40, "2" * 40
+        check_upgrade(first, second)
+        for source, target in (("main", second), (first[:12], second), (first, first), (first, "main"), (first, None)):
+            with self.subTest(source=source, target=target), self.assertRaises(ValueError):
+                check_upgrade(source, target)
+
+    def test_rollback_needs_network_isolation(self):
+        with patch("cli6_distribution.sys.platform", "linux"), \
+                patch("cli6_distribution.shutil.which", return_value=None), \
+                patch("cli6_distribution.command") as run, self.assertRaisesRegex(ValueError, "offline rollback"):
+            rollback({"PATH": "/empty"}, Path("."), Path("/test/bin/hf"))
+        run.assert_not_called()
+
     def test_app_mutation_and_bad_archive(self):
         with tempfile.TemporaryDirectory() as work:
             root = Path(work)
-            for name in ("go.mod", "go.sum", "dist/app", "dist/SHA256SUMS", "modules/logic.go"):
+            for name in ("go.mod", "go.sum", "dist/app", "dist/SHA256SUMS", "modules/logic.go",
+                         "framework/go.mod", "wired/manifest.json", ".agents/skills/.hf-skills.json",
+                         ".agents/skills/hf-framework/SKILL.md"):
                 file = root / name
-                file.parent.mkdir(exist_ok=True)
+                file.parent.mkdir(parents=True, exist_ok=True)
                 file.write_bytes(b"a")
+                self.assertIn(name, file_hashes(root))
                 before = snapshot(root)
                 file.write_bytes(b"b")
                 self.assertNotEqual(before, snapshot(root), name)

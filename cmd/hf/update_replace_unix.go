@@ -40,7 +40,7 @@ func checkHFPath(path string) error {
 		if errors.Is(err, os.ErrNotExist) {
 			return nil
 		}
-		return err
+		return fmt.Errorf("%w; %w", err, errUnsafeHFBackup)
 	}
 	return checkHFBackup(backup)
 }
@@ -59,12 +59,24 @@ func checkHFBackup(backup string) error {
 				errLegacyHFBackup, backup, legacyHFPackage)
 		}
 	}
-	return fmt.Errorf("unrecognized hf backup: %s", backup)
+	return fmt.Errorf("unrecognized hf backup: %s; %w", backup, errUnsafeHFBackup)
 }
 
 func hfUnchanged(path string, original os.FileInfo) bool {
 	now, err := hfOwned(path, false)
 	return err == nil && os.SameFile(now, original)
+}
+
+func saveHFBackup(staged, backup string, prior os.FileInfo) error {
+	// A different installer may not honor the directory lock. Never overwrite
+	// a file that appeared while staging the first backup.
+	if prior == nil {
+		return os.Link(staged, backup)
+	}
+	if !hfUnchanged(backup, prior) {
+		return fmt.Errorf("hf backup changed during update: %s", backup)
+	}
+	return os.Rename(staged, backup)
 }
 
 // A directory lock survives both executable renames without leaving a
@@ -142,13 +154,13 @@ func replaceHF(ctx context.Context, path, candidate string, original os.FileInfo
 		return err
 	}
 	if !hfUnchanged(path, original) || !hfUnchanged(old, original) || !hfUnchanged(candidate, next) ||
-		(prior != nil && (!hfUnchanged(backup, prior) || !hfUnchanged(saved, prior))) {
+		(prior != nil && !hfUnchanged(saved, prior)) {
 		return errors.New("hf installation changed during update")
 	}
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if err := os.Rename(old, backup); err != nil {
+	if err := saveHFBackup(old, backup, prior); err != nil {
 		return err
 	}
 	if err = os.Rename(candidate, path); err == nil {

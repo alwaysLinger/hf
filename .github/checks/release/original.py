@@ -103,7 +103,11 @@ def main():
             with args.save_zip.open("xb") as stream:
                 stream.write(raw)
     elif args.archive:
-        verify(args.archive.read_bytes(), lock)
+        try:
+            raw = args.archive.read_bytes()
+        except OSError as err:
+            raise SystemExit(f"cannot read original ZIP {args.archive}: {err.strerror}") from None
+        verify(raw, lock)
 
 
 if __name__ == "__main__":

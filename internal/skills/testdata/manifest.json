@@ -1,5 +1,5 @@
 {
-  "digest": "62f7f812127d8c241bd0b564c85893ab347480d28a12ad289f424cf05a54db1c",
+  "digest": "c940f0b94a4d4eb1de91341cb5e2e6da0bf7f112e6a1692e92393f002c43bf3e",
   "files": {
     "hf-framework/SKILL.md": "ccb23d7288c6a34492b178cbf171e8dee04c5ea37e52be383ecc7c8d996c97ec",
     "hf-framework/references/example-database.md": "2660bc5efe53440d5e30bf4046f18d876bc4a5d508843487c5e6bd9325f0ab79",
@@ -12,7 +12,7 @@
     "hf-framework/references/hf-brokers.md": "57b3f473e0dffc7ee75bd8e1c74effb3e11d41889a34dc40ab0629bf8893c79e",
     "hf-framework/references/hf-cache.md": "15decf51edeaa2f6ff167f8eb14468d13ae4cdcbdec6a49929fb245c56988f27",
     "hf-framework/references/hf-ci.md": "b0988f55bcd8aa250b67c841d6498b7985380e6ccafc8651b46babfaf89d244d",
-    "hf-framework/references/hf-cli.md": "5f2b46ad379cd203de9235d3ad631f2a96071b69c6ead1a4c9a564491db890d5",
+    "hf-framework/references/hf-cli.md": "f1478583aa19653b463316fb3d8b57d92d215cfa90110ca4de3bbcd485429d1f",
     "hf-framework/references/hf-commands.md": "be803ba2ddfa749577d3a5be2f6d9938c50179f79bcd90af52986a53064c23e7",
     "hf-framework/references/hf-components.md": "f3f3e14628286043348dd47bbf087a37a89800000c22213b8a3736ca946535a9",
     "hf-framework/references/hf-config-center.md": "047faab63212e7668b7e8654670132e55711c6211f1053fdbaf4d75650987f47",
@@ -56,5 +56,5 @@
     "hf-framework/references/hf-view.md": "ada8e8ba4579f5fd4febfb6b896a43269d828835073decc5c608304951093717",
     "hf-framework/references/hf-weaving.md": "eb27bbc09665afb5d69496398b52de18cebd4e561a986c88088e3542582a400b"
   },
-  "version": "1.1.8"
+  "version": "1.1.9"
 }

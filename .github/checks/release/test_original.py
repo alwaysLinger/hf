@@ -37,6 +37,7 @@ class OriginalTest(unittest.TestCase):
                 if contents is not None:
                     archive.writestr(name, contents)
         raw = data.getvalue()
+        # Pin the synthetic ZIP so individual member checks can run independently.
         self.lock["zip_sha256"] = sha256(raw).hexdigest()
         return raw
 
@@ -48,8 +49,30 @@ class OriginalTest(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 original.verify(self.archive(), self.lock, out)
 
+    def test_preserved_zip_offline_read_only(self):
+        raw = self.archive()
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "original.zip"
+            with patch("sys.argv", ["original.py", "--archive", str(path)]), \
+                    patch.object(original, "check", return_value=self.lock), \
+                    patch.object(original, "api", side_effect=AssertionError("unexpected network access")):
+                with self.assertRaisesRegex(SystemExit, "cannot read.*original.zip"):
+                    original.main()
+                self.assertFalse(path.exists())
+                path.write_bytes(raw)
+                original.main()
+                self.assertEqual(path.read_bytes(), raw)
+                # Change only the local header timestamp, leaving every payload intact.
+                damaged = bytearray(raw)
+                damaged[10] ^= 1
+                path.write_bytes(damaged)
+                with self.assertRaisesRegex(SystemExit, "artifact digest mismatch"):
+                    original.main()
+                self.assertEqual(path.read_bytes(), damaged)
+                self.assertEqual(list(Path(tmp).iterdir()), [path])
+
     def test_reject_before_writing(self):
-        binary = next(iter(self.lock["candidate"]["checksums"]))
+        wrong_version = self.lock["candidate"] | {"version": "v0.1.0-beta.2"}
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "unverified"
             with self.assertRaisesRegex(SystemExit, "artifact digest mismatch"):
@@ -58,12 +81,19 @@ class OriginalTest(unittest.TestCase):
                 ("../bad", b"bad", "unexpected archive members"),
                 ("candidate.json", None, "unexpected archive members"),
                 ("candidate.json", b"{}", "wrong candidate"),
+                ("candidate.json", json.dumps(wrong_version).encode(), "wrong candidate"),
                 ("RELEASE.md", b"new notes", "original notes mismatch"),
                 ("SHA256SUMS", b"", "wrong checksum list"),
-                (binary, b"altered", "wrong digest for"),
             ):
-                with self.subTest(member=name), self.assertRaisesRegex(SystemExit, reason):
+                with self.subTest(member=name, content=content), self.assertRaisesRegex(SystemExit, reason):
                     original.verify(self.archive(**{name: content}), self.lock, out)
+            for name in self.lock["candidate"]["checksums"]:
+                data = self.files[name]
+                changed = bytes([data[0] ^ 1]) + data[1:]
+                with self.subTest(missing=name), self.assertRaisesRegex(SystemExit, "unexpected archive members"):
+                    original.verify(self.archive(**{name: None}), self.lock, out)
+                with self.subTest(altered=name), self.assertRaisesRegex(SystemExit, "wrong digest for " + name):
+                    original.verify(self.archive(**{name: changed}), self.lock, out)
             self.assertFalse(out.exists())
 
     def test_reject_expired_or_unrelated_source(self):

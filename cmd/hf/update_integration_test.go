@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -190,6 +191,9 @@ func main() {
 		must(os.Rename(saved, previous))
 	}
 	backup := hfFileInfo(t, previous)
+	t.Run("recovery", func(t *testing.T) {
+		testUpdateRecovery(t, app, hfBin, previous, want)
+	})
 	t.Setenv("PATH", bin)
 	t.Setenv("GOPROXY", "off")
 	run(true, "update", "--rollback")
@@ -205,8 +209,8 @@ func main() {
 	}
 }
 
-// The pre-migration entry is a real Go executable. Any attempt to run it,
-// including a version probe during rollback, leaves a marker.
+// Any attempt to run one of these backups, including a version probe
+// during rollback, leaves a marker outside the installation.
 func TestUpdateCLILegacyBackup(t *testing.T) {
 	const old, next = "v1.2.3", "v1.2.4"
 	root, err := filepath.EvalSymlinks(t.TempDir())
@@ -218,7 +222,6 @@ func TestUpdateCLILegacyBackup(t *testing.T) {
 	backup := filepath.Join(filepath.Dir(hfBin), ".hf.previous")
 	marker := filepath.Join(root, "ran-legacy")
 	t.Setenv("HF_TEST_LEGACY_MARKER", marker)
-	writeTestFile(t, root, "go.mod", "module "+hf.Framework+"\n\ngo 1.26.0\n")
 	if err := os.MkdirAll(filepath.Join(root, "src/cmd/hf"), 0700); err != nil {
 		t.Fatal(err)
 	}
@@ -226,8 +229,6 @@ func TestUpdateCLILegacyBackup(t *testing.T) {
 import "os"
 func main() { os.WriteFile(os.Getenv("HF_TEST_LEGACY_MARKER"), []byte("ran"), 0600) }
 `)
-	runCmd(t, root, "go", "build", "-buildvcs=false", "-o", backup, "./src/cmd/hf")
-	legacy := hfFileInfo(t, backup)
 	proxy := filepath.Join(root, "proxy")
 	t.Setenv("GOPROXY", (&url.URL{Scheme: "file", Path: proxy}).String())
 	t.Setenv("GONOSUMDB", hf.Framework)
@@ -236,23 +237,62 @@ import ("fmt"; "runtime")
 func main() { fmt.Println("hf", "`+next+`", runtime.Version(), runtime.GOOS+"/"+runtime.GOARCH) }
 `)
 	writeTestFile(t, filepath.Join(proxy, hf.Framework, "@v"), "list", next+"\n")
-	if out := runCmd(t, root, hfBin, "update", "--check", "--version", next); !strings.Contains(out, "update available") {
-		t.Fatal(out)
+	buildBackup := func(t *testing.T, module string) {
+		t.Helper()
+		writeTestFile(t, root, "go.mod", "module "+module+"\n\ngo 1.26.0\n")
+		runCmd(t, root, "go", "build", "-buildvcs=false", "-o", backup, "./src/cmd/hf")
 	}
-	for _, args := range [][]string{{"--version", next}, {"--force", "--version", next}, {"--rollback"}} {
-		cmd := exec.CommandContext(t.Context(), hfBin, append([]string{"update"}, args...)...)
-		cmd.Dir = root
-		out, err := cmd.CombinedOutput()
-		msg := string(out)
-		if err == nil || !strings.Contains(msg, hf.Framework+"/src/cmd/hf") ||
-			!strings.Contains(msg, backup) || !strings.Contains(msg, "go version -m") ||
-			!strings.Contains(msg, "move") || strings.Contains(msg, "go install") || strings.Contains(msg, "[2/5]") {
-			t.Fatalf("update %v: %v\n%s", args, err, out)
+	reject := func(t *testing.T, reason string) {
+		t.Helper()
+		before := discoverySnapshot(t, filepath.Dir(hfBin))
+		prior := hfFileInfo(t, backup)
+		if out := runCmd(t, root, hfBin, "update", "--check", "--version", next); !strings.Contains(out, "update available") {
+			t.Fatal(out)
 		}
-		if !os.SameFile(original, hfFileInfo(t, hfBin)) || !os.SameFile(legacy, hfFileInfo(t, backup)) {
-			t.Fatal("changed the installation before migration")
+		for _, args := range [][]string{{"--version", next}, {"--force", "--version", next}, {"--rollback"}} {
+			cmd := exec.CommandContext(t.Context(), hfBin, append([]string{"update"}, args...)...)
+			cmd.Dir = root
+			out, err := cmd.CombinedOutput()
+			msg := string(out)
+			legacy := reason == legacyHFPackage
+			if err == nil || !strings.Contains(msg, reason) || !strings.Contains(msg, backup) ||
+				strings.Contains(msg, "go install") || strings.Contains(msg, "[2/5]") ||
+				strings.Contains(msg, "go version -m") != legacy || strings.Contains(msg, "move it") != legacy {
+				t.Errorf("update %v: %v\n%s", args, err, out)
+			}
+			if _, err := os.Lstat(marker); !os.IsNotExist(err) {
+				t.Fatal("executed a rejected backup")
+			}
+			if !os.SameFile(original, hfFileInfo(t, hfBin)) || !os.SameFile(prior, hfFileInfo(t, backup)) ||
+				!maps.Equal(before, discoverySnapshot(t, filepath.Dir(hfBin))) {
+				t.Fatal("changed the installation before migration")
+			}
 		}
 	}
+	for _, name := range []string{"old module", "unknown executable", "unsafe permissions"} {
+		t.Run(name, func(t *testing.T) {
+			t.Cleanup(func() { os.Remove(backup) })
+			reason := "unrecognized hf backup"
+			switch name {
+			case "old module":
+				buildBackup(t, "github.com/hyperf/hyperf-go")
+			case "unknown executable":
+				if err := os.WriteFile(backup, []byte("#!/bin/sh\necho ran > \"$HF_TEST_LEGACY_MARKER\"\n"), 0700); err != nil {
+					t.Fatal(err)
+				}
+			case "unsafe permissions":
+				buildBackup(t, hf.Framework)
+				if err := os.Chmod(backup, 0777); err != nil {
+					t.Fatal(err)
+				}
+				reason = "unsafe"
+			}
+			reject(t, reason)
+		})
+	}
+	buildBackup(t, hf.Framework)
+	legacy := hfFileInfo(t, backup)
+	reject(t, legacyHFPackage)
 	// A legacy backup arriving after preflight must still survive the swap.
 	candidate := filepath.Join(root, "candidate")
 	if err := os.WriteFile(candidate, []byte("candidate"), 0700); err != nil {

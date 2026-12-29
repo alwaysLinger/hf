@@ -25,7 +25,10 @@ import (
 const hfPackage = hf.Framework + "/cmd/hf"
 const legacyHFPackage = hf.Framework + "/src/cmd/hf"
 
-var errLegacyHFBackup = errors.New("legacy hf backup")
+var (
+	errLegacyHFBackup = errors.New("legacy hf backup")
+	errUnsafeHFBackup = errors.New("leave the backup in place and verify its origin")
+)
 
 const updateUsage = `hf update [--check [--json] | --force | -f] [--direct] [--channel main|stable | --version VERSION]
 hf update --rollback`
@@ -297,14 +300,22 @@ func (p updateProgress) verifyHF(ctx context.Context, path, target string) (stri
 	return fields[1], nil
 }
 
-const updateHelp = `Update the current hf executable without changing application dependencies.
+const updateHelp = `Update the hf executable only. Application files and installed skills stay unchanged.
 --check       Resolve and display the target without installing it.
 --json        Print the check result as JSON.
 --direct      Bypass the Go module proxy for HF only during this check or install.
 --force, -f   Reinstall even if the target version is already installed.
 --channel     Follow main or stable. Local and preview builds require an explicit target.
---version     Install an exact Go module version, including an older version.
---rollback    Swap hf with the local .hf.previous backup without using Go or the network.`
+--version     Use an exact Go module version or pseudo-version. Downgrades are allowed.
+--rollback    Swap hf with .hf.previous offline, without Go.
+
+Replace COMMIT with its hash, then use the returned version for VERSION.
+  GOWORK=off go list -m -f '{{.Version}}' ` + hf.Framework + `@COMMIT
+  hf update --check --version VERSION
+  hf update --version VERSION
+
+Each successful hf update, including -f, replaces the single backup.
+Rollback requires a compatible ` + hfPackage + ` build for this platform.`
 
 func update(args []string) error {
 	opts, err := parseUpdate(args)
@@ -375,7 +386,8 @@ func update(args []string) error {
 		err = checkHFPath(path)
 	}
 	if err != nil {
-		if opts.rollback || errors.Is(err, errLegacyHFBackup) {
+		// Reinstalling leaves a blocked backup in place.
+		if opts.rollback || errors.Is(err, errLegacyHFBackup) || errors.Is(err, errUnsafeHFBackup) {
 			return err
 		}
 		return fmt.Errorf("%w; use your installer or run go install %s@%s in a user-owned GOBIN", err, hfPackage, r.Target)
