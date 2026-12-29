@@ -15,7 +15,7 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[3]
-REFERENCES = ROOT / "internal/skills/catalog/hf-framework/references"
+REFERENCES = ROOT / "skills/hf-framework/references"
 EXAMPLES = {
     "project": [
         "hf new --preset minimal shop example.org/shop",

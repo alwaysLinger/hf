@@ -32,7 +32,7 @@ for page in [root / "README.md", root / "CHANGELOG.md", root / "AGENTS.md",
 for p in root.rglob("*"):
     if p.relative_to(root).parts[0] in {"archive", ".git", ".github"} or not p.is_file():
         continue
-    if re.fullmatch(r"internal/skills/catalog/hf-framework/(SKILL|references/(?:hf|example)-[a-z-]+)\.md",
+    if re.fullmatch(r"skills/hf-framework/(SKILL|references/(?:hf|example)-[a-z-]+)\.md",
                     p.relative_to(root).as_posix()):
         continue
     if (p.suffix == ".md" and p.parent != root) or any(x in {"evidence", "evidence-go127"} for x in p.parts):
