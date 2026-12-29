@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net"
+	"strconv"
 	"sync"
 	"time"
 	"unicode/utf8"
@@ -144,7 +145,7 @@ func phpArray(raw json.RawMessage) bool {
 
 func decodeMultiplex(body []byte) (req MultiplexRequest, failure *Error) {
 	obj, err := Object(body)
-	if err != nil || (!validID(obj["id"]) && string(obj["id"]) != "null") {
+	if err != nil || (!validID(obj["id"]) && string(obj["id"]) != "null") || !phpDecodable(obj["id"]) {
 		if len(body) <= MaxBytes && (!utf8.Valid(body) || !json.Valid(body)) {
 			return req, &Error{Code: ParseError, Message: "Parse error"}
 		}
@@ -211,7 +212,7 @@ func (r multiplexReply) encode() []byte {
 		r.Context = json.RawMessage("[]")
 	}
 	if phpArray(r.Context) && (r.Failure == nil || phpArray(r.Failure.Data)) {
-		if b, err := json.Marshal(r); err == nil && len(b) <= MaxBytes && utf8.Valid(b) {
+		if b, err := json.Marshal(r); err == nil && len(b) <= MaxBytes && phpDecodable(b) {
 			return b
 		}
 	}
@@ -220,4 +221,49 @@ func (r multiplexReply) encode() []byte {
 		Context: json.RawMessage("[]"),
 	})
 	return b
+}
+
+// phpDecodable checks already valid Go JSON. Hyperf uses json_decode with
+// depth 512 and rejects unpaired UTF-16 escapes preserved by RawMessage.
+func phpDecodable(b []byte) bool {
+	if !utf8.Valid(b) {
+		return false
+	}
+	depth, quoted := 0, false
+	for i := 0; i < len(b); i++ {
+		switch b[i] {
+		case '"':
+			quoted = !quoted
+		case '\\':
+			i++
+			if b[i] != 'u' {
+				continue
+			}
+			unit, _ := strconv.ParseUint(string(b[i+1:i+5]), 16, 16)
+			i += 4
+			if unit < 0xd800 || unit > 0xdfff {
+				continue
+			}
+			if unit >= 0xdc00 || !bytes.HasPrefix(b[i+1:], []byte("\\u")) {
+				return false
+			}
+			low, _ := strconv.ParseUint(string(b[i+3:i+7]), 16, 16)
+			if low < 0xdc00 || low > 0xdfff {
+				return false
+			}
+			i += 6
+		case '[', '{':
+			if !quoted {
+				depth++
+				if depth >= 512 {
+					return false
+				}
+			}
+		case ']', '}':
+			if !quoted {
+				depth--
+			}
+		}
+	}
+	return true
 }

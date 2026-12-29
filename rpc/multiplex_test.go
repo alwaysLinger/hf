@@ -213,6 +213,12 @@ func TestMultiplexErrors(t *testing.T) {
 			return MultiplexResult{Context: json.RawMessage(`"invalid"`)}, nil
 		case "[6]":
 			return MultiplexResult{}, &Error{Code: 1, Message: "private", Data: json.RawMessage(`1`)}
+		case "[7]":
+			return MultiplexResult{}, &Error{Code: 1, Message: "private", Data: json.RawMessage(strings.Repeat("[", 510) + strings.Repeat("]", 510))}
+		case "[8]":
+			return MultiplexResult{Context: json.RawMessage(`["\ud800"]`)}, nil
+		case "[9]":
+			return MultiplexResult{Value: json.RawMessage(`"\udc00"`)}, nil
 		}
 		return MultiplexResult{}, nil
 	})
@@ -232,6 +238,10 @@ func TestMultiplexErrors(t *testing.T) {
 		{`{"id":4,"path":"/test","data":[4]}`, "4", InternalError},
 		{`{"id":5,"path":"/test","data":[5]}`, "5", InternalError},
 		{`{"id":6,"path":"/test","data":[6]}`, "6", InternalError},
+		{`{"id":7,"path":"/test","data":[7]}`, "7", InternalError},
+		{`{"id":8,"path":"/test","data":[8]}`, "8", InternalError},
+		{`{"id":9,"path":"/test","data":[9]}`, "9", InternalError},
+		{`{"id":"\udc00","path":"/test","data":[]}`, "null", InvalidRequest},
 	} {
 		sendPacket(t, conn, uint32(i+1), tc.input)
 		channel, body, err := protocol.ReadPacket(conn)
@@ -250,6 +260,14 @@ func TestMultiplexErrors(t *testing.T) {
 	wantPacket(t, conn, 20, `{"id":1,"error":{"code":404,"message":"Missing","data":{"reason":"absent"}},"context":[]}`)
 	sendPacket(t, conn, 21, `{"id":null,"path":"/test","data":[],"extra":null,"context":{"key":"private"}}`)
 	wantPacket(t, conn, 21, `{"id":null,"result":null,"context":[]}`)
+
+	// Two enclosing objects count toward PHP's depth limit. Brackets in
+	// strings, literal backslashes and valid UTF-16 pairs must round-trip.
+	data := strings.Repeat("[", 509) + `"\"[[\\ud800\uD83D\ude00"` + strings.Repeat("]", 509)
+	reply := multiplexReply{Failure: &Error{Code: 404, Message: "Missing", Data: json.RawMessage(data)}}
+	if !bytes.Contains(reply.encode(), []byte(data)) {
+		t.Fatal("lost valid error data at PHP's depth boundary")
+	}
 }
 
 func TestMultiplexCancellation(t *testing.T) {

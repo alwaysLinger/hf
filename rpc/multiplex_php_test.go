@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 )
@@ -39,6 +40,12 @@ func TestHyperfMultiplexClient(t *testing.T) {
 	}
 	if err := s.Handle("/example/fail", func(context.Context, MultiplexRequest) (MultiplexResult, error) {
 		return MultiplexResult{}, &Error{Code: 404, Message: "Missing", Data: json.RawMessage(`{"reason":"absent"}`)}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Handle("/example/nested", func(context.Context, MultiplexRequest) (MultiplexResult, error) {
+		data := strings.Repeat("[", 510) + strings.Repeat("]", 510)
+		return MultiplexResult{}, &Error{Code: 400, Message: "Too deep", Data: json.RawMessage(data)}
 	}); err != nil {
 		t.Fatal(err)
 	}

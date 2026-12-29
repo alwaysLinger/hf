@@ -33,6 +33,7 @@ interface ExampleService
 {
     public function echo(string $message): string;
     public function fail(): string;
+    public function nested(): string;
     public function unknown(): string;
 }
 
@@ -80,7 +81,7 @@ Swoole\Coroutine\run(function () use ($port) {
         check($client->echo('hello') === 'hello', 'echo');
         check($ctx->getData() === ['key' => 'value', 'server' => 'go'], 'response context');
         check($pong->pop(4) === true, 'no heartbeat reply');
-        foreach (['fail' => 404, 'unknown' => -32601] as $method => $code) {
+        foreach (['fail' => 404, 'nested' => -32603, 'unknown' => -32601] as $method => $code) {
             try {
                 $client->$method();
                 throw new RuntimeException("expected $method error");
