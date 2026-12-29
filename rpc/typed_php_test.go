@@ -16,10 +16,21 @@ import (
 	"testing"
 	"time"
 
+	"github.com/hyperf/hf/discovery"
+	"github.com/hyperf/hf/governance"
 	"github.com/hyperf/hf/telemetry"
 )
 
 func TestHyperfTyped(t *testing.T) {
+	testHyperfTyped(t, false)
+}
+
+func TestHyperfTypedPool(t *testing.T) {
+	testHyperfTyped(t, true)
+}
+
+func testHyperfTyped(t *testing.T, pooled bool) {
+	t.Helper()
 	if os.Getenv("M13_PHP") != "1" {
 		t.Skip("requires isolated Hyperf runtime")
 	}
@@ -92,6 +103,29 @@ func TestHyperfTyped(t *testing.T) {
 	invoke := func(id string) (price, error) {
 		return Invoke[price, price](ctx, client, method, price{id, sample.Amount}, true)
 	}
+	var pool *discovery.Pool
+	var rejected atomic.Int32
+	if pooled {
+		// The first HTTP endpoint is local. All three typed replies must
+		// come from the real PHP formatter, including its malformed result.
+		busy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			rejected.Add(1)
+			w.WriteHeader(http.StatusServiceUnavailable)
+		}))
+		defer busy.Close()
+		pool, err = discovery.NewResilient(1, time.Minute)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := pool.Replace([]discovery.Node{{URL: busy.URL, Weight: 5}, {URL: endpoint}}); err != nil {
+			t.Fatal(err)
+		}
+		client.Next = nil
+		client.Policy = governance.Policy{Attempts: 2}
+		invoke = func(id string) (price, error) {
+			return InvokeWithPool[price, price](ctx, client, method, price{id, sample.Amount}, true, pool, nil)
+		}
+	}
 	if got, err := invoke(sample.ID); err != nil || got != sample {
 		t.Fatalf("quoted amount: %+v %v", got, err)
 	}
@@ -101,6 +135,12 @@ func TestHyperfTyped(t *testing.T) {
 	}
 	if got, err := invoke("malformed"); got != (price{}) || !errors.Is(err, ErrProtocol) {
 		t.Fatalf("mistyped reply: %+v %v", got, err)
+	}
+	if pooled {
+		if _, next := pool.Next(); next != discovery.ErrNoNodes || rejected.Load() != 1 {
+			t.Fatal("expected exactly one 503 and both failing nodes ejected", next, rejected.Load())
+		}
+		t.Log("one local 503, then PHP success and business error before malformed result ejects PHP endpoint")
 	}
 	if scanner.Scan() || scanner.Err() != nil {
 		t.Fatalf("unexpected PHP output: %s %v", scanner.Text(), scanner.Err())

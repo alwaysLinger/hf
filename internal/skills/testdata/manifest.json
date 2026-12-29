@@ -1,5 +1,5 @@
 {
-  "digest": "c95929424342d05a246510aaf41c0735456af9df4a5ff6d1b2c9c1c6bee5589b",
+  "digest": "0ee49dc5f4fdcb5d1e8efceacba02548b1070742628c322b405cecffae4b47b9",
   "files": {
     "hf-assistant/SKILL.md": "e408d5a9ae9b54b9c3fd4d7f00fd08e9a1fb4ddc93c8fb67b934403be43b1fde",
     "hf-assistant/references/example-database.md": "2660bc5efe53440d5e30bf4046f18d876bc4a5d508843487c5e6bd9325f0ab79",
@@ -27,7 +27,7 @@
     "hf-assistant/references/hf-discovery.md": "3e373f18c554c419f842c773f478cf13b9427c66ce1caf4f24ca9e0809a9f85e",
     "hf-assistant/references/hf-events.md": "816b035765b6baa0f5b0c6364998384699412567dae3a30396f91a7f6234b86c",
     "hf-assistant/references/hf-files.md": "10b31e075aa80d491f66faa1822d86674406ecd1c2eb6fcee07ae2f6b6b8b552",
-    "hf-assistant/references/hf-governance.md": "c54b8432d3ca79787f87fd8ad9244fb1d784d12ea886f2db1bc5bba041b4d000",
+    "hf-assistant/references/hf-governance.md": "4840615faad3d06e43e21f06fa6f8b57b17193134aa54051064039997a94016d",
     "hf-assistant/references/hf-graphql.md": "9360bff5d056153a2165483c0e905081b05317790e9e52f71009e55276e49281",
     "hf-assistant/references/hf-grpc.md": "25504070834d9b76d2ae321a87e5596d4dfb2cf2063558037b8d6e39f76df6dd",
     "hf-assistant/references/hf-http-client.md": "b063401726d6ebaa7c57c4d635c18f1bd24afeec890680deca07143a0d03b4cb",
@@ -46,7 +46,7 @@
     "hf-assistant/references/hf-realtime.md": "ec4bf129e369743baf0699543be8c4fb6fe08e16fc20b67b4881d5e0cedbc3a0",
     "hf-assistant/references/hf-redis.md": "3f133a909a65a6f5fa548e154b00817460c37ecd7c4bf349dc558348c96de7e0",
     "hf-assistant/references/hf-response.md": "5882f1462d6def641cf2f2fc2eb014819b9c9d45d1732ac038b169826a07efb7",
-    "hf-assistant/references/hf-rpc.md": "4f6fcba3813c1963683851f5e7a170c406c82057576098b8e6233d532ace4eee",
+    "hf-assistant/references/hf-rpc.md": "462944905711152ece7e0ceee854d915f1be7ef7e82db7e1cc285040df3a2609",
     "hf-assistant/references/hf-schedule.md": "a52e485c0676a7bab924c154017f25439827b3d3c6671f7980e2d423e0073a11",
     "hf-assistant/references/hf-search.md": "024465625649b097c888502d208afe8d893194717d4d2c8123566d71a78099ce",
     "hf-assistant/references/hf-sentry.md": "70777ebb77cdaa67b55262fda25d9353a45c4452eb3d2ed9476bd6f43d2875f3",
@@ -56,5 +56,5 @@
     "hf-assistant/references/hf-view.md": "ada8e8ba4579f5fd4febfb6b896a43269d828835073decc5c608304951093717",
     "hf-assistant/references/hf-weaving.md": "eb27bbc09665afb5d69496398b52de18cebd4e561a986c88088e3542582a400b"
   },
-  "version": "1.2.3"
+  "version": "1.2.4"
 }

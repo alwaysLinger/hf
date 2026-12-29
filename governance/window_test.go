@@ -95,3 +95,39 @@ func TestRetrySchedule(t *testing.T) {
 		}
 	})
 }
+
+func TestRetryInterruption(t *testing.T) {
+	for _, which := range []string{"cancel", "quota"} {
+		t.Run(which, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				b, _ := NewBreaker(1, time.Minute)
+				p := Policy{Attempts: 2, Breaker: b, Backoff: time.Second}
+				ctx, cancel := context.WithCancel(t.Context())
+				defer cancel()
+				want := context.Canceled
+				if which == "quota" {
+					p.Bucket, _ = NewBucket(0.5, 1)
+					want = ErrLimited
+				} else {
+					time.AfterFunc(time.Millisecond, cancel)
+				}
+				calls := 0
+				retry := func(error) bool { return true }
+				err := p.Do(ctx, true, retry, func(context.Context, int) error {
+					calls++
+					return errors.New("temporary")
+				})
+				if err != want || calls != 1 {
+					t.Fatal("interrupted retry", err, calls)
+				}
+				// Neither local outcome counts the earlier transient failure
+				// as the final dependency outcome. One token refills in 2s.
+				time.Sleep(2 * time.Second)
+				err = p.Do(t.Context(), true, retry, func(context.Context, int) error { calls++; return nil })
+				if err != nil || calls != 2 {
+					t.Fatal("expected recovery", err, calls)
+				}
+			})
+		})
+	}
+}

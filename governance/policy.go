@@ -161,6 +161,13 @@ func ExponentialBackoff(initial, maximum time.Duration) (func(int) time.Duration
 	}, nil
 }
 
+// A caller can report a local admission failure without indicating that
+// the downstream recovered. An explicit failure classification wins.
+type circuitNeutral interface {
+	error
+	CircuitNeutral() bool
+}
+
 // DoWithBackoff calls backoff only between retryable, idempotent attempts.
 // A nil function uses Policy.Backoff. Returning a negative delay stops retries.
 func (p Policy) DoWithBackoff(ctx context.Context, idempotent bool, transient func(error) bool, backoff func(int) time.Duration, fn func(context.Context, int) error) (err error) {
@@ -203,7 +210,10 @@ func (p Policy) DoWithBackoff(ctx context.Context, idempotent bool, transient fu
 		if err != nil && p.CountsFailure != nil {
 			failed = p.CountsFailure(err)
 		}
-		ignored = false
+		// An empty pool did not reach a dependency. Preserve the circuit
+		// state and release any half-open probe for a real attempt.
+		neutral, ok := errors.AsType[circuitNeutral](err)
+		ignored = !failed && ok && neutral.CircuitNeutral()
 		if !retry || i == attempts {
 			return err
 		}
@@ -214,6 +224,9 @@ func (p Policy) DoWithBackoff(ctx context.Context, idempotent bool, transient fu
 		if delay < 0 {
 			return err
 		}
+		// A retry supersedes this result. Cancellation during backoff
+		// or a local quota rejection must not trip the service breaker.
+		ignored = true
 		if delay > 0 {
 			select {
 			case <-ctx.Done():

@@ -7,7 +7,7 @@ Budget HF retries, circuit breakers and per-node isolation.
 ## 实施步骤
 
 1. 进程内用 `web.RateLimit`，跨实例按已验证主体隔离 Redis 配额。节点池 `discovery.NewResilient(2, 10*time.Second)` 默认平滑加权轮询，失败按尝试计数。服务级 `governance.NewWindowBreaker` 按最终逻辑结果计数。
-2. 用 `rpc.Client.CallWithPool` 配策略和指数退避，Attempts 包含首次，共享总期限。仅已证明幂等的瞬时错误可重试。写入超时先查结果，取消不得继续尝试。
+2. 原始响应使用 `client.CallWithPool`，强类型使用 `rpc.InvokeWithPool`。两者传入同一服务的池和退避函数，传 nil 退避沿用 `Policy.Backoff`。Attempts 包含首次，共享总期限。仅已证明幂等的瞬时错误可重试。写入超时先查结果，取消不得继续尝试。
 
 ## 核验
 
@@ -24,7 +24,7 @@ Budget HF retries, circuit breakers and per-node isolation.
 
 - 前置 两个本地节点，一个持续返回 503，另一个正常。
 - 操作 通过 `pool.Acquire()` 留下选择轨迹，按实际结果调用返回的完成函数，达到阈值后观察冷却和恢复。另触发窗口熔断。
-- 预期 冷却期坏节点被隔离，恢复后可再选。服务级冷却后只放一次探测。
+- 预期 冷却期坏节点被隔离，恢复后可再选。服务级冷却后只放一次探测。空池时保留探测机会，调用方在退避时取消或重试被本地限额拒绝都不改变熔断状态。响应字段类型错时，强类型入口返回零值和 `rpc.ErrProtocol`，默认计入节点和服务失败，不重试。
 - 失败与清理 核对服务和节点两个计数器，关闭模拟端并丢弃测试池。
 
 ## PHP 对照边界
