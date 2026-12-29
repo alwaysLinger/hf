@@ -1500,6 +1500,7 @@ web	func (*Router).URL(name string, params map[string]string, query net/url.Valu
 web	func (Input).Get(key string) (any, bool)
 web	func (Input).Post(key string) (any, bool)
 web	func (Input).Query(key string) (any, bool)
+web	func (Optional[T]).Get() (T, bool)
 web	func (UploadedFile).Open() (io.ReadCloser, error)
 web	func Bearer(resolve Authenticator) Middleware
 web	func BindJSON[T any](r *net/http.Request, limit int64, form validation.FormRequest[T]) (T, error)
@@ -1532,6 +1533,7 @@ web	type Handler func(*net/http.Request) (Response, error)
 web	type Input struct
 web	type Middleware func(Handler) Handler
 web	type NamedRoute struct
+web	type Optional[T any] struct
 web	type Options struct
 web	type Principal struct
 web	type Problem struct

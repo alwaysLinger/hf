@@ -26,11 +26,13 @@ EXAMPLES = {
     ],
     "http": [
         "hf describe routes --method POST --json",
-        ("modules/app/preview.go", "6fcb20a7b446e9b9a092bbd1953c7f65df546fb495fa674c679bb1f362ea4d17"),
-        ("preview_test.go", "d25101d3fa395d6271b25c7e0d1af8dac7939885757c821ef2841d513ef5a9ae"),
+        "hf describe routes --method PATCH --json",
+        ("modules/app/preview.go", "071dadb3d8ba5d97ef1f2bb5af717e5c2a9d073f120c426a408bd95bb86aa063"),
+        ("preview_test.go", "aaf75788be0bc7652f90bd64802ab72a121d5f75b816d17eb02ca46920561104"),
         "hf generate .",
         "hf check .",
         "hf describe routes --method POST --path /preview --json",
+        "hf describe routes --method PATCH --path /preview --json",
         "go test -count=1 -v -run '^TestPreview$' .",
     ],
     "database": [
@@ -110,7 +112,7 @@ def check_command(command, cwd, env):
             raise SystemExit(f"unexpected application configuration\n{output}")
     elif args[:3] == ["hf", "describe", "routes"]:
         routes = [(row["method"], row["path"]) for row in json.loads(output)]
-        if routes != ([("POST", "/preview")] if "--path" in args else []):
+        if routes != ([(args[args.index("--method") + 1], "/preview")] if "--path" in args else []):
             raise SystemExit(f"unexpected routes\n{output}")
 
 

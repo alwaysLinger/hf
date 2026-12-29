@@ -27,6 +27,8 @@
 [[end -]]
 - 不手改 `wired/`、`zz_hyperf*.go` 或构建产物。不要在源码、配置、日志或示例中写入真实凭据。
 
+处理 [PATCH 部分更新](https://github.com/hyperf/hf-docs/blob/main/web/request.md#用-patch-区分省略和零值) 时先用 `go doc github.com/hyperf/hf/web.Optional` 确认应用版本。使用 `web.Bind` 时按 `Get()` 的第二个返回值选择获准更新的列。分别测试省略、零值与显式清空。
+
 ## 验证变更
 
 [[if not .Version -]]

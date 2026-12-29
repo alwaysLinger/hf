@@ -52,6 +52,7 @@ import (
     "context"
     "net/http/httptest"
     "strconv"
+    "strings"
     "testing"
     "example.org/pinned/wired"
     "github.com/hyperf/hf/graphql"
@@ -59,6 +60,8 @@ import (
     "github.com/hyperf/hf/hftest/factory"
     "github.com/hyperf/hf/hftest/fake"
     "github.com/hyperf/hf/queue"
+    "github.com/hyperf/hf/validation"
+    "github.com/hyperf/hf/web"
 )
 
 func TestPinnedApp(t *testing.T) {
@@ -82,6 +85,16 @@ func TestPinnedPublisher(t *testing.T) {
     if got := jobs.Published(); len(got) != 1 || got[0].ID != "42" { t.Fatal("missing notification") }
 }
 
+func TestPinnedPatch(t *testing.T) {
+    type patch struct {
+        Enabled web.Optional[bool] `bind:"json,enabled,optional"`
+    }
+    req := httptest.NewRequestWithContext(t.Context(), "PATCH", "/", strings.NewReader(`{"enabled":false}`))
+    req.Header.Set("Content-Type", "application/json")
+    input, err := web.Bind(req, 128, validation.FormRequest[patch]{Authorize: validation.Allow})
+    if v, ok := input.Enabled.Get(); err != nil || !ok || v { t.Fatal("lost explicit false", err) }
+}
+
 func TestOptionalExtension(t *testing.T) {
     l := graphql.NewLoader(t.Context(), 1, func(_ context.Context, ids []int) (map[int]string, error) {
         return map[int]string{ids[0]: "loaded"}, nil
@@ -99,7 +112,7 @@ go mod verify
 go test -mod=readonly -race -count=1 ./...
 go build -mod=readonly -trimpath -o "$work/consumer" .
 [[ "$("$work/consumer" notify 42)" == "handled notify:42" ]]
-echo "installed from local proxy; version pin, hftest, factory, fake, optional GraphQL and clean consumer passed"
+echo "installed from local proxy; version pin, hftest, factory, fake, PATCH, optional GraphQL and clean consumer passed"
 previous=${HF_UPGRADE_SOURCE:-${HF_M6_SOURCE:-}}
 if [[ -n $previous ]]; then
     # The archived releases still have their CLI and templates under src/.

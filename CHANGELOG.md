@@ -4,6 +4,7 @@
 
 以下功能需要使用当前主线源码，未包含在 `v0.1.0-beta.1` 候选包内。
 
+- [PATCH 部分更新](https://github.com/hyperf/hf-docs/blob/main/web/request.md#用-patch-区分省略和零值) 可通过 `web.Bind` 和 `web.Optional[T].Get()` 区分省略、显式零值和可空字段的 `null`。HF Skills 1.2.6 增加了可运行的 HTTP 示例。
 - [强类型 RPC 切换节点](https://github.com/hyperf/hf-docs/blob/main/services/rpc.md#强类型调用切换节点) 可用 `rpc.InvokeWithPool` 同时校验结果、回报节点健康并控制退避。修复空池误判为服务恢复、退避期间取消或下一次尝试被限流时误触熔断的问题。HF Skills 1.2.4 同步更新调用示例。
 - 新增 [`hftest/fake` 测试替身](https://github.com/hyperf/hf-docs/blob/main/quick-start/testing.md#验证出站请求和通知)。按实例记录队列发布尝试、HTTP 调用和具名事件。未预设的请求直接报错，测试结束可检查漏调和多调。HF Skills 1.2.5 更新了队列示例。
 - 新增 [`hftest/factory` 测试数据工厂](https://github.com/hyperf/hf-docs/blob/main/data/orm.md#在测试中批量创建商品)。用指定序号生成数据，派生状态互相独立。通过现有事务保存点批量写入，某行失败时撤销本批写入和提交钩子。HF Skills 1.2.3 增加可执行的订单示例。

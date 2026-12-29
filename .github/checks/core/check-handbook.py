@@ -8,7 +8,8 @@ fixtures = root / "internal/acceptance/testdata"
 manual = Path(sys.argv[1])
 snippets = {
     "quick-start/overview": ("status.go",),
-    "quick-start/testing": ("greeting_test.go", "notify_test.go"),
+    "quick-start/testing": ("greeting_test.go", "notify_test.go", "patch_test.go"),
+    "web/request": ("patch.go",),
     "core/events": ("notice.go",),
     "core/aop": ("reader.go",),
     "core/aop-migration": ("reader_test.go", "after.go"),
@@ -16,6 +17,8 @@ snippets = {
 
 for page, names in snippets.items():
     article = (manual / (page + ".md")).read_text(encoding="utf-8")
+    if page == "web/request":
+        article = article.partition("## 用 PATCH 区分省略和零值\n")[2].partition("\n## ")[0]
     blocks = re.findall(r"^~~~go\n(.*?)^~~~$", article, re.M | re.S)
     if page == "core/aop":
         blocks = blocks[:1]  # Initial Reader, before migrating to compile-time advice.
@@ -34,4 +37,4 @@ if (len(rows) != 15 or any(len(row) != 4 or not all(row) for row in rows)
     raise SystemExit("core/support.md: incomplete or reordered support table")
 if (root / "VERSION").read_text().strip() not in (manual / "quick-start/install.md").read_text():
     raise SystemExit("quick-start/install.md: missing candidate version")
-print("Handbook matches seven executable examples, 15 support rows and the candidate version")
+print("Handbook matches nine executable examples, 15 support rows and the candidate version")

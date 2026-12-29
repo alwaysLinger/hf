@@ -9,6 +9,9 @@ Bind HF JSON or form requests and validate nested fields.
 1. `hf make request note` 后显式调用生成的 Bind，填入授权函数，缺省拒绝。扁平输入用 `web.Bind` 和 `bind:"path,id"` 等标签，正文仅选 json 或 form 一种。`web.Inputs(r)` 查询存在性，勿把缺失、空串、零混作一个值。
 2. 嵌套对象用 `web.BindJSON` 配合 `validation.FormRequest`。`lines.*.address` 上 `validation.RequiredIf("lines.*.delivery", "ship")` 关联同一行。全局大小限制之外另设端点上限。
 
+3. 对扁平 JSON 的 PATCH 输入，先用 `go doc github.com/hyperf/hf/web.Optional` 确认版本。`bind:"json,enabled,optional"` 允许省略，`web.Optional[bool]` 的 `Get()` 保留是否传入。只对需要清空的字段用 `web.Optional[*string]`，校验允许空值时设 `Nullable: true`。条件必填规则仍生效。不要用包装类型做响应或模型字段。
+4. 检查资源、字段和清空权限，按白名单取出已传字段。空变更集跳过写入和通知。`UpdateColumns` 只按主键更新，需在同一事务内保护租户、软删除和并发条件。需要模型事件时合并到副本后用 `UpdateDirty`。
+
 ## 核验
 
 在目标版本运行 `go doc github.com/hyperf/hf/validation.FormRequest`，确认 Authorize 和校验规则从哪个入口调用。

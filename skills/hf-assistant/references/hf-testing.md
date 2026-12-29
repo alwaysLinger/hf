@@ -13,6 +13,8 @@ Write HF regression tests for HTTP, commands, cancellation and real services.
 
 用 `go list github.com/hyperf/hf/hftest/fake` 核实依赖。在测试中显式传入[队列发布器](hf-queue.md)、[HTTP 传输层](hf-http-client.md)或[独立事件总线](hf-events.md)。验证生成的装配时仅在隔离项目声明测试 provider，运行 `hf generate .`、`hf check .` 后再构建，测试绑定仅供该项目使用。
 
+对 [PATCH 接口](example-http.md) 分别传 `{}`、`{"enabled":false,"quota":0}`、`{"remark":null}` 和空串。用独立连接检查实际更改的列、值和提交后的通知次数。保留一个丢弃 `false` 的反例，确认测试能识别错误写入。
+
 ## 核验
 
 在目标版本运行 `hf help check`，在独立项目中先核对装配，`wired` 的导入路径取自应用模块名。构造自定义请求用 `c.Do(req)`。仅对包含字段错误码的 422 JSON 响应使用 `hftest.AssertFieldError`，见[HTTP 示例](example-http.md)。用 `hftest.AssertCount` 核对数据库行数时显式传入执行器、仓库和租户过滤条件，已提交结果用隔离写库复查。

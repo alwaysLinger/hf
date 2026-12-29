@@ -21,7 +21,8 @@ import (
 // Sources are path, query and at most one of form or json. Keys are exact.
 // The limit applies separately to the raw query and body. Bind consumes the
 // body, validates only present values using their JSON field names, and
-// returns the zero value on every failure.
+// returns the zero value on every failure. Use [Optional] for JSON fields
+// whose presence must also be available after binding.
 func Bind[T any](r *http.Request, limit int64, form validation.FormRequest[T]) (T, error) {
 	var zero, value T
 	if err := r.Context().Err(); err != nil {
@@ -73,6 +74,9 @@ func Bind[T any](r *http.Request, limit int64, form validation.FormRequest[T]) (
 			}
 		case "json":
 			if raw, exists := obj[field.key]; exists {
+				if dst.Kind() == reflect.Struct {
+					dst = dst.Addr().Interface().(optionalField).bindTarget()
+				}
 				found, ok = true, bindRawJSON(dst, raw)
 				delete(obj, field.key)
 			}
@@ -99,6 +103,12 @@ func Bind[T any](r *http.Request, limit int64, form validation.FormRequest[T]) (
 // Use built-in values for validation. A named field's MarshalJSON or
 // MarshalText may redact the value when the DTO is serialized for output.
 func bindingValue(v reflect.Value) any {
+	if v.Kind() == reflect.Pointer {
+		if v.IsNil() {
+			return nil
+		}
+		v = v.Elem()
+	}
 	switch v.Kind() {
 	case reflect.String:
 		return v.String()
@@ -150,7 +160,15 @@ func bindingFields(t reflect.Type) ([]bindingField, string, error) {
 		default:
 			return nil, "", bad
 		}
-		switch f.Type.Kind() {
+		typ := f.Type
+		if typ.Kind() == reflect.Struct {
+			elem, ok := optionalElement(typ)
+			if !ok || source != "json" {
+				return nil, "", bad
+			}
+			typ = elem
+		}
+		switch typ.Kind() {
 		case reflect.String, reflect.Bool, reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,
 			reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
 		case reflect.Slice:
@@ -233,7 +251,11 @@ func bindingObject(data []byte) (map[string]json.RawMessage, bool) {
 
 func bindRawJSON(dst reflect.Value, raw json.RawMessage) bool {
 	if bytes.Equal(raw, []byte("null")) {
-		return false
+		return dst.Kind() == reflect.Pointer
+	}
+	if dst.Kind() == reflect.Pointer {
+		dst.Set(reflect.New(dst.Type().Elem()))
+		dst = dst.Elem()
 	}
 	if dst.Kind() == reflect.Slice {
 		var items []*string
