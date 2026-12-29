@@ -11,7 +11,7 @@ test:
 verify:
 	bash .github/checks/core/check.sh static
 
-.PHONY: history handbook skills
+.PHONY: history handbook skills skills-orders
 history:
 	python3 -B .github/checks/history/replay-history.py
 handbook:
@@ -20,6 +20,8 @@ skills:
 	python3 -B .github/checks/skills/examples.py
 	bash .github/checks/skills/skills-lifecycle.sh
 	bash .github/checks/skills/skills-scenarios.sh
+skills-orders:
+	bash .github/checks/skills/skills-orders.sh
 generate:
 	go run ./cmd/hf generate .
 live:

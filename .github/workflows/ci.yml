@@ -568,6 +568,8 @@ jobs:
         env:
           PGPASSWORD: m9test
         run: bash .github/checks/data/database-orm.sh live
+      - name: Verify refund rollback and payment replay in an independent HF app
+        run: make skills-orders
       - name: Compare public declarations and type contracts
         env:
           GOWORK: 'off'
