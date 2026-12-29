@@ -116,6 +116,9 @@ async	func Token() string
 async	type Event struct
 async	type Queue struct
 async	var ErrLease error
+cache	func (*Local).Delete(key string)
+cache	func (*Local).Get(key string) ([]byte, bool)
+cache	func (*Local).Set(key string, value []byte)
 cache	func (*Lock).Release(ctx context.Context) error
 cache	func (*Lock).Renew(ctx context.Context, ttl time.Duration) error
 cache	func (*Store).Acquire(ctx context.Context, key string, ttl time.Duration) (*Lock, error)
@@ -126,6 +129,8 @@ cache	func (*Store).Remember(ctx context.Context, key string, ttl time.Duration,
 cache	func (*Store).RememberAhead(ctx context.Context, key string, ttl time.Duration, ahead time.Duration, load func(context.Context) ([]byte, error)) ([]byte, error)
 cache	func (*Store).Set(ctx context.Context, key string, value []byte, ttl time.Duration) error
 cache	func New(client github.com/redis/go-redis/v9.Cmdable, namespace string) (*Store, error)
+cache	func NewLocal(capacity int, ttl time.Duration) (*Local, error)
+cache	type Local struct
 cache	type Lock struct
 cache	type Store struct
 cache	var ErrBusy error
