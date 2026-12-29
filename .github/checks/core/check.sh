@@ -25,6 +25,7 @@ if [[ $suite == all || $suite == static ]]; then
   (
     python3 .github/checks/core/check-layout.py
     python3 .github/checks/core/check-tests.py
+    python3 .github/checks/core/race_test.py
     python3 .github/checks/skills/check-components.py
     python3 .github/checks/cli/check-candidate.py check
     python3 .github/checks/core/support.py
@@ -59,7 +60,7 @@ for path, expected_path in sorted(modules.items()):
         raise SystemExit(f"{path}: expected {expected_path}, found {actual}")
 packages = ["./..." if d == pathlib.Path(".") else "./"+str(d)+"/..." for d in sorted(members)]
 print(f"Checking {len(members)} workspace modules", flush=True)
-subprocess.run(["go","test","-race","-count=1","-timeout=20m",*packages],check=True)
+subprocess.run(["python3", ".github/checks/core/race.py", "workspace", *packages], check=True)
 PYTHON
     go run ./cmd/hf check .
   )
@@ -73,13 +74,13 @@ if [[ $suite == all || $suite == core ]];then
   bash .github/checks/data/data-boundaries.sh core
   bash .github/checks/messaging/redis-boundaries.sh core
   go vet ./...
-  go test -race -count=1 -timeout=20m ./...
+  python3 .github/checks/core/race.py core ./...
   go run ./cmd/hf check .
   tmp=$(mktemp -d)
   trap 'rm -rf -- "$tmp"' EXIT
   go build -o "$tmp/hf" ./cmd/hf
   "$tmp/hf" new "$tmp/demo" example.org/demo
-  (cd "$tmp/demo" && go test -race ./... && cd framework && go test ./...)
+  (cd "$tmp/demo" && go test -race -count=1 ./... && cd framework && go test -count=1 ./...)
   bash .github/checks/cli/check-consumer.sh
   (
    go run ./internal/apicheck -check internal/apicheck/testdata/api.txt

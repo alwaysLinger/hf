@@ -34,11 +34,7 @@ func buildUpdateCLI(t *testing.T, root, version string) string {
 	t.Setenv("GOFLAGS", "")
 	t.Setenv("GOPROXY", "off")
 	t.Setenv("GONOPROXY", "none")
-	build := exec.CommandContext(t.Context(), "go", "build", "-mod=readonly", "-buildvcs=false",
-		"-ldflags=-X=main.version="+version, "-o", hfBin, ".")
-	if out, err := build.CombinedOutput(); err != nil {
-		t.Fatalf("build hf: %v\n%s", err, out)
-	}
+	buildTestCLI(t, ".", hfBin, ".", "-mod=readonly", "-buildvcs=false", "-ldflags=-X=main.version="+version)
 	cache := filepath.Join(root, "cache")
 	t.Setenv("GOMODCACHE", cache)
 	// The module cache contains read-only directories even on failed installs.

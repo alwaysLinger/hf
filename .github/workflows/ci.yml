@@ -18,18 +18,32 @@ permissions:
   contents: read
 
 concurrency:
-  group: hf-${{ github.workflow }}-${{ github.ref }}
+  group: hf-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   verify:
-    name: Go ${{ matrix.go }} / monorepo, race and adapters
+    name: Go ${{ matrix.go }} / monorepo / ${{ matrix.suite }}
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
         go: ['1.26.12', '1.27.0', '1.28.0-rc.1']
+        suite: [workspace, core, release]
+        # Separate the immutable setup-go keys for concurrent jobs. Each
+        # cache is invalidated by the module inputs used by that suite.
+        include:
+          - suite: workspace
+            extra-deps: |
+              go.work
+              go.work.sum
+              labs/*/go.mod
+              labs/*/go.sum
+          - suite: core
+            extra-deps: |
+              labs/*/go.mod
+              labs/*/go.sum
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -37,59 +51,71 @@ jobs:
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
           go-version: ${{ matrix.go }}
-          cache: false
+          cache: true
+          cache-dependency-path: |
+            go.mod
+            go.sum
+            runtime.mod
+            ${{ matrix.extra-deps }}
       - name: Verify Go 1.28 RC1
         if: matrix.go == '1.28.0-rc.1'
         run: test "$(go env GOVERSION)" = go1.28rc1
-      - name: Verify workspace, core behavior, APIs and consumers
+      - name: Run ${{ matrix.suite }} checks
         shell: bash
+        env:
+          suite: ${{ matrix.suite }}
         run: |
           set -euo pipefail
+          # Preserve build artifacts, never import test results from a prior run.
+          GOWORK=off GOTOOLCHAIN=local go clean -testcache
           log="$RUNNER_TEMP/hf-check.log"
           trap 'rm -f -- "$log"' EXIT
-          for suite in workspace core; do
-            echo "::group::HF $suite"
-            if bash .github/checks/core/check.sh "$suite" 2>&1 | tee "$log"; then
-              echo "::endgroup::"
-              continue
-            else
-              status=$?
-            fi
+          echo "::group::HF $suite"
+          if bash .github/checks/core/check.sh "$suite" 2>&1 | tee "$log"; then
             echo "::endgroup::"
-            # Keep annotations useful without copying test output or environment values.
-            awk -v label="$suite" '
-              function report(kind, value) {
-                if (!seen[value]++ && count++ < 16)
-                  print "::error title=HF " label " " kind "::" value
-              }
-              $1 == "---" && $2 == "FAIL:" && $3 ~ /^(Test|Example)[A-Za-z0-9_]+$/ {
-                report("test failed", $3)
-              }
-              $1 == "FAIL" && $2 ~ /^github[.]com\/hyperf\/hf(\/[a-zA-Z0-9_./-]+)?$/ {
-                report("package failed", $2)
-              }
-              $1 ~ /^[a-zA-Z0-9_]+_test[.]go:[0-9]+:$/ { report("test location", $1) }
-              /^WARNING: DATA RACE$/ { report("race detector", "Data race reported") }
-            ' "$log"
-            exit "$status"
-          done
+            echo "HF $suite checks completed in ${SECONDS}s." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          else
+            status=$?
+          fi
+          echo "::endgroup::"
+          # Keep annotations useful without copying test output or environment values.
+          awk -v label="$suite" '
+            function report(kind, value) {
+              if (!seen[value]++ && count++ < 16)
+                print "::error title=HF " label " " kind "::" value
+            }
+            $1 == "---" && $2 == "FAIL:" && $3 ~ /^(Test|Example)[A-Za-z0-9_]+$/ {
+              report("test failed", $3)
+            }
+            $1 == "FAIL" && $2 ~ /^github[.]com\/hyperf\/hf(\/[a-zA-Z0-9_./-]+)?$/ {
+              report("package failed", $2)
+            }
+            $1 ~ /^[a-zA-Z0-9_]+_test[.]go:[0-9]+:$/ { report("test location", $1) }
+            /^WARNING: DATA RACE$/ { report("race detector", "Data race reported") }
+          ' "$log"
+          exit "$status"
       - name: upload recovery on a full 64 KiB tmpfs
+        if: matrix.suite == 'core'
         run: bash .github/checks/core/http-recovery.sh tmpfs
-      - run: bash .github/checks/core/check.sh adapters
+      - name: Check standalone adapters
+        if: matrix.suite == 'core'
+        run: bash .github/checks/core/check.sh adapters
       - name: require recorded offline tests to stay enabled
+        if: matrix.suite == 'core'
         run: python3 .github/checks/skills/check-components.py --check
-      - name: generated app, graceful shutdown and pinned module install
-        run: bash .github/checks/core/check.sh release
       - name: read-only service, production secrets and graceful drain
-        if: matrix.go == '1.27.0'
+        if: matrix.suite == 'release' && matrix.go == '1.27.0'
         run: M18_IMAGE=1 bash .github/checks/application/starter-image.sh
       - name: mixed call isolation under the race detector
+        if: matrix.suite == 'core'
         run: M18_RACE=1 bash .github/checks/core/soak.sh
       - name: Lifecycle failures, drain and benchmarks
+        if: matrix.suite == 'core'
         run: bash .github/checks/core/acceptance.sh
 
       - name: Check module ZIP and direct Git archive budgets
-        if: matrix.go == '1.27.0'
+        if: matrix.suite == 'release' && matrix.go == '1.27.0'
         run: python3 -B .github/checks/cli/check-module.py --git
 
   stability:
