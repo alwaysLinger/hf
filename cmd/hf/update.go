@@ -23,12 +23,12 @@ import (
 )
 
 const hfPackage = hf.Framework + "/cmd/hf"
-const updateUsage = `hf update [--check [--json] | --force | -f] [--channel main|stable | --version VERSION]
+const updateUsage = `hf update [--check [--json] | --force | -f] [--direct] [--channel main|stable | --version VERSION]
 hf update --rollback`
 
 type updateOptions struct {
-	check, json, rollback, force bool
-	channel, pin                 string
+	check, json, rollback, force, direct bool
+	channel, pin                         string
 }
 
 func exactHFVersion(v string) bool {
@@ -48,6 +48,8 @@ func parseUpdate(args []string) (updateOptions, error) {
 			opts.json = true
 		case "--force", "-f":
 			opts.force = true
+		case "--direct":
+			opts.direct = true
 		case "--rollback":
 			opts.rollback = true
 		default:
@@ -67,7 +69,7 @@ func parseUpdate(args []string) (updateOptions, error) {
 	}
 	if opts.json && !opts.check || opts.pin != "" && opts.channel != "" ||
 		opts.force && (opts.check || opts.rollback) ||
-		opts.rollback && (opts.check || opts.pin != "" || opts.channel != "") {
+		opts.rollback && (opts.check || opts.direct || opts.pin != "" || opts.channel != "") {
 		return opts, invalid
 	}
 	return opts, nil
@@ -115,26 +117,74 @@ func (r *updateReport) validate(pin string) error {
 	return nil
 }
 
+// Read Go's effective settings, including GOENV and the GOPRIVATE default.
+// Keep these separate from updateReport: a proxy URL may contain credentials.
+type updateProxy struct {
+	GOPROXY, GONOPROXY string
+}
+
+func readUpdateProxy(ctx context.Context, dir string) (updateProxy, error) {
+	data, err := updateGo(ctx, dir, "", nil, "env", "-json", "GOPROXY", "GONOPROXY")
+	if err != nil {
+		return updateProxy{}, err
+	}
+	var p updateProxy
+	if json.Unmarshal(data, &p) != nil {
+		return updateProxy{}, errors.New("cannot read Go module proxy settings")
+	}
+	return p, nil
+}
+
+func (p updateProxy) directHF() string {
+	if p.GONOPROXY == "" {
+		return hf.Framework
+	}
+	if module.MatchPrefixPatterns(p.GONOPROXY, hf.Framework) {
+		return p.GONOPROXY
+	}
+	return hf.Framework + "," + p.GONOPROXY
+}
+
+func (p updateProxy) mayProxyHF() bool {
+	if module.MatchPrefixPatterns(p.GONOPROXY, hf.Framework) {
+		return false
+	}
+	// Go stops at the first "direct" or "off" in either kind of chain.
+	for _, entry := range strings.FieldsFunc(p.GOPROXY, func(r rune) bool { return r == ',' || r == '|' }) {
+		if first := strings.TrimSpace(entry); first != "" {
+			return first != "direct" && first != "off"
+		}
+	}
+	return false
+}
+
 // Keep all Go work out of the application. Preserve the user's module proxy,
 // credentials and checksum policy. Never echo Go stderr containing proxy URLs.
-func updateGo(ctx context.Context, dir string, stderr io.Writer, args ...string) ([]byte, error) {
+func updateGo(ctx context.Context, dir, noProxy string, stderr io.Writer, args ...string) ([]byte, error) {
 	cmd := exec.CommandContext(ctx, "go", args...)
 	cmd.Dir = dir
 	cmd.Stderr = stderr
 	cmd.Env = append(cmd.Environ(), "GOWORK=off", "GOTOOLCHAIN=local", "GO111MODULE=on", "GOFLAGS=",
 		"GOOS="+runtime.GOOS, "GOARCH="+runtime.GOARCH, "GOBIN="+dir)
+	if noProxy != "" {
+		cmd.Env = append(cmd.Env, "GONOPROXY="+noProxy)
+	}
 	cmd.WaitDelay = 3 * time.Second
 	out, err := cmd.Output()
 	if ctx.Err() != nil {
 		return nil, ctx.Err()
 	}
 	if err != nil {
-		return nil, fmt.Errorf("go %s failed: %w (check the Go toolchain, module access, checksum settings and free space)", args[0], err)
+		err = fmt.Errorf("go %s failed: %w (check the Go toolchain, module access, checksum settings and free space)", args[0], err)
+		if noProxy != "" {
+			return nil, fmt.Errorf("direct HF update: %w", err)
+		}
+		return nil, err
 	}
 	return out, nil
 }
 
-func (r *updateReport) resolve(ctx context.Context, pin string) error {
+func (r *updateReport) resolve(ctx context.Context, dir, pin, noProxy string) error {
 	query := r.Channel
 	if query == "stable" {
 		query = "latest"
@@ -142,12 +192,7 @@ func (r *updateReport) resolve(ctx context.Context, pin string) error {
 	if pin != "" {
 		query = pin
 	}
-	dir, err := os.MkdirTemp("", "hf-query-*")
-	if err != nil {
-		return err
-	}
-	defer os.RemoveAll(dir)
-	data, err := updateGo(ctx, dir, nil, "list", "-m", "-json", hf.Framework+"@"+query)
+	data, err := updateGo(ctx, dir, noProxy, nil, "list", "-m", "-json", hf.Framework+"@"+query)
 	if err != nil {
 		return err
 	}
@@ -247,6 +292,7 @@ func (p updateProgress) verifyHF(ctx context.Context, path, target string) (stri
 const updateHelp = `Update the current hf executable without changing application dependencies.
 --check       Resolve and display the target without installing it.
 --json        Print the check result as JSON.
+--direct      Bypass the Go module proxy for HF only during this check or install.
 --force, -f   Reinstall even if the target version is already installed.
 --channel     Follow main or stable. Local and preview builds require an explicit target.
 --version     Install an exact Go module version, including an older version.
@@ -270,6 +316,7 @@ func update(args []string) error {
 		return err
 	}
 	r := updateReport{Path: path, Current: cliVersion()}
+	var noProxy string
 	var progress updateProgress
 	if !opts.check && !opts.rollback {
 		progress = newUpdateProgress()
@@ -283,7 +330,19 @@ func update(args []string) error {
 			return err
 		}
 		progress.step(1, "Resolving version")
-		if err = r.resolve(ctx, opts.pin); err != nil {
+		dir, err := os.MkdirTemp("", "hf-query-*")
+		if err != nil {
+			return err
+		}
+		defer os.RemoveAll(dir)
+		if opts.direct {
+			proxy, err := readUpdateProxy(ctx, dir)
+			if err != nil {
+				return fmt.Errorf("cannot configure direct HF access: %w", err)
+			}
+			noProxy = proxy.directHF()
+		}
+		if err = r.resolve(ctx, dir, opts.pin, noProxy); err != nil {
 			return err
 		}
 		if opts.json {
@@ -292,6 +351,11 @@ func update(args []string) error {
 		fmt.Printf("hf %s -> %s (%s) %s\n", r.Current, r.Target, r.Channel, r.Path)
 		if !r.Available && !opts.force {
 			fmt.Println("already up to date")
+			if r.Channel == "main" && !opts.direct {
+				if proxy, err := readUpdateProxy(ctx, dir); err == nil && proxy.mayProxyHF() {
+					fmt.Println("The Go module proxy may have cached an older main. To check the source directly, run hf update --check --channel main --direct")
+				}
+			}
 			return nil
 		}
 		if opts.check {
@@ -318,12 +382,12 @@ func update(args []string) error {
 		var cache string
 		if progress.tty {
 			// Archive size is optional. Go alone resolves and verifies the download.
-			if out, err := updateGo(ctx, tmp, nil, "env", "GOMODCACHE"); err == nil {
+			if out, err := updateGo(ctx, tmp, "", nil, "env", "GOMODCACHE"); err == nil {
 				cache = strings.TrimSpace(string(out))
 			}
 		}
 		err = progress.build(cache, r.Target, func(status *buildProgress) error {
-			_, err := updateGo(ctx, tmp, status, "install", "-v", "-trimpath", hfPackage+"@"+r.Target)
+			_, err := updateGo(ctx, tmp, noProxy, status, "install", "-v", "-trimpath", hfPackage+"@"+r.Target)
 			return err
 		})
 		if err != nil {
