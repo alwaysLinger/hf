@@ -63,10 +63,11 @@ func compileDev(root, output string, args []string) error {
 	if err = checkDevRoles(plan.CommandHelp(), roles); err != nil {
 		return err
 	}
-	usesAOP, err := checkBuildInputs(root, false)
+	inputs, err := checkBuildInputs(root, false)
 	if err != nil {
 		return err
 	}
+	defer inputs.Close()
 	if plan.UsesProfile() {
 		values, err := config.LoadProfileWithComponents(nil, devConfigDir(root), os.Getenv("HF_ENV"), os.LookupEnv, plan.ComponentMounts()...)
 		if err != nil {
@@ -76,7 +77,7 @@ func compileDev(root, output string, args []string) error {
 			return err
 		}
 	}
-	return buildExecutable(root, output, plan, usesAOP)
+	return buildExecutable(root, output, plan, inputs)
 }
 
 type devExit struct {

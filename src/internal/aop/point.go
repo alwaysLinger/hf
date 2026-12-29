@@ -16,7 +16,7 @@ type slot struct {
 
 // Follow the actual parameter object, including uses captured by closures.
 // Check every use even if an earlier read already bound the same slot.
-func (u *unit) bindPoint(target *types.Signature, h *hook, body *ast.BlockStmt, point *types.Var) error {
+func (u *unit) bindPoint(t target, h *hook, body *ast.BlockStmt, point *types.Var) error {
 	if body == nil {
 		return fmt.Errorf("Point advice needs a Go body")
 	}
@@ -29,7 +29,7 @@ func (u *unit) bindPoint(target *types.Signature, h *hook, body *ast.BlockStmt, 
 		if !ok || u.info.Uses[id] != point {
 			return true
 		}
-		if e := u.pointUse(target, h, id, stack); e != nil {
+		if e := u.pointUse(t, h, id, stack); e != nil {
 			err = u.errorf(id.Pos(), "%v", e)
 		}
 		return false
@@ -37,19 +37,20 @@ func (u *unit) bindPoint(target *types.Signature, h *hook, body *ast.BlockStmt, 
 	return err
 }
 
-func (u *unit) pointUse(target *types.Signature, h *hook, id *ast.Ident, stack []ast.Node) error {
+func (u *unit) pointUse(t target, h *hook, id *ast.Ident, stack []ast.Node) error {
+	target := t.declared
 	for i, n := range stack {
 		if fn, ok := n.(*ast.FuncLit); ok && !directCall(fn, stack[:i]) {
 			return fmt.Errorf("a closure capturing Point requires a direct synchronous call or defer")
 		}
 	}
 	parent, outer := enclosing(stack)
-	if sel, ok := parent.(*ast.SelectorExpr); ok && (sel.Sel.Name == "Meta" || sel.Sel.Name == "Proceed" || sel.Sel.Name == "ProceedContext") {
+	if sel, ok := parent.(*ast.SelectorExpr); ok {
 		if !directCall(sel, outer) {
 			return fmt.Errorf("Point.%s requires a direct synchronous call or defer", sel.Sel.Name)
 		}
-		if sel.Sel.Name == "ProceedContext" && !hasContext(target) {
-			return fmt.Errorf("Point.ProceedContext requires first parameter to be context.Context")
+		if sel.Sel.Name == "ProceedContext" {
+			h.replacesContext = true
 		}
 		return nil
 	}
@@ -68,6 +69,7 @@ func (u *unit) pointUse(target *types.Signature, h *hook, id *ast.Ident, stack [
 	}
 	switch obj.Name() {
 	case "SetError", "ClearError", "Error", "Return":
+		h.usesError = true
 		if !hasError(target) {
 			return fmt.Errorf("%s requires last result to be error", obj.Name())
 		}
@@ -75,16 +77,21 @@ func (u *unit) pointUse(target *types.Signature, h *hook, id *ast.Ident, stack [
 			return nil
 		}
 	}
-	if args.Len() != 1 {
+	// New runtimes infer the point type after the accessed value type.
+	// Existing applications can still pin a single-type-parameter runtime.
+	if args.Len() != 1 && args.Len() != 2 {
 		return fmt.Errorf("unsupported Point accessor")
 	}
-	typ := args.At(0)
+	typ, err := accessType(args.At(0), h.fn, t)
+	if err != nil {
+		return err
+	}
 	switch obj.Name() {
 	case "Value", "SetValue", "Return":
 		if businessResults(target) != 1 {
 			return fmt.Errorf("%s requires one business result", obj.Name())
 		}
-		return h.bindAccess(target, "Result", typ, constant.MakeInt64(0))
+		return h.bindAccess(t, "Result", typ, constant.MakeInt64(0))
 	}
 	if obj.Name() == "Annotation" {
 		if !annotationType(typ) {
@@ -99,12 +106,12 @@ func (u *unit) pointUse(target *types.Signature, h *hook, id *ast.Ident, stack [
 		if !slices.ContainsFunc(h.receivers, func(prev types.Type) bool { return types.Identical(prev, typ) }) {
 			h.receivers = append(h.receivers, typ)
 		}
-		return checkReceiver(target.Recv(), typ)
+		return checkReceiver(t.sig.Recv(), typ)
 	}
 	if len(call.Args) < 2 {
 		return fmt.Errorf("unsupported Point access %s", obj.Name())
 	}
-	return h.bindAccess(target, obj.Name(), typ, u.info.Types[call.Args[1]].Value)
+	return h.bindAccess(t, obj.Name(), typ, u.info.Types[call.Args[1]].Value)
 }
 
 // Ignore parentheses around an expression while retaining the outer stack.
@@ -133,7 +140,7 @@ func checkReceiver(recv *types.Var, typ types.Type) error {
 	if recv == nil {
 		return fmt.Errorf("target has no receiver")
 	}
-	if iface, ok := typ.Underlying().(*types.Interface); ok && types.Implements(recv.Type(), iface) {
+	if _, ok := typ.Underlying().(*types.Interface); ok && types.AssignableTo(recv.Type(), typ) {
 		return nil
 	}
 	if !types.Identical(typ, recv.Type()) {
@@ -142,7 +149,8 @@ func checkReceiver(recv *types.Var, typ types.Type) error {
 	return nil
 }
 
-func (h *hook) bindAccess(target *types.Signature, op string, typ types.Type, key constant.Value) error {
+func (h *hook) bindAccess(t target, op string, typ types.Type, key constant.Value) error {
+	target := t.declared
 	var s slot
 	switch op {
 	case "Arg", "SetArg":
@@ -150,12 +158,15 @@ func (h *hook) bindAccess(target *types.Signature, op string, typ types.Type, ke
 			return fmt.Errorf("%s needs a constant parameter name", op)
 		}
 		s.name = constant.StringVal(key)
-		s.index = input(target, s.name)
+		s.index = parameterIndex(target, s.name)
 		if s.index < 0 {
 			return fmt.Errorf("missing parameter %q", s.name)
 		}
-		if actual := target.Params().At(s.index).Type(); !types.Identical(actual, typ) {
+		if actual := t.sig.Params().At(s.index).Type(); !types.Identical(actual, typ) {
 			return fmt.Errorf("parameter %q has type %s, got %s", s.name, actual, typ)
+		}
+		if op == "SetArg" && s.index == 0 && hasContext(target) {
+			h.writesContext = true
 		}
 	case "Result", "SetResult":
 		if key == nil {
@@ -166,7 +177,7 @@ func (h *hook) bindAccess(target *types.Signature, op string, typ types.Type, ke
 			return fmt.Errorf("business result %s is out of range", key)
 		}
 		s.index = int(index)
-		if actual := target.Results().At(s.index).Type(); !types.Identical(actual, typ) {
+		if actual := t.sig.Results().At(s.index).Type(); !types.Identical(actual, typ) {
 			return fmt.Errorf("result %d has type %s, got %s", s.index, actual, typ)
 		}
 	default:

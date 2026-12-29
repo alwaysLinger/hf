@@ -34,7 +34,7 @@ hf aop gen --kind around --name Audit ./modules/catalog Reader.ReadOne
 hf go test ./modules/catalog
 ~~~
 
-编辑 `modules/catalog/aop_Audit_hook.go` 添加业务逻辑。重复生成同名符号会报错。默认模板 point 可读取连接点，before 用于前置处理，guard 需要目标以 error 结尾，around 通过强类型 next 调用下游。
+编辑 `modules/catalog/aop_Audit_hook.go` 添加业务逻辑。重复生成同名符号会报错。`around` 模板通过 `aop.Point` 的 `p.Proceed()` 委托下游。`point` 模板还演示如何读取接收者、参数和结果。`before` 用于前置处理，`after` 在已经进入的层退出时执行，`guard` 需要目标以 `error` 结尾。
 
 ## 接入一条路由
 

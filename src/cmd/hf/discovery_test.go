@@ -23,13 +23,13 @@ func TestToolHelp(t *testing.T) {
 			t.Errorf("help %s: %q", tool.Name, got)
 		}
 	}
-	for _, cmd := range []string{"aop explain", "aop gen", "aop preview", "aop usages", "go", "build", "make api", "skills", "skills install", "skills uninstall", "skills update"} {
+	for _, cmd := range []string{"aop explain", "aop gen", "aop preview", "aop usages", "go", "test", "build", "make api", "skills", "skills install", "skills uninstall", "skills update"} {
 		got := discoveryQuery(t, dir, true, append([]string{"help"}, strings.Fields(cmd)...)...)
 		if !strings.Contains(got, "hf "+cmd+" ") || strings.Contains(got, "hf new ") {
 			t.Fatal(got)
 		}
 	}
-	if got := discoveryQuery(t, dir, true, "list"); got != usage+"\n" || len(toolCommands) != 52 {
+	if got := discoveryQuery(t, dir, true, "list"); got != usage+"\n" || len(toolCommands) != 53 {
 		t.Fatal("tool inventory changed")
 	}
 	for _, args := range [][]string{

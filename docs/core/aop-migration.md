@@ -2,7 +2,22 @@
 
 [开发手册](../README.md) · [原有 Reader 示例](aop.md) · [编译期 AOP 手册](aop-examples.md)
 
-以下步骤保留 `Reader.ReadThrough`、`Reader.ReadOne` 和 `catalog read` 命令。先确认本地、CI 和发布环境都能运行相同版本的 hf。需要多次调用 next 的重试逻辑应保留原方案。新方案的每一层只能委托一次。
+以下步骤保留 `Reader.ReadThrough`、`Reader.ReadOne` 和 `catalog read` 命令。先确认本地、CI 和发布环境都能运行相同版本的 hf。请同时升级项目的 `src/aop`。旧版 hf 或旧运行时仍可能限制每层只能委托一次。迁移带 `once` 的旧切面时，检查每条分支、循环和 defer。`aop.Around` 的第二次串行委托会[再次执行下游](aop.md#多次调用下游)。只应执行一次的写操作需由切面保证只委托一次。
+
+如果外层切面需要读取下游改写的参数，请检查参数传递方式。每轮委托都有自己的参数副本，内层替换参数不会改写外层的参数槽。通过指针或切片底层数组写入的内容仍可见。
+
+## 升级已有的 Around
+
+已在用 `src/aop` 的项目可保留 `aop.Bind` 和 `//hyperf:aspect`。将旧切面的 `next` 形参换为 `p aop.Point`，需要上下文时在它之前声明 `ctx context.Context`。下表列出常见用法。
+
+| 原有行为 | 新写法 |
+| --- | --- |
+| 直接委托 | `p.Proceed()`，需要替换本轮上下文时用 `p.ProceedContext(child)` |
+| 读取业务参数 | `aop.Arg[T](p, "name")` |
+| 接收多个返回值 | 委托返回错误，业务结果用 `aop.Result[T](p, i)` 读取并检查 `ok` |
+| 替换业务返回值 | 用 `aop.SetResult(p, i, value)` 写回，单值可用 `aop.SetValue(p, value)` |
+
+目标没有末尾 `error` 时切面也不能返回错误。参考[读取结果和替换上下文](aop-examples.md#5-环绕切面)。手动调用 `InvokeContext` 等桥接时，委托参数改用 `func(context.Context) error`。旧的 `src/aspect` 包和 weave 包装方法不受此变更影响。
 
 ## 固定公开行为
 

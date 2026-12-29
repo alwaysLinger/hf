@@ -3,8 +3,10 @@
 package aopbench
 
 import (
-	"github.com/hyperf/hf/src/aop"
+	"context"
 	"testing"
+
+	"github.com/hyperf/hf/src/aop"
 )
 
 type service struct{ pad [128]byte }
@@ -13,14 +15,14 @@ var sink int
 
 func direct(n int) int          { return n + 1 }
 func before(n int) int          { return n }
-func typed(n int) int           { return n + 1 }
+func passContext(n int) int     { return n + 1 }
 func point(n int) int           { return n + 1 }
 func (service) Read(n int) int  { return n + 1 }
 func (service) Param(n int) int { return n + 1 }
 
-func inc(n *int)               { *n++ }
-func wrap(next func() int) int { return next() }
-func proceed(p aop.Point)      { _ = p.Proceed() }
+func inc(n *int)                               { *n++ }
+func forward(ctx context.Context, p aop.Point) { _ = p.ProceedContext(ctx) }
+func proceed(p aop.Point)                      { _ = p.Proceed() }
 func inspect(p aop.Point, label string) {
 	if label != "" {
 		_, _ = aop.Arg[int](p, "n")
@@ -30,7 +32,7 @@ func inspect(p aop.Point, label string) {
 }
 
 var _ = aop.Bind(before, aop.Before(inc))
-var _ = aop.Bind(typed, aop.Around(wrap))
+var _ = aop.Bind(passContext, aop.Around(forward))
 var _ = aop.Bind(point, aop.Around(proceed))
 var _ = aop.Bind(aop.Match("service.Read"), aop.Around(proceed))
 var _ = aop.Bind(service.Param, aop.Around(inspect).With("label", "bench"))
@@ -43,7 +45,7 @@ func BenchmarkAOP(b *testing.B) {
 		name string
 		fn   func(int) int
 	}{
-		{"Direct", direct}, {"Before", before}, {"Typed", typed}, {"Point", point}, {"Match", service{}.Read}, {"Options", service{}.Param},
+		{"Direct", direct}, {"Before", before}, {"PassContext", passContext}, {"Point", point}, {"Match", service{}.Read}, {"Options", service{}.Param},
 	} {
 		b.Run(tc.name, func(b *testing.B) {
 			b.ReportAllocs()

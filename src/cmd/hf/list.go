@@ -16,7 +16,7 @@ type toolCommand struct {
 
 // Keep help and the machine-readable list on the same inventory. Variations
 // of a command share one entry, even when their arguments differ.
-const genUsage = "hf aop gen [--kind before|guard|around|point] [--name NAME] [--dry-run] [PACKAGE] TARGET"
+const genUsage = "hf aop gen [--kind before|after|guard|around|point] [--name NAME] [--dry-run] [PACKAGE] TARGET"
 
 var toolCommands = []toolCommand{
 	{"aop clean", "hf aop clean [PACKAGE]"},
@@ -65,6 +65,7 @@ var toolCommands = []toolCommand{
 	{"skills install", skillsInstallUsage},
 	{"skills uninstall", skillsUninstallUsage},
 	{"skills update", skillsUpdateUsage},
+	{"test", "hf test [ARG...]"},
 	{"update", updateUsage},
 	{"upgrade", "hf upgrade --plan [--json] [DIR]"},
 	{"version", "hf version [--json]"},
@@ -134,6 +135,8 @@ func writeHelp(w io.Writer, args []string) error {
 			text += "\n" + appListUsage
 		case "update":
 			text += "\n" + updateHelp
+		case "aop gen":
+			text += "\n\nUse --kind around for a minimal aop.Point hook that calls p.Proceed(). The default --kind point also shows how to read the receiver, arguments and results."
 		case "build":
 			text += "\n\nCheck the assembly and build dist/app and dist/SHA256SUMS. Use --force or -f to replace an existing dist/ only if it contains just app and its matching SHA256SUMS. Set HF_APP_VERSION and HF_APP_COMMIT to stamp public release identifiers."
 		case "dev":

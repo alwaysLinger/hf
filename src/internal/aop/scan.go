@@ -3,41 +3,47 @@ package aop
 import (
 	"cmp"
 	"fmt"
-	"github.com/hyperf/hf/src/internal/aopcomments"
 	"go/ast"
 	"go/token"
 	"go/types"
 	"slices"
 	"strings"
+
+	"github.com/hyperf/hf/src/internal/aopcomments"
 )
 
 type target struct {
 	file        *source
 	decl        *ast.FuncDecl
-	sig         *types.Signature
+	sig         *types.Signature // Concrete slot types after instantiation.
+	declared    *types.Signature // Only declared context and error slots are special.
+	concrete    []types.Type
+	suffix      string
+	instances   []*target
 	hooks       []hook
 	annotations []*annotation
 }
 
 type hook struct {
-	ann            *annotation
-	reads          []types.Type
-	kind           string
-	name           string
-	priority       int
-	pos            token.Pos
-	fn             *types.Func
-	options        []option
-	patterns       []string
-	excluded       []string
-	receivers      []types.Type
-	bindings       []binding
-	slots          []slot
-	requireContext bool
-	needsRuntime   bool
-	pointHasCtx    bool
-	pointVoid      bool
-	nextContext    bool
+	ann             *annotation
+	reads           []types.Type
+	kind            string
+	name            string
+	priority        int
+	pos             token.Pos
+	fn              *types.Func
+	receiver        *provider // advice instance captured at binding, distinct from the target receiver
+	options         []option
+	patterns        []string
+	excluded        []string
+	receivers       []types.Type
+	bindings        []binding
+	slots           []slot
+	phasePoint      bool
+	requireContext  bool
+	usesError       bool
+	replacesContext bool
+	writesContext   bool
 }
 
 func (u *unit) collect() ([]*target, error) {
@@ -56,12 +62,15 @@ func (u *unit) collect() ([]*target, error) {
 			if !ok {
 				continue
 			}
-			t := &target{file: f, decl: fn, sig: obj.Signature()}
+			t := &target{file: f, decl: fn, sig: obj.Signature(), declared: obj.Signature()}
 			byFunc[obj] = t
 			declarations = append(declarations, t)
 			if fn.Doc != nil {
 				attached[fn.Doc] = t
 			}
+		}
+		if u.external != "" && f.path != u.external {
+			continue
 		}
 		ignored, err := aopcomments.Filter(f.syntax)
 		if err != nil {
@@ -95,6 +104,10 @@ func (u *unit) collect() ([]*target, error) {
 				}
 			}
 		}
+		for _, v := range t.instances {
+			v.inherit(t)
+			declarations = append(declarations, v)
+		}
 	}
 	u.advice = byFunc
 	return declarations, nil
@@ -121,47 +134,61 @@ func (u *unit) plan() ([]target, error) {
 	}
 	var targets []target
 	for _, t := range declarations {
-		if err := u.expand(t); err != nil {
+		if err := u.prepare(t); err != nil {
 			return nil, err
 		}
-		if len(t.hooks) == 0 && len(t.annotations) == 0 {
-			continue
+		if t.concrete == nil && (len(t.annotations) > 0 || len(t.hooks) > 0 || len(t.instances) > 0) {
+			targets = append(targets, *t)
 		}
-		fn, sig := t.decl, t.sig
-		bound := t.hooks[0].pos
-		if fn.Body == nil || fn.Name.Name == "_" || (fn.Name.Name == "init" && fn.Recv == nil) {
-			return nil, u.errorf(bound, "unsupported target %s at %s", t.name(), u.at(fn.Pos()))
-		}
-		if sig.RecvTypeParams().Len() > 0 || sig.TypeParams().Len() > 0 || sig.Variadic() {
-			return nil, u.errorf(bound, "generic or variadic declaration %s at %s is not supported", t.name(), u.at(fn.Pos()))
-		}
-		if err := u.checkBody(fn); err != nil {
-			return nil, u.errorf(bound, "%s: %v", t.name(), err)
-		}
-		if err := u.checkEmittedType(sig); err != nil {
-			return nil, err
-		}
-		slices.SortStableFunc(t.hooks, func(a, b hook) int {
-			return cmp.Or(cmp.Compare(b.priority, a.priority), cmp.Compare(a.pos, b.pos))
-		})
-		seen := map[string]bool{}
-		for i := range t.hooks {
-			h := &t.hooks[i]
-			key := h.identity()
-			if seen[key] {
-				return nil, u.errorf(h.pos, "duplicate advice %s on %s", h.name, t.name())
-			}
-			seen[key] = true
-			if err := u.bindAdvice(*t, h); err != nil {
-				return nil, u.errorf(h.pos, "%s on %s: %v", h.name, t.name(), err)
-			}
-			if err := u.checkBuiltins(*t, *h); err != nil {
-				return nil, err
-			}
-		}
-		targets = append(targets, *t)
 	}
 	return targets, nil
+}
+
+func (u *unit) prepare(t *target) error {
+	if err := u.expand(t); err != nil {
+		return err
+	}
+	if !t.woven() {
+		return nil
+	}
+	if t.concrete == nil {
+		if err := u.checkTypeParams(t); err != nil {
+			return err
+		}
+	}
+	if err := u.checkEmittedType(t.sig); err != nil {
+		return err
+	}
+	if len(t.hooks) == 0 {
+		return nil
+	}
+	fn := t.decl
+	bound := t.hooks[0].pos
+	if fn.Body == nil || fn.Name.Name == "_" || (fn.Name.Name == "init" && fn.Recv == nil) {
+		return u.errorf(bound, "unsupported target %s at %s", t.name(), u.at(fn.Pos()))
+	}
+	if err := u.checkBody(fn); err != nil {
+		return u.errorf(bound, "%s: %v", t.name(), err)
+	}
+	slices.SortStableFunc(t.hooks, func(a, b hook) int {
+		return cmp.Or(cmp.Compare(b.priority, a.priority), cmp.Compare(a.pos, b.pos))
+	})
+	seen := map[string]bool{}
+	for i := range t.hooks {
+		h := &t.hooks[i]
+		key := h.identity()
+		if seen[key] {
+			return u.errorf(h.pos, "duplicate advice %s on %s", h.name, t.name())
+		}
+		seen[key] = true
+		if err := u.bindAdvice(*t, h); err != nil {
+			return u.errorf(h.pos, "%s on %s: %v", h.name, t.name(), err)
+		}
+		if err := u.checkBuiltins(*t, *h); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (u *unit) resolve(file *source, name string) (*types.Func, error) {
@@ -203,17 +230,51 @@ func (u *unit) resolve(file *source, name string) (*types.Func, error) {
 
 func (u *unit) checkBuiltins(t target, h hook) error {
 	var names []string
-	switch h.kind {
-	case "guard":
+	switch {
+	case h.kind == "guard" || h.phasePoint && h.kind == "before":
 		names = []string{"nil"}
-	case "aspect":
-		if !hasError(t.sig) {
-			names = []string{"panic"}
+		if h.phasePoint && h.kind == "guard" {
+			names = append(names, "error")
 		}
-	case "point":
+	case h.kind == "point" || h.phasePoint:
 		names = []string{"nil", "error", "bool", "true"}
-		if !hasError(t.sig) {
+		if !hasError(t.declared) {
 			names = append(names, "panic")
+		}
+	}
+	// A type parameter can turn an advice call into a valid type conversion.
+	params := typeParams(t.declared)
+	if params.Len() > 0 {
+		for _, b := range h.bindings {
+			if b.lazy {
+				if err := u.checkShadow(params, b.ann.typ); err != nil {
+					return err
+				}
+			}
+			if b.form == optFormLazyValue || b.withMeta {
+				if err := u.checkShadow(params, b.elemType); err != nil {
+					return err
+				}
+			}
+			for _, arg := range b.optTypeArgs {
+				if err := u.checkShadow(params, arg); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	for param := range params.TypeParams() {
+		name := param.Obj().Name()
+		if h.receiver == nil && h.fn.Pkg() == u.pkg && h.fn.Name() == name {
+			return u.errorf(param.Obj().Pos(), "type parameter %s shadows advice", name)
+		}
+		for _, b := range h.bindings {
+			if b.optFn != nil && b.optFn.Pkg() == u.pkg && b.optFn.Name() == name {
+				return u.errorf(param.Obj().Pos(), "type parameter %s shadows option provider", name)
+			}
+		}
+		if slices.Contains(names, name) {
+			return u.errorf(param.Obj().Pos(), "type parameter shadows predeclared %s needed by the wrapper", name)
 		}
 	}
 	for _, name := range names {
@@ -264,10 +325,7 @@ func walkType(t types.Type, visit func(types.Type) error) error {
 		return err
 	}
 	switch x := t.(type) {
-	case interface {
-		Obj() *types.TypeName
-		TypeArgs() *types.TypeList
-	}:
+	case declaredType:
 		for arg := range x.TypeArgs().Types() {
 			if err := walkType(arg, visit); err != nil {
 				return err
@@ -347,6 +405,9 @@ func (u *unit) directives(group *ast.CommentGroup, t *target) ([]hook, error) {
 			continue
 		}
 		kind, rest := field(text)
+		if kind == "repeat" {
+			return nil, u.errorf(comment.Pos(), "use //hyperf:aspect instead of //hyperf:repeat")
+		}
 		if kind != "before" && kind != "aspect" {
 			// Ignore other HF directives such as provide, route, command, weave.
 			continue
@@ -368,7 +429,7 @@ func (u *unit) hook(pos token.Pos, kind, rest string) (hook, error) {
 	h := hook{kind: kind, pos: pos}
 	h.name, rest = field(rest)
 	if !functionName(h.name) {
-		return h, u.errorf(pos, "//hyperf:%s needs a package function name", h.kind)
+		return h, u.errorf(pos, "//hyperf:%s needs a package function name", kind)
 	}
 	if err := h.parseOptions(rest); err != nil {
 		return h, u.errorf(pos, "%s: %v", h.name, err)

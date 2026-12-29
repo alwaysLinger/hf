@@ -18,7 +18,7 @@ var _ = a.Bind((*T).Run, a.Before(Trim))
 `
 	for _, tc := range []struct{ name, from, to, want string }{
 		{"bound method", "(*T).Run", "new(T).Run", "local function or method expression"},
-		{"hook value", "a.Before(Trim)", "a.Hook{}", "expected Before or Around"},
+		{"hook value", "a.Before(Trim)", "a.Hook{}", "expected Before, After, Around or Use"},
 		{"dynamic hook", "a.Before(Trim)", "a.Before(func(name string){})", "requires a package function"},
 		{"variable target", "var _ = a.Bind((*T).Run", "var run = (*T).Run; var _ = a.Bind(run", "local function or method expression"},
 		{"unused binding", "var _", "var binding", "package-level"},
@@ -32,7 +32,9 @@ var _ = a.Bind((*T).Run, a.Before(Trim))
 	}
 	for _, tc := range []struct{ name, call string }{
 		{"escaped before", "_ = a.Before(Trim)"},
+		{"escaped after", "_ = a.After(Trim)"},
 		{"escaped around", "_ = a.Around(Trim)"},
+		{"escaped use", "_ = a.Use(Trim)"},
 		{"escaped match", `_ = a.Match("x")`},
 		{"escaped with", `_ = a.Hook{}.With("k", 1)`},
 	} {
@@ -78,44 +80,20 @@ import (
  "context"
  a "github.com/hyperf/hf/src/aop"
 )
-func Trim(name *string) {}
+func Trim(name *string) { *name = "2"+*name }
 func Check(ctx context.Context, p a.Point) error {
- if err := p.Proceed(); err != nil { return err }
+ if a.SetArg(p,"name","3x") != nil { panic("argument") }; if err := p.Proceed(); err != nil { return err }
  v, _ := a.Result[string](p, 0.0)
- return a.SetResult(p, 0i, v)
+ return a.SetResult(p, 0i, "1"+v)
 }
 func Read(ctx context.Context, name string) (string, error) { return name, nil }
 var _ = a.Bind(Read, a.Before(Trim, -10.0), a.Around(Check, 10+0i))
 `
-	path := filepath.Join(t.TempDir(), "float_int.go")
-	if err := os.WriteFile(path, []byte(src), 0600); err != nil {
-		t.Fatal(err)
-	}
-	err := Compile("sample", moduleRoot(t, path), []string{"-importcfg", cfg, path}, func(args []string) error {
-		var generated string
-		for _, arg := range args {
-			if filepath.Base(arg) == "hf_entries.go" {
-				data, err := os.ReadFile(arg)
-				if err != nil {
-					return err
-				}
-				generated = string(data)
-				break
-			}
-		}
-		checkPos := strings.Index(generated, "Check,")
-		trimPos := strings.Index(generated, "Trim(&")
-		if checkPos < 0 || trimPos <= checkPos {
-			t.Fatalf("unexpected hook order:\n%s", generated)
-		}
-		if !strings.Contains(generated, "Output(0,") {
-			t.Fatalf("expected Output(0, slot in wrapper:\n%s", generated)
-		}
-		return nil
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	runWoven(t, strings.Replace(src, "package sample", "package main", 1)+`
+func main() {
+ if v,err:=Read(context.Background(), "x"); err != nil || v!="123x" { panic(v) }
+}
+`)
 	for _, tc := range []struct{ name, idx string }{
 		{"float out of range", "1.0"},
 		{"negative float index", "-1.0"},

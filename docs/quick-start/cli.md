@@ -13,7 +13,7 @@
 | [诊断本机环境](#环境诊断与-json-输出) | `hf doctor --system`、`hf doctor --system --json` | 可在项目外执行 |
 | [从源码查应用命令](#从源码查询应用命令) | `hf list --app [--json] [DIR]`、`hf help --app COMMAND [SUBCOMMAND ...] [--dir DIR]` | 应用源码、本地 Go 工具链、已就绪的依赖和最新装配 |
 | [从源码运行应用](#从源码运行应用) | `hf run COMMAND [ARG...]`、`hf serve [地址]` | 最新装配、本机 Go 工具链和应用所需配置 |
-| 带编译期 AOP 运行与测试 | `hf go run`、`hf go test`、`hf go build` | 使用 `src/aop` 或 `//hyperf:before` / `//hyperf:aspect` 的项目 |
+| 带编译期 AOP 运行与测试 | `hf run`、`hf test`、`hf build`，透传 Go 参数用 `hf go run`、`hf go test`、`hf go build` | 使用 `src/aop` 或 `//hyperf:before` / `//hyperf:aspect` 的项目 |
 | 排查编译期 AOP 绑定与生成入口 | `hf aop explain`、`hf aop usages`、`hf aop preview` | 项目源码与 Go 工具链 |
 | 生成切面和同步快照 | `hf aop gen`、`hf aop sync`、`hf aop clean` | 参见[编译期 AOP 手册](../core/aop-examples.md) |
 | [监听保存并重启服务](#开发时自动重启) | `hf dev`、`hf dev --with 'jobs run'` | 可写的项目源码、本机 Go 工具链，按需启动 Redis |
@@ -120,6 +120,8 @@ hf aop clean ./modules/catalog
 
 去掉 `--dry-run` 会创建切面源码。`sync` 将预览写入注释，`--check` 只检查是否过期，`clean` 移除注释。编译参数 `--aop-annotate` 紧跟 `hf go build`、`hf go run` 或 `hf go test`，会在构建前同步整个 `./...`。普通构建无需快照。
 
+`hf test ./...` 等价于 `hf go test ./...`，支持 `-race`、`-tags`、`-cover` 和 `-C`。应用用 `hf run COMMAND` 和 `hf build`，普通 Go 包仍可用 `hf go run .` 和 `hf go build -o app .`。原生 Go 命令不会自动执行编译期切面。
+
 ## 环境诊断与 JSON 输出
 
 在任意目录执行 `hf doctor --system`。它会查询当前目录实际选中的 Go 工具链和工作区，展示正在运行的 `hf` 的位置、构建版本与来源。这个检查无需 HF 项目，也不会装配应用或读取应用配置。
@@ -222,7 +224,7 @@ hf serve 127.0.0.1:8080
 `hf serve` 等同于 `hf run serve`。未指定地址时使用应用的监听配置。按 Ctrl+C 停止服务。若只想查询，`hf help --app ping` 无需运行应用。`hf run --help` 则会编译并启动应用二进制，Go 的包初始化函数也会运行。
 
 - `hf run` 向上定位应用，在项目外的系统临时目录编译，在应用根目录运行。应用根目录需要可执行的 Go 主包。它和 `hf build` 使用相同的装配检查、嵌入文件检查和内置帮助。已有的 `dist/` 和校验文件保持原样。每次调用都会构建，退出时清理临时目录。装配过期时先在应用根目录执行 `hf generate .`。
-- 编译使用本机平台，忽略父级 `go.work`，按 Go 设置解析依赖。构建选项沿用[查询命令](#从源码查询应用命令)的限制。临时目录需位于应用之外且允许执行。请只在可信项目中运行，业务命令可能写文件、连接数据库或处理消息。
+- 编译使用本机平台，默认忽略父级 `go.work`。需要工作区时用 `GOWORK=/绝对路径/go.work hf run COMMAND` 显式选择。构建选项沿用[查询命令](#从源码查询应用命令)的限制。临时目录需位于应用之外且允许执行。请只在可信项目中运行，业务命令可能写文件、连接数据库或处理消息。
 - 应用直接接收参数、标准输入和中断信号，保留标准输出、标准错误和退出码。构建失败时诊断写入标准错误。Linux 和 macOS 下，收到中断或终止信号后最多等待 10 秒，再次中断会强制结束。
 - 同名命令用 `hf run list` 显式调用。`hf list` 仍查询开发工具。直接输入 `hf ping` 会报错，工具不会把未知命令转给应用。
 

@@ -3,7 +3,6 @@ package aop_test
 import (
 	"context"
 	"errors"
-	"sync"
 	"testing"
 
 	"github.com/hyperf/hf/src/aop"
@@ -55,14 +54,14 @@ func TestPoint(t *testing.T) {
 		if err := aop.SetArg(p, "id", ID(8)); !errors.Is(err, aop.ErrStarted) {
 			t.Fatal(err)
 		}
-		if err := p.Proceed(); !errors.Is(err, aop.ErrNextCalled) {
+		if err := p.ProceedContext(context.WithValue(ctx, marker{}, "child")); err != nil {
 			t.Fatal(err)
 		}
 		v := 3
 		return aop.SetResult(p, 0, &v)
 	}
 	err := aop.InvokeContext(t.Context(), aop.Meta{Method: "Read"}, nil, written[:], advice, body, aop.Input("id", &id), aop.Output(0, &out))
-	if err != nil || calls != 1 || out == nil || *out != 3 {
+	if err != nil || calls != 2 || out == nil || *out != 3 {
 		t.Fatal(err, calls, out)
 	}
 	if _, ok := aop.Arg[ID](saved, "id"); ok || saved.Meta() != (aop.Meta{}) || !errors.Is(saved.Proceed(), aop.ErrExpired) || !errors.Is(saved.ProceedContext(t.Context()), aop.ErrExpired) {
@@ -110,23 +109,6 @@ func TestPanicAndError(t *testing.T) {
 		}
 	}()
 	aop.InvokeContext(t.Context(), aop.Meta{}, nil, nil, advice, func(context.Context) error { panic(fail) })
-}
-
-func TestOnceConcurrent(t *testing.T) {
-	var g aop.Gate
-	var wg sync.WaitGroup
-	won := 0
-	for range 32 {
-		wg.Go(func() {
-			if g.Enter() {
-				won++
-			}
-		})
-	}
-	wg.Wait()
-	if won != 1 {
-		t.Fatal(won)
-	}
 }
 
 func TestInvokeWithoutContextAndVoid(t *testing.T) {
@@ -257,11 +239,192 @@ func TestPointFrameLifetime(t *testing.T) {
 		}
 		_ = p.Proceed()
 	}
-	next := func() error { return nil }
-	if err := f.InvokeVoid(&m, nil, nil, advice, next); err != nil {
+	call := func() error { return nil }
+	if err := f.InvokeVoid(&m, nil, nil, advice, call); err != nil {
 		t.Fatal(err)
 	}
-	if err := f.InvokeVoid(&m, nil, nil, advice, next); err != aop.ErrExpired || saved.Proceed() != aop.ErrExpired {
+	if err := f.InvokeVoid(&m, nil, nil, advice, call); err != aop.ErrExpired || saved.Proceed() != aop.ErrExpired {
 		t.Fatal(err)
+	}
+}
+
+func TestGeneratedInvocationLifetime(t *testing.T) {
+	meta := &aop.Meta{Method: "Read"}
+	call := func() error { return nil }
+	callCtx := func(context.Context) error { return nil }
+	ctx := t.Context()
+	for _, c := range []*aop.Invocation{
+		aop.Begin(nil, nil, call),
+		aop.Begin(meta, nil, nil),
+		aop.BeginFull(nil, nil, nil, call, nil, nil),
+		aop.BeginFull(meta, nil, nil, nil, nil, nil),
+		aop.BeginFull(meta, nil, nil, call, t.Context(), callCtx),
+		aop.BeginContext(nil, nil, nil, &ctx, callCtx),
+		aop.BeginContext(meta, nil, nil, nil, callCtx),
+		aop.BeginContext(meta, nil, nil, &ctx, nil),
+	} {
+		p := c.Point()
+		if p.Meta() != (aop.Meta{}) || p.Proceed() != aop.ErrExpired || c.Finish(nil) != aop.ErrExpired {
+			t.Fatal("invalid invocation is live")
+		}
+	}
+	for _, c := range []*aop.Invocation{
+		aop.Begin(meta, nil, call),
+		aop.BeginFull(meta, nil, nil, nil, t.Context(), callCtx),
+		aop.BeginContext(meta, nil, nil, &ctx, callCtx),
+	} {
+		p := c.Point()
+		if p.Meta() != *meta || p.Proceed() != nil || c.Point().Proceed() != nil || c.Finish(nil) != nil {
+			t.Fatal("point copies did not share one continuation")
+		}
+		c.Close()
+		c.Close()
+		if p.Meta() != (aop.Meta{}) || p.Proceed() != aop.ErrExpired || c.Finish(nil) != aop.ErrExpired {
+			t.Fatal("retained point is live")
+		}
+	}
+}
+
+func TestPhasePointLifetime(t *testing.T) {
+	meta := &aop.Meta{Method: "Find"}
+	n := 1
+	in, before := aop.BeginBefore(meta, nil, aop.Input("n", &n))
+	if before.Meta() != *meta || in.Point().Proceed() != aop.ErrExpired {
+		t.Fatal("unexpected Before access")
+	}
+	in.Close()
+	if err := aop.SetArg(before, "n", 2); err != aop.ErrExpired || n != 1 {
+		t.Fatal("expired Before wrote an input", err)
+	}
+
+	for _, returned := range []bool{true, false} {
+		out, after := aop.BeginAfter(meta, nil, []bool{true}, nil, returned, aop.Output(0, &n))
+		if after.Meta() != *meta || after.Returned() != returned || out.Point().Proceed() != aop.ErrExpired {
+			t.Fatal("unexpected After access")
+		}
+		if _, ok := aop.Value[int](after); ok != returned {
+			t.Fatal("panic exposed a partial result")
+		}
+		if !returned && aop.SetValue(after, 2) != aop.ErrMissingResult {
+			t.Fatal("panic allowed a write")
+		}
+		out.Close()
+		if after.Returned() || aop.Error(after) != aop.ErrExpired || aop.SetValue(after, 2) != aop.ErrExpired || n != 1 {
+			t.Fatal("expired After retained access")
+		}
+	}
+}
+
+func TestProceedReplacesPendingError(t *testing.T) {
+	ctx := t.Context()
+	downstream := errors.New("downstream")
+	call := func(got context.Context) error {
+		if got != ctx {
+			t.Fatal("Proceed lost the original context")
+		}
+		return downstream
+	}
+	c := aop.BeginFull(&aop.Meta{}, nil, nil, nil, ctx, call)
+	defer c.Close()
+	p := c.Point()
+	if err := aop.SetError(p, errors.New("before")); err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Proceed(); err != downstream || aop.Error(p) != downstream {
+		t.Fatalf("Proceed returned %v, stored %v", err, aop.Error(p))
+	}
+	if err := c.Finish(nil); err != nil {
+		t.Fatalf("advice handled the downstream error, got %v", err)
+	}
+}
+
+func TestRepeatContext(t *testing.T) {
+	ctx := t.Context()
+	child := context.WithValue(ctx, marker{}, "child")
+	x := 1
+	var p aop.Point
+	call := func(got context.Context) error {
+		if p.Proceed() != aop.ErrProceedInProgress {
+			t.Fatal("reentry")
+		}
+		if got == child {
+			return aop.ErrBinding
+		}
+		if got != ctx || x != 2 {
+			t.Fatal("lost original context or input")
+		}
+		return nil
+	}
+	c := aop.BeginFull(&aop.Meta{}, nil, nil, nil, ctx, call, aop.Input("x", &x))
+	p = c.Point()
+	if err := aop.SetArg(p, "x", 2); err != nil {
+		t.Fatal(err)
+	}
+	if err := p.ProceedContext(child); err != aop.ErrBinding || aop.Error(p) != err {
+		t.Fatal(err)
+	}
+	if err := aop.SetArg(p, "x", 3); err != aop.ErrStarted {
+		t.Fatal(err)
+	}
+	if err := c.Point().Proceed(); err != nil || aop.Error(p) != nil || c.Finish(nil) != nil {
+		t.Fatal("stale error")
+	}
+	c.Close()
+	if p.Proceed() != aop.ErrExpired || p.ProceedContext(ctx) != aop.ErrExpired {
+		t.Fatal("expired point remained callable")
+	}
+}
+
+func TestRepeatAfterPanic(t *testing.T) {
+	count := 0
+	var value int
+	c := aop.BeginFull(&aop.Meta{}, nil, []bool{false}, func() error {
+		count++
+		if count == 1 {
+			panic("failed")
+		}
+		return nil
+	}, nil, nil, aop.Output(0, &value))
+	defer c.Close()
+	p := c.Point()
+	if err := p.ProceedContext(t.Context()); err != aop.ErrNoContext {
+		t.Fatal(err)
+	}
+	if err := aop.Return(p, 42, aop.ErrBinding); err != nil {
+		t.Fatal(err)
+	}
+	func() {
+		defer func() {
+			if recover() != "failed" || aop.Error(p) != nil {
+				t.Fatal("panic swallowed or previous override retained")
+			}
+		}()
+		_ = p.Proceed()
+	}()
+	if _, ok := aop.Value[int](p); ok {
+		t.Fatal("stale result after panic")
+	}
+	if err := p.Proceed(); err != nil || count != 2 {
+		t.Fatal(err, count)
+	}
+}
+
+func TestRepeatRejectsOverlap(t *testing.T) {
+	entered := make(chan struct{})
+	resume := make(chan struct{})
+	c := aop.Begin(&aop.Meta{}, nil, func() error {
+		close(entered)
+		<-resume
+		return nil
+	})
+	defer c.Close()
+	p := c.Point()
+	done := make(chan error)
+	go func() { done <- p.Proceed() }()
+	<-entered
+	err := p.Proceed()
+	close(resume)
+	if first := <-done; first != nil || err != aop.ErrProceedInProgress {
+		t.Fatal(first, err)
 	}
 }

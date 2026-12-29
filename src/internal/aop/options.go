@@ -38,7 +38,6 @@ const (
 // may carry a typed constant, whose type must survive signature checking.
 // WithFunc and WithMetaFunc carry a zero-arg or Meta-arg provider expression.
 type option struct {
-	original *provider
 	name     string
 	kind     optionKind
 	value    constant.Value
@@ -210,7 +209,7 @@ func lazyElem(t types.Type) (types.Type, bool) {
 	return n.TypeArgs().At(0), true
 }
 
-func (u *unit) bindOption(o option, typ types.Type, h *hook) (binding, error) {
+func (u *unit) bindOption(o option, typ types.Type) (binding, error) {
 	for _, arg := range o.typeArgs {
 		if err := u.checkEmittedType(arg); err != nil {
 			return binding{}, err
@@ -225,7 +224,6 @@ func (u *unit) bindOption(o option, typ types.Type, h *hook) (binding, error) {
 			if err := u.checkEmittedType(elem); err != nil {
 				return binding{}, err
 			}
-			h.needsRuntime = true
 			return binding{option: o.name, form: optFormLazyValue, literal: lit, elemType: elem}, nil
 		}
 		lit, err := u.literal(o, typ)
@@ -241,7 +239,9 @@ func (u *unit) bindOption(o option, typ types.Type, h *hook) (binding, error) {
 		withMeta:    withMeta,
 		optFn:       o.fn,
 		optTypeArgs: o.typeArgs,
-		prov:        o.prov,
+	}
+	if o.fn == nil {
+		base.prov = o.prov
 	}
 	if elem, ok := lazyElem(typ); ok {
 		if !types.Identical(o.result, elem) {
@@ -252,7 +252,6 @@ func (u *unit) bindOption(o option, typ types.Type, h *hook) (binding, error) {
 				return binding{}, err
 			}
 		}
-		h.needsRuntime = true
 		base.form = optFormLazyCall
 		base.elemType = elem
 		return base, nil
@@ -268,26 +267,27 @@ func (u *unit) bindOption(o option, typ types.Type, h *hook) (binding, error) {
 			if err := u.checkEmittedType(o.result); err != nil {
 				return binding{}, err
 			}
-			h.needsRuntime = true
 			base.form = optFormMetaClosure
 			base.elemType = o.result
 			return base, nil
 		}
 	}
 	if types.AssignableTo(o.result, typ) {
-		if withMeta {
-			h.needsRuntime = true
-		}
 		base.form = optFormCall
 		return base, nil
 	}
 	return binding{}, fmt.Errorf("option %q provider returns %s, cannot bind to %s", o.name, o.result, typ)
 }
 
+// Passing a provider through unchanged requires no reference to the runtime.
+func (b binding) needsRuntime() bool {
+	return b.form == optFormLazyValue || b.form == optFormLazyCall || (b.withMeta && b.form != optFormFunc)
+}
+
 // Check the complete option set before binding business arguments. A typo
 // must not silently fall back to reading a similarly named target parameter.
-func (u *unit) optionBindings(target, sig *types.Signature, h *hook, point bool, pointIdx int) (map[string]binding, error) {
-	if len(h.options) == 0 {
+func (u *unit) optionBindings(target, sig *types.Signature, h *hook, pointIdx int) (map[string]binding, error) {
+	if len(h.options) == 0 && h.ann == nil {
 		return nil, nil
 	}
 	out := make(map[string]binding, len(h.options))
@@ -303,7 +303,7 @@ func (u *unit) optionBindings(target, sig *types.Signature, h *hook, point bool,
 			return nil, fmt.Errorf("unknown option %q", o.name)
 		}
 		typ := sig.Params().At(i).Type()
-		if point && i <= pointIdx || named(typ, "context", "Context") || h.kind == "aspect" && o.name == "next" {
+		if i <= pointIdx || named(typ, "context", "Context") {
 			return nil, fmt.Errorf("option %q is reserved", o.name)
 		}
 		for p := range target.Params().Variables() {
@@ -311,11 +311,29 @@ func (u *unit) optionBindings(target, sig *types.Signature, h *hook, point bool,
 				return nil, fmt.Errorf("option %q would hide a business parameter", o.name)
 			}
 		}
-		b, err := u.bindOption(o, typ, h)
+		b, err := u.bindOption(o, typ)
 		if err != nil {
 			return nil, err
 		}
 		out[o.name] = b
+	}
+	if h.ann == nil {
+		return out, nil
+	}
+	for p := range sig.Params().Variables() {
+		typ := p.Type()
+		elem, lazy := lazyElem(typ)
+		if lazy {
+			typ = elem
+		}
+		if !types.Identical(typ, h.ann.typ) {
+			continue
+		}
+		name := p.Name()
+		if name == "" || name == "_" || input(target, name) >= 0 || out[name].option != "" {
+			return nil, fmt.Errorf("annotation would hide parameter %q", name)
+		}
+		out[name] = binding{option: name, ann: h.ann, lazy: lazy}
 	}
 	return out, nil
 }

@@ -81,7 +81,13 @@ func compileApplication(root, dir string, interrupts <-chan os.Signal, mode ...s
 	cmd.Args[0] = compilerArg0
 	cmd.Args = append(cmd.Args, mode...)
 	cmd.Dir = dir
-	cmd.Env = append(cmd.Environ(), "GOWORK=off", "GOTOOLCHAIN=local", "GO111MODULE=on",
+	// Keep implicit parent workspaces out of application builds, but
+	// honor a workspace explicitly selected by the caller.
+	work := os.Getenv("GOWORK")
+	if work == "" {
+		work = "off"
+	}
+	cmd.Env = append(cmd.Environ(), "GOWORK="+work, "GOTOOLCHAIN=local", "GO111MODULE=on",
 		"GOOS="+runtime.GOOS, "GOARCH="+runtime.GOARCH, "GOTMPDIR="+dir, "TMPDIR="+dir, "TEMP="+dir, "TMP="+dir)
 	cmd.Stderr = os.Stderr
 	if err := waitApplication(cmd, interrupts); err != nil {
@@ -136,11 +142,12 @@ func compileProject(root string, mode []string) error {
 		}
 		return compileDev(root, out, mode[1:])
 	}
-	plan, usesAOP, err := checkedBuildPlan(root, false)
+	plan, inputs, err := checkedBuildPlan(root, false)
 	if err != nil {
 		return err
 	}
-	return buildExecutable(root, out, plan, usesAOP)
+	defer inputs.Close()
+	return buildExecutable(root, out, plan, inputs)
 }
 
 func waitApplication(cmd *exec.Cmd, interrupts <-chan os.Signal) error {

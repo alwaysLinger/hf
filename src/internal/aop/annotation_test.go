@@ -26,3 +26,30 @@ var _=a.Bind(Run,Spec.With(Role{}))
 		badSource(t, cfg, strings.Replace(code, tc.from, tc.to, 1), tc.want)
 	}
 }
+
+func TestStaticSlotReadyDuringInitialization(t *testing.T) {
+	// The Go initializer dependency graph cannot see through an interface.
+	// The shared annotation slot must be ready at its original declaration.
+	runWoven(t, `package main
+import a "github.com/hyperf/hf/src/aop"
+type role string
+var calls int
+func config() role { calls++; return "read" }
+func audit(p a.Point) error {
+	r, ok := a.Annotation[role](p)
+	if !ok || r != "read" { return a.ErrBinding }
+	return p.Proceed()
+}
+type service struct{}
+func (service) Read() error { return nil }
+func (service) ReadOne() error { return nil }
+var spec = a.Annotate[role](a.Around(audit))
+var _ = a.Require(a.Bind(a.Match("service.Read*"), spec.With(config())))
+var reader interface { Read() error } = service{}
+var err = reader.Read()
+func main() {
+	if err != nil { panic(err) }
+	if (service{}).ReadOne() != nil || calls != 1 { panic("shared annotation") }
+}
+`)
+}

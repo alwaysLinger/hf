@@ -19,6 +19,9 @@ type annotation struct {
 	required, requireContext, override bool
 }
 
+// Static annotations are evaluated once during package initialization.
+func (a *annotation) static() bool { return a.mode == "With" || a.mode == "Tag" }
+
 func annotationType(t types.Type) bool {
 	_, namedType := types.Unalias(t).(*types.Named)
 	_, iface := t.Underlying().(*types.Interface)
@@ -50,26 +53,14 @@ func (u *unit) definitions(used map[*ast.Ident]bool) error {
 					return u.errorf(c.Pos(), "Annotate requires a named non-interface type and static hooks")
 				}
 				for _, arg := range c.Args {
-					h, err := u.hookExpr(file, arg, used)
+					hooks, err := u.hooks(v, arg, used)
 					if err != nil {
 						return u.errorf(arg.Pos(), "%v", err)
 					}
-					for i := range h.options {
-						opt := &h.options[i]
-						if obj.Exported() && opt.kind != optConst {
-							if opt.prov == nil {
-								opt.prov = opt.original
-								opt.fn = nil
-							}
-							opt.prov.owner = u.pkg
-							opt.prov.name = fmt.Sprintf("HF_AOP_Provider_%s_%d_%d", obj.Name(), len(u.specs[obj]), i)
-							u.exports = append(u.exports, opt.prov)
-						}
-						if opt.prov != nil {
-							opt.prov.spec = v
-						}
+					if obj.Exported() {
+						u.exportHooks(obj, hooks)
 					}
-					u.specs[obj] = append(u.specs[obj], h)
+					u.specs[obj] = append(u.specs[obj], hooks...)
 				}
 			}
 		}
@@ -77,14 +68,37 @@ func (u *unit) definitions(used map[*ast.Ident]bool) error {
 	return nil
 }
 
-func (u *unit) attachment(file *source, v *ast.ValueSpec, expr ast.Expr, used map[*ast.Ident]bool) (*annotation, error) {
+// Each Use group shares one private receiver. Only its forwarding methods
+// and option providers need to be reachable from the consuming package.
+func (u *unit) exportHooks(spec *types.Var, hooks []hook) {
+	first := len(u.specs[spec])
+	if p := hooks[0].receiver; p != nil {
+		p.owner = u.pkg
+		p.name = fmt.Sprintf("hf_aop_recv_%s_%d", spec.Name(), first)
+		u.exports = append(u.exports, p)
+	}
+	for i, h := range hooks {
+		for j := range h.options {
+			opt := &h.options[j]
+			if opt.kind == optConst {
+				continue
+			}
+			opt.fn = nil
+			opt.prov.owner = u.pkg
+			opt.prov.name = fmt.Sprintf("HF_AOP_Provider_%s_%d_%d", spec.Name(), first+i, j)
+			u.exports = append(u.exports, opt.prov)
+		}
+	}
+}
+
+func (u *unit) attachment(v *ast.ValueSpec, expr ast.Expr, used map[*ast.Ident]bool) (*annotation, error) {
 	c, ok := ast.Unparen(expr).(*ast.CallExpr)
 	if !ok || len(c.Args) != 1 {
 		return nil, nil
 	}
 	id := callee(c.Fun)
 	mode := u.marker(id)
-	a := &annotation{mode: mode, pos: c.Pos(), value: &provider{file: file, spec: v, call: c, expr: c.Args[0]}}
+	a := &annotation{mode: mode, pos: c.Pos(), value: &provider{spec: v, call: c, expr: c.Args[0]}}
 	switch mode {
 	case "Tag":
 		a.typ = u.info.Instances[id].TypeArgs.At(0)
@@ -120,30 +134,34 @@ func (u *unit) attachment(file *source, v *ast.ValueSpec, expr ast.Expr, used ma
 // Reject conflicts at each level before applying explicit overrides.
 func (u *unit) expand(t *target) error {
 	var merged []*annotation
-	for i, a := range t.annotations {
-		for _, prev := range t.annotations[:i] {
-			if types.Identical(a.typ, prev.typ) && (len(a.patterns) == 0) == (len(prev.patterns) == 0) {
-				return u.errorf(a.pos, "duplicate annotation %s", a.typ)
-			}
+	for _, a := range t.annotations {
+		if a.requireContext && !hasContext(t.declared) {
+			return u.errorf(a.pos, "BindWithContext requires first parameter to be context.Context")
 		}
 		j := slices.IndexFunc(merged, func(b *annotation) bool { return types.Identical(a.typ, b.typ) })
 		if j < 0 {
 			merged = append(merged, a)
 			continue
 		}
-		if a.required && len(a.patterns) > 0 || merged[j].required && len(merged[j].patterns) > 0 {
-			return u.errorf(a.pos, "cannot override a required annotation")
+		prev := merged[j]
+		if prev.override || (len(a.patterns) == 0) == (len(prev.patterns) == 0) {
+			return u.errorf(a.pos, "duplicate annotation %s", a.typ)
 		}
-		if len(a.patterns) == 0 {
-			merged[j] = a
+		explicit, batch := a, prev
+		if len(a.patterns) > 0 {
+			explicit, batch = batch, explicit
 		}
-		merged[j].override = true
+		if batch.required {
+			return u.errorf(explicit.pos, "cannot override a required annotation")
+		}
+		if explicit.spec == nil && batch.spec != nil {
+			return u.errorf(explicit.pos, "Tag cannot override advice from %[1]s, use %[1]s.With", batch.spec.Name())
+		}
+		explicit.override = true
+		merged[j] = explicit
 	}
 	t.annotations = merged
 	for _, a := range merged {
-		if a.requireContext && !hasContext(t.sig) {
-			return u.errorf(a.pos, "BindWithContext requires first parameter to be context.Context")
-		}
 		if a.spec == nil {
 			continue
 		}
@@ -163,7 +181,7 @@ func (u *unit) expand(t *target) error {
 				if h.fn.Pkg() != owner.pkg {
 					return u.errorf(a.pos, "imported annotation advice must be declared in its defining package")
 				}
-				h.name = owner.pkg.Name() + "." + h.fn.Name()
+				h.name = owner.pkg.Name() + "." + h.name
 			}
 			t.hooks = append(t.hooks, h)
 		}
@@ -181,19 +199,27 @@ func (a *annotation) detail() string {
 	return fmt.Sprintf("annotation=%s (%s)", a.typ, source)
 }
 
-// A private advice function stays private in source. Its defining package
-// supplies a compiler-only alias for consumers of exported specs.
-func bridgeName(fn *types.Func) string { return "HF_AOP_Advice_" + fn.Name() }
-func (u *unit) bridges() []*types.Func {
-	var out []*types.Func
+// Export a call, not the captured instance, to consumers of annotation specs.
+func (h hook) bridgeName() string {
+	if h.receiver != nil {
+		return "HF_AOP_Advice_" + h.receiver.name + "_" + h.fn.Name()
+	}
+	return "HF_AOP_Advice_" + h.fn.Name()
+}
+
+func (u *unit) bridges() []hook {
+	var out []hook
 	for _, name := range u.pkg.Scope().Names() {
 		v, ok := u.pkg.Scope().Lookup(name).(*types.Var)
 		if !ok || !v.Exported() {
 			continue
 		}
 		for _, h := range u.specs[v] {
-			if h.fn.Pkg() == u.pkg && !h.fn.Exported() && !slices.Contains(out, h.fn) {
-				out = append(out, h.fn)
+			if h.fn.Pkg() != u.pkg || h.receiver == nil && h.fn.Exported() {
+				continue
+			}
+			if !slices.ContainsFunc(out, func(prev hook) bool { return prev.bridgeName() == h.bridgeName() }) {
+				out = append(out, h)
 			}
 		}
 	}

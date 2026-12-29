@@ -8,16 +8,17 @@ import (
 	"go/types"
 )
 
-// provider captures a non-function-symbol expression passed to WithFunc or
-// WithMetaFunc so emit can hoist it once in its declaring file without losing
-// file-local imports or duplicating package initialization side effects.
+// A provider captures an initializer in its declaring file. A method receiver
+// can be shared by multiple phases and targets without evaluating it again.
 type provider struct {
-	owner *types.Package
-	file  *source
-	call  *ast.CallExpr
-	spec  *ast.ValueSpec
-	expr  ast.Expr
-	name  string
+	owner       *types.Package
+	call        *ast.CallExpr
+	spec        *ast.ValueSpec
+	expr        ast.Expr
+	replace     *ast.Expr // receiver position, otherwise the last call argument
+	key         string    // identity of a bound receiver
+	name        string
+	slotRuntime string // generated runtime import for a shared static annotation
 }
 
 // Recognize the runtime package's actual symbols, not user-defined functions
@@ -28,7 +29,7 @@ func (u *unit) marker(id *ast.Ident) string {
 		return ""
 	}
 	switch fn.Name() {
-	case "Require", "Annotate", "Tag", "Bind", "BindWithContext", "Match", "Exclude", "Before", "Around", "With", "WithFunc", "WithMetaFunc":
+	case "Require", "Annotate", "Tag", "Bind", "BindWithContext", "Match", "Exclude", "Before", "After", "Around", "Use", "With", "WithFunc", "WithMetaFunc":
 		return fn.Name()
 	}
 	return ""
@@ -41,6 +42,9 @@ func (u *unit) declarations(all []*target, targets map[types.Object]*target) err
 		return err
 	}
 	for _, file := range u.files {
+		if u.external != "" && file.path != u.external {
+			continue
+		}
 		for _, decl := range file.syntax.Decls {
 			gen, ok := decl.(*ast.GenDecl)
 			if !ok || gen.Tok != token.VAR {
@@ -82,7 +86,7 @@ func (u *unit) declarations(all []*target, targets map[types.Object]*target) err
 				}
 				requireCtx := bindKind == "BindWithContext"
 				for _, expr := range call.Args[1:] {
-					a, err := u.attachment(file, spec, expr, used)
+					a, err := u.attachment(spec, expr, used)
 					if err != nil {
 						return err
 					}
@@ -101,21 +105,17 @@ func (u *unit) declarations(all []*target, targets map[types.Object]*target) err
 						}
 						continue
 					}
-					h, err := u.hookExpr(file, expr, used)
+					hooks, err := u.hooks(spec, expr, used)
 					if err != nil {
 						return u.errorf(expr.Pos(), "%v", err)
 					}
-					for _, opt := range h.options {
-						if opt.prov != nil {
-							opt.prov.spec = spec
-						}
-					}
-					h.requireContext = requireCtx
 					for _, s := range selected {
-						entry := h
-						entry.patterns = s.patterns
-						entry.excluded = s.excluded
-						s.target.hooks = append(s.target.hooks, entry)
+						for _, h := range hooks {
+							h.requireContext = requireCtx
+							h.patterns = s.patterns
+							h.excluded = s.excluded
+							s.target.hooks = append(s.target.hooks, h)
+						}
 					}
 				}
 			}
@@ -181,7 +181,7 @@ func (u *unit) selectTargets(expr ast.Expr, used map[*ast.Ident]bool, all []*tar
 		used[callee(call.Fun)] = true
 		return u.match(call, all)
 	}
-	t := targets[u.function(arg, true)]
+	t := u.boundTarget(arg, targets)
 	if t == nil {
 		return nil, u.errorf(arg.Pos(), "Bind target must be a local function or method expression, or Match(...)")
 	}
@@ -190,23 +190,23 @@ func (u *unit) selectTargets(expr ast.Expr, used map[*ast.Ident]bool, all []*tar
 
 // Peel only direct calls on a Hook. Stored values and method expressions
 // do not describe a static binding at the declaration site.
-func (u *unit) hookExpr(file *source, expr ast.Expr, used map[*ast.Ident]bool) (hook, error) {
+func (u *unit) hookExpr(spec *ast.ValueSpec, expr ast.Expr, used map[*ast.Ident]bool) (hook, error) {
 	call, ok := ast.Unparen(expr).(*ast.CallExpr)
 	if !ok {
-		return hook{}, fmt.Errorf("expected Before or Around")
+		return hook{}, fmt.Errorf("expected Before, After, Around or Use")
 	}
 	id := callee(call.Fun)
 	marker := u.marker(id)
 	used[id] = true
 	if marker != "With" && marker != "WithFunc" && marker != "WithMetaFunc" {
-		return u.nativeHook(call, marker)
+		return u.nativeHook(spec, call, marker)
 	}
 	target, explicitTypeArg := unwrapInstantiation(call.Fun)
 	sel, ok := target.(*ast.SelectorExpr)
 	if !ok || len(call.Args) != 2 || u.info.Selections[sel] == nil || u.info.Selections[sel].Kind() != types.MethodVal {
 		return hook{}, fmt.Errorf("use %s directly on a hook", marker)
 	}
-	h, err := u.hookExpr(file, sel.X, used)
+	h, err := u.hookExpr(spec, sel.X, used)
 	if err != nil {
 		return h, err
 	}
@@ -220,9 +220,9 @@ func (u *unit) hookExpr(file *source, expr ast.Expr, used map[*ast.Ident]bool) (
 	case "With":
 		o, err = u.constantOption(name, call.Args[1], explicitTypeArg)
 	case "WithFunc":
-		o, err = u.funcOption(file, call, name, false)
+		o, err = u.funcOption(spec, call, name, false)
 	case "WithMetaFunc":
-		o, err = u.funcOption(file, call, name, true)
+		o, err = u.funcOption(spec, call, name, true)
 	}
 	if err != nil {
 		return h, err
@@ -269,7 +269,7 @@ func (u *unit) isNilExpr(expr ast.Expr) bool {
 	return false
 }
 
-func (u *unit) funcOption(file *source, call *ast.CallExpr, name string, withMeta bool) (option, error) {
+func (u *unit) funcOption(spec *ast.ValueSpec, call *ast.CallExpr, name string, withMeta bool) (option, error) {
 	arg := call.Args[1]
 	label, want, kind := "WithFunc", "func() T", optFunc
 	if withMeta {
@@ -290,18 +290,16 @@ func (u *unit) funcOption(file *source, call *ast.CallExpr, name string, withMet
 		kind:   kind,
 		typ:    tv.Type,
 		result: sig.Results().At(0).Type(),
+		prov:   &provider{spec: spec, call: call, expr: arg},
 	}
 	if fn := u.function(arg, false); fn != nil && fn.Signature().Recv() == nil {
-		o.original = &provider{file: file, call: call, expr: arg}
 		o.fn = fn
 		if inst := u.info.Instances[callee(arg)].TypeArgs; inst != nil {
 			for t := range inst.Types() {
 				o.typeArgs = append(o.typeArgs, t)
 			}
 		}
-		return o, nil
 	}
-	o.prov = &provider{file: file, call: call, expr: arg}
 	return o, nil
 }
 
@@ -324,46 +322,59 @@ func (u *unit) function(expr ast.Expr, method bool) *types.Func {
 	return fn
 }
 
-func (u *unit) nativeHook(call *ast.CallExpr, marker string) (hook, error) {
+func (u *unit) nativeHook(spec *ast.ValueSpec, call *ast.CallExpr, marker string) (hook, error) {
 	h := hook{pos: call.Pos()}
 	args := call.Args
 	switch marker {
-	case "Before", "Around":
+	case "Before":
 		h.kind = "before"
-		if marker == "Around" {
-			h.kind = "aspect"
-		}
-		h.fn = u.function(args[0], false)
-		if h.fn == nil || h.fn.Signature().Recv() != nil {
-			return h, fmt.Errorf("%s requires a package function", marker)
-		}
-		h.name = h.fn.Name()
-		if h.fn.Pkg() != u.pkg {
-			qualifier := h.fn.Pkg().Name()
-			if sel, ok := ast.Unparen(args[0]).(*ast.SelectorExpr); ok {
-				if alias, ok := ast.Unparen(sel.X).(*ast.Ident); ok {
-					qualifier = alias.Name
-				}
-			}
-			h.name = qualifier + "." + h.name
-		}
-		args = args[1:]
+	case "After":
+		h.kind = "after"
+	case "Around":
+		h.kind = "aspect"
+	case "Use":
+		return h, fmt.Errorf("Use takes no hook options; bind the method directly")
 	default:
-		return h, fmt.Errorf("expected Before or Around")
+		return h, fmt.Errorf("expected Before, After, Around or Use")
 	}
+	if err := u.parsePriority(&h, call); err != nil {
+		return h, err
+	}
+	if sel, ok := ast.Unparen(args[0]).(*ast.SelectorExpr); ok && u.info.Selections[sel] != nil {
+		return u.method(h, spec, call, sel)
+	}
+	h.fn = u.function(args[0], false)
+	if h.fn == nil || h.fn.Signature().Recv() != nil {
+		return h, fmt.Errorf("%s requires a package function or method value", marker)
+	}
+	h.name = h.fn.Name()
+	if h.fn.Pkg() != u.pkg {
+		qualifier := h.fn.Pkg().Name()
+		if sel, ok := ast.Unparen(args[0]).(*ast.SelectorExpr); ok {
+			if alias, ok := ast.Unparen(sel.X).(*ast.Ident); ok {
+				qualifier = alias.Name
+			}
+		}
+		h.name = qualifier + "." + h.name
+	}
+	return h, nil
+}
+
+func (u *unit) parsePriority(h *hook, call *ast.CallExpr) error {
+	args := call.Args[1:]
 	if len(args) > 1 || call.Ellipsis.IsValid() {
-		return h, fmt.Errorf("expected at most one constant priority")
+		return fmt.Errorf("expected at most one constant priority")
 	}
 	if len(args) == 1 {
 		value := u.info.Types[args[0]].Value
 		if value == nil {
-			return h, fmt.Errorf("expected a constant priority")
+			return fmt.Errorf("expected a constant priority")
 		}
 		n, ok := constant.Int64Val(constant.ToInt(value))
 		if !ok || int64(int(n)) != n {
-			return h, fmt.Errorf("priority out of range")
+			return fmt.Errorf("priority out of range")
 		}
 		h.priority = int(n)
 	}
-	return h, nil
+	return nil
 }

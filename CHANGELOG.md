@@ -4,6 +4,16 @@
 
 以下功能需要使用当前主线源码，未包含在 `v0.1.0-beta.1` 候选包内。
 
+- **编译期 Around 有不兼容变更。** [将强类型委托迁移到 Point](docs/core/aop-migration.md#升级已有的-around)。移除 `aop.Next`、`aop.Gate` 和 `aop.ErrNextCalled`，重入错误改为 `aop.ErrProceedInProgress`。请同步升级 hf 与项目运行时。`hf aop gen --kind around` 生成 Point 切面。
+- 编译期 AOP 支持[按参数名读写首个 `context.Context`](docs/core/aop.md#给下游设置超时)。`SetArg` 改写后续 `Proceed()` 使用的值，`ProceedContext` 仍只覆盖一次。两者在同一切面中组合使用时请同步升级 hf 和项目运行时。
+- 编译期 AOP 支持[实例方法与 `aop.Use`](docs/core/aop.md#用实例方法组合切面)。Point 切面可在无首参上下文的目标上接收 `context.Background()`，`ProceedContext` 仍可向下游切面传递新上下文。需要校验目标首参时请用 `BindWithContext`。
+- 新增 [`aop.BeforePoint` 和 `aop.AfterPoint`](docs/core/aop.md#按阶段读写参数和结果)，分别改写入参和已有的业务结果。Around 继续使用 `aop.Point`。请同步升级 hf 和 `src/aop`。直接调用访问器的写法不变。用 `:=` 保存访问器函数值时需补全 Point 类型参数，如 `get := aop.Arg[string, aop.Point]`。
+- 强类型 Before 和 After 的 `context.Context` [优先匹配同名业务参数](docs/core/aop.md#区分请求上下文和业务参数)。升级时如需首参上下文，请检查形参是否与业务参数重名。泛型实例查询和模板生成支持源文件导入别名，遇到歧义会提示冲突文件。
+- 编译期 AOP 支持[指定泛型实例](docs/core/aop.md#只切入一个泛型实例)。`aop.Around` 和 `//hyperf:aspect` 支持[串行多次委托](docs/core/aop.md#多次调用下游)。第二次串行调用 `p.Proceed()` 会再次执行下游。
+- 修复[链式切面参数](docs/core/aop.md#按需生成切面参数)的初始化顺序。多个 `WithFunc` 或 `WithMetaFunc` 按绑定声明中的书写顺序创建提供函数，切面形参的排列不再影响初始化。
+- 编译期 AOP 支持[变参目标、泛型函数和泛型接收者](docs/core/aop.md#可变参数与泛型)。切面可通过现有指令按目标类型参数实例化。第三方包织入支持跨构建复用经过校验的源码副本。
+- 新增 [`aop.After`](docs/core/aop.md#在方法退出时执行-after) 和 `hf aop gen --kind after`。Point 根据访问需求生成调用状态，静态注解槽在包初始化时创建。原有 Invoke 接口继续可用。
+- [编译期切面](docs/core/aop.md#在应用中为其他包添加切面)可从应用侧绑定工作区和依赖包。新增 `hf test`，修复工作区漏织入、外部切面缓存失效、纯标签崩溃、注解覆盖和生成模板丢失构建条件。显式 Tag 试图替换带切面的批量注解时会报错，请改用同一规格的 With。
 - [`hf build --force`](docs/quick-start/cli.md#覆盖构建)（简写 `-f`）可替换仅含 `app` 和匹配的 `SHA256SUMS` 的旧构建目录。默认仍拒绝覆盖。编译失败时保留旧产物，替换失败时尝试恢复。
 - [`hf new`](docs/quick-start/cli.md) 的全部预设新增默认首页 `GET /` 和项目级 `AGENTS.md`。首页返回 `{"method":"GET","message":"Hi, HF."}`。已有项目保持原样。
 - [HF Skills](docs/quick-start/skills.md) 支持按项目或当前用户安装、检查、更新、回退和卸载。技能可独立于工具更新，受管文件有本地修改时保留原内容。

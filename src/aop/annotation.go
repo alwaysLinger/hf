@@ -24,7 +24,8 @@ type annotation[A any] struct{ value A }
 func Ann[A any](value A) Slot { return Slot{index: -2, ptr: annotation[A]{value}} }
 
 // Annotation returns the matching annotation while p is live.
-func Annotation[A any](p Point) (A, bool) {
+func Annotation[A any, P anyPoint](point P) (A, bool) {
+	p := pointOf(point)
 	if p.live() {
 		for _, s := range p.c.slots {
 			if a, ok := s.ptr.(annotation[A]); ok {

@@ -1,7 +1,9 @@
 package main
 
 import (
+	"bytes"
 	"crypto/sha256"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -9,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -37,7 +40,7 @@ func runAOPInspect(args []string) error {
 	}
 	if len(args) > 0 && args[0] == "gen" {
 		fs := flag.NewFlagSet("hf aop gen", flag.ContinueOnError)
-		kind := fs.String("kind", "point", "before, guard, around or point")
+		kind := fs.String("kind", "point", "before, after, guard, around or point")
 		name := fs.String("name", "", "advice function name")
 		dry := fs.Bool("dry-run", false, "preview without writing")
 		if err := fs.Parse(args[1:]); err != nil {
@@ -91,6 +94,7 @@ type aopGoArgs struct {
 	rest      []string
 	selection []string
 	modfile   string
+	fileDir   string
 }
 
 func parseAOPGoArgs(command string, args []string) (aopGoArgs, error) {
@@ -111,10 +115,35 @@ func parseAOPGoArgs(command string, args []string) (aopGoArgs, error) {
 	}
 	for i := 0; i < len(parsed.rest); i++ {
 		arg := parsed.rest[i]
-		if arg == "--" || arg == "-args" || (command == "run" && !strings.HasPrefix(arg, "-")) {
+		if arg == "-args" {
 			break
 		}
-		if !strings.HasPrefix(arg, "-") {
+		// After --, run and build still accept a named .go file. Never
+		// interpret the following program arguments as Go flags.
+		end := arg == "--"
+		if end {
+			if command == "test" || i+1 == len(parsed.rest) {
+				break
+			}
+			arg = parsed.rest[i+1]
+		}
+		if end || !strings.HasPrefix(arg, "-") {
+			// With -trimpath cmd/go hashes named files by basename and contents.
+			// Ownership can still differ between identical copies.
+			if strings.HasSuffix(arg, ".go") {
+				file := arg
+				if !filepath.IsAbs(file) {
+					file = filepath.Join(parsed.dir, file)
+				}
+				dir, err := filepath.Abs(filepath.Dir(file))
+				if err != nil {
+					return aopGoArgs{}, err
+				}
+				parsed.fileDir = dir
+			}
+			if end || command == "run" {
+				break
+			}
 			continue
 		}
 		key, value, hasValue := strings.Cut(strings.TrimPrefix(arg, "-"), "=")
@@ -184,12 +213,21 @@ func runAOPGo(args []string) error {
 	} else if conflict {
 		return errors.New("GOFLAGS already selects a tool proxy")
 	}
-	flag, err := aopToolexecFlag(parsed.dir, parsed.modfile, parsed.selection...)
+	o, err := internalaop.NewOverlay(parsed.dir, parsed.selection)
+	if err != nil {
+		return err
+	}
+	defer o.Close()
+	selection, err := o.Flags(parsed.selection)
+	if err != nil {
+		return err
+	}
+	flag, err := aopToolexecFlag(parsed.dir, parsed.modfile, parsed.fileDir, selection...)
 	if err != nil {
 		return err
 	}
 	if annotate {
-		if err := internalaop.Sync(parsed.dir, "./...", "sync", parsed.selection); err != nil {
+		if err := internalaop.Sync(parsed.dir, "./...", "sync", selection); err != nil {
 			return err
 		}
 	}
@@ -197,23 +235,29 @@ func runAOPGo(args []string) error {
 	cmdArgs = append(cmdArgs, args[0])
 	cmdArgs = append(cmdArgs, parsed.prefix...)
 	cmdArgs = append(cmdArgs, flag)
+	cmdArgs = append(cmdArgs, selection[len(parsed.selection):]...)
 	cmdArgs = append(cmdArgs, parsed.rest...)
 	return forwardTool("go", cmdArgs)
 }
 
-func runAOPTool(args []string) error {
-	if len(args) < 4 {
-		return errors.New("invalid internal aop-tool invocation")
-	}
-	for i := 2; i < len(args)-1; i++ {
-		if args[i] == "--" {
-			return aopProxy(args[0], args[1], args[i+1], args[i+2:], args[2:i])
-		}
-	}
-	return errors.New("invalid internal aop-tool invocation")
+type aopModule struct {
+	Path, Dir string
 }
 
-func aopToolexecFlag(dir, modfile string, flags ...string) (string, error) {
+func runAOPTool(args []string) error {
+	var modules []aopModule
+	for len(args) >= 2 && !strings.HasPrefix(args[0], "-") {
+		modules = append(modules, aopModule{Path: args[0], Dir: args[1]})
+		args = args[2:]
+	}
+	i := slices.Index(args, "--")
+	if len(modules) == 0 || i < 0 || i+1 >= len(args) {
+		return errors.New("invalid internal aop-tool invocation")
+	}
+	return aopProxy(modules, args[i+1], args[i+2:], args[:i])
+}
+
+func aopToolexecFlag(dir, modfile, fileDir string, flags ...string) (string, error) {
 	if testing.Testing() {
 		return "", errors.New("hf aop weaving requires running the compiled hf binary")
 	}
@@ -224,12 +268,18 @@ func aopToolexecFlag(dir, modfile string, flags ...string) (string, error) {
 	if strings.ContainsAny(exe, "\r\n\"") {
 		return "", fmt.Errorf("executable path contains invalid characters: %q", exe)
 	}
-	module, root, err := resolveModuleRoot(dir, modfile)
+	modules, err := aopModules(dir, modfile, flags)
 	if err != nil {
 		return "", err
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, `-toolexec="%s" aop-tool %s "%s"`, exe, module, root)
+	fmt.Fprintf(&b, `-toolexec="%s" aop-tool`, exe)
+	for _, m := range modules {
+		fmt.Fprintf(&b, ` "%s" "%s"`, m.Path, m.Dir)
+	}
+	if fileDir != "" {
+		flags = append([]string{"-filedir=" + fileDir}, flags...)
+	}
 	for _, option := range flags {
 		if strings.ContainsAny(option, "\r\n\"") {
 			return "", fmt.Errorf("invalid build option %q", option)
@@ -240,57 +290,46 @@ func aopToolexecFlag(dir, modfile string, flags ...string) (string, error) {
 	return b.String(), nil
 }
 
-// resolveModuleRoot finds the active Go module path and directory for dir
-// (or the current working directory), working both with GOWORK=off and under
-// a multi-module go.work workspace.
-func resolveModuleRoot(dir, modfile string) (string, string, error) {
-	target := dir
-	if target == "" {
-		var err error
-		target, err = os.Getwd()
-		if err != nil {
-			return "", "", err
-		}
-	}
-	absTarget, err := filepath.Abs(target)
-	if err != nil {
-		return "", "", err
-	}
-	if resolved, err := filepath.EvalSymlinks(absTarget); err == nil {
-		absTarget = resolved
-	}
-	listArgs := []string{"list", "-m"}
+// With no module argument, go list -m returns every main module selected
+// by go.work, including when the command starts outside any of them.
+func aopModules(dir, modfile string, flags []string) ([]aopModule, error) {
+	args := []string{"list", "-m", "-json=Path,Dir"}
 	if modfile != "" {
-		listArgs = append(listArgs, "-modfile="+modfile)
+		args = append(args, "-modfile="+modfile)
 	}
-	listArgs = append(listArgs, "-f", "{{.Path}}\t{{.Dir}}")
-	cmd := exec.Command("go", listArgs...)
-	if dir != "" {
-		cmd.Dir = dir
+	for _, flag := range flags {
+		if strings.HasPrefix(flag, "-overlay=") {
+			args = append(args, flag)
+		}
 	}
-	cmd.Stderr = os.Stderr
-	out, err := cmd.Output()
+	out, err := goOutput(dir, args...)
 	if err != nil {
-		return "", "", err
+		return nil, err
 	}
-	var bestMod, bestDir string
-	for line := range strings.Lines(strings.TrimSpace(string(out))) {
-		mod, modDir, ok := strings.Cut(strings.TrimSpace(line), "\t")
-		if !ok || mod == "" || modDir == "" || mod == "command-line-arguments" {
-			continue
+	var modules []aopModule
+	dec := json.NewDecoder(bytes.NewReader(out))
+	for dec.More() {
+		var m aopModule
+		if err := dec.Decode(&m); err != nil {
+			return nil, err
 		}
-		if resolved, err := filepath.EvalSymlinks(modDir); err == nil {
-			modDir = resolved
+		if m.Path == "" || m.Dir == "" || m.Path == "command-line-arguments" {
+			return nil, errors.New("run inside a Go module or workspace")
 		}
-		rel, err := filepath.Rel(modDir, absTarget)
-		if err == nil && (rel == "." || filepath.IsLocal(rel)) && len(modDir) >= len(bestDir) {
-			bestMod, bestDir = mod, modDir
+		m.Dir, err = filepath.EvalSymlinks(m.Dir)
+		if err != nil {
+			return nil, err
 		}
+		if strings.ContainsAny(m.Path+m.Dir, "\r\n\"") {
+			return nil, fmt.Errorf("invalid module path or directory: %q %q", m.Path, m.Dir)
+		}
+		modules = append(modules, m)
 	}
-	if bestMod == "" || bestDir == "" || strings.ContainsAny(bestMod+bestDir, "\r\n\"") {
-		return "", "", errors.New("run inside a Go module")
+	if len(modules) == 0 {
+		return nil, errors.New("run inside a Go module or workspace")
 	}
-	return bestMod, bestDir, nil
+	slices.SortFunc(modules, func(a, b aopModule) int { return strings.Compare(a.Path, b.Path) })
+	return modules, nil
 }
 
 func forwardTool(tool string, args []string) error {
@@ -305,29 +344,48 @@ func forwardTool(tool string, args []string) error {
 	return nil
 }
 
-func aopProxy(module, root, tool string, args, flags []string) error {
-	if strings.TrimSuffix(filepath.Base(tool), ".exe") != "compile" {
+func aopProxy(modules []aopModule, tool string, args, flags []string) error {
+	var fileDir string
+	if len(flags) > 0 && strings.HasPrefix(flags[0], "-filedir=") {
+		fileDir, flags = strings.TrimPrefix(flags[0], "-filedir="), flags[1:]
+	}
+	name := strings.TrimSuffix(filepath.Base(tool), ".exe")
+	if name == "cover" {
+		files, err := internalaop.OverlayFiles(flags)
+		if err != nil {
+			return err
+		}
+		for i, arg := range args {
+			if file := files[arg]; file != "" {
+				args[i] = file
+			}
+		}
+	}
+	if name != "compile" {
 		return forwardTool(tool, args)
 	}
 	if len(args) == 1 && args[0] == "-V=full" {
-		return aopCompilerVersion(module, root, tool)
+		return aopCompilerVersion(modules, tool, fileDir)
 	}
 	path, _, variant := strings.Cut(os.Getenv("TOOLEXEC_IMPORTPATH"), " [")
 	base := path
 	if variant {
 		base = strings.TrimSuffix(path, "_test")
 	}
-	if base != "command-line-arguments" && base != module && path != module && !strings.HasPrefix(path, module+"/") {
-		return internalaop.CompileDependency(args, func(updated []string) error { return forwardTool(tool, updated) })
+	var roots []string
+	for _, m := range modules {
+		if base == "command-line-arguments" || base == m.Path || path == m.Path || strings.HasPrefix(path, m.Path+"/") {
+			roots = append(roots, m.Dir)
+		}
 	}
-	return internalaop.Compile(path, root, args, func(updated []string) error { return forwardTool(tool, updated) }, flags...)
+	return internalaop.CompilePackage(path, roots, args, func(updated []string) error { return forwardTool(tool, updated) }, flags...)
 }
 
 // Go keys cached actions by the compiler's -V=full result. Hash the proxy
 // binary, self-prefixed go.mod directives, and nested module boundaries so
 // unrelated go.mod edits keep the cache warm while ownership changes still
 // invalidate accurately.
-func aopCompilerVersion(module, root, tool string) error {
+func aopCompilerVersion(modules []aopModule, tool, fileDir string) error {
 	exe, err := os.Executable()
 	if err != nil {
 		return err
@@ -341,11 +399,17 @@ func aopCompilerVersion(module, root, tool string) error {
 	if _, err = io.Copy(h, f); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(h, "\x00scope\n"); err != nil {
-		return err
-	}
-	if err := internalaop.HashModuleScope(h, module, root); err != nil {
-		return err
+	fmt.Fprintf(h, "\x00scope %q\n", fileDir)
+	for _, m := range modules {
+		// File arguments can keep the same path while go.work switches
+		// to a different checkout of the same module.
+		fmt.Fprintf(h, "module:%q\n", m.Path)
+		if fileDir != "" {
+			fmt.Fprintf(h, "dir:%q\n", m.Dir)
+		}
+		if err := internalaop.HashModuleScope(h, m.Path, m.Dir); err != nil {
+			return err
+		}
 	}
 	cmd := exec.Command(tool, "-V=full")
 	cmd.Stderr = os.Stderr
@@ -353,7 +417,7 @@ func aopCompilerVersion(module, root, tool string) error {
 	if err != nil {
 		return err
 	}
-	fmt.Printf("%s hf-aop=%x module=%s\n", strings.TrimSpace(string(out)), h.Sum(nil), module)
+	fmt.Printf("%s hf-aop=%x\n", strings.TrimSpace(string(out)), h.Sum(nil))
 	return nil
 }
 
@@ -366,9 +430,16 @@ func checkAOP(dir string) (bool, error) {
 			scanDir, pattern = filepath.Join(dir, "modules"), "./modules/..."
 		}
 	}
+
 	used, err := internalaop.HasUsage(scanDir, false)
-	if err != nil || !used {
-		return used, err
+	if err != nil {
+		return false, err
+	}
+	if !used {
+		used, err = internalaop.NeedsCheck(dir)
+		if err != nil || !used {
+			return false, err
+		}
 	}
 	return true, internalaop.Check(dir, nil, pattern)
 }

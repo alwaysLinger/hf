@@ -51,6 +51,8 @@ func run(args []string) error {
 		return runAOPTool(args[1:])
 	case "aop":
 		return runAOPInspect(args[1:])
+	case "test":
+		return runAOPGo(args)
 	case "go":
 		return runAOPGo(args[1:])
 	case "help":

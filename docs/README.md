@@ -23,7 +23,7 @@
 | 读取配置、按环境覆盖、启动前检查 | [配置与配置提供者](core/config.md) |
 | 注册服务、绑定接口、选择实例生命周期 | [依赖注入](core/di.md) · [组件安装、版本检查与配置发布](core/components.md) |
 | 评估现有项目的变更 | [预览组件变更](core/components.md#预览组件变更) · [评估应用升级](quick-start/install.md#评估应用升级) |
-| 为多个方法添加通用逻辑 | [面向切面编程](core/aop.md) · [编译期切面实战](core/aop.md#为已有方法添加编译期切面) · [完整示例与 API 手册](core/aop-examples.md) · [迁移旧切面](core/aop-migration.md) |
+| 为多个方法添加通用逻辑 | [面向切面编程](core/aop.md) · [实例方法与 `aop.Use`](core/aop.md#用实例方法组合切面) · [上下文与业务参数](core/aop.md#区分请求上下文和业务参数) · [用 SetArg 传递超时](core/aop.md#给下游设置超时) · [可变参数与泛型](core/aop.md#可变参数与泛型) · [指定泛型实例](core/aop.md#只切入一个泛型实例) · [多次委托](core/aop.md#多次调用下游) · [从应用侧绑定其他包](core/aop.md#在应用中为其他包添加切面) · [编译期切面实战](core/aop.md#为已有方法添加编译期切面) · [退出时执行 After](core/aop.md#在方法退出时执行-after) · [按阶段读写参数和结果](core/aop.md#按阶段读写参数和结果) · [完整示例与 API 手册](core/aop-examples.md) · [迁移旧切面](core/aop-migration.md) · [升级 Around](core/aop-migration.md#升级已有的-around) |
 | 在一次请求内传值、并发执行任务 | [上下文与并行任务](core/context.md) |
 | 让多个监听器依次处理同一事件 | [事件](core/events.md) |
 | 初始化资源、处理启动失败和停机 | [应用生命周期](core/lifecycle.md) |

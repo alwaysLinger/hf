@@ -17,7 +17,7 @@ import (
 
 func importConfig(t *testing.T) string {
 	t.Helper()
-	cmd := exec.CommandContext(t.Context(), "go", "list", "-export", "-f", "packagefile {{.ImportPath}}={{.Export}}", "context", RuntimePath)
+	cmd := exec.CommandContext(t.Context(), "go", "list", "-export", "-f", "packagefile {{.ImportPath}}={{.Export}}", "context", "errors", RuntimePath)
 	data, err := cmd.Output()
 	if err != nil {
 		t.Fatal(err)
@@ -27,6 +27,48 @@ func importConfig(t *testing.T) string {
 		t.Fatal(err)
 	}
 	return cfg
+}
+
+func runWoven(t *testing.T, src string, extra ...string) {
+	t.Helper()
+	dir := bindingModule(t, "main.go", src)
+	args := []string{"-importcfg", importConfig(t), filepath.Join(dir, "main.go")}
+	for i, text := range extra {
+		path := filepath.Join(dir, "extra"+strconv.Itoa(i)+".go")
+		if err := os.WriteFile(path, []byte(text), 0600); err != nil {
+			t.Fatal(err)
+		}
+		args = append(args, path)
+	}
+	err := Compile("main", dir, args, func(got []string) error {
+		// go run requires all named files in one directory. Unmodified
+		// files and the generated compiler inputs can be in different ones.
+		outDir := filepath.Join(dir, "woven")
+		if err := os.Mkdir(outDir, 0700); err != nil {
+			return err
+		}
+		for _, arg := range got {
+			if !strings.HasSuffix(arg, ".go") {
+				continue
+			}
+			data, err := os.ReadFile(arg)
+			if err != nil {
+				return err
+			}
+			if err := os.WriteFile(filepath.Join(outDir, filepath.Base(arg)), data, 0600); err != nil {
+				return err
+			}
+		}
+		cmd := exec.CommandContext(t.Context(), "go", "run", ".")
+		cmd.Dir = outDir
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("run woven package: %v\n%s", err, out)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
 }
 
 const sample = `package sample
@@ -47,6 +89,7 @@ func Read(ctx context.Context,id ID)(string,error){return "",nil}
 func TestBadBindings(t *testing.T) {
 	cfg := importConfig(t)
 	for _, tc := range []struct{ name, from, to, want string }{
+		{"removed directive", "//hyperf:aspect Check", "//hyperf:repeat Check", "use //hyperf:aspect"},
 		{"renamed", "id ID)", "tenant ID)", `missing parameter "id"`},
 		{"named", "id ID)", "id int64)", `parameter "id" has type int64`},
 		{"returns", "Result[string]", "Result[bool]", "result 0 has type string, got bool"},
@@ -54,7 +97,8 @@ func TestBadBindings(t *testing.T) {
 		{"negative", "p,0", "p,-1", "business result -1 is out of range"},
 		{"read type", "Arg[ID]", "Arg[string]", "got string"},
 		{"wrong key", `p,"id"`, `p,"tenant"`, `missing parameter "tenant"`},
-		{"context", `p,"id"`, `p,"ctx"`, `missing parameter "ctx"`},
+		{"context type", `p,"id"`, `p,"ctx"`, `parameter "ctx" has type context.Context`},
+		{"context write type", `_,_=a.Arg[ID](p,"id")`, `_=a.SetArg(p,"ctx",1)`, `parameter "ctx" has type context.Context`},
 		{"dynamic arg", `_,_=a.Arg[ID](p,"id")`, `k:="id"; _,_=a.Arg[ID](p,k)`, "constant parameter name"},
 		{"dynamic result", `_,_=a.Result[string](p,0)`, `i:=0; _,_=a.Result[string](p,i)`, "constant result index"},
 		{"dynamic write", `_,_=a.Arg[ID](p,"id")`, `k:="id"; _=a.SetArg(p,k,ID(3))`, "constant parameter name"},
@@ -62,7 +106,7 @@ func TestBadBindings(t *testing.T) {
 		{"alias", `_,_=a.Arg[ID](p,"id")`, `q:=p; _,_=a.Arg[ID](q,"id")`, "use Point directly"},
 		{"capture", `_,_=a.Arg[ID](p,"id")`, `func(){k:="id"; _,_=a.Arg[ID](p,k)}()`, "constant parameter name"},
 		{"helper", `_,_=a.Arg[ID](p,"id")`, `func(q a.Point){_,_=a.Arg[ID](q,"id")}(p)`, "use Point directly"},
-		{"function value", `_,_=a.Arg[ID](p,"id")`, `get:=a.Arg[ID]; _,_=get(p,"id")`, "use Point directly"},
+		{"function value", `_,_=a.Arg[ID](p,"id")`, `get:=a.Arg[ID,a.Point]; _,_=get(p,"id")`, "use Point directly"},
 		{"method value", "return p.Proceed()", "next:=p.Proceed; return next()", "direct synchronous call"},
 		{"async method", "return p.Proceed()", "go p.Proceed(); return nil", "direct synchronous call"},
 		{"async setter", "return p.Proceed()", `go a.SetArg(p,"id",ID(1)); return nil`, "synchronous"},
@@ -79,9 +123,7 @@ func TestBadBindings(t *testing.T) {
 		{"typo", "aspect Check", "aspect Chekc", "expected a different function"},
 		{"twice", "//hyperf:aspect Check", "//hyperf:aspect Check\n//hyperf:aspect Check", "duplicate advice"},
 		{"priority", "aspect Check", "aspect Check priority=high", "expected priority"},
-		{"generic", "func Read(", "func Read[T any](", "generic or variadic"},
-		{"variadic", "id ID)", "id ...ID)", "generic or variadic"},
-		{"no ctx", "ctx context.Context,", "", "first parameter"},
+		{"variadic", "id ID)", "id ...ID)", "parameter \"id\" has type []"},
 		{"no error", "(string,error){return \"\",nil}", "string{return \"\"}", "last result"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -141,23 +183,19 @@ func TestBadTypedAdvice(t *testing.T) {
 	for _, tc := range []struct{ sig, kind, want string }{
 		{"(other int)", "before", "missing parameter"},
 		{"(left, right context.Context)", "before", "multiple context.Context"},
+		{"(id context.Context)", "before", `parameter "id" is int, cannot bind`},
 		{"(id string)", "before", "cannot bind"},
 		{"(id int) bool", "before", "before must return"},
-		{"(id int) error", "aspect", "Around advice needs a next"},
-		{"(next func(int) error) error", "aspect", "next must accept"},
-		{"(next a.Next) int", "aspect", "Around results"},
-		{"(id int,next a.Next) error", "aspect", "missing parameter"},
+		{"(id int) error", "aspect", "Around requires aop.Point"},
+		{"(next func() error) error", "aspect", "p.Proceed()"},
+		{"(id int,next func(context.Context) error) error", "aspect", "p.ProceedContext(ctx)"},
 	} {
 		decl := `package sample
-import ("context"; a "github.com/hyperf/hf/src/aop")
-var _ a.Next
+import ("context"; _ "github.com/hyperf/hf/src/aop")
 func Hook` + tc.sig + `{panic("unreachable")}
 //hyperf:` + tc.kind + ` Hook
 func Run(ctx context.Context,id int)error{return nil}
 `
-		if tc.want == "missing parameter" && tc.kind == "aspect" {
-			decl = strings.Replace(decl, "ctx context.Context,id", "ctx context.Context,key", 1)
-		}
 		badSource(t, cfg, decl, tc.want)
 	}
 }
@@ -578,4 +616,26 @@ func helperExport(t *testing.T, dir string) string {
 		t.Fatal(err)
 	}
 	return strings.TrimSpace(string(out))
+}
+
+func TestNestedPointResults(t *testing.T) {
+	runWoven(t, `package main
+import a "github.com/hyperf/hf/src/aop"
+
+func pair() (int, string, error) { return 7, "body", a.ErrStarted }
+func inner(p a.Point) {
+	if p.Proceed() != a.ErrStarted { panic("missing downstream error") }
+	if err := a.SetResult(p, 1, "inner"); err != nil { panic(err) }
+}
+func outer(p a.Point) error {
+	if p.Proceed() != a.ErrStarted { panic("void advice lost the error") }
+	if n, ok := a.Result[int](p, 0); !ok || n != 7 { panic("first result") }
+	if s, ok := a.Result[string](p, 1); !ok || s != "inner" { panic("second result") }
+	return a.SetResult(p, 0, 8)
+}
+var _ = a.Require(a.Bind(pair, a.Around(outer, 2), a.Around(inner, 1)))
+func main() {
+	if n, s, err := pair(); n != 8 || s != "inner" || err != nil { panic("wrong return values") }
+}
+`)
 }

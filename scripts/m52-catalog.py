@@ -24,7 +24,7 @@ def read(path):
 
 def inventory(matrix):
     commands = re.findall(r'^\s*\{"([^"]+)",', read(ROOT / "src/cmd/hf/list.go"), re.M)
-    # The installer and its page are additions to the original 48 commands / 35 manual topics.
+    # Installer commands and their handbook page are checked separately.
     additions = {"skills", "skills install", "skills update", "skills uninstall"}
     prior = ROOT / "plans/m50/Hyperf_Go_M50_108组件迁移进度.csv"
     with prior.open(encoding="utf-8-sig", newline="") as stream:
@@ -34,7 +34,7 @@ def inventory(matrix):
         return [value for item in matrix.values() for value in item[key]]
 
     mapped = values("commands")
-    require(len(set(mapped)) == len(mapped) == 48 and set(mapped) == set(commands) - additions, "CLI coverage")
+    require(len(set(mapped)) == len(mapped) == 49 and set(mapped) == set(commands) - additions, "CLI coverage")
     topics = set(values("topics"))
     docs = ROOT / "docs"
     pages = {path.relative_to(docs).with_suffix("").as_posix() for path in docs.glob("*/*.md")}
@@ -126,7 +126,7 @@ def main():
     for name, item in matrix.items():
         check(name, item, matrix, status, scenarios)
     print(f"M52 static coverage: {len(matrix)} skills, {len(scenarios)} scenarios, "
-          f"48 commands, 35 topics, {len(status)} components. No live scenarios or model selection tested.")
+          f"49 commands, 35 topics, {len(status)} components. No live scenarios or model selection tested.")
 
 
 if __name__ == "__main__":

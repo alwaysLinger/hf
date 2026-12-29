@@ -37,12 +37,14 @@ import (
 	"context"
 	"net/http"
 
+	"github.com/hyperf/hf/src/aop"
 	"github.com/hyperf/hf/src/web"
 )
 
 type Service struct{}
 
-func Trim(s *string) {}
+func Log(p aop.BeforePoint) {}
+func Trace(ctx context.Context, p aop.Point) { p.Proceed() }
 
 //hyperf:aop:generated:begin
 //hyperf:unknown ignored
@@ -50,21 +52,21 @@ func Trim(s *string) {}
 
 
 //hyperf:provide
-//hyperf:before Trim
+//hyperf:before Log
 func NewService() *Service { return &Service{} }
 
-//hyperf:before Trim
-//hyperf:aspect Trim
+//hyperf:before Log
+//hyperf:aspect Trace
 func (s *Service) helper(v string) string { return v }
 
 //hyperf:route GET /demo
-//hyperf:before Trim
+//hyperf:before Log
 func Handle(r *http.Request, s *Service) (web.Response, error) {
 	return web.Text(http.StatusOK, s.helper("ok")), nil
 }
 
 //hyperf:command demo run
-//hyperf:before Trim
+//hyperf:before Log
 func Run(ctx context.Context, args []string, s *Service) (string, error) {
 	return s.helper("ok"), nil
 }
@@ -103,6 +105,11 @@ func Run(ctx context.Context, args []string, s *Service) (string, error) {
 			name: "detached before rejected",
 			code: "package demo\n//hyperf:before Trim\n\nfunc Foo() {}\n",
 			want: "unattached directive",
+		},
+		{
+			name: "removed repeat directive rejected",
+			code: "package demo\n//hyperf:repeat Twice\nfunc Foo() {}\n",
+			want: "unsupported",
 		},
 		{
 			name: "typo beforeFoo rejected",

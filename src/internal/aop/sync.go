@@ -18,6 +18,17 @@ import (
 // Sync puts one comment block at the end of each active target file.
 // A separate group leaves doc comments, source lines and directives in place.
 func Sync(dir, pattern, mode string, flags []string) error {
+	if mode != "clean" {
+		o, err := NewOverlay(dir, flags)
+		if err != nil {
+			return err
+		}
+		defer o.Close()
+		flags, err = o.Flags(flags)
+		if err != nil {
+			return err
+		}
+	}
 	pkgs, err := listPackages(dir, flags, pattern)
 	if err != nil {
 		return err
@@ -45,6 +56,9 @@ func Sync(dir, pattern, mode string, flags []string) error {
 			continue
 		}
 		for _, name := range slices.Concat(pkg.GoFiles, pkg.CgoFiles) {
+			if name == virtualBinding && pkg.binding != "" {
+				continue
+			}
 			path := filepath.Join(pkg.Dir, name)
 			old, err := os.ReadFile(path)
 			if err != nil {
@@ -142,7 +156,7 @@ func stripSnapshots(path string, data []byte) ([]byte, error) {
 }
 
 func (p plan) snapshots(out map[string]*bytes.Buffer) error {
-	targets := slices.DeleteFunc(p.targets, func(t target) bool { return len(t.hooks) == 0 })
+	targets := slices.DeleteFunc(p.targets, func(t target) bool { return !t.woven() })
 	if len(targets) == 0 {
 		return nil
 	}
@@ -161,6 +175,10 @@ func (p plan) snapshots(out map[string]*bytes.Buffer) error {
 		if !ok {
 			continue
 		}
+		// Private annotation bridges follow the target wrappers.
+		if i == len(targets) {
+			break
+		}
 		t := targets[i]
 		i++
 		path := t.file.path
@@ -174,11 +192,16 @@ func (p plan) snapshots(out map[string]*bytes.Buffer) error {
 			out[path] = new(bytes.Buffer)
 		}
 		b := out[path]
-		var names []string
-		for _, h := range t.hooks {
-			names = append(names, fmt.Sprintf("%s (%d, %s)", h.name, h.priority, h.kind))
+		for _, chain := range withInstances([]target{t}) {
+			if len(chain.hooks) == 0 {
+				continue
+			}
+			var names []string
+			for _, h := range chain.hooks {
+				names = append(names, fmt.Sprintf("%s (%d, %s)", h.name, h.priority, h.kind))
+			}
+			fmt.Fprintf(b, "// Woven order%s: %s\n", chain.suffix, strings.Join(names, " -> "))
 		}
-		fmt.Fprintf(b, "// Woven order: %s\n", strings.Join(names, " -> "))
 		var code bytes.Buffer
 		if meta := metadataDecl(f, t.decl.Name.Name+"Meta"); meta != nil {
 			if err := format.Node(&code, fs, meta); err != nil {

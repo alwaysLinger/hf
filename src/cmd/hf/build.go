@@ -50,17 +50,18 @@ func (o *projectOutput) build(args []string) error {
 	if err != nil {
 		return err
 	}
-	plan, usesAOP, err := checkedBuildPlan(root, previous != nil)
+	plan, inputs, err := checkedBuildPlan(root, previous != nil)
 	if err != nil {
 		return err
 	}
+	defer inputs.Close()
 	stage, err := os.MkdirTemp(root, ".hf-build-*")
 	if err != nil {
 		return err
 	}
 	defer os.RemoveAll(stage)
 	app := filepath.Join(stage, "app")
-	if err := buildExecutable(root, app, plan, usesAOP); err != nil {
+	if err := buildExecutable(root, app, plan, inputs); err != nil {
 		return diagnostic("build_failed", "Could not compile the application.", "Check the application sources and Go build flags.", err)
 	}
 
@@ -100,11 +101,38 @@ func checkBuildDestination(dest string) error {
 	return destinationExists(fmt.Errorf("refusing to overwrite existing %s", dest))
 }
 
+// Keep one dependency graph for validation, application help and compilation.
+type buildInputs struct {
+	*internalaop.Overlay
+	usesAOP bool
+}
+
+func checkBuildInputs(root string, replacing bool) (*buildInputs, error) {
+	o, err := internalaop.NewOverlay(root, []string{"-mod=readonly"})
+	if err != nil {
+		return nil, err
+	}
+	flags, err := o.Flags([]string{"-mod=readonly"})
+	if err != nil {
+		o.Close()
+		return nil, err
+	}
+	used, err := validateBuildInputs(root, replacing, len(o.Replace) > 0, flags)
+	if err == nil && used {
+		err = internalaop.Check(root, flags, ".")
+	}
+	if err != nil {
+		o.Close()
+		return nil, err
+	}
+	return &buildInputs{o, used}, nil
+}
+
 // A non-main package would build an archive. Also refuse Go embed patterns
 // that would silently compile the project's runtime config into the binary.
-// Returns whether the build graph uses compile-time AOP.
-func checkBuildInputs(root string, replacing bool) (bool, error) {
-	b, err := goOutput(root, "list", "-mod=readonly", "-deps", "-json=DepOnly,ImportPath,Name,Dir,EmbedFiles,GoFiles,CgoFiles,Module", ".")
+func validateBuildInputs(root string, replacing, usesAOP bool, flags []string) (bool, error) {
+	args := append([]string{"list", "-deps", "-json=DepOnly,ImportPath,Name,Dir,EmbedFiles,GoFiles,CgoFiles,Module"}, flags...)
+	b, err := goOutput(root, append(args, ".")...)
 	if err != nil {
 		return false, err
 	}
@@ -120,7 +148,6 @@ func checkBuildInputs(root string, replacing bool) (bool, error) {
 		}
 	}
 	main := false
-	usesAOP := false
 	dec := json.NewDecoder(bytes.NewReader(b))
 	for dec.More() {
 		var pkg struct {
@@ -183,19 +210,14 @@ func checkBuildInputs(root string, replacing bool) (bool, error) {
 	return usesAOP, nil
 }
 
-func checkedBuildPlan(root string, replacing bool) (*compiler.Plan, bool, error) {
+func checkedBuildPlan(root string, replacing bool) (*compiler.Plan, *buildInputs, error) {
 	plan, err := compiler.Generate(root, true)
 	if err != nil {
-		return nil, false, assemblyFailure(fmt.Errorf("check assembly before build: %w\nFor stale assembly, run hf generate %q.", err, root))
+		return nil, nil, assemblyFailure(fmt.Errorf("check assembly before build: %w\nFor stale assembly, run hf generate %q.", err, root))
 	}
-	usesAOP, err := checkBuildInputs(root, replacing)
+	inputs, err := checkBuildInputs(root, replacing)
 	if err != nil {
-		return nil, false, diagnostic("invalid_build_inputs", "Build input validation failed.", "Check the main package and keep configuration, secrets and previous artifacts out of embedded files.", err)
+		return nil, nil, diagnostic("invalid_build_inputs", "Build input validation failed.", "Check the main package and keep configuration, secrets and previous artifacts out of embedded files.", err)
 	}
-	if usesAOP {
-		if err := internalaop.Check(root, []string{"-mod=readonly"}, "."); err != nil {
-			return nil, false, fmt.Errorf("check aop before build: %w", err)
-		}
-	}
-	return plan, usesAOP, nil
+	return plan, inputs, nil
 }

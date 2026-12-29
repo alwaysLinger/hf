@@ -187,7 +187,7 @@ func TestWoven(t *testing.T) {
 		t.Fatalf("usages missing Greet:\n%s", usagesOut)
 	}
 	previewOut := runCmd(t, appDir, hfBin, "aop", "preview", "./modules/greeter", "Service.Pure")
-	for _, want := range []string{"InvokeVoid(", "// Extracted body", "// Provider"} {
+	for _, want := range []string{".Point()", ".Finish(", "// Extracted body", "// Provider"} {
 		if !strings.Contains(previewOut, want) {
 			t.Fatalf("preview missing %q:\n%s", want, previewOut)
 		}
@@ -472,9 +472,15 @@ func TestAOPAnnotations(t *testing.T) {
 		t.Fatal(err)
 	}
 	const source = `package policy
-import a "github.com/hyperf/hf/src/aop"
+import ("context"; a "github.com/hyperf/hf/src/aop")
 type Role struct{ Name string }
 type Public struct{}
+type rules struct{ mark string }
+func (r *rules) Before(ctx context.Context, p a.BeforePoint) {
+  if ctx == nil { panic("missing context") }
+  print(r.mark)
+}
+func (r *rules) After(ctx context.Context, p a.AfterPoint) { print("-") }
 func wrap(p a.Point, role a.Lazy[Role]){
  print(role.Get().Name)
  if _,ok:=a.Annotation[Public](p);ok{print("!")}
@@ -483,7 +489,7 @@ func wrap(p a.Point, role a.Lazy[Role]){
  _=a.SetValue(p,7)
 }
 func log(label string){print(label)}
-var Spec=a.Annotate[Role](a.Around(wrap,10),a.Before(log,5).WithFunc("label",func()string{return "L"}))
+var Spec=a.Annotate[Role](a.Use(&rules{"+"},30),a.Around(wrap,10),a.Before(log,5).WithFunc("label",func()string{return "L"}))
 `
 	writeTestFile(t, policy, "policy.go", source)
 	writeTestFile(t, dir, "main.go", `package main
@@ -495,7 +501,7 @@ var _=a.Bind(a.Match("Get*").Exclude("GetSkip"),policy.Spec.With(policy.Role{Nam
 var _=a.Bind(GetA,policy.Spec.WithMetaFunc(func(m a.Meta)policy.Role{return policy.Role{Name:m.Method}}),a.Tag(policy.Public{}))
 func main(){x,_:=GetA();print(x);y,_:=GetB();print(y)}
 `)
-	if got := runCmd(t, dir, bin, "go", "run", "."); got != "GetA!L7defaultL7" {
+	if got := runCmd(t, dir, bin, "go", "run", "."); got != "+GetA!L-7+defaultL-7" {
 		t.Fatal(got)
 	}
 	for cmd, q := range map[string]string{"explain": "GetA", "usages": "Role", "preview": "GetA"} {
@@ -505,7 +511,7 @@ func main(){x,_:=GetA();print(x);y,_:=GetB();print(y)}
 		}
 	}
 	writeTestFile(t, policy, "policy.go", strings.Replace(source, "log,5", "log,20", 1))
-	if got := runCmd(t, dir, bin, "go", "run", "."); got != "LGetA!7Ldefault7" {
+	if got := runCmd(t, dir, bin, "go", "run", "."); got != "+LGetA!-7+Ldefault-7" {
 		t.Fatal(got)
 	}
 }
@@ -531,11 +537,16 @@ type S struct{}
 func (*S) Run(ctx context.Context,n int)(int,error){return n,nil}
 func main(){v,_:=new(S).Run(context.Background(),3);print(v)}
 `)
-	for _, kind := range []string{"point", "guard", "before", "around"} {
+	for _, kind := range []string{"point", "guard", "before", "after", "around"} {
 		args := []string{"aop", "gen", "--kind", kind, "S.Run"}
 		out := runCmd(t, dir, bin, "aop", "gen", "--dry-run", "--kind", kind, "S.Run")
 		if !strings.Contains(out, ".Bind(") {
 			t.Fatal(out)
+		}
+		if kind == "around" || kind == "point" {
+			if !strings.Contains(out, ".Point)") || !strings.Contains(out, "p.Proceed()") {
+				t.Fatalf("%s template must delegate through Point:\n%s", kind, out)
+			}
 		}
 		runCmd(t, dir, bin, args...)
 		runCmdFail(t, dir, bin, "exists", args...)
@@ -611,5 +622,23 @@ func Wrap(p a.Point){if false{_,_=a.Arg[int](p,"x")};_=p.Proceed()}
 	writeTestFile(t, ext, "policy.go", src)
 	runCmd(t, dir, bin, "go", "build", ".")
 	writeTestFile(t, ext, "policy.go", strings.Replace(src, `"x"`, `"y"`, 1))
+	runCmdFail(t, dir, bin, `missing parameter "y"`, "go", "build", ".")
+
+	// A method body is also an input even when Go optimizes its access away.
+	writeTestFile(t, dir, "main.go", `package main
+import ("example.org/policy"; a "github.com/hyperf/hf/src/aop")
+func Run(x int){}
+var _=a.Bind(Run,a.Use(policy.Check))
+func main(){Run(1)}
+`)
+	const method = `package policy
+import ("context"; a "github.com/hyperf/hf/src/aop")
+type checker struct{}
+var Check checker
+func (checker) Before(_ context.Context,p a.BeforePoint){if false{_,_=a.Arg[int](p,"x")}}
+`
+	writeTestFile(t, ext, "policy.go", method)
+	runCmd(t, dir, bin, "go", "build", ".")
+	writeTestFile(t, ext, "policy.go", strings.Replace(method, `"x"`, `"y"`, 1))
 	runCmdFail(t, dir, bin, `missing parameter "y"`, "go", "build", ".")
 }

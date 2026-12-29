@@ -706,7 +706,9 @@
     "zh": "为接口和命令补回归测试",
     "en": "Write HF regression tests for HTTP, commands, cancellation and real services",
     "exclude": "流水线矩阵选 hf-ci",
-    "commands": [],
+    "commands": [
+      "test"
+    ],
     "topics": [
       "quick-start/testing"
     ],

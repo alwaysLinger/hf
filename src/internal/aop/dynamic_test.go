@@ -37,14 +37,14 @@ var _ = a.BindWithContext(a.Match("Run*"), a.Before(Log))
 			want: "BindWithContext requires first parameter to be context.Context",
 		},
 		{
-			name: "ProceedContext rejected on context-free target",
+			name: "BindWithContext remains strict for Point advice",
 			src: `package sample
 import ("context"; a "github.com/hyperf/hf/src/aop")
 func Wrap(p a.Point) { _ = p.ProceedContext(context.Background()) }
 func Add(x int) int { return x }
-var _ = a.Bind(Add, a.Around(Wrap))
+var _ = a.BindWithContext(Add, a.Around(Wrap))
 `,
-			want: "Point.ProceedContext requires first parameter to be context.Context",
+			want: "BindWithContext requires first parameter to be context.Context",
 		},
 		{
 			name: "error Point rejected on non-error target",
@@ -57,24 +57,24 @@ var _ = a.Bind(Add, a.Around(Wrap))
 			want: "last result must be error",
 		},
 		{
-			name: "context Point rejected on non-context target",
+			name: "typed context rejected on non-context target",
 			src: `package sample
 import ("context"; a "github.com/hyperf/hf/src/aop")
-func Wrap(ctx context.Context, p a.Point) { _ = p.Proceed() }
+func Log(ctx context.Context) {}
 func Add(x int) int { return x }
-var _ = a.Bind(Add, a.Around(Wrap))
+var _ = a.Bind(Add, a.Before(Log))
 `,
-			want: "first parameter must be context.Context",
+			want: "missing context.Context",
 		},
 		{
-			name: "typed next(context.Context) rejected on non-context target",
+			name: "typed continuation rejected on all targets",
 			src: `package sample
 import ("context"; a "github.com/hyperf/hf/src/aop")
 func Wrap(next func(context.Context) int) int { return next(context.Background()) }
 func Add(x int) int { return x }
 var _ = a.Bind(Add, a.Around(Wrap))
 `,
-			want: "next(context.Context) requires first target parameter to be context.Context",
+			want: "Around requires aop.Point",
 		},
 		{
 			name: "WithFunc rejects nil provider",

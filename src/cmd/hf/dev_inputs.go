@@ -47,11 +47,11 @@ func devInputs(root string) (map[string][32]byte, error) {
 	} else if !errors.Is(err, fs.ErrNotExist) {
 		return nil, err
 	}
-	for index, base := range []string{root, config} {
+	for index, base := range []string{root, config, filepath.Join(root, ".hf", "aop")} {
 		profiles := index == 1
 		err := filepath.WalkDir(base, func(path string, d fs.DirEntry, err error) error {
 			if err != nil {
-				if errors.Is(err, fs.ErrNotExist) && (profiles || path != base) {
+				if errors.Is(err, fs.ErrNotExist) && (index != 0 || path != base) {
 					return nil
 				}
 				return err
@@ -75,6 +75,9 @@ func devInputs(root string) (map[string][32]byte, error) {
 				return nil
 			}
 			if !d.Type().IsRegular() || strings.HasPrefix(name, ".") {
+				return nil
+			}
+			if index == 2 && name != "bind.go" {
 				return nil
 			}
 			if profiles && filepath.Ext(name) != ".json" || !profiles && !devSource(name) {

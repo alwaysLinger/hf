@@ -1,6 +1,6 @@
 # 编译期 AOP 完整示例与 API 手册（`src/aop`）
 
-[开发手册](../README.md) · [面向切面编程](aop.md) · [hf 命令行](../quick-start/cli.md)
+[开发手册](../README.md) · [面向切面编程](aop.md) · [可变参数与泛型](aop.md#可变参数与泛型) · [hf 命令行](../quick-start/cli.md)
 
 使用 `hf go` 或 `hf build` 时，编译代理在临时编译输入中提取业务函数体并生成同名入口。默认保留项目源码。显式执行 `hf aop gen`、同步或清理注释快照会修改工作区。切换已有项目请先看[迁移指南](aop-migration.md)。
 
@@ -10,18 +10,18 @@
 
 ## 目录
 
-常用操作包括[防漏织入](#33-要求指定绑定必须织入)、[单值和错误控制](#64-point-单值和错误控制)、[排除目标](#83-排除批量匹配的目标)、[类型注解](#93-用-go-类型声明注解)、[生成切面](#115-从业务签名生成切面)和[同步快照](#116-同步可读的织入快照)。
+常用操作包括[按阶段读写参数和结果](aop.md#按阶段读写参数和结果)、[防漏织入](#33-要求指定绑定必须织入)、[单值和错误控制](#64-point-单值和错误控制)、[排除目标](#83-排除批量匹配的目标)、[类型注解](#93-用-go-类型声明注解)、[生成切面](#115-从业务签名生成切面)和[同步快照](#116-同步可读的织入快照)。
 
 1. [Hyperf（PHP）与 HF（Go `src/aop`）概念速查](#1-hyperfphp与-hfgo-srcaop概念速查)
 2. [`src/aop` 全部公开 API 清单](#2-srcaop-全部公开-api-清单)
 3. [快速上手：两种切面声明方式（注释指令 vs 原生 Go `aop.Bind`）](#3-快速上手两种切面声明方式注释指令-vs-原生-go-aopbind)
 4. [强类型 `Before` 与 `Guard`（前置改参 / 短路）](#4-强类型-before-与-guard前置改参--短路)
-5. [强类型 `Around`（`next` 环绕、可选 `context.Context` 与 `error`）](#5-强类型-aroundnext-环绕可选-contextcontext-与-error)
+5. [环绕切面](#5-环绕切面)
 6. [通用 `Point` 切面（4 种签名矩阵、参数/结果/接收者读写与缓存短路）](#6-通用-point-切面4-种签名矩阵参数结果接收者读写与缓存短路)
 7. [静态参数 `.With` 与动态延迟参数 `.WithFunc` / `.WithMetaFunc` / `aop.Lazy[T]`](#7-静态参数-with-与动态延迟参数-withfunc--withmetafunc--aoplazyt)
 8. [批量切入 `aop.Match` 与强制上下文约束 `aop.BindWithContext`](#8-批量切入-aopmatch-与强制上下文约束-aopbindwithcontext)
 9. [优先级排序、多层组合与跨包切面](#9-优先级排序多层组合与跨包切面)
-10. [底层桥接原语与错误哨兵（`Gate` / `Slot` / `Invoke*` / `Err*`）](#10-底层桥接原语与错误哨兵gate--slot--invoke--err)
+10. [底层桥接原语与错误哨兵](#10-底层桥接原语与错误哨兵)
 11. [全部 CLI 命令、参数与排查指南](#11-全部-cli-命令参数与排查指南)
 12. [常见编译期校验报错速查](#12-常见编译期校验报错速查)
 
@@ -31,7 +31,7 @@
 
 | PHP Hyperf AOP 概念 | HF `src/aop` 对应概念 | 核心差异说明 |
 | --- | --- | --- |
-| `AbstractAspect` 类 | 普通 Go 包级函数 | 无需继承基类、无需注册到 DI 容器 |
+| `AbstractAspect` 类 | Go 包级函数或实例方法 | 无需继承基类、无需注册到 DI 容器 |
 | `public array $classes = [UserService::class . '::get*']` | `var _ = aop.Bind(aop.Match("UserService.Get*"), ...)` | 遵守 Go 按包编译边界，匹配当前包内类型与函数 |
 | 方法上贴注解触发切面 | `//hyperf:before` / `//hyperf:aspect` 或 `aop.Bind((*UserService).Get, ...)` | 无需反射与全局注解扫描，IDE 原生跳转与检查 |
 | `public ?int $priority = 100` | `priority=100` 或 `aop.Around(fn, 100)` | 数值越大越靠外层（先进入、后退出），默认 `0` |
@@ -55,12 +55,14 @@
 | 符号 | 签名 | 说明 |
 | --- | --- | --- |
 | `Binding` | `type Binding struct{}` | `Bind` / `BindWithContext` / `Match` 的返回标记类型，仅用于包级 `var _ = ...` |
-| `Hook` | `type Hook struct{}` | `Before` / `Around` 及 `.With*` 链式调用的返回标记类型 |
+| `Hook` | `type Hook struct{}` | `Before` / `After` / `Around` / `Use` 及 `.With*` 链式调用的返回标记类型 |
 | `Bind[T]` | `func Bind[T any](target T, hooks ...Hook) Binding` | 将本包函数、方法表达式或 `Match(...)` 绑定到切面；**不强制目标带 `context.Context` 或 `error`** |
 | `BindWithContext[T]` | `func BindWithContext[T any](target T, hooks ...Hook) Binding` | 同 `Bind`，但编译期强制要求每个命中目标的**首参必须是 `context.Context`** |
 | `Match` | `func Match(patterns ...string) Binding` | 在当前包内按通配符 `*` 批量选择目标（如 `"*Service.Get*"`、`"Load*"`）；每个模式必须至少命中一个目标 |
 | `Before[F]` | `func Before[F any](fn F, priority ...int) Hook` | 注册前置切面（无返回值）或前置守卫（返回 `error` 短路）；优先级默认 `0` |
-| `Around[F]` | `func Around[F any](fn F, priority ...int) Hook` | 注册强类型 `Around`（带 `next`）或通用 `Point` 切面；优先级默认 `0` |
+| `After[F]` | `func After[F any](fn F, priority ...int) Hook` | 退出时按逆序调用无返回值函数。参数和非惰性提供者在退出时求值 |
+| `Around[F]` | `func Around[F any](fn F, priority ...int) Hook` | 用 `Point` 短路、委托一次或[串行多次委托](aop.md#多次调用下游)，优先级默认 `0` |
+| `Use[T]` | `func Use[T any](instance T, priority ...int) Hook` | 按[方法名与签名](aop.md#用实例方法组合切面)绑定具体实例的 Before、Around 和 After，优先级默认 `0` |
 | `(Hook).With` | `func (Hook) With(name string, value any) Hook` | 绑定编译期常量参数到切面同名形参（标量或 `Lazy[T]`） |
 | `(Hook).WithFunc` | `func (Hook) WithFunc(name string, fn any) Hook` | 绑定无参动态求值函数 `func() T`（可绑定到 `T`、`any`/接口、`Lazy[T]` 或 `func() T`） |
 | `(Hook).WithMetaFunc` | `func (Hook) WithMetaFunc(name string, fn any) Hook` | 绑定带目标元信息的动态求值函数 `func(aop.Meta) T`（可绑定到 `T`、`any`/接口、`Lazy[T]`、`func() T` 或 `func(aop.Meta) T`） |
@@ -84,27 +86,31 @@
 
 ### 2.3 运行时切面类型与 `Point` 访问器
 
+下表的 `anyPoint` 表示三种 Point，均只在本次切面内同步使用。Go 从参数 `p` 推断访问器的类型参数 `P`，直接调用仍写 `aop.Arg[string](p, "key")`。若在切面外把访问器保存为函数值且没有目标函数类型，需要写全类型参数，例如 `get := aop.Arg[string, aop.Point]`。织入的切面体内必须直接调用访问器。
+
 | 符号 | 签名 | 说明 |
 | --- | --- | --- |
 | `Meta` | `type Meta struct { Package, Receiver, Method string }` | 目标原始声明的包路径、接收者名（如 `*UserService` 或 `""`）和方法名 |
-| `Next` | `type Next func(context.Context) error` | 具名函数类型，目标带 `context.Context` 且仅返回 `error` 时的强类型 `next` |
 | `Advice` | `type Advice func(context.Context, Point) error` | 具名函数类型，带上下文且返回 `error` 的标准 `Point` 切面函数类型 |
-| `Point` | `type Point struct{ ... }` | 单次调用的同步连接点句柄；仅在当前切面返回前有效，禁止异步或保存后复用 |
-| `(Point).Meta` | `func (p Point) Meta() Meta` | 读取当前目标元信息；`Point` 过期后返回零值 `Meta{}` |
-| `(Point).Proceed` | `func (p Point) Proceed() error` | 委托下一层执行；若目标带 `context.Context`，自动透传当前上下文 |
-| `(Point).ProceedContext` | `func (p Point) ProceedContext(ctx context.Context) error` | 使用替换后的 `ctx` 委托下一层；编译期要求目标首参必须为 `context.Context` |
-| `Receiver[T]` | `func Receiver[T any](p Point) (T, bool)` | 读取当前方法接收者（`T` 可为精确类型或接收者实现的接口）；编译期校验 |
-| `Arg[T]` | `func Arg[T any](p Point, name string) (T, bool)` | 按原始参数名读取入参；编译期校验常量名与精确类型 `T` |
-| `SetArg[T]` | `func SetArg[T any](p Point, name string, value T) error` | 在 `Proceed` 之前改写指定入参；委托开始后调用返回 `ErrStarted` |
-| `Result[T]` | `func Result[T any](p Point, index int) (T, bool)` | 读取第 `index` 个业务返回值（从 `0` 开始，末尾 `error` 不占序号） |
-| `SetResult[T]` | `func SetResult[T any](p Point, index int, value T) error` | 写入或覆写第 `index` 个业务返回值（可用于缓存命中短路或改写下游结果） |
+| `BeforePoint` | `type BeforePoint struct{ ... }` | Before 可以改写入参，也可返回错误拒绝调用 |
+| `AfterPoint` | `type AfterPoint struct{ ... }` | After 可读取入参和错误，改写本轮已有的业务结果 |
+| `Point` | `type Point struct{ ... }` | Around 可控制委托、短路、重试和错误处理 |
+| `Meta` 方法 | `Meta() Meta` | 三种 Point 均可读取当前目标信息，过期后返回 `Meta{}` |
+| `(AfterPoint).Returned` | `func (p AfterPoint) Returned() bool` | 下游正常返回时为真，包括返回错误或守卫拒绝。panic 传播时为假 |
+| `(Point).Proceed` | `func (p Point) Proceed() error` | 用本层当前参数委托下一层，包含首次委托前用 `SetArg` 写入的上下文 |
+| `(Point).ProceedContext` | `func (p Point) ProceedContext(ctx context.Context) error` | 替换本轮下游上下文。目标无首参上下文时，只有下游切面接收新值 |
+| `Receiver[T]` | `func Receiver[T any, P anyPoint](p P) (T, bool)` | 读取当前方法接收者（`T` 可为精确类型或接收者实现的接口）；编译期校验 |
+| `Arg[T]` | `func Arg[T any, P anyPoint](point P, name string) (T, bool)` | 按声明的参数名读取入参，包括首个 `context.Context`。编译期校验常量名与精确类型 `T` |
+| `SetArg[T]` | `func SetArg[T any, P BeforePoint \| Point](point P, name string, value T) error` | Before 或 Around 按参数名改写入参，包括首个 `context.Context`。首次委托开始后返回 `ErrStarted` |
+| `Result[T]` | `func Result[T any, P AfterPoint \| Point](point P, index int) (T, bool)` | 读取第 `index` 个业务返回值（从 `0` 开始，末尾 `error` 不占序号） |
+| `SetResult[T]` | `func SetResult[T any, P AfterPoint \| Point](point P, index int, value T) error` | After 仅能改写已产生的结果，Around 还可写入缺失结果 |
 | `Meta.Package` | `field Meta.Package string` | 目标包路径 |
 | `Meta.Receiver` | `field Meta.Receiver string` | 接收者名称，普通函数为空 |
 | `Meta.Method` | `field Meta.Method string` | 函数或方法名 |
-| `Annotation[A]` | `func Annotation[A any](p Point) (A, bool)` | 读取指定类型的注解和存在标志 |
-| `Value[T]` | `func Value[T any](p Point) (T, bool)` | 读取唯一业务结果 |
-| `SetValue[T]` | `func SetValue[T any](p Point, value T) error` | 写入唯一业务结果 |
-| `Error` | `func Error(p Point) error` | 读取当前错误 |
+| `Annotation[A]` | `func Annotation[A any, P anyPoint](point P) (A, bool)` | 读取指定类型的注解和存在标志 |
+| `Value[T]` | `func Value[T any, P AfterPoint \| Point](p P) (T, bool)` | 读取唯一业务结果 |
+| `SetValue[T]` | `func SetValue[T any, P AfterPoint \| Point](p P, value T) error` | 写入唯一业务结果 |
+| `Error` | `func Error[P AfterPoint \| Point](p P) error` | 读取当前错误。仅用于末尾返回 `error` 的目标。After 中先用 `p.Returned()` 区分错误返回和 panic |
 | `SetError` | `func SetError(p Point, err error) error` | 覆盖当前错误 |
 | `ClearError` | `func ClearError(p Point) error` | 清除错误，仍需写齐结果 |
 | `Return[T]` | `func Return[T any](p Point, value T, err error) error` | 写入单值与错误，调用者负责返回 |
@@ -113,28 +119,36 @@
 
 | 符号 | 签名 | 说明 |
 | --- | --- | --- |
-| `Gate` | `type Gate struct{ ... }` | 单层单次调用的原子门控，防止同一层重复委托 |
-| `(*Gate).Enter` | `func (g *Gate) Enter() bool` | 原子抢占委托权，仅首次返回 `true`（即使下游报错或 panic 也不重置） |
-| `(*Gate).Close` | `func (g *Gate) Close()` | 在 `defer` 中关闭门控，防止被意外留存的 `next` 闭包在切面退出后执行 |
+| `GeneratedContext` | `type GeneratedContext = context.Context` | 生成代码使用的上下文类型别名 |
+| `Background` | `func Background() GeneratedContext` | 为无首参上下文的目标提供初始上下文，等同于 `context.Background()` |
 | `Slot` | `type Slot struct{ ... }` | 绑定单个入参名或结果序号到底层栈变量指针 |
 | `Input[T]` | `func Input[T any](name string, ptr *T) Slot` | 构造入参槽位（供生成代码及 `Point` 单元测试使用） |
 | `Output[T]` | `func Output[T any](index int, ptr *T) Slot` | 构造结果槽位（供生成代码及 `Point` 单元测试使用） |
-| `Invoke` | `func Invoke(meta Meta, recv any, written []bool, advice func(Point) error, next func() error, slots ...Slot) error` | 无 `ctx` 目标 + 返回 `error` 的 `Point` 切面桥接 |
-| `InvokeVoid` | `func InvokeVoid(meta Meta, recv any, written []bool, advice func(Point), next func() error, slots ...Slot) error` | 无 `ctx` 目标 + 无返回值 `Point` 切面桥接（默认保留下游错误） |
-| `InvokeContext` | `func InvokeContext(ctx context.Context, meta Meta, recv any, written []bool, advice Advice, next Next, slots ...Slot) error` | 带 `ctx` 目标 + 返回 `error` 的 `Point` 切面桥接 |
-| `InvokeContextVoid` | `func InvokeContextVoid(ctx context.Context, meta Meta, recv any, written []bool, advice func(context.Context, Point), next Next, slots ...Slot) error` | 带 `ctx` 目标 + 无返回值 `Point` 切面桥接（默认保留下游错误） |
-| `ErrNextCalled` | `var ErrNextCalled = errors.New(...)` | 重复委托时，`Proceed`、`ProceedContext` 和带末尾 `error` 的强类型 `next` 返回该错误。无末尾 `error` 的强类型 `next` 会 panic |
+| `Invoke` | `func Invoke(meta Meta, recv any, written []bool, advice func(Point) error, call func() error, slots ...Slot) error` | 无上下文委托，切面返回 `error` |
+| `InvokeVoid` | `func InvokeVoid(meta Meta, recv any, written []bool, advice func(Point), call func() error, slots ...Slot) error` | 无上下文委托，切面无返回值，默认保留下游错误 |
+| `InvokeContext` | `func InvokeContext(ctx context.Context, meta Meta, recv any, written []bool, advice Advice, call func(context.Context) error, slots ...Slot) error` | 可替换上下文的委托，切面返回 `error` |
+| `InvokeContextVoid` | `func InvokeContextVoid(ctx context.Context, meta Meta, recv any, written []bool, advice func(context.Context, Point), call func(context.Context) error, slots ...Slot) error` | 可替换上下文的委托，切面无返回值，默认保留下游错误 |
+| `ErrProceedInProgress` | `var ErrProceedInProgress = errors.New(...)` | 本轮委托尚未结束时又在同一层调用 `Proceed` 或 `ProceedContext` |
 | `ErrBinding` | `var ErrBinding = errors.New(...)` | `SetArg` / `SetResult` 找不到槽位或类型不匹配时返回 |
 | `ErrStarted` | `var ErrStarted = errors.New(...)` | 在 `Proceed` / `ProceedContext` 开始后尝试 `SetArg` 时返回 |
-| `ErrMissingResult` | `var ErrMissingResult = errors.New(...)` | 切面成功短路（返回 `nil`）但未写全所有业务返回值槽位时返回 |
+| `ErrMissingResult` | `var ErrMissingResult = errors.New(...)` | Around 成功短路但未写全业务结果，或 After 尝试补写缺失结果 |
 | `ErrExpired` | `var ErrExpired = errors.New(...)` | 在切面已退出后继续调用留存的 `Point` 方法时返回 |
-| `ErrNoContext` | `var ErrNoContext = errors.New(...)` | 对不带 `context.Context` 的目标在运行时直接调用 `ProceedContext` 时返回（织入期也会提前报错） |
+| `ErrNoContext` | `var ErrNoContext = errors.New(...)` | 手动使用 `Invoke` 等未提供上下文委托的桥接时，调用 `ProceedContext` 会返回此错误 |
 | `Ann[A]` | `func Ann[A any](value A) Slot` | 构造注解槽位 |
-| `PointFrame` | `type PointFrame struct` | 生成入口的一次性调用帧 |
-| `(*PointFrame).Invoke` | `func (*PointFrame).Invoke(meta *Meta, recv any, written []bool, advice func(Point) error, next func() error, slots ...Slot) error` | 调用返回错误的切面 |
-| `(*PointFrame).InvokeVoid` | `func (*PointFrame).InvokeVoid(meta *Meta, recv any, written []bool, advice func(Point), next func() error, slots ...Slot) error` | 调用无返回值切面 |
-| `(*PointFrame).InvokeContext` | `func (*PointFrame).InvokeContext(ctx context.Context, meta *Meta, recv any, written []bool, advice Advice, next Next, slots ...Slot) error` | 传递上下文并调用返回错误的切面 |
-| `(*PointFrame).InvokeContextVoid` | `func (*PointFrame).InvokeContextVoid(ctx context.Context, meta *Meta, recv any, written []bool, advice func(context.Context, Point), next Next, slots ...Slot) error` | 传递上下文并调用无返回值切面 |
+| `Invocation` | `type Invocation struct` | 生成代码为每层 Point 创建的调用状态，在该层返回时失效 |
+| `Begin` | `func Begin(meta *Meta, written []bool, call func() error, slots ...Slot) *Invocation` | 简单委托、方法信息、参数及结果槽 |
+| `BeginContext` | `func BeginContext(meta *Meta, recv any, written []bool, ctx *context.Context, call func(context.Context) error, slots ...Slot) *Invocation` | 与首个上下文参数共享存储，支持按名写入和单次覆盖 |
+| `BeginFull` | `func BeginFull(meta *Meta, recv any, written []bool, call func() error, ctx context.Context, callCtx func(context.Context) error, slots ...Slot) *Invocation` | 增加接收者、错误状态及可选的上下文替换。两个委托只提供一个 |
+| `BeginBefore` | `func BeginBefore(meta *Meta, recv any, slots ...Slot) (*Invocation, BeforePoint)` | 绑定 Before 需要的入参和元信息 |
+| `BeginAfter` | `func BeginAfter(meta *Meta, recv any, written []bool, err error, returned bool, slots ...Slot) (*Invocation, AfterPoint)` | 绑定 After 需要的参数、结果和退出状态 |
+| `(*Invocation).Point` | `func (*Invocation) Point() Point` | 获得 Around 的同步句柄 |
+| `(*Invocation).Finish` | `func (*Invocation) Finish(err error) error` | 处理错误优先级并检查结果完整性 |
+| `(*Invocation).Close` | `func (*Invocation) Close()` | 在退出或发生 panic 时让句柄失效 |
+| `PointFrame` | `type PointFrame struct` | 兼容原有 Invoke 系列桥接的一次性调用帧 |
+| `(*PointFrame).Invoke` | `func (*PointFrame).Invoke(meta *Meta, recv any, written []bool, advice func(Point) error, call func() error, slots ...Slot) error` | 调用返回错误的切面 |
+| `(*PointFrame).InvokeVoid` | `func (*PointFrame).InvokeVoid(meta *Meta, recv any, written []bool, advice func(Point), call func() error, slots ...Slot) error` | 调用无返回值切面 |
+| `(*PointFrame).InvokeContext` | `func (*PointFrame).InvokeContext(ctx context.Context, meta *Meta, recv any, written []bool, advice Advice, call func(context.Context) error, slots ...Slot) error` | 传递上下文并调用返回错误的切面 |
+| `(*PointFrame).InvokeContextVoid` | `func (*PointFrame).InvokeContextVoid(ctx context.Context, meta *Meta, recv any, written []bool, advice func(context.Context, Point), call func(context.Context) error, slots ...Slot) error` | 传递上下文并调用无返回值切面 |
 
 ---
 
@@ -191,7 +205,7 @@ var _ = aop.Bind((*Service).Normalize, aop.Before(Trim, 20))
 ~~~
 
 - **切入对象**：可以是本包函数名（`LoadUser`）、本包方法表达式（`(*Service).Normalize` 或 `Service.Normalize`），或者批量选择器 `aop.Match(...)`。
-- **禁止**：绑定的方法值（如 `svc.Normalize`）、运行时变量或匿名切面函数字面量，编译期都会直接报错。
+- 目标位置不接受方法值（如 `svc.Normalize`）。切面位置可以绑定具体实例的方法值（如 `aop.Before(policy.Trim)`），也可用 [`aop.Use(policy)`](aop.md#用实例方法组合切面) 组合多种切面。函数变量与匿名函数字面量不能直接用作切面。
 
 ### 3.3 要求指定绑定必须织入
 
@@ -280,27 +294,29 @@ func hf_body0(s *Service, name string) (User, error) {
 
 ---
 
-## 5. 强类型 `Around`（`next` 环绕、可选 `context.Context` 与 `error`）
+## 5. 环绕切面
 
-强类型 `Around` 在形参中声明名为 `next` 的回调，其返回值列表必须与目标完全一致，入参支持两种形态：
-- **形态 1（无上下文）**：`next func() (目标返回值列表)` —— 适用于**任何目标**（不要求目标有 `context.Context` 或 `error`）；
-- **形态 2（透传/替换上下文）**：`next func(context.Context) (目标返回值列表)`（仅返回 `error` 时可简写为 `aop.Next`） —— 要求目标首参为 `context.Context`。
+### 5.1 读取业务结果
 
-### 5.1 无 `ctx`、无 `error` 的纯函数环绕
+`Add` 没有上下文参数，也没有返回错误。环绕切面可以用 `p.Proceed()` 执行加法，再通过 `aop.Value` 读取结果。
 
 ~~~go
 package mathx
 
 import (
-	"fmt"
+	"context"
+	"log/slog"
+
 	"github.com/hyperf/hf/src/aop"
 )
 
-// 强类型 Around：自动绑定参数 a、b 与无参 next
-func LogAdd(a, b int, next func() int) int {
-	res := next()
-	fmt.Printf("Add(%d, %d) = %d\n", a, b, res)
-	return res
+func LogAdd(ctx context.Context, p aop.Point) {
+	if err := p.Proceed(); err != nil {
+		return
+	}
+	if sum, ok := aop.Value[int](p); ok {
+		slog.InfoContext(ctx, "add", "sum", sum)
+	}
 }
 
 func Add(a, b int) int { return a + b }
@@ -308,79 +324,40 @@ func Add(a, b int) int { return a + b }
 var _ = aop.Bind(Add, aop.Around(LogAdd))
 ~~~
 
-**编译后等价 Go 代码**：
+调用 `Add(1, 2)` 返回 `3`，日志包含 `sum=3`。
 
-~~~go
-package mathx
+### 5.2 替换本轮上下文
 
-import hf_pkg0 "github.com/hyperf/hf/src/aop"
-
-func Add(hf_arg0 int, hf_arg1 int) int {
-	var hf_gate hf_pkg0.Gate
-	defer hf_gate.Close()
-	hf_next := func() int {
-		if !hf_gate.Enter() {
-			panic(hf_pkg0.ErrNextCalled)
-		}
-		return hf_body0(hf_arg0, hf_arg1)
-	}
-	return LogAdd(hf_arg0, hf_arg1, hf_next)
-}
-
-// Extracted body
-func hf_body0(a, b int) int { return a + b }
-~~~
-
-### 5.2 带 `context.Context` 与 `error` 的环绕（支持替换 `ctx` 与 `aop.Next`）
+`Cancel` 接收上下文并返回错误。切面用 `p.ProceedContext` 传给下游一个派生的上下文，直接返回本轮错误。
 
 ~~~go
 package orders
 
 import (
 	"context"
+	"errors"
+
 	"github.com/hyperf/hf/src/aop"
 )
 
 type traceKey struct{}
 
-// 目标只返回 error 时，next 类型可直接写为 aop.Next（即 func(context.Context) error）
-func WithRequestTag(ctx context.Context, next aop.Next) error {
+func WithRequestTag(ctx context.Context, p aop.Point) error {
 	child := context.WithValue(ctx, traceKey{}, "order-flow")
-	return next(child)
+	return p.ProceedContext(child)
 }
 
 func Cancel(ctx context.Context, orderID string) error {
-	return nil
-}
-
-var _ = aop.Bind(Cancel, aop.Around(WithRequestTag))
-~~~
-
-**编译后等价 Go 代码**：
-
-~~~go
-package orders
-
-import hf_pkg0 "context"
-import hf_pkg1 "github.com/hyperf/hf/src/aop"
-
-func Cancel(hf_arg0 hf_pkg0.Context, hf_arg1 string) error {
-	var hf_gate hf_pkg1.Gate
-	defer hf_gate.Close()
-	hf_next := func(hf_arg0 hf_pkg0.Context) error {
-		if !hf_gate.Enter() {
-			return hf_pkg1.ErrNextCalled
-		}
-		return hf_body0(hf_arg0, hf_arg1)
+	if ctx.Value(traceKey{}) != "order-flow" {
+		return errors.New("missing order tag")
 	}
-	return WithRequestTag(hf_arg0, hf_next)
+	return ctx.Err()
 }
 
-// Extracted body
-func hf_body0(ctx context.Context, orderID string) error {
-	return nil
-}
+var _ = aop.BindWithContext(Cancel, aop.Around(WithRequestTag))
 ~~~
+
+织入后，`Cancel(context.Background(), "42")` 返回 `nil`。原生 Go 构建跳过了切面，同一调用会返回 `missing order tag`。
 
 ---
 
@@ -390,12 +367,14 @@ func hf_body0(ctx context.Context, orderID string) error {
 
 ### 6.1 `Point` 切面的 4 种合法签名矩阵
 
+普通 `Bind` 下，Point 切面继承当前层上下文。目标无首参上下文时从 `context.Background()` 开始。若要求每个目标都接收请求上下文，用 `BindWithContext`。
+
 | 切面签名 | 目标是否要求首参 `context.Context` | 目标是否要求末尾返回值 `error` | 下游 `error` 处理 | 典型场景 |
 | --- | --- | --- | --- | --- |
 | `func(p aop.Point, opts...)` | 否 | 否 | 切面内可用 `err := p.Proceed()` 观察，桥接层默认保留下游错误 | 最通用日志、耗时统计、入参审计（适用于受支持的目标） |
 | `func(p aop.Point, opts...) error` | 否 | **是** | 由切面返回值决定（可吞错、包装错、短路报错） | 无 `ctx` 服务的鉴权、错误包装、短路 |
-| `func(ctx context.Context, p aop.Point, opts...)` | **是** | 否 | 默认保留下游错误，支持 `p.ProceedContext(child)` | 需要读取/派生 `ctx` 的无错或有错方法 |
-| `func(ctx context.Context, p aop.Point, opts...) error` | **是** | **是** | 由切面返回值决定，支持 `p.ProceedContext(child)` | 缓存、事务、分布式锁、限流等完整环绕切面 |
+| `func(ctx context.Context, p aop.Point, opts...)` | 否 | 否 | 默认保留下游错误，支持 `p.ProceedContext(child)` | 需要读取/派生 `ctx` 的无错或有错方法 |
+| `func(ctx context.Context, p aop.Point, opts...) error` | 否 | **是** | 由切面返回值决定，支持 `p.ProceedContext(child)` | 缓存、事务、分布式锁、限流等完整环绕切面 |
 
 ### 6.2 完整示例：缓存切面（`Meta` + `Receiver` + `Arg` + `SetArg` + `Result` + `SetResult` + `ProceedContext`）
 
@@ -490,23 +469,18 @@ var hf_body0Meta = hf_pkg1.Meta{Package: "example.org/demo/modules/cache", Recei
 
 func (hf_recv *Service) Find(hf_arg0 hf_pkg0.Context, hf_arg1 int64) (User, error) {
 	var hf_result struct {
-		point   hf_pkg1.PointFrame
 		v0      User
 		written [1]bool
 	}
-	hf_err := hf_result.point.InvokeContext(hf_arg0,
-		&hf_body0Meta,
-		hf_recv, hf_result.written[:],
-		CacheRead,
-		func(hf_arg0 hf_pkg0.Context) error {
-			var hf_err error
-			hf_result.v0, hf_err = hf_body0(hf_recv, hf_arg0, hf_arg1)
-			hf_result.written[0] = true
-			return hf_err
-		},
-		hf_pkg1.Input("id", &hf_arg1),
-		hf_pkg1.Output(0, &hf_result.v0),
-	)
+	hf_proceed := func(hf_arg0 hf_pkg0.Context) error {
+		var hf_err error
+		hf_result.v0, hf_err = hf_body0(hf_recv, hf_arg0, hf_arg1)
+		hf_result.written[0] = true
+		return hf_err
+	}
+	hf_frame := hf_pkg1.BeginFull(&hf_body0Meta, hf_recv, hf_result.written[:], nil, hf_arg0, hf_proceed, hf_pkg1.Input("id", &hf_arg1), hf_pkg1.Output(0, &hf_result.v0))
+	defer hf_frame.Close()
+	hf_err := hf_frame.Finish(CacheRead(hf_arg0, hf_frame.Point()))
 	return hf_result.v0, hf_err
 }
 
@@ -548,21 +522,21 @@ import hf_pkg0 "github.com/hyperf/hf/src/aop"
 var hf_body0Meta = hf_pkg0.Meta{Package: "example.org/demo/modules/audit", Receiver: "", Method: "Calc"}
 
 func Calc(hf_arg0 int) int {
-	var hf_result struct {
-		point   hf_pkg0.PointFrame
+	type hf_results struct {
 		v0      int
 		written [1]bool
 	}
-	hf_err := hf_result.point.InvokeVoid(
-		&hf_body0Meta,
-		nil, hf_result.written[:],
-		TraceCall,
-		func() error {
-			hf_result.v0 = hf_body0(hf_arg0)
-			hf_result.written[0] = true
-			return nil
-		},
-	)
+	var hf_result hf_results
+	hf_proceed := func() error {
+		hf_result = hf_results{}
+		hf_result.v0 = hf_body0(hf_arg0)
+		hf_result.written[0] = true
+		return nil
+	}
+	hf_frame := hf_pkg0.Begin(&hf_body0Meta, hf_result.written[:], hf_proceed)
+	defer hf_frame.Close()
+	TraceCall(hf_frame.Point())
+	hf_err := hf_frame.Finish(nil)
 	if hf_err != nil {
 		panic(hf_err)
 	}
@@ -582,6 +556,8 @@ func hf_body0(x int) int { return x * 2 }
 ---
 
 ## 7. 静态参数 `.With` 与动态延迟参数 `.WithFunc` / `.WithMetaFunc` / `aop.Lazy[T]`
+
+下表的入层时机适用于 Before 和 Around。[After](aop.md#在方法退出时执行-after) 在退出时求值。
 
 同一个切面函数可以挂载到多个方法上，通过**按形参名绑定配置**为不同入口传入不同常量或动态求值逻辑。
 
@@ -659,20 +635,12 @@ import hf_pkg1 "github.com/hyperf/hf/src/aop"
 var hf_body0Meta = hf_pkg1.Meta{Package: "example.org/demo/modules/billing", Receiver: "*Service", Method: "Charge"}
 
 func (hf_recv *Service) Charge(hf_arg0 hf_pkg0.Context, hf_arg1 int64) error {
-	var hf_result struct {
-		point   hf_pkg1.PointFrame
-		written [0]bool
+	hf_proceed := func() error {
+		return hf_body0(hf_recv, hf_arg0, hf_arg1)
 	}
-	hf_err := hf_result.point.InvokeContext(hf_arg0,
-		&hf_body0Meta,
-		nil, hf_result.written[:],
-		func(hf_ctx hf_pkg0.Context, hf_point hf_pkg1.Point) error {
-			return Audit(hf_ctx, hf_point, "high", now(), hf_pkg1.LazyOf(func() string { return buildLabel(hf_body0Meta) }), func() string { return hf_fn0(hf_body0Meta) })
-		},
-		func(hf_arg0 hf_pkg0.Context) error {
-			return hf_body0(hf_recv, hf_arg0, hf_arg1)
-		},
-	)
+	hf_frame := hf_pkg1.Begin(&hf_body0Meta, nil, hf_proceed)
+	defer hf_frame.Close()
+	hf_err := hf_frame.Finish(Audit(hf_arg0, hf_frame.Point(), "high", now(), hf_pkg1.LazyOf(func() string { return buildLabel(hf_body0Meta) }), func() string { return hf_fn0(hf_body0Meta) }))
 	return hf_err
 }
 
@@ -776,7 +744,7 @@ var _ = aop.Bind(
 
 ### 9.2 跨包切面（复用公共策略包）
 
-切面函数只需是导入包中的**导出包级函数**，在业务包中正常 `import` 即可（支持导入别名；在注释指令中使用限定名时，目标文件必须已导入该包，匿名导入 `import _ "..."` 时使用包声明名）：
+跨包切面支持导出函数及具体实例的方法。注释指令仅支持包级函数，使用限定名时目标文件必须已导入该包。可以使用导入别名，匿名导入 `import _ "..."` 时使用包声明名。下面以导出函数为例。
 
 ~~~go
 // 文件：modules/policy/audit.go
@@ -841,13 +809,13 @@ var _ = aop.Bind(aop.Match("Get*"), Policy.With(Audit{Name: "default"}))
 var _ = aop.Bind(GetOne, Policy.With(Audit{Name: "detail"}), aop.Tag(Public{}))
 ~~~
 
-显式绑定覆盖同类型的批量默认值，同级重复报错。Tag 只提供元数据。直接参数可用 Audit 或 `aop.Lazy[Audit]`，参数名不可遮蔽业务参数。With 在包初始化时求值，WithFunc 和 WithMetaFunc 在读取时求值，多次读取可能重复调用提供者。Annotation 返回浅拷贝，未绑定或过期时第二个返回值为 false。
+显式绑定可覆盖同类型的批量默认值，同级重复报错。原有 BindWithContext 约束始终生效，Require 保护的注解不可覆盖。Tag 只提供元数据，不能替换带切面的批量注解。只改值时使用原本的 Policy.With。直接参数可用 Audit 或 `aop.Lazy[Audit]`，参数名不可遮蔽业务参数。With 在包初始化时求值，WithFunc 和 WithMetaFunc 在读取时求值，多次读取可能重复调用提供者。Annotation 返回浅拷贝，未绑定或过期时第二个返回值为 false。
 
-定义变量只用于静态绑定，不可重新赋值或取地址。跨包使用时，将导出的 Policy、注解类型及其切面函数放在同一个主模块的组件包中，切面函数可以私有。用 `hf aop usages Audit` 查看命中目标。
+定义变量只用于静态绑定，不可重新赋值或取地址。跨包使用时，将导出的 Policy、注解类型及其切面函数放在同一组件包中，切面函数可以私有。用 `hf aop usages Audit` 查看命中目标。
 
 ---
 
-## 10. 底层桥接原语与错误哨兵（`Gate` / `Slot` / `Invoke*` / `Err*`）
+## 10. 底层桥接原语与错误哨兵
 
 除切面业务开发外，在为自定义通用 `Point` 切面编写**不依赖编译织入的快速单元测试**时，可以直接使用底层桥接原语：
 
@@ -867,6 +835,7 @@ func TestPointAdviceDirectly(t *testing.T) {
 	id := int64(42)
 	var out string
 	var written [1]bool
+	calls := 0
 
 	myAdvice := func(ctx context.Context, p aop.Point) error {
 		v, ok := aop.Arg[int64](p, "id")
@@ -883,9 +852,9 @@ func TestPointAdviceDirectly(t *testing.T) {
 		if err := aop.SetArg(p, "id", int64(99)); !errors.Is(err, aop.ErrStarted) {
 			t.Fatalf("expected ErrStarted, got %v", err)
 		}
-		// 第二次委托返回 ErrNextCalled
-		if err := p.Proceed(); !errors.Is(err, aop.ErrNextCalled) {
-			t.Fatalf("expected ErrNextCalled, got %v", err)
+		// 上一轮返回后可再次委托
+		if err := p.Proceed(); err != nil {
+			return err
 		}
 		got, _ := aop.Result[string](p, 0)
 		return aop.SetResult(p, 0, got+"!")
@@ -898,17 +867,18 @@ func TestPointAdviceDirectly(t *testing.T) {
 		written[:],
 		myAdvice,
 		func(ctx context.Context) error {
+			calls++
 			out, written[0] = "ok", true
 			return nil
 		},
 		aop.Input("id", &id),
 		aop.Output(0, &out),
 	)
-	if err != nil || id != 43 || out != "ok!" {
-		t.Fatalf("err=%v id=%d out=%q", err, id, out)
+	if err != nil || calls != 2 || id != 43 || out != "ok!" {
+		t.Fatalf("err=%v calls=%d id=%d out=%q", err, calls, id, out)
 	}
 
-	// 2. 直接测试无 ctx 桥接（Invoke / InvokeVoid / InvokeContextVoid）与 ErrNoContext
+	// 2. Invoke 仅提供无上下文的委托，不能替换上下文
 	err = aop.Invoke(
 		aop.Meta{Method: "Calc"},
 		nil,
@@ -931,19 +901,16 @@ func TestPointAdviceDirectly(t *testing.T) {
 	if lConst.Get() != "fixed" || lDyn.Get() != "dynamic" {
 		t.Fatal("unexpected lazy values")
 	}
-
-	// 4. 测试 Gate.Enter / Gate.Close
-	var g aop.Gate
-	if !g.Enter() || g.Enter() {
-		t.Fatal("Gate.Enter must succeed exactly once")
-	}
-	g.Close()
 }
 ~~~
 
 ### 10.1 生成代码的调用帧
 
-生成的最外层 Point 调用使用一次性的 `aop.PointFrame`，与业务结果共同分配。包级元数据只供生成代码读取。只有切面调用 Receiver 时才会传递接收者。原有 Invoke 系列函数继续可用。不要缓存或复用已经结束的调用帧。
+编译器按切面的实际访问生成参数槽和结果槽。只调用 `Proceed`、读取 `Meta` 或访问槽时，返回 error 的切面使用 `Begin`。需要接收者、替换上下文、控制错误或由无返回值切面保留下游错误时，生成器使用 `BeginFull`。同一切面既通过 `SetArg` 改写首参上下文又调用 `ProceedContext` 时，生成器使用 `BeginContext`。这些路径都直接调用切面，每层的委托状态和生命周期彼此独立。业务代码只需使用 Point 的公开访问器。
+
+静态 `Tag` 和 `AnnotationSpec.With` 的值在原声明处初始化一次。切面需要读取时，注解槽也在同一处创建。共享值里的 map、指针和切片仍可能指向可变对象，业务代码要自行处理并发访问。`WithFunc` 和 `WithMetaFunc` 保留按次或按需求值的语义。
+
+用 `hf test -run '^$' -bench . -benchmem ./...` 测量自己的目标。堆分配取决于 Go 版本、参数类型和切面行为。值接收者转换为接口、日志参数、构造错误和业务返回值都可能分配。旧版运行时可继续使用 Invoke 系列桥接。使用 After、多次委托或验证新的分配表现时，需同时更新 hf 和应用依赖的运行时。
 
 ---
 
@@ -997,7 +964,7 @@ hf check .
 hf doctor .
 ~~~
 
-- 在检查装配清单之后，若项目使用了 `src/aop` 或 `//hyperf:before`/`//hyperf:aspect`，会自动做一次全量编译期静态校验（不生成二进制、不写任何文件）。
+- 在检查装配清单之后，若项目使用了 `src/aop` 或 `//hyperf:before` 或 `//hyperf:aspect`，会自动做一次全量编译期静态校验（不生成二进制、不写任何文件）。
 - `hf doctor .` 在项目启用 AOP 且校验通过时会输出 `aop OK`。
 
 ### 11.4 `hf aop explain|usages|preview`（静态查询与代码预览）
@@ -1022,9 +989,9 @@ hf aop preview ./modules/catalog Reader.ReadOne
 
 ### 11.5 从业务签名生成切面
 
-用法为 `hf aop gen [--kind before|guard|around|point] [--name NAME] [--dry-run] [PACKAGE] TARGET`。选项放在位置参数前，默认生成 point。
+用法为 `hf aop gen [--kind before|after|guard|around|point] [--name NAME] [--dry-run] [PACKAGE] TARGET`。选项放在位置参数前。
 
-在模块内选择一个包和一个函数或方法。默认生成 Point 切面，支持 before、guard、around、point。Guard 要求目标有末尾 error。命令先校验绑定，再创建独立的 `aop_<名称>_hook.go`，不会覆盖已有文件。
+在模块内选择一个包和一个函数或方法。默认生成 Point 切面，支持 `before`、`after`、`guard`、`around` 和 `point`。`around` 和 `point` 都通过 `p.Proceed()` 委托下游。`point` 还演示如何读取接收者、参数和结果。Guard 要求目标有末尾 error。命令先校验绑定，再创建独立的 `aop_<名称>_hook.go`，不会覆盖已有文件。
 
 ~~~sh
 hf aop gen --dry-run --kind around --name Audit ./modules/catalog Reader.ReadOne
@@ -1048,11 +1015,11 @@ hf go test ./modules/catalog
 | --- | --- | --- |
 | `import "github.com/hyperf/hf/src/aop" in the target package` | 目标包使用了 `//hyperf:aspect` 但未导入 `src/aop` | 在目标包添加 `import _ "github.com/hyperf/hf/src/aop"` |
 | `BindWithContext requires first parameter to be context.Context` | `BindWithContext` 命中的目标首参不是 `context.Context` | 调整目标签名或改用 `aop.Bind` |
-| `Point.ProceedContext requires first parameter to be context.Context` | 在无 `ctx` 目标上调用了 `p.ProceedContext` | 改用通用的 `p.Proceed()` |
+| `no Before, After or Around` | `aop.Use` 没有找到约定方法 | 检查方法名和接收者类型，或用 `aop.Before(instance.Check)` 等显式绑定 |
 | `last result must be error` | 返回 `error` 的 `Point` 切面或 `Guard` 切入了无 `error` 目标 | 将 `Point` 切面改为无返回值 `func(p aop.Point)`，或给目标补 `error` |
 | `constant parameter name` / `constant result index` | `aop.Arg`/`SetArg`/`Result`/`SetResult` 传入了运行期变量 | 改为字符串/整数编译期常量 |
 | `use Point directly` / `Point access must be synchronous` | 将 `p` 赋值别名、传给辅助函数或放入 `go func()` 异步使用 | 先用 `aop.Arg`/`Receiver` 取出强类型值再传给辅助函数或 goroutine |
 | `option "x" would hide a business parameter` | `.With*` 配置名与目标业务参数重名 | 为切面配置形参换一个不冲突的名字 |
 | `no targets for pattern "..."` | `aop.Match` 中的某个模式未命中任何目标 | 检查类型/方法名拼写或移除无效模式 |
 | `direct recover in ... would change semantics after weaving` | 目标函数体直接调用了内置 `recover()` | 保留直接调用 recover 的恢复函数，改用其他业务函数作为织入目标 |
-| `cannot use woven function as advice` | 把本身被织入的函数又当成切面绑定（防止调用环） | 切面必须是未被织入的普通包级函数 |
+| `cannot use woven function as advice` | 把本身被织入的函数又当成切面绑定（防止调用环） | 选择未被织入的包级函数或实例方法 |

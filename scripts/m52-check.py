@@ -53,7 +53,7 @@ def main():
     listed = re.findall(r'^\s*\{"([^"]+)",', (ROOT/"src/cmd/hf/list.go").read_text(), re.M)
     mapped = {cmd for g in guide.values() for cmd in g["commands"]}
     additions = {"skills", "skills install", "skills update", "skills uninstall"}
-    check(len(mapped) == 48 and mapped | additions <= set(listed), "CLI inventory")
+    check(len(mapped) == 49 and mapped | additions == set(listed), "CLI inventory")
     matrix(guide, args.write)
     files = {str(p.relative_to(CATALOG)): sha256(p.read_bytes()).hexdigest()
              for p in CATALOG.rglob("*") if p.is_file()}
