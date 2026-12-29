@@ -8,7 +8,8 @@ Diagnose PATH and update or roll back the HF CLI.
 
 1. 用 `type -a hf`、`hf version`、`hf doctor --system --json` 对照当前工具路径、来源、构建 Go 与实际选中的 Go。核对 GOBIN、shell 缓存、代理能见版本，路径脱敏，勿粘贴代理凭证。用 `hf list --json` 或 `hf help` 比较能力。
 2. `hf update --check --channel main` 关注解析后的精确伪版本及提交前缀。若代理仍报告同版，确认允许直连后用 `hf update --check --channel main --direct` 复核。仅本次为 HF 增加 `GONOPROXY` 规则，其他依赖及校验策略不变。`hf update --force`（简写 `hf update -f`）只强制安装选定版本。先用 `hf help update` 核对当前 CLI 支持的参数，不与 `--check` 或 `--rollback` 同用。稳定渠道无正式版时保留当前程序。获准替换后复查版本、能力和同目录备份，按需 `hf update --rollback`。
-3. `hf skills` 查看本地受管技能。源码位于 `skills/hf-framework/`，旧 CLI 需先升级才能在线读取新目录。若已用 `npx skills` 安装，继续用原工具管理该目录。应用升级先做 `hf upgrade --plan --json`，另行验证依赖与重建。工具升级不会自动更新项目模板、装配或已交付程序。
+3. 如果 `hf update` 因旧入口的 `.hf.previous` 停止，先核对来源、所有者和权限，用 `go version -m` 确认旧入口为 `github.com/hyperf/hf/src/cmd/hf`。按命令行手册“另存旧入口的备份”一节将确认可信的备份另存到空目录，再重试更新。不要执行或覆盖旧文件。`go install` 会留下旧备份，`--rollback` 只接受当前入口。
+4. `hf skills` 查看本地受管技能。源码位于 `skills/hf-framework/`，旧 CLI 需先升级才能在线读取新目录。若已用 `npx skills` 安装，继续用原工具管理该目录。应用升级先做 `hf upgrade --plan --json`，另行验证依赖与重建。工具升级不会自动更新项目模板、装配或已交付程序。
 
 ## 核验
 

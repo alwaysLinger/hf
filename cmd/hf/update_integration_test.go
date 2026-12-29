@@ -5,6 +5,7 @@ package main
 import (
 	"archive/zip"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -201,6 +202,98 @@ func main() {
 		if string(got) != data {
 			t.Fatalf("update modified %s", name)
 		}
+	}
+}
+
+// The pre-migration entry is a real Go executable. Any attempt to run it,
+// including a version probe during rollback, leaves a marker.
+func TestUpdateCLILegacyBackup(t *testing.T) {
+	const old, next = "v1.2.3", "v1.2.4"
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	hfBin := buildUpdateCLI(t, root, old)
+	original := hfFileInfo(t, hfBin)
+	backup := filepath.Join(filepath.Dir(hfBin), ".hf.previous")
+	marker := filepath.Join(root, "ran-legacy")
+	t.Setenv("HF_TEST_LEGACY_MARKER", marker)
+	writeTestFile(t, root, "go.mod", "module "+hf.Framework+"\n\ngo 1.26.0\n")
+	if err := os.MkdirAll(filepath.Join(root, "src/cmd/hf"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	writeTestFile(t, root, "src/cmd/hf/main.go", `package main
+import "os"
+func main() { os.WriteFile(os.Getenv("HF_TEST_LEGACY_MARKER"), []byte("ran"), 0600) }
+`)
+	runCmd(t, root, "go", "build", "-buildvcs=false", "-o", backup, "./src/cmd/hf")
+	legacy := hfFileInfo(t, backup)
+	proxy := filepath.Join(root, "proxy")
+	t.Setenv("GOPROXY", (&url.URL{Scheme: "file", Path: proxy}).String())
+	t.Setenv("GONOSUMDB", hf.Framework)
+	writeUpdateModule(t, proxy, hf.Framework, next, "cmd/hf/main.go", `package main
+import ("fmt"; "runtime")
+func main() { fmt.Println("hf", "`+next+`", runtime.Version(), runtime.GOOS+"/"+runtime.GOARCH) }
+`)
+	writeTestFile(t, filepath.Join(proxy, hf.Framework, "@v"), "list", next+"\n")
+	if out := runCmd(t, root, hfBin, "update", "--check", "--version", next); !strings.Contains(out, "update available") {
+		t.Fatal(out)
+	}
+	for _, args := range [][]string{{"--version", next}, {"--force", "--version", next}, {"--rollback"}} {
+		cmd := exec.CommandContext(t.Context(), hfBin, append([]string{"update"}, args...)...)
+		cmd.Dir = root
+		out, err := cmd.CombinedOutput()
+		msg := string(out)
+		if err == nil || !strings.Contains(msg, hf.Framework+"/src/cmd/hf") ||
+			!strings.Contains(msg, backup) || !strings.Contains(msg, "go version -m") ||
+			!strings.Contains(msg, "move") || strings.Contains(msg, "go install") || strings.Contains(msg, "[2/5]") {
+			t.Fatalf("update %v: %v\n%s", args, err, out)
+		}
+		if !os.SameFile(original, hfFileInfo(t, hfBin)) || !os.SameFile(legacy, hfFileInfo(t, backup)) {
+			t.Fatal("changed the installation before migration")
+		}
+	}
+	// A legacy backup arriving after preflight must still survive the swap.
+	candidate := filepath.Join(root, "candidate")
+	if err := os.WriteFile(candidate, []byte("candidate"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := replaceHF(t.Context(), hfBin, candidate, original, func(string) error {
+		t.Fatal("replaced a legacy backup")
+		return nil
+	}); !errors.Is(err, errLegacyHFBackup) {
+		t.Fatalf("late backup: %v", err)
+	}
+	if _, err := os.Stat(marker); !os.IsNotExist(err) {
+		t.Fatal("executed legacy backup")
+	}
+	archive := filepath.Join(root, "saved-legacy")
+	if err := os.Rename(backup, archive); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(archive, backup); err != nil {
+		t.Fatal(err)
+	}
+	if err := checkHFPath(hfBin); err == nil || !strings.Contains(err.Error(), "unsafe") {
+		t.Fatalf("followed a backup symlink: %v", err)
+	}
+	if err := os.Remove(backup); err != nil {
+		t.Fatal(err)
+	}
+	runCmd(t, root, hfBin, "update", "--version", next)
+	installed := hfFileInfo(t, hfBin)
+	if os.SameFile(original, installed) || !os.SameFile(original, hfFileInfo(t, backup)) {
+		t.Fatal("update did not save the original CLI")
+	}
+	// The proxy's tiny candidate only implements version. Use the real
+	// offline replacement and verification paths to restore the original.
+	err = replaceHF(t.Context(), hfBin, "", installed, func(file string) error {
+		_, err := (updateProgress{}).verifyHF(t.Context(), file, "")
+		return err
+	})
+	if err != nil || !os.SameFile(original, hfFileInfo(t, hfBin)) ||
+		!os.SameFile(installed, hfFileInfo(t, backup)) || !os.SameFile(legacy, hfFileInfo(t, archive)) {
+		t.Fatalf("rollback or legacy archive changed unexpectedly: %v", err)
 	}
 }
 

@@ -15,7 +15,7 @@ hf version
 
 如果终端找不到 `hf`，请将 `go env GOBIN` 指向的目录加入 `PATH`。若输出为空，使用 `$(go env GOPATH)/bin`。如果模块代理还未同步，可[直接从 GitHub 安装](https://github.com/hyperf/hf-docs/blob/main/quick-start/install.md#直接从-github-安装)。
 
-旧项目如果仍导入 `github.com/hyperf/hf/src/...`，请先阅读[包路径迁移与回退指南](https://github.com/hyperf/hf-docs/blob/main/quick-start/install.md#从-src-布局迁移)。
+旧项目如果仍导入 `github.com/hyperf/hf/src/...`，请先阅读[包路径迁移与回退指南](https://github.com/hyperf/hf-docs/blob/main/quick-start/install.md#从-src-布局迁移)。若更新时提示旧入口备份，请[核对并另存 `.hf.previous`](https://github.com/hyperf/hf-docs/blob/main/quick-start/cli.md#另存旧入口的备份) 后重试。
 
 安装后可用 `hf update --check` 检查新版本，执行 `hf update` 更新命令行工具。若怀疑代理缓存滞后且允许直连，可用 `hf update --check --channel main --direct` 复核主线。如需重装相同版本，使用 `hf update --force` 或 `hf update -f`。已有应用的依赖保持不变。详见[版本选择、重装与回滚](https://github.com/hyperf/hf-docs/blob/main/quick-start/cli.md#更新-hf)。
 
