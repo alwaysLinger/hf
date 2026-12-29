@@ -242,6 +242,7 @@ func TestSourceTransportBoundaries(t *testing.T) {
 	foreign := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { leaked.Store(true) }))
 	defer foreign.Close()
 	signed := signedForTest(t, key, sourceIndex(s, sourceRelease("1.0.0", []byte("abc"))))
+	releaseWait := make(chan struct{})
 	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/redirect":
@@ -256,15 +257,18 @@ func TestSourceTransportBoundaries(t *testing.T) {
 			w.(http.Flusher).Flush()
 			w.Write(make([]byte, 1<<20))
 		case "/wait":
+			// Returning on request cancellation can send an empty 200 while
+			// the client is timing out. Wait for Check to finish instead.
 			select {
-			case <-r.Context().Done():
-			case <-time.After(time.Second):
+			case <-releaseWait:
+			case <-time.After(time.Second): // Fail if the short client timeout is ignored.
 			}
 		default:
 			http.Error(w, private, http.StatusNotFound)
 		}
 	}))
 	defer server.Close()
+	defer close(releaseWait)
 	s.Client = server.Client()
 	safe := func(err error) {
 		t.Helper()
