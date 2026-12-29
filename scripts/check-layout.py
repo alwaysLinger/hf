@@ -39,6 +39,11 @@ for page in docs.rglob("*.md"):
 for p in (root/"src").rglob("*"):
     if "archive" in p.parts or not p.is_file():
         continue
+    # These two Markdown assets per skill are installed by the CLI. The
+    # catalog check verifies their exact names, contents and references.
+    if re.fullmatch(r"src/internal/skills/catalog/hf-[a-z0-9-]+/(SKILL|references/checks)\.md",
+                    p.relative_to(root).as_posix()):
+        continue
     if p.suffix == ".md" or any(x in {"evidence", "evidence-go127"} for x in p.parts):
         errors.append(f"Move {p.relative_to(root)} into docs or plans")
 for p in plans.rglob("*"):

@@ -51,6 +51,8 @@ func run(args []string) error {
 		}
 		fmt.Println(versionString())
 		return nil
+	case "skills":
+		return skillCommand(args[1:])
 	case "update":
 		return update(args[1:])
 	case "upgrade":

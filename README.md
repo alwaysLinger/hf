@@ -42,6 +42,8 @@ curl -fsS http://127.0.0.1:9501/healthz
 
 返回 `ok` 表示服务已启动。在第一个终端按 `Ctrl+C` 停止服务。接下来可参考[快速入门](docs/quick-start/overview.md)添加业务接口。
 
+在应用目录执行 `hf skills install` 安装 [HF 编程助手技能](docs/quick-start/skills.md)。全局安装用 `hf skills install -g`，单独更新技能用 `hf skills update`。
+
 ## 版本与迁移
 
 当前模块为 `github.com/hyperf/hf`。迁移前的 `v0.1.0-beta.1` 候选使用旧模块路径。需要固定版本或升级已有应用时，请参阅[安装与迁移说明](docs/quick-start/install.md)、[发行页](https://github.com/hyperf/hf/releases)和[变更记录](CHANGELOG.md)。

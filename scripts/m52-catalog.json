@@ -1,0 +1,788 @@
+{
+  "hf-project": {
+    "group": "入门、工具与项目结构",
+    "zh": "从空目录搭一个带缓存的 API，怎么选骨架",
+    "en": "Scaffold an HF app with a preset and optional cache",
+    "exclude": "已有项目接组件选 hf-components",
+    "commands": [
+      "new"
+    ],
+    "topics": [
+      "quick-start/overview"
+    ],
+    "components": [
+      "framework"
+    ],
+    "negative": "给已有项目接入一个组件"
+  },
+  "hf-cli": {
+    "group": "入门、工具与项目结构",
+    "zh": "hf 已更新，为什么命令还是旧的",
+    "en": "Diagnose PATH and update or roll back the HF CLI",
+    "exclude": "旧部署包帮助故障选 hf-debug",
+    "commands": [
+      "doctor",
+      "help",
+      "list",
+      "version",
+      "update",
+      "upgrade"
+    ],
+    "topics": [
+      "quick-start/install",
+      "quick-start/cli"
+    ],
+    "components": [
+      "devtool"
+    ],
+    "negative": "装配成功但应用报 unknown command 怎么办"
+  },
+  "hf-dev": {
+    "group": "入门、工具与项目结构",
+    "zh": "开发时怎么同时跑服务与任务",
+    "en": "Run HF dev with a companion worker and diagnose hot reload",
+    "exclude": "生产启动与停机选 hf-deployment",
+    "commands": [
+      "dev",
+      "watch",
+      "serve"
+    ],
+    "topics": [
+      "quick-start/cli"
+    ],
+    "components": [
+      "watcher"
+    ],
+    "negative": "交付不依赖源码工作区的应用"
+  },
+  "hf-components": {
+    "group": "入门、工具与项目结构",
+    "zh": "给已有项目接入一个组件",
+    "en": "Install an HF component and publish configuration safely",
+    "exclude": "只调整环境覆盖选 hf-config",
+    "commands": [
+      "component list",
+      "component add",
+      "component check",
+      "component install",
+      "component publish",
+      "component remove",
+      "make component"
+    ],
+    "topics": [
+      "core/components"
+    ],
+    "components": [
+      "support"
+    ],
+    "negative": "为何设置 .env 后配置不生效"
+  },
+  "hf-modules": {
+    "group": "入门、工具与项目结构",
+    "zh": "把订单逻辑拆成模块与服务",
+    "en": "Split services into HF modules and inspect generated wiring",
+    "exclude": "接口注入与实例生命周期选 hf-di",
+    "commands": [
+      "make module",
+      "make service",
+      "generate",
+      "check",
+      "inspect",
+      "explain"
+    ],
+    "topics": [
+      "quick-start/structure"
+    ],
+    "components": [
+      "code-parser"
+    ],
+    "negative": "两个实现如何按接口选一个"
+  },
+  "hf-commands": {
+    "group": "入门、工具与项目结构",
+    "zh": "增加可从部署包执行的对账命令",
+    "en": "Register an HF application command with help and explicit argument passthrough",
+    "exclude": "更新 hf 工具本身选 hf-cli",
+    "commands": [
+      "make command",
+      "run"
+    ],
+    "topics": [
+      "quick-start/cli"
+    ],
+    "components": [
+      "command"
+    ],
+    "negative": "hf 已更新，为什么命令还是旧的"
+  },
+  "hf-config": {
+    "group": "配置、装配与运行时",
+    "zh": "为何设置 .env 后配置不生效",
+    "en": "Trace dotenv and HF_CFG__ overrides or debug typed options",
+    "exclude": "远端配置中心选 hf-config-center",
+    "commands": [],
+    "topics": [
+      "core/config"
+    ],
+    "components": [
+      "config",
+      "helper"
+    ],
+    "negative": "多实例如何更新远端配置"
+  },
+  "hf-di": {
+    "group": "配置、装配与运行时",
+    "zh": "两个实现如何按接口选一个",
+    "en": "Resolve ambiguous HF dependency injection and scope factories",
+    "exclude": "并行任务的上下文复制选 hf-context",
+    "commands": [],
+    "topics": [
+      "core/di"
+    ],
+    "components": [
+      "di"
+    ],
+    "negative": "并行查库存和价格如何传递请求信息"
+  },
+  "hf-context": {
+    "group": "配置、装配与运行时",
+    "zh": "并行查库存和价格如何传递请求信息",
+    "en": "Propagate HF context, deadlines and cancellation across parallel tasks",
+    "exclude": "共享服务生命周期选 hf-di",
+    "commands": [],
+    "topics": [
+      "core/context"
+    ],
+    "components": [
+      "context",
+      "coroutine",
+      "coordinator",
+      "super-globals"
+    ],
+    "negative": "两个实现如何按接口选一个"
+  },
+  "hf-events": {
+    "group": "配置、装配与运行时",
+    "zh": "订单完成后按顺序通知多个处理器",
+    "en": "Dispatch an HF event in listener order and stop propagation",
+    "exclude": "需要持久化重试选 hf-queue",
+    "commands": [
+      "make listener",
+      "describe listeners"
+    ],
+    "topics": [
+      "core/events"
+    ],
+    "components": [
+      "event"
+    ],
+    "negative": "异步发送订单通知"
+  },
+  "hf-lifecycle": {
+    "group": "配置、装配与运行时",
+    "zh": "依赖初始化一半失败如何回收",
+    "en": "Roll back failed HF startup hooks and drain running work",
+    "exclude": "单次调用资源选 hf-context",
+    "commands": [],
+    "topics": [
+      "core/lifecycle"
+    ],
+    "components": [
+      "server",
+      "process",
+      "signal"
+    ],
+    "negative": "并行查库存和价格如何传递请求信息"
+  },
+  "hf-toolkit": {
+    "group": "配置、装配与运行时",
+    "zh": "批量处理订单字段、时间和业务编号",
+    "en": "Transform HF collections and serialize decimal values, times and Snowflake IDs",
+    "exclude": "存储分页选 hf-database",
+    "commands": [],
+    "topics": [
+      "core/collection"
+    ],
+    "components": [
+      "collection",
+      "stringable",
+      "macroable",
+      "codec",
+      "serializer",
+      "snowflake",
+      "carbon",
+      "constants",
+      "rpn",
+      "conditionable",
+      "tappable"
+    ],
+    "negative": "设计商品分页和数据库访问层"
+  },
+  "hf-http": {
+    "group": "HTTP 与接口契约",
+    "zh": "新建带路径参数的订单查询接口",
+    "en": "Build HF HTTP routes, groups and reverse links",
+    "exclude": "公开契约核对选 hf-api",
+    "commands": [
+      "make api",
+      "describe routes"
+    ],
+    "topics": [
+      "web/routing"
+    ],
+    "components": [
+      "http-server"
+    ],
+    "negative": "自动核对实际路由和公开 API 契约"
+  },
+  "hf-validation": {
+    "group": "HTTP 与接口契约",
+    "zh": "表单与 JSON 同名字段为什么校验不同",
+    "en": "Bind HF JSON or form requests and validate nested fields",
+    "exclude": "路由鉴权链选 hf-middleware",
+    "commands": [
+      "make request"
+    ],
+    "topics": [
+      "web/request",
+      "core/validation",
+      "quick-start/generators"
+    ],
+    "components": [
+      "validation"
+    ],
+    "negative": "为路由组增加鉴权和审计"
+  },
+  "hf-middleware": {
+    "group": "HTTP 与接口契约",
+    "zh": "为路由组增加鉴权和审计",
+    "en": "Order HF middleware, short-circuit requests and prevent duplicate delegation",
+    "exclude": "字段规则选 hf-validation",
+    "commands": [
+      "make middleware"
+    ],
+    "topics": [
+      "web/middleware"
+    ],
+    "components": [
+      "dispatcher",
+      "pipeline"
+    ],
+    "negative": "表单与 JSON 同名字段为什么校验不同"
+  },
+  "hf-response": {
+    "group": "HTTP 与接口契约",
+    "zh": "统一错误响应又不重复写正文",
+    "en": "Map HF HTTP exceptions and handle committed responses or short writes",
+    "exclude": "请求绑定选 hf-validation",
+    "commands": [],
+    "topics": [
+      "web/response"
+    ],
+    "components": [
+      "http-message",
+      "exception-handler",
+      "contract"
+    ],
+    "negative": "表单与 JSON 同名字段为什么校验不同"
+  },
+  "hf-api": {
+    "group": "HTTP 与接口契约",
+    "zh": "自动核对实际路由和公开 API 契约",
+    "en": "Audit HF route coverage against Swagger schemas and response resources",
+    "exclude": "新增路由实现选 hf-http",
+    "commands": [],
+    "topics": [
+      "web/routing"
+    ],
+    "components": [
+      "resource",
+      "swagger"
+    ],
+    "negative": "新建带路径参数的订单查询接口"
+  },
+  "hf-files": {
+    "group": "HTTP 与接口契约",
+    "zh": "实现受限上传与文件下载",
+    "en": "Limit HF multipart uploads and serve files or signed object URLs",
+    "exclude": "常规 JSON 响应选 hf-response",
+    "commands": [],
+    "topics": [
+      "web/request"
+    ],
+    "components": [
+      "filesystem"
+    ],
+    "negative": "统一错误响应又不重复写正文"
+  },
+  "hf-database": {
+    "group": "数据库、缓存与一致性",
+    "zh": "设计商品分页和数据库访问层",
+    "en": "Implement HF repository queries, cursor pagination and connection budgets",
+    "exclude": "提交状态不明选 hf-data-recovery",
+    "commands": [],
+    "topics": [
+      "data/database"
+    ],
+    "components": [
+      "database",
+      "db",
+      "db-connection",
+      "database-sqlite",
+      "database-pgsql",
+      "database-sqlserver",
+      "paginator",
+      "pool"
+    ],
+    "negative": "数据库断线后能不能重试付款"
+  },
+  "hf-orm": {
+    "group": "数据库、缓存与一致性",
+    "zh": "模型如何只更新变动字段",
+    "en": "Track dirty fields, preload relations and soft-delete HF models",
+    "exclude": "结构版本变更选 hf-migrations",
+    "commands": [
+      "make model"
+    ],
+    "topics": [
+      "data/orm"
+    ],
+    "components": [
+      "model-listener"
+    ],
+    "negative": "从现有表生成可回退迁移"
+  },
+  "hf-migrations": {
+    "group": "数据库、缓存与一致性",
+    "zh": "从现有表生成可回退迁移",
+    "en": "Generate MySQL migrations and rehearse HF migration status and rollback",
+    "exclude": "只需映射模型选 hf-orm",
+    "commands": [
+      "make migration"
+    ],
+    "topics": [
+      "data/migrations"
+    ],
+    "components": [
+      "migration-generator"
+    ],
+    "negative": "模型如何只更新变动字段"
+  },
+  "hf-cache": {
+    "group": "数据库、缓存与一致性",
+    "zh": "提交后如何避免缓存旧值",
+    "en": "Prevent stale HF cache fills and replay durable model invalidations",
+    "exclude": "Redis 拓扑与会话选 hf-redis",
+    "commands": [],
+    "topics": [
+      "data/cache"
+    ],
+    "components": [
+      "cache",
+      "model-cache"
+    ],
+    "negative": "接入 Redis、会话存储和故障切换"
+  },
+  "hf-redis": {
+    "group": "数据库、缓存与一致性",
+    "zh": "接入 Redis、会话存储和故障切换",
+    "en": "Configure HF Redis sessions and test multi-Sentinel failover",
+    "exclude": "模型失效策略选 hf-cache",
+    "commands": [],
+    "topics": [
+      "data/cache"
+    ],
+    "components": [
+      "redis",
+      "session"
+    ],
+    "negative": "提交后如何避免缓存旧值"
+  },
+  "hf-data-recovery": {
+    "group": "数据库、缓存与一致性",
+    "zh": "数据库断线后能不能重试付款",
+    "en": "Reconcile unknown HF commits and verify MySQL GTID read routing",
+    "exclude": "常规分页选 hf-database",
+    "commands": [],
+    "topics": [
+      "core/support",
+      "data/database"
+    ],
+    "components": [],
+    "negative": "设计商品分页和数据库访问层"
+  },
+  "hf-queue": {
+    "group": "任务、消息与 RPC",
+    "zh": "异步发送订单通知",
+    "en": "Dispatch HF jobs, handle retries and reconcile dead letters",
+    "exclude": "代理选型选 hf-brokers",
+    "commands": [
+      "make job",
+      "make consumer"
+    ],
+    "topics": [
+      "services/queue"
+    ],
+    "components": [
+      "async-queue"
+    ],
+    "negative": "为消息消费选择合适的代理"
+  },
+  "hf-brokers": {
+    "group": "任务、消息与 RPC",
+    "zh": "为消息消费选择合适的代理",
+    "en": "Select RabbitMQ, Kafka, NATS JetStream or NSQ for HF consumers",
+    "exclude": "账本与旧消费者确认选 hf-queue-recovery",
+    "commands": [],
+    "topics": [
+      "services/brokers",
+      "services/queue"
+    ],
+    "components": [
+      "amqp",
+      "kafka",
+      "nats",
+      "nsq"
+    ],
+    "negative": "换主后旧消费者会覆盖已提交进度吗"
+  },
+  "hf-queue-recovery": {
+    "group": "任务、消息与 RPC",
+    "zh": "换主后旧消费者会覆盖已提交进度吗",
+    "en": "Reconcile lost XACK replies and stale HF consumer offsets after failover",
+    "exclude": "普通任务配置选 hf-queue",
+    "commands": [],
+    "topics": [
+      "services/queue",
+      "core/support"
+    ],
+    "components": [],
+    "negative": "异步发送订单通知"
+  },
+  "hf-schedule": {
+    "group": "任务、消息与 RPC",
+    "zh": "部署多实例定时结算与依赖任务",
+    "en": "Schedule HF cron slots, backfill missed ticks and limit DAG workers",
+    "exclude": "异步消息重放选 hf-queue",
+    "commands": [],
+    "topics": [
+      "services/scheduler"
+    ],
+    "components": [
+      "crontab",
+      "task",
+      "dag"
+    ],
+    "negative": "异步发送订单通知"
+  },
+  "hf-rpc": {
+    "group": "任务、消息与 RPC",
+    "zh": "把已有服务暴露为 JSON-RPC",
+    "en": "Generate HF JSON-RPC methods and verify HTTP, TCP and multiplexed framing",
+    "exclude": "protobuf 服务选 hf-grpc",
+    "commands": [
+      "make rpc"
+    ],
+    "topics": [
+      "services/rpc"
+    ],
+    "components": [
+      "rpc",
+      "rpc-client",
+      "rpc-server",
+      "json-rpc",
+      "rpc-multiplex",
+      "protocol",
+      "socket"
+    ],
+    "negative": "对接已有 gRPC 服务"
+  },
+  "hf-grpc": {
+    "group": "任务、消息与 RPC",
+    "zh": "对接已有 gRPC 服务",
+    "en": "Integrate grpc-go with HF unary and streaming interceptors",
+    "exclude": "JSON-RPC 入口选 hf-rpc",
+    "commands": [],
+    "topics": [
+      "services/rpc"
+    ],
+    "components": [
+      "grpc",
+      "grpc-client",
+      "grpc-server",
+      "resource-grpc"
+    ],
+    "negative": "把已有服务暴露为 JSON-RPC"
+  },
+  "hf-discovery": {
+    "group": "服务协作与外部系统",
+    "zh": "注册多个实例并动态发现节点",
+    "en": "Register HF instances, roll back partial failure and refresh discovery pools",
+    "exclude": "远程键值配置选 hf-config-center",
+    "commands": [],
+    "topics": [
+      "services/discovery"
+    ],
+    "components": [
+      "consul",
+      "etcd",
+      "nacos",
+      "service-governance-consul",
+      "service-governance-nacos"
+    ],
+    "negative": "多实例如何更新远端配置"
+  },
+  "hf-governance": {
+    "group": "服务协作与外部系统",
+    "zh": "下游超时时如何保护服务",
+    "en": "Budget HF retries, circuit breakers and per-node isolation",
+    "exclude": "节点注册与监听选 hf-discovery",
+    "commands": [],
+    "topics": [
+      "services/governance"
+    ],
+    "components": [
+      "service-governance",
+      "load-balancer",
+      "retry",
+      "circuit-breaker",
+      "rate-limit"
+    ],
+    "negative": "注册多个实例并动态发现节点"
+  },
+  "hf-config-center": {
+    "group": "服务协作与外部系统",
+    "zh": "多实例如何更新远端配置",
+    "en": "Refresh HF Apollo, etcd, Nacos or ZooKeeper snapshots and roll back safely",
+    "exclude": "本地环境覆盖选 hf-config",
+    "commands": [],
+    "topics": [],
+    "components": [
+      "config-center",
+      "config-apollo",
+      "config-etcd",
+      "config-nacos",
+      "config-zookeeper",
+      "config-aliyun-acm"
+    ],
+    "negative": "为何设置 .env 后配置不生效"
+  },
+  "hf-realtime": {
+    "group": "服务协作与外部系统",
+    "zh": "实现实时消息与房间通知",
+    "en": "Choose HF WebSocket or Socket.IO, isolate rooms and verify acknowledgements",
+    "exclude": "普通请求超时选 hf-http-client",
+    "commands": [],
+    "topics": [],
+    "components": [
+      "websocket-server",
+      "websocket-client",
+      "socketio-server"
+    ],
+    "negative": "调用外部 HTTP 服务如何设超时"
+  },
+  "hf-http-client": {
+    "group": "服务协作与外部系统",
+    "zh": "调用外部 HTTP 服务如何设超时",
+    "en": "Configure HF HTTP clients, TLS and cancellation of individual HTTP/2 streams",
+    "exclude": "入站路由选 hf-http",
+    "commands": [],
+    "topics": [],
+    "components": [
+      "guzzle",
+      "http2-client"
+    ],
+    "negative": "新建带路径参数的订单查询接口"
+  },
+  "hf-search": {
+    "group": "服务协作与外部系统",
+    "zh": "把已提交的商品数据同步到搜索索引",
+    "en": "Project committed HF changes with Scout and rebuild Elasticsearch aliases",
+    "exclude": "SQL 提交结果未知选 hf-data-recovery",
+    "commands": [],
+    "topics": [],
+    "components": [
+      "elasticsearch",
+      "scout"
+    ],
+    "negative": "数据库断线后能不能重试付款"
+  },
+  "hf-aop": {
+    "group": "切面、扩展与迁移",
+    "zh": "给指定方法加编译期审计",
+    "en": "Generate, explain and test HF compile-time AOP bindings and Match exclusions",
+    "exclude": "迁移旧的公开包装方法选 hf-weaving",
+    "commands": [
+      "aop gen",
+      "aop explain",
+      "aop preview",
+      "aop usages",
+      "aop sync",
+      "aop clean",
+      "go"
+    ],
+    "topics": [
+      "core/aop-examples"
+    ],
+    "components": [],
+    "negative": "已有切面如何迁移又不改变调用行为"
+  },
+  "hf-weaving": {
+    "group": "切面、扩展与迁移",
+    "zh": "已有切面如何迁移又不改变调用行为",
+    "en": "Migrate HF weave rules or explicit aspect chains without changing dispatch",
+    "exclude": "直接新增编译期绑定选 hf-aop",
+    "commands": [
+      "make aspect",
+      "describe aspects",
+      "weave",
+      "weave-check"
+    ],
+    "topics": [
+      "core/aop",
+      "core/aop-migration"
+    ],
+    "components": [
+      "stdlib"
+    ],
+    "negative": "给指定方法加编译期审计"
+  },
+  "hf-graphql": {
+    "group": "切面、扩展与迁移",
+    "zh": "实现批量查询和部分失败响应",
+    "en": "Serve HF GraphQL queries with request-local batching and partial errors",
+    "exclude": "OpenAPI 契约选 hf-api",
+    "commands": [],
+    "topics": [],
+    "components": [
+      "graphql"
+    ],
+    "negative": "自动核对实际路由和公开 API 契约"
+  },
+  "hf-view": {
+    "group": "切面、扩展与迁移",
+    "zh": "实现多语言页面和模板渲染",
+    "en": "Render localized HF pages and migrate supported Blade directives",
+    "exclude": "金额和日期格式预处理选 hf-toolkit",
+    "commands": [],
+    "topics": [],
+    "components": [
+      "translation",
+      "view",
+      "view-engine"
+    ],
+    "negative": "批量处理订单字段、时间和业务编号"
+  },
+  "hf-php-migration": {
+    "group": "切面、扩展与迁移",
+    "zh": "把 PHP Hyperf 模块迁到 HF",
+    "en": "Map PHP Hyperf components to HF packages, native Go alternatives and gaps",
+    "exclude": "已有具体切面迁移选 hf-weaving",
+    "commands": [],
+    "topics": [
+      "core/support"
+    ],
+    "components": [
+      "reactive-x",
+      "ide-helper",
+      "polyfill-coroutine"
+    ],
+    "negative": "已有切面如何迁移又不改变调用行为"
+  },
+  "hf-debug": {
+    "group": "切面、扩展与迁移",
+    "zh": "装配成功但应用报 unknown command 怎么办",
+    "en": "Diagnose unknown command errors in HF tools and compiled applications",
+    "exclude": "修正 CLI 安装来源选 hf-cli",
+    "commands": [],
+    "topics": [
+      "quick-start/cli"
+    ],
+    "components": [],
+    "negative": "hf 已更新，为什么命令还是旧的"
+  },
+  "hf-testing": {
+    "group": "验证、可观测性与交付",
+    "zh": "为接口和命令补回归测试",
+    "en": "Write HF regression tests for HTTP, commands, cancellation and real services",
+    "exclude": "流水线矩阵选 hf-ci",
+    "commands": [],
+    "topics": [
+      "quick-start/testing"
+    ],
+    "components": [
+      "testing"
+    ],
+    "negative": "让独立项目每次合并都能验证"
+  },
+  "hf-ci": {
+    "group": "验证、可观测性与交付",
+    "zh": "让独立项目每次合并都能验证",
+    "en": "Validate generated HF wiring, Go toolchains and pinned module consumption in CI",
+    "exclude": "线上制品核对选 hf-deployment",
+    "commands": [],
+    "topics": [
+      "quick-start/testing"
+    ],
+    "components": [],
+    "negative": "交付不依赖源码工作区的应用"
+  },
+  "hf-observability": {
+    "group": "验证、可观测性与交付",
+    "zh": "跨 HTTP 和队列追踪一次请求",
+    "en": "Trace HF HTTP requests through jobs, Prometheus metrics and OpenTelemetry",
+    "exclude": "Sentry 送达率选 hf-sentry",
+    "commands": [],
+    "topics": [
+      "services/observability"
+    ],
+    "components": [
+      "logger",
+      "metric",
+      "tracer"
+    ],
+    "negative": "Sentry 满采样时出现事件丢弃怎么办"
+  },
+  "hf-sentry": {
+    "group": "验证、可观测性与交付",
+    "zh": "Sentry 满采样时出现事件丢弃怎么办",
+    "en": "Measure HF Sentry delivery, overload drops and shutdown flushing",
+    "exclude": "通用链路或 Prometheus 选 hf-observability",
+    "commands": [],
+    "topics": [
+      "services/sentry"
+    ],
+    "components": [],
+    "negative": "跨 HTTP 和队列追踪一次请求"
+  },
+  "hf-performance": {
+    "group": "验证、可观测性与交付",
+    "zh": "定位恢复后的 p99 回退",
+    "en": "Attribute HF p99 regressions across locks, MySQL commits and Redis recovery",
+    "exclude": "启用追踪或指标选 hf-observability",
+    "commands": [],
+    "topics": [
+      "core/support"
+    ],
+    "components": [
+      "memory"
+    ],
+    "negative": "跨 HTTP 和队列追踪一次请求"
+  },
+  "hf-deployment": {
+    "group": "验证、可观测性与交付",
+    "zh": "交付不依赖源码工作区的应用",
+    "en": "Build, preflight and roll back an HF binary without a source workspace",
+    "exclude": "只定位旧命令选 hf-debug",
+    "commands": [
+      "build"
+    ],
+    "topics": [
+      "services/deployment"
+    ],
+    "components": [
+      "phar"
+    ],
+    "negative": "装配成功但应用报 unknown command 怎么办"
+  }
+}

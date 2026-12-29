@@ -61,6 +61,10 @@ var toolCommands = []toolCommand{
 	{"new", "hf new [--json] [--preset orders|minimal|service] [--with rpc,orm,cache,queue,schedule,metrics,database,redis,sentry] [--require VERSION] DIR [MODULE]"},
 	{"run", "hf run COMMAND [ARG...]"},
 	{"serve", "hf serve [address]"},
+	{"skills", skillsUsage},
+	{"skills install", skillsInstallUsage},
+	{"skills uninstall", skillsUninstallUsage},
+	{"skills update", skillsUpdateUsage},
 	{"update", updateUsage},
 	{"upgrade", "hf upgrade --plan [--json] [DIR]"},
 	{"version", "hf version"},
@@ -121,6 +125,15 @@ func writeHelp(w io.Writer, args []string) error {
 			text += "\n\nCheck the assembly and build dist/app and dist/SHA256SUMS. Move an existing dist/ aside first."
 		case "dev":
 			text += "\n\nWatch source and configuration, rebuild and serve HTTP. Optionally select jobs:run, jobs:work, schedule or worker with --with NAME[,NAME...]."
+		case "skills":
+			text += "\n" + skillsInstallUsage + "\n" + skillsUpdateUsage + "\n" + skillsUninstallUsage +
+				"\n\nInspect the current project or use -g for your account. Use --agent claude for .claude/skills instead of .agents/skills."
+		case "skills install":
+			text += "\n\nInstall the HF skills. Use --offline for the bundled catalog or signed cache, --version X.Y.Z to pin it."
+		case "skills update":
+			text += "\n\nCheck or update skills independently of the hf executable. --rollback restores the previous local copy."
+		case "skills uninstall":
+			text += "\n\nRemove unmodified managed files only. Resolve local edits first."
 		case "make api":
 			text += "\n\nGenerate an in-memory notebook API and refresh the assembly."
 		}

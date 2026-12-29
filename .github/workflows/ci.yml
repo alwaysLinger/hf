@@ -1470,6 +1470,41 @@ jobs:
           GORACE: atexit_sleep_ms=0
         run: bash scripts/m48-soak.sh smoke "$RUNNER_TEMP/m48-smoke"
 
+  m52-skills:
+    name: M52 / Go ${{ matrix.go }} / skills lifecycle and isolated consumers
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m52-live]'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        go: ['1.26.12', '1.27.0', '1.28.0-rc.1']
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: ${{ matrix.go }}
+          cache: false
+      - name: Verify Go 1.28 RC1
+        if: matrix.go == '1.28.0-rc.1'
+        run: test "$(go env GOVERSION)" = go1.28rc1
+      - name: Verify signed feeds, installation recovery and CLI flags
+        env:
+          GOWORK: 'off'
+          GOTOOLCHAIN: local
+          GORACE: atexit_sleep_ms=0
+        run: go test -race -count=1 ./src/internal/skills ./src/internal/skillpack ./src/cmd/hf -run 'Test(Skills|Source|Store|BundleBoundary|CatalogIdentity|CacheSequence|Pack)'
+      - name: Install a fixed CLI and update only its skills in two independent applications
+        run: bash scripts/m52-skills.sh
+      - name: Exercise eight offline skill combinations
+        run: bash scripts/m52-scenarios.sh
+      - name: Check the module and direct Git size limits
+        if: matrix.go == '1.26.12'
+        run: python3 -B scripts/m48-module.py --git
+
   m49-recovery:
     name: M49 / Go ${{ matrix.go }} / two-cycle smoke, observer coverage and P0 checks
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[m49-live]'))

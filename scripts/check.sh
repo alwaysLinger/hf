@@ -171,6 +171,8 @@ if [[ $suite == all || $suite == records ]];then
     python3 ../scripts/m48-report.py "../plans/m48/evidence/$version"
   done
   python3 ../scripts/m48-tables.py
+  python3 ../scripts/m52-catalog.py
+  python3 ../scripts/m52-check.py
   python3 ../scripts/m49-scope.py
   python3 ../scripts/m49-archive-test.py
   python3 ../scripts/m49-watch-test.py
