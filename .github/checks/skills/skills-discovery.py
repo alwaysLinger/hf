@@ -68,10 +68,8 @@ def main():
     if not shutil.which("codex"):
         parser.error("this optional check requires the Codex CLI")
     root = Path(__file__).resolve().parents[3]
-    names = json.loads((root/"internal/skills/testdata/routing.json").read_text())
-    catalog = root/"internal/skills/catalog"
-    expected = {k: (catalog/k/"SKILL.md").read_text().splitlines()[2].removeprefix("description: ")
-                for k in names}
+    page = root / "internal/skills/catalog/hf-framework/SKILL.md"
+    expected = {"hf-framework": page.read_text().splitlines()[2].removeprefix("description: ")}
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp).resolve()
         home, app = root/"home", root/"app"
@@ -93,7 +91,7 @@ def main():
             subprocess.run([hf, "skills", "uninstall", *flags], env=env, cwd=app, check=True)
             if query(app, env):
                 raise RuntimeError("removed skills still discovered")
-            print(name, len(found), "skills discovered by path and full description, then removed")
+            print(name, "hf-framework discovered by path and full description, then removed")
 
 
 if __name__ == "__main__":

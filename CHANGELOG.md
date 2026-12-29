@@ -4,6 +4,7 @@
 
 以下功能需要使用当前主线源码，未包含在 `v0.1.0-beta.1` 候选包内。
 
+- [HF Skills 1.1.0](https://github.com/hyperf/hf-docs/blob/main/quick-start/skills.md#升级与回退) 将 1.0.5 的 48 个独立技能合并为 `hf-framework`，旧名称保留为主题名。请把显式选择旧技能的配置改为选择 `hf-framework` 并指定主题。随包提供 5 个离线示例。升级前用 `hf skills update --dry-run` 核对文件变化，升级后可用 `hf skills update --rollback` 恢复上一版。
 - **破坏性变更**　框架源码移到仓库根目录，主模块仍为 `github.com/hyperf/hf`。根包由 `bundle` 改名为 `hf`。子包导入路径去掉 `/src`，CLI 改用 `go install github.com/hyperf/hf/cmd/hf@main`。旧项目可固定到迁移前的提交 `605c490`，按[升级与回退步骤](https://github.com/hyperf/hf-docs/blob/main/quick-start/install.md#从-src-布局迁移)同步更新依赖、随附运行时和装配代码。
 - [开发手册](https://github.com/hyperf/hf-docs/blob/main/README.md)已迁至独立仓库。项目指南和 HF Skills 1.0.5 提供对应章节的入口。
 - [进程内 LRU 缓存](https://github.com/hyperf/hf-docs/blob/main/data/cache.md#进程内-lru-缓存)　新增 `cache.NewLocal`，按条数限制容量，命中更新淘汰顺序，固定有效期从最近一次写入计算。读写复制字节切片，无需启动 Redis。

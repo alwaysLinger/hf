@@ -274,6 +274,10 @@ func (v *storeView) checkChanges(root *os.Root, changes []storeChange) error {
 		}
 		skill, _, ok := strings.Cut(name, "/")
 		if ok && (v.Installed == nil || v.Installed.Files[skill+"/SKILL.md"] == "") {
+			// Keep the per-file plan but report a blocked directory only once.
+			if slices.Contains(v.Conflicts, skill) {
+				continue
+			}
 			if _, err := root.Lstat(skill); err == nil {
 				errs = append(errs, v.conflict(skill, errors.New("unmanaged directory; move it before installing")))
 				continue

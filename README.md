@@ -53,7 +53,7 @@ curl -fsS http://127.0.0.1:9501/
 
 再次构建时，可用 [`hf build --force`](https://github.com/hyperf/hf-docs/blob/main/quick-start/cli.md#覆盖构建) 替换校验通过的旧产物。需要保留旧版本时，请先移走 `dist/`。
 
-新项目根目录的 `AGENTS.md` 说明了项目结构、开发命令和验证步骤。在应用目录执行 `hf skills install` 安装 [HF 编程助手技能](https://github.com/hyperf/hf-docs/blob/main/quick-start/skills.md)。全局安装用 `hf skills install -g`，单独更新技能用 `hf skills update`。
+新项目的 `AGENTS.md` 说明项目结构和验证步骤。可在应用目录用 `hf skills install` 安装 [HF 编程助手技能](https://github.com/hyperf/hf-docs/blob/main/quick-start/skills.md)，全局安装加 `-g`。运行 `hf skills` 查看已装版本。Skills 1.1.0 从 `hf-framework` 进入，按任务查阅[主题和离线示例](https://github.com/hyperf/hf-docs/blob/main/quick-start/skills.md#按任务查阅离线示例)。使用旧版技能的项目可[单独更新与回退](https://github.com/hyperf/hf-docs/blob/main/quick-start/skills.md#升级与回退)。
 
 ## 版本与迁移
 
