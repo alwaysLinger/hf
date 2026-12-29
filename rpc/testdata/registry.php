@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Hyperf\Config\Config;
 use Hyperf\Context\ApplicationContext;
 use Hyperf\Context\RequestContext;
+use Hyperf\Context\ResponseContext;
 use Hyperf\Contract\ConfigInterface;
 use Hyperf\Contract\NormalizerInterface;
 use Hyperf\Contract\StdoutLoggerInterface;
@@ -122,11 +123,11 @@ interface PricingService
 }
 
 #[RpcService(name: PricingService::class, publishTo: REGISTRY)]
-final class Pricing implements PricingService
+class Pricing implements PricingService
 {
     public array $ids = [];
 
-    public function __construct(private string $node, private Context $context) {}
+    public function __construct(protected string $node, private Context $context) {}
 
     public function quote(string $id, string $amount): array
     {
@@ -141,12 +142,44 @@ final class Pricing implements PricingService
     }
 }
 
-function serve(Container $container, string $name, string $node, string $id): void
+#[RpcService(name: PricingService::class, publishTo: REGISTRY)]
+final class OrderPricing extends Pricing
 {
-    $pricing = new Pricing($node, $container->get(Context::class));
-    $container->set(Pricing::class, $pricing);
-    $attr = (new ReflectionClass(Pricing::class))->getAttributes(RpcService::class)[0];
-    $attr->newInstance()->collectClass(Pricing::class);
+    public array $calls = [];
+
+    public function quote(string $id, string $amount): array
+    {
+        return $this->handle(__FUNCTION__, $id, $amount);
+    }
+
+    public function reserve(string $id, string $amount): array
+    {
+        return $this->handle(__FUNCTION__, $id, $amount);
+    }
+
+    private function handle(string $action, string $id, string $amount): array
+    {
+        $request = RequestContext::get();
+        $method = $request->getUri()->getPath();
+        check($method === "/pricing/$action", 'unexpected method dispatch');
+        $this->calls[] = ['id' => $request->getAttribute('request_id'), 'method' => $method, 'at' => hrtime(true)];
+        $result = parent::quote($id, $amount);
+        if ($this->node === 'A' && $request->getHeaderLine('X-Fixture-Fail') === '1') {
+            // Fail after the real handler has received and checked the order.
+            ResponseContext::get()->setStatus(503);
+            return [];
+        }
+        return $result;
+    }
+}
+
+function serve(Container $container, string $name, string $node, string $id, bool $orders = false): void
+{
+    $class = $orders ? OrderPricing::class : Pricing::class;
+    $pricing = new $class($node, $container->get(Context::class));
+    $container->set($class, $pricing);
+    $attr = (new ReflectionClass($class))->getAttributes(RpcService::class)[0];
+    $attr->newInstance()->collectClass($class);
     $kernel = $container->get(HttpServer::class);
     $kernel->initCoreMiddleware(PROTOCOL);
     CoordinatorManager::until(Constants::WORKER_START)->resume();
@@ -179,5 +212,6 @@ function serve(Container $container, string $name, string $node, string $id): vo
     });
     $server->start();
     check($posts === count($pricing->ids), 'POST did not reach the RPC handler');
-    report(['node' => $node, 'port' => $server->port, 'ids' => $pricing->ids]);
+    $received = $orders ? ['calls' => $pricing->calls] : ['ids' => $pricing->ids];
+    report(['node' => $node, 'port' => $server->port] + $received);
 }

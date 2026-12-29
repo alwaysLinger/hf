@@ -80,8 +80,8 @@ runRegistry($origin, $name, (new ConfigProvider())(), $options, static function 
         check(in_array($argv[6], ['2', '8'], true), 'unexpected number of calls');
         weightedQuotes($container, $name, (int) $argv[6]);
     } else {
-        check($mode === 'server' && in_array($argv[6], ['A', 'B', 'bad'], true)
+        check(in_array($mode, ['server', 'orders'], true) && in_array($argv[6], ['A', 'B', 'bad'], true)
             && preg_match('/^[a-zA-Z0-9_-]+$/D', $argv[7]) === 1, 'invalid mode, node or registration id');
-        serve($container, $name, $argv[6], $argv[7]);
+        serve($container, $name, $argv[6], $argv[7], $mode === 'orders');
     }
 });
