@@ -1,0 +1,16 @@
+{
+  "issue": 11,
+  "candidate": "7357e902725c60623302f331572db853fcec63f7",
+  "stable": ["go1.26.12", "go1.27.0"],
+  "cpu": 4, "memory_gib": 32, "storage_block_bytes": 4096,
+  "probe": "candidate", "observer_period_ms": 4, "clock_limit_ns": 1000000,
+  "max_sync_loss_percent": 1, "max_heap_object_increase_exclusive": 1024,
+  "trial_order": ["quiet ABC", "sync ABC", "sync BCA", "quiet BCA", "quiet CAB", "sync CAB"],
+  "calibration_seconds": [48, 16, 16, 48], "concurrency": [12, 12, 4, 12],
+  "p99_joint_strict": {"percent": 10, "ms": 10},
+  "natural_finish_above_ms": 20, "require_nonempty": true, "min_coverage_percent": 80,
+  "diagnostic_only": {"profiles": ["k2", "k4", "k6"], "scale": 4, "seconds_per_toolchain": 3072},
+  "eligible_pair": {"load": "quiet", "profile": "C", "cycles": 6, "seconds": [270, 8, 60, 270]},
+  "single_cycle_joint_strict": {"percent": 20, "ms": 20},
+  "repeat_pairs_if_triggered": 2, "same_condition_hits_required": 2
+}

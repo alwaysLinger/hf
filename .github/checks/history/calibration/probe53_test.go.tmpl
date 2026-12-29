@@ -1,0 +1,171 @@
+package soak
+
+import (
+	"fmt"
+	"io"
+	"os"
+	"strconv"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"golang.org/x/sys/unix"
+)
+
+// Neither cancellation nor a deferred cleanup from a previous generation
+// may reclaim an ID already handed off to a new owner.
+func TestM53Pending(t *testing.T) {
+	var workers sync.WaitGroup
+	for worker := range 24 {
+		workers.Go(func() {
+			for i := range 128 {
+				id := fmt.Sprintf("worker-%d-%d", worker, i)
+				a, b := &socketProbe{}, &socketProbe{}
+				if !reserve53(id, a) || reserve53(id, b) || claim53(id) != a || claim53(id) != nil {
+					t.Errorf("duplicate or wrong owner for %s", id)
+					return
+				}
+				if !reserve53(id, b) {
+					t.Errorf("could not reuse %s", id)
+					return
+				}
+				forget53(id, a)
+				if claim53(id) != b {
+					t.Errorf("stale cleanup reclaimed %s", id)
+					return
+				}
+				if !reserve53(id, a) {
+					t.Errorf("could not reuse %s after claim", id)
+					return
+				}
+				forget53(id, a)
+				if claim53(id) != nil {
+					t.Errorf("orphaned %s", id)
+					return
+				}
+			}
+		})
+	}
+	workers.Wait()
+}
+
+// Byte equality against the historical transport, including an empty
+// measurement, a valid zero, a saturated sample buffer and a wide generation.
+func TestM53Format(t *testing.T) {
+	for _, n := range []int{0, 1, 2, 512} {
+		s := newProbe53(time.Now())
+		s.port, s.errors, s.dropped = 65535, 7, 1
+		s.writeStart, s.writeEnd, s.readStart, s.readEnd = 11, 22, 33, 1<<40
+		var all []string
+		tx, rx := -1, -1
+		for i := range n {
+			q := queueSample{time.Duration(100*i + 5), time.Duration(100*i + 60), 0, 7}
+			s.samples = append(s.samples, q)
+			all = append(all, fmt.Sprintf("%d,%d,%d,%d", q.begin, q.end, q.tx, q.rx))
+			tx, rx = 0, 7
+		}
+		for _, d := range []time.Duration{15*time.Millisecond - 1, 15 * time.Millisecond} {
+			want := fmt.Sprintf("65535,11,22,33,1099511627776,%d,7,1,%d,%d", n, tx, rx)
+			series := ""
+			if d >= 15*time.Millisecond {
+				series = strings.Join(all, ";")
+			}
+			short, detail := s.headers(s.start.Add(d))
+			if short != want || detail != series {
+				t.Fatalf("mismatched headers at n=%d, duration=%v", n, d)
+			}
+		}
+	}
+	if got := string(open53("stock", 2147483647, ^uint64(0), 65535, 1234)); got != "open stock 2147483647 18446744073709551615 65535 1234" {
+		t.Fatal(got)
+	}
+}
+
+func BenchmarkM53Lock(b *testing.B) {
+	var next atomic.Uint64
+	b.SetParallelism(6) // 12 competing workers at GOMAXPROCS=2.
+	b.RunParallel(func(pb *testing.PB) {
+		id := "client-" + strconv.FormatUint(next.Add(1), 10)
+		s := newProbe53(time.Now())
+		for pb.Next() {
+			if !reserve53(id, s) || claim53(id) != s {
+				b.Error("lost owner")
+				return
+			}
+			forget53(id, s)
+		}
+	})
+}
+
+func BenchmarkM53Alloc(b *testing.B) {
+	for b.Loop() {
+		s := newProbe53(time.Now())
+		s.samples = append(s.samples, queueSample{tx: 1})
+		// The common path cancels before the first tick. Use a long
+		// timer so this allocation test never needs a real descriptor.
+		s.arm53(nil, time.Hour)
+		s.stop()
+	}
+}
+
+func BenchmarkM53Encode(b *testing.B) {
+	for _, n := range []int{1, 24} {
+		b.Run(strconv.Itoa(n), func(b *testing.B) {
+			s := newProbe53(time.Now())
+			s.port = 49152
+			s.writeStart, s.writeEnd, s.readStart, s.readEnd = 311, 10028, 15670, 282853
+			for i := range n {
+				s.samples = append(s.samples, queueSample{time.Duration(i+1) * time.Millisecond, time.Duration(i+1)*time.Millisecond + 4276, 0, 7})
+			}
+			end := s.start.Add(time.Duration(n) * time.Millisecond)
+			for b.Loop() {
+				s.headers(end)
+			}
+		})
+	}
+}
+
+func BenchmarkM53Handoff(b *testing.B) {
+	for b.Loop() {
+		open53("detail", 123456, 465, 49152, 6379)
+	}
+}
+
+// The observer surrounds each request/reply with Python monotonic reads.
+// Absolute CLOCK_MONOTONIC, unlike a process-relative time.Since, is shared.
+func TestM53Clock(t *testing.T) {
+	for i := range 128 {
+		var request [1]byte
+		if _, err := io.ReadFull(os.Stdin, request[:]); err != nil || request[0] != byte(i) {
+			t.Fatalf("clock request %d failed: %v", i, err)
+		}
+		var before, after unix.Timespec
+		if err := unix.ClockGettime(unix.CLOCK_MONOTONIC, &before); err != nil {
+			t.Fatal(err)
+		}
+		wall := time.Now().UnixNano()
+		if err := unix.ClockGettime(unix.CLOCK_MONOTONIC, &after); err != nil {
+			t.Fatal(err)
+		}
+		fmt.Println(i, before.Nano(), wall, after.Nano())
+	}
+}
+
+func TestM53Selection(t *testing.T) {
+	mode := os.Getenv("M53_PROBE_MODE")
+	if mode != mode53 {
+		t.Fatalf("got %q instead of %q", mode53, mode)
+	}
+	for name, active := range map[string]bool{
+		"lock":    treatment53.lock,
+		"alloc":   treatment53.alloc,
+		"encode":  treatment53.encode,
+		"handoff": treatment53.handoff,
+	} {
+		if active != (mode == "candidate" || mode == name) {
+			t.Fatalf("mode %s changed unexpected factors: %+v", mode, treatment53)
+		}
+	}
+}

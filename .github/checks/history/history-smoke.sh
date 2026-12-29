@@ -10,11 +10,23 @@ fi
 out=$(realpath -m -- "$2")
 [[ $out != "$PWD" && $out != "$PWD/"* ]]
 case "$1" in
-  restart|candidate|partitions|pool-upgrade|paired-install|scheduling|sql-timing|connections|sockets|startup|recovery|queue-observer|handoff) ;;
+  restart|candidate|partitions|pool-upgrade|paired-install|scheduling|sql-timing|connections|sockets|startup|recovery|queue-observer|handoff|calibration) ;;
   *) echo "unknown historical suite: $1" >&2; exit 2 ;;
 esac
 
 mkdir -- "$out"
+if [[ $1 == calibration ]]; then
+  # The observer is a measured overlay, not part of the historical snapshot.
+  work=$(mktemp -d)
+  trap 'rm -rf -- "$work"' EXIT
+  python3 -B .github/checks/history/prepare-calibration.py --build "$work/source"
+  (
+    cd "$work/source"
+    export GOTOOLCHAIN=local PYTHONDONTWRITEBYTECODE=1 GOFLAGS=-race GORACE=atexit_sleep_ms=0
+    bash scripts/m53-soak.sh smoke "$out/calibration"
+  )
+  exit 0
+fi
 python3 -B .github/checks/history/replay-history.py --verify-only --worktree "$out/source"
 repo=$PWD
 trap 'git -C "$repo" worktree remove "$out/source"' EXIT

@@ -24,6 +24,7 @@ on:
           - recovery
           - queue-observer
           - handoff
+          - calibration
 
 permissions:
   contents: read
@@ -64,7 +65,7 @@ jobs:
         go: ['1.26.12', '1.27.0', '1.28.0-rc.1']
         suite: >-
           ${{ inputs.suite == 'all'
-              && fromJSON('["restart","candidate","partitions","pool-upgrade","paired-install","scheduling","sql-timing","connections","sockets","startup","recovery","handoff"]')
+              && fromJSON('["restart","candidate","partitions","pool-upgrade","paired-install","scheduling","sql-timing","connections","sockets","startup","recovery","handoff","calibration"]')
               || fromJSON(format('["{0}"]', inputs.suite)) }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6

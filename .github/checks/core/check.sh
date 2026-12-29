@@ -34,6 +34,7 @@ if [[ $suite == all || $suite == static ]]; then
     python3 .github/checks/release/original.py
     python3 .github/checks/release/test_original.py
     python3 .github/checks/history/replay-history-test.py
+    python3 .github/checks/history/prepare-calibration-test.py
     python3 .github/checks/cli/cli6-test.py
     for script in .github/checks/*/*.sh labs/run.sh labs/*/*.sh; do bash -n "$script"; done
   )

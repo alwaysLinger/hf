@@ -1,0 +1,152 @@
+package soak
+
+import (
+	"fmt"
+	"os"
+	"strconv"
+	"sync"
+	"time"
+)
+
+// Each application process selects one probe treatment at startup. Keep
+// transport, sample cadence, limits and the serialized M47/M51 data identical.
+type probeOptions53 struct {
+	lock, alloc, encode, handoff bool
+}
+
+var mode53 = os.Getenv("M53_PROBE_MODE")
+var treatment53 = func() (o probeOptions53) {
+	switch mode53 {
+	case "", "baseline":
+	case "lock":
+		o.lock = true
+	case "alloc":
+		o.alloc = true
+	case "encode":
+		o.encode = true
+	case "handoff":
+		o.handoff = true
+	case "candidate":
+		o = probeOptions53{lock: true, alloc: true, encode: true, handoff: true}
+	default:
+		panic("invalid M53_PROBE_MODE")
+	}
+	return
+}()
+
+// No lock spans a network operation. The last byte spreads consecutive
+// synthetic IDs over buckets. Collisions never replace a full key check.
+type bucket53 struct {
+	sync.Mutex
+	owners map[string]*socketProbe
+}
+
+var buckets53 [16]bucket53
+
+func owner53(id string) *bucket53 {
+	if id == "" {
+		return &buckets53[0]
+	}
+	return &buckets53[id[len(id)-1]&15]
+}
+
+func reserve53(id string, s *socketProbe) bool {
+	if !treatment53.lock {
+		_, exists := pendingSockets.LoadOrStore(id, s)
+		return !exists
+	}
+	b := owner53(id)
+	b.Lock()
+	defer b.Unlock()
+	if b.owners == nil {
+		b.owners = make(map[string]*socketProbe)
+	}
+	if b.owners[id] != nil {
+		return false
+	}
+	b.owners[id] = s
+	return true
+}
+
+func claim53(id string) *socketProbe {
+	if !treatment53.lock {
+		v, _ := pendingSockets.LoadAndDelete(id)
+		s, _ := v.(*socketProbe)
+		return s
+	}
+	b := owner53(id)
+	b.Lock()
+	defer b.Unlock()
+	s := b.owners[id]
+	delete(b.owners, id)
+	return s
+}
+
+func forget53(id string, s *socketProbe) {
+	if !treatment53.lock {
+		pendingSockets.CompareAndDelete(id, s)
+		return
+	}
+	b := owner53(id)
+	b.Lock()
+	defer b.Unlock()
+	if b.owners[id] == s {
+		delete(b.owners, id)
+	}
+}
+
+// Most calls stop after the synchronous sample. In the allocation arm that
+// sample lives in the probe allocation. Longer series still grow normally.
+func newProbe53(start time.Time) *socketProbe {
+	if !treatment53.alloc {
+		return &socketProbe{start: start}
+	}
+	p := new(struct {
+		socketProbe
+		first [1]queueSample
+	})
+	p.start = start
+	p.samples = p.first[:0]
+	return &p.socketProbe
+}
+
+func appendFields53(buf []byte, values ...int64) []byte {
+	for i, v := range values {
+		if i != 0 {
+			buf = append(buf, ',')
+		}
+		buf = strconv.AppendInt(buf, v, 10)
+	}
+	return buf
+}
+
+func (s *socketProbe) headers53(end time.Time, tx, rx int) (string, string) {
+	var scratch [224]byte
+	short := string(appendFields53(scratch[:0], int64(s.port), int64(s.writeStart), int64(s.writeEnd),
+		int64(s.readStart), int64(s.readEnd), int64(len(s.samples)), int64(s.errors), int64(s.dropped), int64(tx), int64(rx)))
+	if end.Sub(s.start) < 15*time.Millisecond {
+		return short, ""
+	}
+	series := make([]byte, 0, len(s.samples)*32)
+	for i, q := range s.samples {
+		if i != 0 {
+			series = append(series, ';')
+		}
+		series = appendFields53(series, int64(q.begin), int64(q.end), int64(q.tx), int64(q.rx))
+	}
+	return short, string(series)
+}
+
+// The observer still receives the descriptor, verifies the complete control
+// packet and must acknowledge it. This arm changes only the open encoding.
+func open53(arm string, pid int, gen uint64, local, peer int) []byte {
+	if !treatment53.handoff {
+		return fmt.Appendf(nil, "open %s %d %d %d %d", arm, pid, gen, local, peer)
+	}
+	msg := append(make([]byte, 0, 80), "open "...)
+	msg = append(msg, arm...)
+	msg = strconv.AppendInt(append(msg, ' '), int64(pid), 10)
+	msg = strconv.AppendUint(append(msg, ' '), gen, 10)
+	msg = strconv.AppendInt(append(msg, ' '), int64(local), 10)
+	return strconv.AppendInt(append(msg, ' '), int64(peer), 10)
+}

@@ -1,0 +1,57 @@
+diff --git a/scripts/m49-report.py b/scripts/m49-report.py
+index 2f83760..0a147da 100644
+--- a/scripts/m49-report.py
++++ b/scripts/m49-report.py
+@@ -30 +30 @@ def check(ok, detail):
+-def layout(version, name, smoke, *, initial=False):
++def layout(version, name, smoke, *, initial=False, scale=1):
+@@ -35,0 +36,2 @@ def layout(version, name, smoke, *, initial=False):
++    check(scale == 1 or (scale == 4 and calibration and profile == "C" and not smoke and not initial),
++          "only independent natural C diagnostics can extend the calibration window")
+@@ -44,0 +47 @@ def layout(version, name, smoke, *, initial=False):
++    lengths = tuple(seconds*scale for seconds in lengths)
+@@ -53 +56 @@ def layout(version, name, smoke, *, initial=False):
+-    expected = (http, jobs-outage*reject//2, outage*reject, sum(lengths), 2*sum(lengths))
++    expected = (http*scale, (jobs-outage*reject//2)*scale, outage*reject, sum(lengths), 2*sum(lengths))
+@@ -129 +132 @@ def aggregate(arms, plan, arm, subset, threshold):
+-def measure(path, smoke, version, controls, *, initial=False, observer=independent, extra_files=()):
++def measure(path, smoke, version, controls, *, initial=False, observer=independent, extra_files=(), scale=1):
+@@ -131 +134 @@ def measure(path, smoke, version, controls, *, initial=False, observer=independe
+-    profile, outage, plan, expected = layout(version, name, smoke, initial=initial)
++    profile, outage, plan, expected = layout(version, name, smoke, initial=initial, scale=scale)
+diff --git a/scripts/m51_report.py b/scripts/m51_report.py
+index 3c08daf..12d4f70 100644
+--- a/scripts/m51_report.py
++++ b/scripts/m51_report.py
+@@ -21,2 +21,2 @@ load = old["load"]
+-def observe(path, anchors, slow, meta):
+-    trace, lives, stats = m51_observer.read(path)
++def observe(path, anchors, slow, meta, reader=m51_observer):
++    trace, lives, stats = reader.read(path)
+@@ -50 +50 @@ def observe(path, anchors, slow, meta):
+-            frames = m51_observer.inside(trace, a, b, *key)
++            frames = reader.inside(trace, a, b, *key)
+@@ -64 +64 @@ def observe(path, anchors, slow, meta):
+-def measurement(path, smoke, version, controls, run, sources):
++def measurement(path, smoke, version, controls, run, sources, *, study=study, reader=m51_observer, scale=1):
+@@ -89 +89 @@ def measurement(path, smoke, version, controls, run, sources):
+-        extra["observer"] = observe(folder, anchors, slow, meta)
++        extra["observer"] = observe(folder, anchors, slow, meta, reader)
+@@ -91 +91 @@ def measurement(path, smoke, version, controls, run, sources):
+-    data, hashes = old["measure"](path, smoke, version, controls, observer=independent, extra_files=files)
++    data, hashes = old["measure"](path, smoke, version, controls, observer=independent, extra_files=files, scale=scale)
+@@ -126 +126 @@ def evaluate(trials, controls, hz):
+-def report(folder, smoke, stage="final"):
++def report(folder, smoke, stage="final", *, study=study, reader=m51_observer, validate=None):
+@@ -160 +160 @@ def report(folder, smoke, stage="final"):
+-        trial, files = measurement(path, smoke, build["go"], controls[mode], run, sources)
++        trial, files = measurement(path, smoke, build["go"], controls[mode], run, sources, study=study, reader=reader)
+@@ -169,0 +170,2 @@ def report(folder, smoke, stage="final"):
++    if validate is not None and not smoke:
++        validate(groups, controls, calibration)
+@@ -192 +194 @@ def report(folder, smoke, stage="final"):
+-def replay(folder, smoke=False, write=False):
++def replay(folder, smoke=False, write=False, *, analyze=report):
+@@ -196 +198 @@ def replay(folder, smoke=False, write=False):
+-        result = report(Path(tmp), smoke)
++        result = analyze(Path(tmp), smoke)

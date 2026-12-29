@@ -1,0 +1,54 @@
+--- socket.go.tmpl
++++ socket.go.tmpl
+@@ -57,2 +57,2 @@
+-		s := &socketProbe{start: t.finishStart}
+-		if _, exists := pendingSockets.LoadOrStore(id, s); exists {
++		s := newProbe53(t.finishStart)
++		if !reserve53(id, s) {
+@@ -62 +62 @@
+-		defer pendingSockets.CompareAndDelete(id, s)
++		defer forget53(id, s)
+@@ -98,2 +98,2 @@
+-	value, ok := pendingSockets.LoadAndDelete(id)
+-	if !ok {
++	s := claim53(id)
++	if s == nil {
+@@ -102 +101,0 @@
+-	s := value.(*socketProbe)
+@@ -174 +173,12 @@
+-	s.cancel, s.done = make(chan struct{}), make(chan struct{})
++	s.arm53(c, time.Millisecond)
++}
++
++func (s *socketProbe) arm53(c *sampleConn, delay time.Duration) {
++	s.cancel = make(chan struct{})
++	if treatment53.alloc {
++		// One unbuffered send requests cancellation. The callback
++		// closes the same channel to acknowledge that sampling ended.
++		s.done = s.cancel
++	} else {
++		s.done = make(chan struct{})
++	}
+@@ -176 +186 @@
+-	s.timer = time.AfterFunc(time.Millisecond, func() {
++	s.timer = time.AfterFunc(delay, func() {
+@@ -196 +206,5 @@
+-		close(s.cancel)
++		if s.cancel == s.done {
++			s.cancel <- struct{}{}
++		} else {
++			close(s.cancel)
++		}
+@@ -212,0 +227,3 @@
++	}
++	if treatment53.encode {
++		return s.headers53(end, tx, rx)
+--- handoff.go.tmpl
++++ handoff.go.tmpl
+@@ -72 +72 @@
+-		msg := fmt.Appendf(nil, "open %s %d %d %d %d", arm, os.Getpid(), gen, local.Port, peer.Port)
++		msg := open53(arm, os.Getpid(), gen, local.Port, peer.Port)
+--- entry.go.tmpl
++++ entry.go.tmpl
+@@ -378,0 +379 @@
++		out.Headers.Set("X-M53", mode53)
