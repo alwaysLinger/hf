@@ -175,7 +175,7 @@ func (p *changePlan) upgrade(root string) error {
 
 func (p *changePlan) compareRuntime(root, work string) error {
 	reference := filepath.Join(work, "reference")
-	if err := hf.CreateProject(reference, "example.org/preview", hf.ProjectOptions{With: []string{"database", "cache", "schedule", "sentry"}}); err != nil {
+	if err := hf.CreateProject(reference, "example.org/preview", hf.ProjectOptions{With: []string{"database", "cache", "schedule", "sentry", "rabbit"}}); err != nil {
 		return err
 	}
 	local, err := projectFiles(filepath.Join(root, "framework"), "")

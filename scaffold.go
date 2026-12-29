@@ -18,7 +18,7 @@ type ProjectOptions struct {
 type starter struct {
 	Module, Version                                   string
 	Orders, RPC, ORM, Cache, Queue, Schedule, Metrics bool
-	Database, RedisOnly, Sentry, Legacy               bool
+	Database, RedisOnly, Sentry, Rabbit, Legacy       bool
 }
 
 func selectStarter(name string, opts ProjectOptions) (starter, error) {
@@ -34,7 +34,7 @@ func selectStarter(name string, opts ProjectOptions) (starter, error) {
 	case "minimal":
 	case "service":
 		if len(opts.With) != 0 {
-			return s, fmt.Errorf("service already includes all components")
+			return s, fmt.Errorf("--with requires the minimal preset")
 		}
 		s.RPC, s.ORM, s.Cache, s.Queue, s.Schedule, s.Metrics = true, true, true, true, true, true
 	default:
@@ -61,6 +61,8 @@ func selectStarter(name string, opts ProjectOptions) (starter, error) {
 			s.ORM, s.Cache = true, true
 		case "queue":
 			s.Queue = true
+		case "rabbit":
+			s.Rabbit = true
 		case "schedule":
 			s.Queue, s.Schedule = true, true
 		case "metrics":
@@ -85,7 +87,7 @@ func (s starter) Features() string {
 		enabled bool
 	}{
 		{"rpc", s.RPC}, {"orm", s.ORM}, {"cache", s.Cache}, {"queue", s.Queue}, {"schedule", s.Schedule}, {"metrics", s.Metrics},
-		{"database", s.Database}, {"redis", s.RedisOnly}, {"sentry", s.Sentry},
+		{"database", s.Database}, {"redis", s.RedisOnly}, {"sentry", s.Sentry}, {"rabbit", s.Rabbit},
 	} {
 		if f.enabled {
 			list = append(list, f.name)
@@ -114,6 +116,8 @@ func (s starter) includes(path string) bool {
 			return s.Redis()
 		case "queue.go.tmpl":
 			return s.Queue
+		case "rabbit.go.tmpl":
+			return s.Rabbit
 		case "schedule.go.tmpl":
 			return s.Schedule
 		case "rpc.go.tmpl":
@@ -133,6 +137,8 @@ func (s starter) includes(path string) bool {
 		return s.ORM
 	case strings.HasPrefix(path, "cache/"):
 		return s.Cache
+	case strings.HasPrefix(path, "queue/rabbit/"):
+		return s.Rabbit
 	case strings.HasPrefix(path, "schedule/"), path == "starter/tasks/schedule.go":
 		return s.Schedule
 	case strings.HasPrefix(path, "starter/tasks/"), strings.HasPrefix(path, "queue/redisstream/"), strings.HasPrefix(path, "queue/reliable/"):
@@ -164,6 +170,9 @@ func (s starter) requirements() string {
 	}
 	if s.Schedule {
 		req += "\nrequire github.com/robfig/cron/v3 v3.0.1\n"
+	}
+	if s.Rabbit {
+		req += "\nrequire github.com/rabbitmq/amqp091-go v1.10.0\n"
 	}
 	return req
 }

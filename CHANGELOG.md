@@ -4,6 +4,7 @@
 
 以下功能需要使用当前主线源码，未包含在 `v0.1.0-beta.1` 候选包内。
 
+- [`hf new --with rabbit`](https://github.com/hyperf/hf-docs/blob/main/services/queue.md#在应用骨架中加入-rabbitmq) 可随附 RabbitMQ 发布器和依赖。`rabbit.NewPublisherWithOptions` 支持按需声明持久化 topic 交换机、在无确认且非强制路由时复用通道，并可限制空闲连接关闭时间。
 - PHP Hyperf 的 `multiplex.default` 现在会在公开业务错误中保留处理器显式返回的[上下文](https://github.com/hyperf/hf-docs/blob/main/services/rpc.md#业务错误上下文与协议迁移)。`rpc.NewMultiplexServerWithOptions` 可按需兼容旧请求格式、映射协议错误，默认校验保持不变。
 - `hf update` 遇到迁移前 `src/cmd/hf` 入口的备份时，会提示[核对并另存旧备份](https://github.com/hyperf/hf-docs/blob/main/quick-start/cli.md#另存旧入口的备份)，保留原文件。更新在替换前再次检查备份，回滚仍只接受当前入口。
 - [`hf update --direct`](https://github.com/hyperf/hf-docs/blob/main/quick-start/cli.md#直连复核主线版本) 支持单次直连 HF 源仓库检查或安装。通过代理检查主线且未发现更新时，文本输出提示缓存可能滞后。`--json` 字段、其他依赖的代理设置和校验策略保持不变。

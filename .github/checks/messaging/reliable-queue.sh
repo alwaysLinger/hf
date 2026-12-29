@@ -47,7 +47,7 @@ case "${1:-core}" in
     ready "${containers[1]}" mysql -h127.0.0.1 -um3 -pm3test m3test -e 'SELECT 1'
     ready "${containers[2]}" rabbitmq-diagnostics -q check_running
     tests=(TestLiveInboxCommit TestLiveNativeDeadLetter TestLiveDisconnectAfterCommit
-           TestLiveMandatoryAndRecovery TestLivePublisher TestLiveDeferredReplay TestLiveReliableRace
+           TestLiveMandatoryAndRecovery TestLivePublisher TestLivePublisherOptions TestLiveDeferredReplay TestLiveReliableRace
            TestLiveReliableRestart TestLiveJobCrash TestM23LostReceipts TestLiveGenerationAndStats)
     ;;
   *) echo 'usage: reliable-queue.sh core|live' >&2; exit 2 ;;

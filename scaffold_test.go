@@ -60,6 +60,8 @@ func TestM16StarterSelection(t *testing.T) {
 		{ProjectOptions{Preset: "minimal"}, "http"},
 		{ProjectOptions{With: []string{"cache"}}, "http,orm,cache"},
 		{ProjectOptions{With: []string{"schedule"}}, "http,queue,schedule"},
+		{ProjectOptions{With: []string{"rabbit"}}, "http,rabbit"},
+		{ProjectOptions{With: []string{"rabbit", "queue"}}, "http,queue,rabbit"},
 		{ProjectOptions{Preset: "minimal", With: []string{"queue", "orm", "rpc"}}, "http,rpc,orm,queue"},
 		{ProjectOptions{Preset: "service"}, "http,rpc,orm,cache,queue,schedule,metrics"},
 	} {
@@ -73,6 +75,7 @@ func TestM16StarterSelection(t *testing.T) {
 		}
 		for path, want := range map[string]bool{
 			"framework/starter/catalog": st.ORM, "framework/queue/reliable/transition.lua": st.Queue,
+			"framework/queue/rabbit": st.Rabbit, "modules/app/rabbit.go": st.Rabbit,
 			"framework/cache": st.Cache, "framework/schedule": st.Schedule,
 			"modules/app/rpc.go": st.RPC, "modules/app/redis.go": st.Redis(), "modules/orders": false,
 			"modules/app/metrics.go": st.Metrics, ".dockerignore": true,
@@ -144,7 +147,7 @@ func TestM16StarterDependencies(t *testing.T) {
 		t.Fatal(err)
 	}
 	main := read("go.mod", b)
-	full, _ := selectStarter("example.org/test", ProjectOptions{Preset: "service"})
+	full, _ := selectStarter("example.org/test", ProjectOptions{With: []string{"cache", "schedule", "rabbit"}})
 	for name, v := range read("runtime.mod", []byte("module "+Framework+"\n"+full.requirements())) {
 		if main[name] != v {
 			t.Fatalf("embedded version drift for %s", name)
@@ -153,7 +156,7 @@ func TestM16StarterDependencies(t *testing.T) {
 }
 
 func TestStarterComponents(t *testing.T) {
-	names := []string{"database", "redis", "queue", "sentry", "metrics", "rpc", "cache", "schedule", "orm"}
+	names := []string{"database", "redis", "queue", "sentry", "metrics", "rpc", "cache", "schedule", "orm", "rabbit"}
 	for mask := 0; mask < 1<<len(names); mask++ {
 		opts := ProjectOptions{Preset: "minimal"}
 		for i, name := range names {
@@ -168,6 +171,8 @@ func TestStarterComponents(t *testing.T) {
 		if st.includes("components/database/component.go") != st.DB() ||
 			st.includes("components/redis/component.go") != st.Redis() ||
 			st.includes("components/queue/component.go") != st.Queue ||
+			st.includes("queue/rabbit/publisher.go") != st.Rabbit ||
+			strings.Contains(st.requirements(), "github.com/rabbitmq/amqp091-go ") != st.Rabbit ||
 			st.includes("components/sentry/component.go") != st.Sentry ||
 			st.includes("sentry/client.go") != st.Sentry {
 			t.Fatal("inconsistent bundle", st.Features())
@@ -196,7 +201,7 @@ func TestStarterComponents(t *testing.T) {
 			t.Fatal(st.Features(), err)
 		}
 	}
-	t.Log("512 starter selections rendered and checked for Go syntax and JSON validity")
+	t.Logf("%d starter selections rendered and checked for Go syntax and JSON validity", 1<<len(names))
 }
 
 func TestProjectAgentsGuide(t *testing.T) {

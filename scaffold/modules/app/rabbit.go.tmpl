@@ -1,0 +1,15 @@
+package app
+
+import (
+	"context"
+
+	"github.com/hyperf/hf/queue/rabbit"
+)
+
+// OpenRabbitPublisher connects to an existing exchange. The caller owns the
+// publisher and should close it after the last send.
+func OpenRabbitPublisher(ctx context.Context, url, exchange string) (*rabbit.Publisher, error) {
+	return rabbit.NewPublisher(ctx, rabbit.PublisherConfig{
+		URL: url, Exchange: exchange, Confirm: true,
+	})
+}
