@@ -1,0 +1,11 @@
+{
+    "name": "hyperf/hf-consul-interop",
+    "description": "Extra HTTP and balancing dependencies for the isolated Consul tests",
+    "license": "MIT",
+    "require": {
+        "php": "^8.4",
+        "guzzlehttp/guzzle": "^7.10",
+        "markrogoyski/math-php": "^2.0",
+        "jetbrains/phpstorm-attributes": "^1.0"
+    }
+}
