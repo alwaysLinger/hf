@@ -70,6 +70,11 @@ services-consul:
 consul-interop nacos-interop:
 	bash .github/checks/services/rpc-php-runtime.sh bash .github/checks/services/registry-interop.sh $(@:-interop=)
 
+.PHONY: orders-interop
+orders-interop:
+	bash .github/checks/services/rpc-php-runtime.sh bash .github/checks/services/registry-discovery-nacos.sh bash .github/checks/services/orders-interop.sh
+	bash .github/checks/services/telemetry.sh core
+
 .PHONY: multiplex-interop
 multiplex-interop:
 	bash .github/checks/services/protocols-interop.sh multiplex
