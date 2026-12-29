@@ -10,6 +10,56 @@
 
 主线和新建的 Redis 应用采用 go-redis v9.17.3，包含[拨号队列清理修复](https://github.com/redis/go-redis/pull/3680)。持续拒绝连接时，旧版 v9.17.2 可能在客户端中保留已完成的拨号请求。已有应用需检查实际选用的版本。在应用目录运行 `GOWORK=off go list -m github.com/redis/go-redis/v9`，随附框架的项目还要在 `framework/` 中核对。仍用 v9.17.2 时，更新直接依赖该模块的 go.mod 和 go.sum 后重新构建，已用带该修复的后续版本无需降级。仅更换 hf 不会改写已生成的应用。
 
+### 控制重试与连接池
+
+使用当前组件的单机应用可以在 `config/app.json` 的 `redis` 对象中加入下列字段，或用 `HF_CFG__REDIS__MAX_RETRIES=-1` 单独关闭命令重试。ACL 密码仍通过 `redis.password` 的密钥文件提供。更新框架后运行 `hf generate .` 和 `hf check .`，让已有应用装配新增选项。原来的 `Open(*Options)`、`*Options` 和 `*redis.Client` 仍可使用。
+
+~~~json
+{
+  "redis": {
+    "username": "worker",
+    "max_retries": -1,
+    "dial_timeout": "2s",
+    "read_timeout": "3s",
+    "write_timeout": "3s",
+    "pool_size": 16
+  }
+}
+~~~
+
+- `max_retries` 缺省或为 0 时沿用驱动策略。单机默认最多重试 3 次。正数设置每个节点客户端的额外尝试次数，Cluster 路由层还有独立的重定向和重试预算。
+- `-1` 关闭命令自动重试。Redis 可能已经执行了 `INCR`，即便客户端收到 EOF 也应先按业务凭据核对结果。不要直接重发。建连阶段的拨号尝试与命令重放分开处理。
+- `dial_timeout` 必须大于零。读写超时和池大小为 0 时使用驱动默认值。调用方的更早截止时间仍然有效。池大小按节点计算。客户端延迟建连，可用 `Ping(ctx)` 主动检查。
+- `prefix` 由缓存和队列等使用方构造键。直接调用客户端时自行拼好完整键，组件不会再加一遍。
+
+### 使用 Redis Cluster
+
+应用自行管理客户端时，使用 `github.com/hyperf/hf/src/components/redis` 的 `OpenUniversal`。下面的函数接收种子地址和部署方提供的 ACL 凭据，返回客户端及关闭回调。把回调交给应用生命周期管理，退出时调用一次。
+
+~~~go
+package app
+
+import (
+    "time"
+
+    component "github.com/hyperf/hf/src/components/redis"
+    "github.com/redis/go-redis/v9"
+)
+
+func OpenCounters(seeds, username, password string) (redis.UniversalClient, func() error, error) {
+    return component.OpenUniversal(&component.ClientOptions{
+        Mode: "cluster", Addrs: seeds, Username: username, Password: password,
+        Prefix: "counters", DialTimeout: 2 * time.Second, MaxRetries: -1,
+    })
+}
+~~~
+
+`Addrs` 使用逗号分隔的 `host:port`，如 `redis-a:6379,redis-b:6379`。只填一个种子仍使用集群协议，`DB` 必须为 0。使用返回的 `redis.UniversalClient` 接口调用。关闭重试后，明确的 `MOVED` 和 `ASK` 仍会转发。客户端不会因丢失响应而重放单条命令或整个流水线，也不会因 `Watch` 回调返回 EOF 再次执行该回调。流水线发生错误时逐条核对结果。
+
+`OpenUniversal` 的单机模式使用 `Mode: "standalone"` 和 `Addr`。生成应用的默认 `OpenClient` 提供单机 `*redis.Client`，直接给它配置集群模式会在启动时失败。队列、缓存和就绪检查模板仍依赖单机客户端，可靠队列的多键 Lua 脚本也要求键在同一槽。需要独立集群计数器时，保留单机队列连接，单独管理上面的客户端。
+
+## 缓存操作
+
 已有同步 `go-redis/v9` 客户端也可直接调用 `store, err := cache.New(client, "inventory_local")`。客户端由创建者关闭。命名空间只能包含 1–64 个英文字母、数字、下划线或连字符。按应用和环境区分命名空间，按租户、权限范围和数据版本区分业务键，避免不同用户共用不应共享的数据。
 
 | 方法 | 行为 |

@@ -161,13 +161,30 @@ src/components/queue	func Open(client *github.com/redis/go-redis/v9.Client, cfg 
 src/components/queue	func Registry() *queue.Registry
 src/components/queue	type Options struct
 src/components/redis	const HFConfigTemplate untyped string = "{\"db\":0,\"dial_timeout\":\"2s\"}"
+src/components/redis	field ClientOptions.Addr string config:"addr"
+src/components/redis	field ClientOptions.Addrs string config:"addrs"
+src/components/redis	field ClientOptions.DB int config:"db"
+src/components/redis	field ClientOptions.DialTimeout time.Duration config:"dial_timeout"
+src/components/redis	field ClientOptions.MaxRetries int config:"max_retries"
+src/components/redis	field ClientOptions.Mode string config:"mode"
+src/components/redis	field ClientOptions.Password string config:"password"
+src/components/redis	field ClientOptions.PoolSize int config:"pool_size"
+src/components/redis	field ClientOptions.Prefix string config:"prefix"
+src/components/redis	field ClientOptions.ReadTimeout time.Duration config:"read_timeout"
+src/components/redis	field ClientOptions.Username string config:"username"
+src/components/redis	field ClientOptions.WriteTimeout time.Duration config:"write_timeout"
 src/components/redis	field Options.Addr string config:"addr"
 src/components/redis	field Options.DB int config:"db"
 src/components/redis	field Options.DialTimeout time.Duration config:"dial_timeout"
 src/components/redis	field Options.Password string config:"password"
 src/components/redis	field Options.Prefix string config:"prefix"
+src/components/redis	func ClientDefaults() map[string]any
 src/components/redis	func ConfigProvider() map[string]any
 src/components/redis	func Open(opts *Options) (*github.com/redis/go-redis/v9.Client, func() error, error)
+src/components/redis	func OpenClient(opts *ClientOptions) (*github.com/redis/go-redis/v9.Client, func() error, error)
+src/components/redis	func OpenUniversal(opts *ClientOptions) (github.com/redis/go-redis/v9.UniversalClient, func() error, error)
+src/components/redis	func StandaloneOptions(o *ClientOptions) *Options
+src/components/redis	type ClientOptions struct
 src/components/redis	type Options struct
 src/components/sentry	const HFConfigTemplate untyped string = "{\"enabled\":false,\"capacity\":256,\"logs\":false,\"metrics\":false,\"profile_labels\":false}"
 src/components/sentry	field Options.Capacity int config:"capacity"

@@ -41,7 +41,7 @@
 - [数据库、游标分页、事务结果与 GTID 切换](data/database.md) · [同步任务的连接预算](data/database.md#为同步任务设置连接预算)
 - [模型与 ORM、部分保存和事务回滚](data/orm.md)
 - [数据库迁移与 MySQL 表结构反向生成](data/migrations.md) · [注册迁移命令](data/migrations.md#注册迁移命令)
-- [缓存、失效补偿期间的读取与租约](data/cache.md) · [Redis 客户端配置与升级](data/cache.md#配置-redis)
+- [缓存、失效补偿期间的读取与租约](data/cache.md) · [Redis 重试与连接池](data/cache.md#控制重试与连接池) · [Redis Cluster](data/cache.md#使用-redis-cluster)
 
 ## 异步任务与微服务
 

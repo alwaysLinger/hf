@@ -3,12 +3,72 @@ package main
 import (
 	"bytes"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	bundle "github.com/hyperf/hf/src"
 )
+
+func TestQueueStarterRedisClient(t *testing.T) {
+	t.Setenv("GOWORK", "off")
+	t.Setenv("GOTOOLCHAIN", "local")
+	// Prime the module cache using the project's pinned versions and checksums.
+	if _, err := goOutput(".", "list", "-mod=readonly", "-deps", "../../components/queue"); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("GOPROXY", "off")
+	t.Setenv("GONOPROXY", "none")
+	root := filepath.Join(t.TempDir(), "jobs")
+	if err := run([]string{"new", "--with", "queue", root, "example.org/jobs"}); err != nil {
+		t.Fatal(err)
+	}
+	// Run the starter's default TestApp and a second assembly with overrides.
+	const probe = `package main
+
+import (
+	"testing"
+	"time"
+
+	"example.org/jobs/wired"
+	"github.com/hyperf/hf/src/di"
+	"github.com/hyperf/hf/src/queue/redisstream"
+	"github.com/redis/go-redis/v9"
+)
+
+func TestQueueOptions(t *testing.T) {
+	t.Setenv("HF_ENV", "test")
+	t.Setenv("HF_CONFIG_DIR", "config")
+	t.Setenv("HF_CFG__REDIS__USERNAME", "worker")
+	t.Setenv("HF_CFG__REDIS__PASSWORD", "test-only")
+	t.Setenv("HF_CFG__REDIS__MAX_RETRIES", "-1")
+	t.Setenv("HF_CFG__REDIS__READ_TIMEOUT", "4s")
+	t.Setenv("HF_CFG__REDIS__WRITE_TIMEOUT", "5s")
+	t.Setenv("HF_CFG__REDIS__POOL_SIZE", "7")
+	app, err := wired.Build()
+	if err != nil { t.Fatal(err) }
+	defer func() { if err := app.Close(); err != nil { t.Error(err) } }()
+	if _, err := di.Get[*redisstream.Driver](app.Container); err != nil { t.Fatal(err) }
+	client, err := di.Get[*redis.Client](app.Container)
+	if err != nil { t.Fatal(err) }
+	opts := client.Options()
+	// go-redis normalizes MaxRetries=-1 to zero additional attempts.
+	if opts.Username != "worker" || opts.Password != "test-only" || opts.MaxRetries != 0 || opts.PoolSize != 7 ||
+		opts.ReadTimeout != 4*time.Second || opts.WriteTimeout != 5*time.Second {
+		t.Fatal("Redis overrides did not reach the queue starter's standalone client")
+	}
+}
+`
+	if err := os.WriteFile(filepath.Join(root, "queue_test.go"), []byte(probe), 0600); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.CommandContext(t.Context(), "go", "test", "-count=1", "-mod=readonly", ".")
+	cmd.Dir = root
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("queue starter: %v\n%s", err, out)
+	}
+}
 
 func TestJobScaffold(t *testing.T) {
 	t.Setenv("GOWORK", "off")

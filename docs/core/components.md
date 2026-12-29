@@ -30,7 +30,7 @@ go test -mod=readonly ./...
 
 ### 修改配置
 
-组件的默认配置先合并，再按 `config/app.json`、环境文件和 `HF_CFG__` 环境变量的顺序覆盖。使用 `HF_CFG__DATABASE__MAX_OPEN=24`、`HF_CFG__REDIS__DIAL_TIMEOUT=750ms` 或 `HF_CFG__QUEUE__GROUP=checkout` 单独调整。内置组件按声明字段严格解码，未知字段或不合法类型会导致启动失败。业务配置应使用其他命名空间。生产部署的数据库和 Redis 凭据沿用[密钥挂载方式](config.md)。
+组件的默认配置先合并，再按 `config/app.json`、环境文件和 `HF_CFG__` 环境变量的顺序覆盖。使用 `HF_CFG__DATABASE__MAX_OPEN=24`、`HF_CFG__REDIS__DIAL_TIMEOUT=750ms` 或 `HF_CFG__QUEUE__GROUP=checkout` 单独调整。Redis 还支持 [ACL、命令重试与连接池配置](../data/cache.md#控制重试与连接池)，集群使用独立入口。内置组件按声明字段严格解码，未知字段或不合法类型会导致启动失败。业务配置应使用其他命名空间。生产部署的数据库和 Redis 凭据沿用[密钥挂载方式](config.md)。
 
 Sentry 需要显式设置 `HF_CFG__SENTRY__ENABLED=true` 和项目公开 DSN，并为部署指定环境和版本。日志与指标上报可独立启用。关闭时 `Integration.Client` 为空。与 `metrics` 同时选择时两个组件共享同一录制器，关闭远程上报后仍可访问 `/metrics`。详见 [Sentry 手册](../services/sentry.md)。
 
