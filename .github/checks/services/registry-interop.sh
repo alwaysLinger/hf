@@ -13,7 +13,7 @@ case ${1:-} in
         ;;
     nacos)
         export HF_NACOS_INTEROP=1 M38_REGISTRY=nacos
-        tests=(TestHyperfNacosClient TestHyperfNacosServer TestHyperfNacosWeights TestM38NacosRollback)
+        tests=(TestHyperfNacosClient TestHyperfNacosServer TestHyperfNacosRefresh TestHyperfNacosWeights TestM38NacosRollback)
         packages=(./discovery ./rpc)
         ;;
     *) echo 'usage: registry-interop.sh consul|nacos' >&2; exit 2 ;;
