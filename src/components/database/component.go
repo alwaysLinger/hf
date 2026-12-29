@@ -1,12 +1,13 @@
-// Package database registers a single application-owned MySQL pool.
+// Package database registers a MySQL writer and optional read pools.
 package database
 
 import (
 	"database/sql"
 	"errors"
+	"strings"
+	"sync"
 	"time"
 
-	"github.com/go-sql-driver/mysql"
 	"github.com/hyperf/hf/src/database"
 )
 
@@ -21,7 +22,17 @@ func ConfigProvider() map[string]any {
 	}
 }
 
-//hyperf:options database
+// ConnectionDefaults is mounted separately so previously generated applications
+// can still strictly decode ConfigProvider into Options.
+//
+//hyperf:config path=database
+func ConnectionDefaults() map[string]any {
+	return map[string]any{
+		"write_addrs": "", "read_addrs": "", "dial_timeout": "", "read_timeout": "", "write_timeout": "",
+	}
+}
+
+// Options is the original single-DSN configuration.
 type Options struct {
 	DSN         string        `config:"dsn"`
 	MaxOpen     int           `config:"max_open"`
@@ -30,27 +41,105 @@ type Options struct {
 	IdleTimeout time.Duration `config:"idle_timeout"`
 }
 
-//hyperf:provide
+// Open creates a lazy writer. Explicit DSN timeouts take precedence over defaults.
 func Open(opts *Options) (*sql.DB, func() error, error) {
-	cfg, err := mysql.ParseDSN(opts.DSN)
-	if err != nil || cfg.DBName == "" {
-		return nil, nil, errors.New("invalid database.dsn")
+	if opts == nil {
+		return nil, nil, errConfig
 	}
-	cfg.Timeout = 2 * time.Second
-	cfg.ReadTimeout = 5 * time.Second
-	cfg.WriteTimeout = 5 * time.Second
-	connector, err := mysql.NewConnector(cfg)
-	if err != nil {
-		return nil, nil, errors.New("invalid database connector")
-	}
-	db := sql.OpenDB(connector)
-	err = database.ConfigurePool(db, database.PoolOptions{
-		MaxOpen: opts.MaxOpen, MaxIdle: opts.MaxIdle,
-		Lifetime: opts.Lifetime, IdleTimeout: opts.IdleTimeout,
+	return OpenWriter(&ConnectionOptions{
+		DSN: opts.DSN, MaxOpen: opts.MaxOpen, MaxIdle: opts.MaxIdle, Lifetime: opts.Lifetime, IdleTimeout: opts.IdleTimeout,
 	})
+}
+
+// ConnectionOptions shares DSN credentials, timeouts and limits across pools.
+// Empty timeout strings inherit DSN values. "0s" disables the driver timeout.
+//
+//hyperf:options database
+type ConnectionOptions struct {
+	DSN          string        `config:"dsn"`
+	MaxOpen      int           `config:"max_open"`
+	MaxIdle      int           `config:"max_idle"`
+	Lifetime     time.Duration `config:"lifetime"`
+	IdleTimeout  time.Duration `config:"idle_timeout"`
+	WriteAddrs   string        `config:"write_addrs"` // Ordered comma-separated alternatives.
+	ReadAddrs    string        `config:"read_addrs"`  // One pool per comma-separated entry, | separates alternatives.
+	DialTimeout  string        `config:"dial_timeout"`
+	ReadTimeout  string        `config:"read_timeout"`
+	WriteTimeout string        `config:"write_timeout"`
+}
+
+// PoolOptions keeps *Options available to application providers.
+//
+//hyperf:provide
+func PoolOptions(o *ConnectionOptions) *Options {
+	return &Options{DSN: o.DSN, MaxOpen: o.MaxOpen, MaxIdle: o.MaxIdle, Lifetime: o.Lifetime, IdleTimeout: o.IdleTimeout}
+}
+
+// OpenWriter owns the single writer pool, regardless of the endpoint count.
+//
+//hyperf:provide
+func OpenWriter(opts *ConnectionOptions) (*sql.DB, func() error, error) {
+	if opts == nil {
+		return nil, nil, errConfig
+	}
+	var addrs []string
+	if opts.WriteAddrs != "" {
+		addrs = strings.Split(opts.WriteAddrs, ",")
+	}
+	db, err := openPool(opts, addrs)
 	if err != nil {
-		db.Close()
 		return nil, nil, err
 	}
 	return db, db.Close, nil
+}
+
+func openPool(o *ConnectionOptions, addrs []string) (*sql.DB, error) {
+	connector, err := newConnector(o, addrs)
+	if err != nil {
+		return nil, err
+	}
+	db := sql.OpenDB(connector)
+	err = database.ConfigurePool(db, database.PoolOptions{
+		MaxOpen: o.MaxOpen, MaxIdle: o.MaxIdle, Lifetime: o.Lifetime, IdleTimeout: o.IdleTimeout,
+	})
+	if err != nil {
+		db.Close()
+		return nil, err
+	}
+	return db, nil
+}
+
+// OpenRouter borrows writer. Its callback owns only the reader pools.
+//
+//hyperf:provide
+func OpenRouter(writer *sql.DB, opts *ConnectionOptions) (*database.Router, func() error, error) {
+	return openRouter(writer, opts, openPool)
+}
+
+func openRouter(writer *sql.DB, opts *ConnectionOptions, open func(*ConnectionOptions, []string) (*sql.DB, error)) (*database.Router, func() error, error) {
+	if writer == nil || opts == nil {
+		return nil, nil, errConfig
+	}
+	var readers []*sql.DB
+	closeReaders := sync.OnceValue(func() error {
+		var err error
+		for i := len(readers) - 1; i >= 0; i-- {
+			err = errors.Join(err, readers[i].Close())
+		}
+		return err
+	})
+	if opts.ReadAddrs != "" {
+		for entry := range strings.SplitSeq(opts.ReadAddrs, ",") {
+			db, err := open(opts, strings.Split(entry, "|"))
+			if err != nil {
+				return nil, nil, errors.Join(err, closeReaders())
+			}
+			readers = append(readers, db)
+		}
+	}
+	router, err := database.NewRouter(writer, readers...)
+	if err != nil {
+		return nil, nil, errors.Join(err, closeReaders())
+	}
+	return router, closeReaders, nil
 }

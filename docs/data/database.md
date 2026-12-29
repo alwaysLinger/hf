@@ -135,7 +135,7 @@ func insertProduct(ctx context.Context, db *sql.DB, p models.Product) data.Outco
 
 ## 连接池和读写分离
 
-模板的 `modules/app/orm.go` 创建并注册共享 `*sql.DB`，在应用退出时关闭。建池不会自动验证连通性，可在需要时调用 `db.PingContext(ctx)`。自建连接池可用 `database.ConfigurePool` 设置 `MaxOpen`、`MaxIdle`、`Lifetime`、`IdleTimeout`，最大空闲连接数不得超过最大打开数。
+内置 `database` 组件创建共享 `*sql.DB` 和 `*database.Router`，在应用退出时关闭连接池。建池不会自动验证连通性，可在需要时调用 `db.PingContext(ctx)`。自建连接池可用 `database.ConfigurePool` 设置 `MaxOpen`、`MaxIdle`、`Lifetime`、`IdleTimeout`，最大空闲连接数不得超过最大打开数。
 
 - `database.NewRepository` 默认 MySQL。其他驱动由应用注册，用 `database.NewRepositoryFor(database.PostgreSQL, models.ProductModel())` 等创建匹配的仓储。支持 MySQL、PostgreSQL、SQLite 和 SQL Server 的查询方言，列类型与取值范围仍要匹配目标数据库。
 - `database.NewRouter(writer, replica)` 借用已有连接池。每个请求调用一次 `router.Session()`。普通查询传 `s.Reader()`，强制读取主库传 `s.Primary()`。通过 `s.Within` 写入后，已提交或结果未知的会话会继续读取主库。不要跨请求共享会话。
@@ -144,6 +144,44 @@ func insertProduct(ctx context.Context, db *sql.DB, p models.Product) data.Outco
 - 连接池须各自绑定单一实例，复制不可过滤。切换主库时先隔离旧主库并停止复用旧会话，确认新主库已包含所需提交，再重建路由并采样。在定位会话中使用 `s.Within` 时，框架在事务连接上复核主库，再进入业务回调。复核失败会尝试回滚，不执行回调。事务内沿用同一连接，不逐句探测。探测和随后的 SQL 之间仍可能发生切换，不能替代旧主隔离。
 
 连接断开后，独立操作可以从连接池取得新会话。如果提交阶段返回 `data.Unknown`，先通过业务唯一键向主库核实，再决定是否补偿。服务器可能已经提交，客户端只丢失了成功回执。此时框架不会调用提交钩子或重放事务。保留原业务键，在确认包含该次提交的主库上核对金额、状态等业务字段。无法核实时返回待确认结果，避免换键再写。
+
+### 配置读写池和建连回退
+
+用当前版本的 `hf new --with database shop example.org/shop` 创建项目。使用框架模块的旧应用升级后，运行 `hf generate .` 和 `hf check .`。原来的单 DSN、`Open(*Options)` 和 `*sql.DB` 注入仍可使用。若应用自己注册了 `*database.Router`，请在重新生成前移除重复的提供方，或继续使用自己的装配。
+
+在 `config/app.json` 的 `database` 对象里增加下列字段。保留 `database.dsn`，所有端点都复用它的用户名、密码、数据库名和驱动参数。生产环境通过[密钥文件](../core/config.md)提供 DSN。示例主机名需要替换成部署环境中的实际地址。
+
+~~~json
+{
+  "database": {
+    "write_addrs": "write-a:3306,write-b:3306",
+    "read_addrs": "read-a:3306|read-a-backup:3306,read-b:3306",
+    "dial_timeout": "2s",
+    "read_timeout": "5s",
+    "write_timeout": "5s",
+    "max_open": 16,
+    "max_idle": 4
+  }
+}
+~~~
+
+- 写池只有一个。未填 `write_addrs` 时沿用 DSN 地址。填写后，按逗号分隔的顺序为每条新连接尝试候选，替换 DSN 地址。部署方需保证每个写端点都可写且数据一致。组件不选主，不检查复制进度，也不重放已交给驱动执行的写入。
+- `read_addrs` 每个逗号分隔项创建一个独立读池，项内用 `|` 分隔同一池的候选。上例有两个读池，第一个可回退到备用端点。未配置读池时，`Reader()` 使用写池。地址覆盖只支持 TCP，IPv6 需写作 `[::1]:3306`。GTID 定位要求各池固定连接单一实例，不能与同一池内的多地址回退混用。
+- `max_open`、`max_idle`、`lifetime` 和 `idle_timeout` 逐池生效。上例单进程最多打开 48 条连接。初次建池不拨号，按需调用写池的 `PingContext` 或在读会话中查询。注入的 `*sql.DB` 就是路由器使用的写池。框架关闭时先逆序释放读池，再释放写池。
+- 拨号、读、写三项各自优先使用组件显式值，其次是 DSN 的 `timeout`、`readTimeout`、`writeTimeout`，最后才是 2 秒、5 秒、5 秒。组件字段为空字符串时继承 DSN，显式 `0s` 关闭对应驱动超时，负值无效。调用方的取消和截止时间始终有效。
+- 多候选池在每次建连时取调用方和拨号超时中较早的截止时间，把剩余时间均分给尚未尝试的端点。预算覆盖拨号和握手，快速失败节省的时间留给后续端点。若拨号超时为零且调用方没有截止时间，慢端点可能阻塞后续尝试。单一端点沿用驱动的拨号、读取和写入超时。网络故障、连接数已满（1040）和实例正在关闭（1053）可切换候选。认证失败直接返回，错误保留 MySQL 错误码并隐藏服务端消息。
+
+直接在 Go 中创建时，用 `components/database.OpenWriter` 和 `OpenRouter` 传入同一份 `*ConnectionOptions`。成功打开写池后立即登记关闭回调。创建路由器失败时，已创建的读池会自动释放，写池仍由调用方负责。成功时再登记路由器的关闭回调。
+
+### 只对可重复的查询回主
+
+[按 ID 查商品的可运行示例](../../src/components/database/example_test.go)使用注入的 `*database.Router`。每个请求创建一次 `s := router.Session()`，调用 `catalogName(ctx, s, 42, false)`。如果业务需要在另一个请求写入后确认未命中，把最后一个参数改为 `true`。在框架仓库根目录执行下面的命令可运行内存驱动示例和故障用例，无需启动 MySQL。
+
+~~~sh
+GOWORK=off go test -count=1 -v -run '^(Example|TestCatalogName.*)$' ./src/components/database
+~~~
+
+示例把副本查询限制在剩余时间的一半以内，上限 100 毫秒。遇到连接故障或副本子超时，再用原请求的剩余时间查一次主库。普通未命中默认返回 `sql.ErrNoRows`，只有明确选择确认才回主。权限错误、SQL 错误和调用方取消会直接返回。只有写池、已提交后固定读主库、事务内或使用 GTID 定位时，示例沿用原会话决定的连接，只查一次。
 
 ### 为同步任务设置连接预算
 
