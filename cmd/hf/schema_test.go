@@ -112,7 +112,7 @@ func TestMapping(t *testing.T){
 	if err := os.WriteFile(filepath.Join(root, "mapping_test.go"), []byte(check), 0644); err != nil {
 		t.Fatal(err)
 	}
-	if data, err := goOutput(root, "test", "-mod=readonly", "-run", "^TestMapping$", "./..."); err != nil {
+	if data, err := goOutput(root, "test", "-mod=readonly", "-count=1", "-run", "^TestMapping$", "./..."); err != nil {
 		t.Fatal(string(data), err)
 	}
 	if err := run([]string{"check", root}); err != nil {
