@@ -23,6 +23,10 @@ import (
 )
 
 const hfPackage = hf.Framework + "/cmd/hf"
+const legacyHFPackage = hf.Framework + "/src/cmd/hf"
+
+var errLegacyHFBackup = errors.New("legacy hf backup")
+
 const updateUsage = `hf update [--check [--json] | --force | -f] [--direct] [--channel main|stable | --version VERSION]
 hf update --rollback`
 
@@ -236,7 +240,11 @@ func checkInvocation(name, path string) error {
 }
 
 func (p updateProgress) matchesHF(info *debug.BuildInfo, target string) bool {
-	if info.Path != hfPackage || info.Main.Path != hf.Framework || info.Main.Replace != nil {
+	return p.matchesHFEntry(info, hfPackage, target)
+}
+
+func (p updateProgress) matchesHFEntry(info *debug.BuildInfo, entry, target string) bool {
+	if info.Path != entry || info.Main.Path != hf.Framework || info.Main.Replace != nil {
 		return false
 	}
 	p.verification(1)
@@ -367,7 +375,7 @@ func update(args []string) error {
 		err = checkHFPath(path)
 	}
 	if err != nil {
-		if opts.rollback {
+		if opts.rollback || errors.Is(err, errLegacyHFBackup) {
 			return err
 		}
 		return fmt.Errorf("%w; use your installer or run go install %s@%s in a user-owned GOBIN", err, hfPackage, r.Target)

@@ -42,10 +42,24 @@ func checkHFPath(path string) error {
 		}
 		return err
 	}
-	if info, err := buildinfo.ReadFile(backup); err != nil || !(updateProgress{}).matchesHF(info, "") {
-		return fmt.Errorf("unrecognized hf backup: %s", backup)
+	return checkHFBackup(backup)
+}
+
+func checkHFBackup(backup string) error {
+	info, err := buildinfo.ReadFile(backup)
+	if err == nil {
+		p := updateProgress{}
+		if p.matchesHF(info, "") {
+			return nil
+		}
+		// Recognize the previous entry only for diagnostics. Never execute it.
+		if p.matchesHFEntry(info, legacyHFPackage, "") {
+			return fmt.Errorf("%w at %q (%s) cannot be used for rollback. "+
+				"Inspect it with go version -m. If trusted, move it to an unused location and retry hf update",
+				errLegacyHFBackup, backup, legacyHFPackage)
+		}
 	}
-	return nil
+	return fmt.Errorf("unrecognized hf backup: %s", backup)
 }
 
 func hfUnchanged(path string, original os.FileInfo) bool {
@@ -91,6 +105,11 @@ func replaceHF(ctx context.Context, path, candidate string, original os.FileInfo
 			return fmt.Errorf("invalid hf backup: %w", err)
 		}
 		candidate = backup
+	} else if prior != nil {
+		// A backup may have appeared or changed while the candidate was built.
+		if err := checkHFBackup(backup); err != nil {
+			return err
+		}
 	}
 	next, err := hfOwned(candidate, false)
 	if err != nil {

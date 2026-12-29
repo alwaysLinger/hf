@@ -76,10 +76,11 @@ func TestUpdateReplaceAndRollback(t *testing.T) {
 }
 
 func TestUpdateReplaceFailure(t *testing.T) {
+	previous := buildUpdateCLI(t, t.TempDir(), "v1.0.0")
 	for _, failure := range []string{"cancel before", "cancel after", "self-check", "backup check", "rollback check"} {
 		t.Run(failure, func(t *testing.T) {
 			path, next, backup := hfFiles(t)
-			if err := os.WriteFile(backup, []byte("previous"), 0700); err != nil {
+			if err := os.Link(previous, backup); err != nil {
 				t.Fatal(err)
 			}
 			ctx, cancel := context.WithCancel(t.Context())
@@ -111,7 +112,9 @@ func TestUpdateReplaceFailure(t *testing.T) {
 				t.Fatal(err)
 			}
 			requireHFFile(t, path, "current")
-			requireHFFile(t, backup, "previous")
+			if !os.SameFile(hfFileInfo(t, previous), hfFileInfo(t, backup)) {
+				t.Fatal("lost the previous backup")
+			}
 			if entries, err := os.ReadDir(filepath.Dir(path)); err != nil || len(entries) != 2 {
 				t.Fatal("leftover update files", entries, err)
 			}

@@ -154,6 +154,7 @@ func TestUpdateIdentity(t *testing.T) {
 		t.Fatal("rejected hf")
 	}
 	for _, change := range []func(*debug.BuildInfo){
+		func(i *debug.BuildInfo) { i.Path = legacyHFPackage },
 		func(i *debug.BuildInfo) { i.Path += "/extra" },
 		func(i *debug.BuildInfo) { i.Main.Path = "github.com/hyperf/hyperf-go" },
 		func(i *debug.BuildInfo) { i.Main.Replace = &debug.Module{} },
