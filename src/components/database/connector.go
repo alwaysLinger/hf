@@ -140,6 +140,11 @@ func (c *poolConnector) Connect(ctx context.Context) (driver.Conn, error) {
 		}
 		var server *mysql.MySQLError
 		if errors.As(err, &server) {
+			// ER_CON_COUNT_ERROR and ER_SERVER_SHUTDOWN describe the
+			// endpoint, not the credentials or session being established.
+			if server.Number == 1040 || server.Number == 1053 {
+				continue
+			}
 			// Preserve the code for errors.Is/As without leaking server-supplied
 			// user names, addresses or connection attributes.
 			return nil, &mysql.MySQLError{Number: server.Number, SQLState: server.SQLState, Message: "connection rejected"}

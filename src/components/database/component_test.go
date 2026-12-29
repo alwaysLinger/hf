@@ -261,3 +261,21 @@ func TestReaderCleanup(t *testing.T) {
 		}
 	}
 }
+
+func TestUnavailableServer(t *testing.T) {
+	for _, code := range []uint16{1040, 1053} {
+		busy := connectFunc(func(context.Context) (driver.Conn, error) {
+			return nil, &mysql.MySQLError{Number: code, Message: "private"}
+		})
+		last := &testConn{}
+		ready := connectFunc(func(context.Context) (driver.Conn, error) { return last, nil })
+		c := poolConnector{candidates: []driver.Connector{busy, ready}}
+		if got, err := c.Connect(t.Context()); err != nil || got != last {
+			t.Errorf("%d: expected next candidate, got %v", code, err)
+		}
+		c.candidates[1] = busy
+		if _, err := c.Connect(t.Context()); !errors.Is(err, ErrConnect) {
+			t.Errorf("%d: expected ErrConnect, got %v", code, err)
+		}
+	}
+}
