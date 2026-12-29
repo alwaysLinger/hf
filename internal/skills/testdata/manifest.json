@@ -1,7 +1,7 @@
 {
-  "digest": "a37bd5f0721b50afe3895db54123b1461b30315fc79800cd89eaf3090d2d4d18",
+  "digest": "61404f94491c78c3254f1ca2f63258051460b1c1d6db1db914360aa91bee0022",
   "files": {
-    "hf-framework/SKILL.md": "40716625c89fe391dba507b7ab9c7636659dc41484df03f99130a58399ab362c",
+    "hf-framework/SKILL.md": "ccb23d7288c6a34492b178cbf171e8dee04c5ea37e52be383ecc7c8d996c97ec",
     "hf-framework/references/example-database.md": "2660bc5efe53440d5e30bf4046f18d876bc4a5d508843487c5e6bd9325f0ab79",
     "hf-framework/references/example-http.md": "cec8d96f31fa0122964e3e1a220abed906440a0811f695eba3741323abe51bf1",
     "hf-framework/references/example-project.md": "524bf784bf2743544017bfa4b50f0d6c1f96ea4c587a33c088ef69d5c022b9b7",
@@ -46,7 +46,7 @@
     "hf-framework/references/hf-realtime.md": "ec4bf129e369743baf0699543be8c4fb6fe08e16fc20b67b4881d5e0cedbc3a0",
     "hf-framework/references/hf-redis.md": "3f133a909a65a6f5fa548e154b00817460c37ecd7c4bf349dc558348c96de7e0",
     "hf-framework/references/hf-response.md": "5882f1462d6def641cf2f2fc2eb014819b9c9d45d1732ac038b169826a07efb7",
-    "hf-framework/references/hf-rpc.md": "b58dda300e68ad8e8f4702794aa03ed08da76de96bfba04fbdfde5e5b8b06eaa",
+    "hf-framework/references/hf-rpc.md": "62d4208ddd854dc40529f0cd212532853060895b7593fe76c280e5daf9f96652",
     "hf-framework/references/hf-schedule.md": "a52e485c0676a7bab924c154017f25439827b3d3c6671f7980e2d423e0073a11",
     "hf-framework/references/hf-search.md": "024465625649b097c888502d208afe8d893194717d4d2c8123566d71a78099ce",
     "hf-framework/references/hf-sentry.md": "70777ebb77cdaa67b55262fda25d9353a45c4452eb3d2ed9476bd6f43d2875f3",
@@ -56,5 +56,5 @@
     "hf-framework/references/hf-view.md": "ada8e8ba4579f5fd4febfb6b896a43269d828835073decc5c608304951093717",
     "hf-framework/references/hf-weaving.md": "eb27bbc09665afb5d69496398b52de18cebd4e561a986c88088e3542582a400b"
   },
-  "version": "1.1.3"
+  "version": "1.1.4"
 }

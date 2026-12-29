@@ -64,7 +64,7 @@ description: 使用 Go 框架 HF（github.com/hyperf/hf）创建或维护应用�
 - [hf-brokers · RabbitMQ 原始消息发布与消息代理选型](references/hf-brokers.md)
 - [hf-queue-recovery · 代理进度、业务账本与迟到确认](references/hf-queue-recovery.md)
 - [hf-schedule · 跨实例时刻与依赖任务](references/hf-schedule.md)
-- [hf-rpc · 类型化 JSON-RPC 与传输边界](references/hf-rpc.md)
+- [hf-rpc · JSON-RPC 与 PHP Hyperf multiplex 服务](references/hf-rpc.md)
 - [hf-grpc · 复用已有 protobuf 契约](references/hf-grpc.md)
 
 ### 服务协作与外部系统
