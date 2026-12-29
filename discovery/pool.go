@@ -20,14 +20,17 @@ type Node struct {
 	Weight int // zero selects the default weight of one
 }
 
-type noNodesError struct{}
+type selectionError struct{ message string }
 
-func (*noNodesError) Error() string { return "discovery: no healthy nodes" }
+func (e *selectionError) Error() string { return e.message }
 
 // No request reached a dependency, even when the circuit allowed a probe.
-func (*noNodesError) CircuitNeutral() bool { return true }
+func (*selectionError) CircuitNeutral() bool { return true }
 
-var ErrNoNodes error = &noNodesError{}
+var ErrNoNodes error = &selectionError{"discovery: no healthy nodes"}
+
+// ErrStaleSnapshot means the last non-empty snapshot reached its age limit.
+var ErrStaleSnapshot error = &selectionError{"discovery: stale snapshot"}
 var ErrInvalid = errors.New("discovery: invalid configuration")
 
 type Pool struct {
@@ -39,9 +42,25 @@ type Pool struct {
 	threshold       int
 	cooldown        time.Duration
 	issued, applied uint64
+	snapshotAt      time.Time
+	maxSnapshotAge  time.Duration
 }
 
 func New() *Pool { return &Pool{} }
+
+// SetMaxSnapshotAge limits how long Next and Acquire may use a snapshot
+// since its last successful commit, even if the list did not change.
+// Changing the limit does not renew the snapshot or revoke in-flight calls.
+// Zero disables the limit (the default). Negative values are invalid.
+func (p *Pool) SetMaxSnapshotAge(age time.Duration) error {
+	if age < 0 {
+		return ErrInvalid
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.maxSnapshotAge = age
+	return nil
+}
 
 func parseEndpoint(raw string) (*url.URL, error) {
 	u, e := url.Parse(raw)
@@ -87,6 +106,7 @@ func (p *Pool) apply(nodes []Node, seq uint64) error {
 		return nil
 	}
 	p.applied = seq
+	p.snapshotAt = time.Now()
 	if !slices.Equal(next, p.nodes) {
 		p.nodes = next
 		p.current = make([]int64, len(next))
@@ -105,8 +125,7 @@ func (p *Pool) apply(nodes []Node, seq uint64) error {
 	return nil
 }
 
-// Len returns the size of the last accepted snapshot without advancing
-// round robin. Callers must still handle ErrNoNodes when selecting a node.
+// Len counts the last accepted snapshot, including stale or ejected nodes.
 func (p *Pool) Len() int {
 	p.mu.Lock()
 	defer p.mu.Unlock()

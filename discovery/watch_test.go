@@ -88,6 +88,63 @@ func TestConsulWatch(t *testing.T) {
 	})
 }
 
+func TestWatchSnapshotAge(t *testing.T) {
+	for _, mode := range []string{"poll", "blocking"} {
+		t.Run(mode, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				pool := New()
+				require(t, pool.SetMaxSnapshotAge(2*time.Second))
+				calls := 0
+				client := &http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+					calls++
+					if calls > 3 {
+						t.Fatal("unexpected extra query")
+					}
+					if req.URL.Query().Get("index") == "9" {
+						time.Sleep(time.Second) // Simulate the blocking wait without an index change.
+					}
+					status := http.StatusOK
+					if calls == 3 {
+						status = http.StatusServiceUnavailable
+					}
+					return &http.Response{
+						Header:     http.Header{"X-Consul-Index": {"9"}},
+						StatusCode: status,
+						Body:       io.NopCloser(strings.NewReader(`[{"Service":{"Address":"127.0.0.1","Port":8000}}]`)),
+					}, nil
+				})}
+				c, err := NewConsul(Config{Endpoint: "http://registry", Client: client})
+				require(t, err)
+				if mode == "poll" {
+					err = pool.Watch(t.Context(), c, "orders", time.Second)
+				} else {
+					ctx, cancel := context.WithCancel(t.Context())
+					defer cancel()
+					stop := c.Watch(ctx, "orders", pool, time.Second, func(e error) {
+						err = e
+						cancel()
+					})
+					if !errors.Is(stop, context.Canceled) {
+						t.Fatal(stop)
+					}
+				}
+				if calls != 3 || !errors.Is(err, ErrResponse) {
+					t.Fatalf("calls=%d error=%v", calls, err)
+				}
+				// At 2s the initial list would have expired. The identical 1s
+				// response renewed it until 3s, and the 503 did not extend it.
+				if n, err := pool.Next(); err != nil || n.URL != "http://127.0.0.1:8000" {
+					t.Fatal(n, err)
+				}
+				time.Sleep(time.Second)
+				if _, err := pool.Next(); !errors.Is(err, ErrStaleSnapshot) {
+					t.Fatal(err)
+				}
+			})
+		})
+	}
+}
+
 func TestConsulWatchCancel(t *testing.T) {
 	entered := make(chan struct{})
 	canceled := make(chan struct{})

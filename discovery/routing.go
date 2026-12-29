@@ -33,6 +33,9 @@ func (p *Pool) UseWeightedRandom(seed uint64) {
 
 // choose runs under p.mu. Only a caller with a feedback path can own a probe.
 func (p *Pool) choose(feedback bool) (Node, error) {
+	if p.maxSnapshotAge > 0 && len(p.nodes) > 0 && time.Since(p.snapshotAt) >= p.maxSnapshotAge {
+		return Node{}, ErrStaleSnapshot
+	}
 	if feedback && p.health != nil {
 		now := time.Now()
 		for _, n := range p.nodes {

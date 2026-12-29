@@ -135,6 +135,15 @@ func TestHyperfNacosRefresh(t *testing.T) {
 	case <-time.After(17 * time.Second):
 		t.Fatalf("PHP refresh errors=%d", phpErrors.Load())
 	}
+	// Two PHP polling cycles have elapsed since Go accepted A. Enabling
+	// the limit now must not give that same address another second.
+	f.check(pool.SetMaxSnapshotAge(time.Second))
+	expired := telemetry.With(ctx, telemetry.Meta{RequestID: "go-expired"})
+	_, err = InvokeWithPool[pricingQuote, pricingResult](expired, client, pricingMethod, pricingQuote{pricingOrder, pricingAmount}, true, pool, nil)
+	if !errors.Is(err, discovery.ErrStaleSnapshot) || pool.Len() != 1 {
+		t.Fatalf("expired snapshot: %v, retained %d nodes", err, pool.Len())
+	}
+	t.Logf("go-expired: %v, retained %d nodes", err, pool.Len())
 	_, err = in.Write([]byte("stale\n"))
 	f.check(err)
 	observe("stale", a, "A:php-stale")

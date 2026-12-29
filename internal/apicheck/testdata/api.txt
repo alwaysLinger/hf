@@ -504,6 +504,7 @@ discovery	func (*Pool).Len() int
 discovery	func (*Pool).Next() (Node, error)
 discovery	func (*Pool).Refresh(ctx context.Context, r Resolver, service string) error
 discovery	func (*Pool).Replace(nodes []Node) error
+discovery	func (*Pool).SetMaxSnapshotAge(age time.Duration) error
 discovery	func (*Pool).UseWeightedRandom(seed uint64)
 discovery	func (*Pool).Watch(ctx context.Context, r Resolver, service string, interval time.Duration) error
 discovery	func (*Registration).Close() error
@@ -528,6 +529,7 @@ discovery	var ErrInvalid error
 discovery	var ErrMissing error
 discovery	var ErrNoNodes error
 discovery	var ErrResponse error
+discovery	var ErrStaleSnapshot error
 elasticsearch	field Document.ID string
 elasticsearch	field Document.Source encoding/json.RawMessage
 elasticsearch	field Document.Version int64
