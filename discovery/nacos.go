@@ -180,7 +180,7 @@ func (n *Nacos) Resolve(ctx context.Context, name string) ([]Node, error) {
 		Hosts []struct {
 			IP       string
 			Port     int
-			Healthy  bool
+			Healthy  *bool
 			Enabled  *bool
 			Weight   *float64
 			Metadata map[string]string
@@ -191,7 +191,12 @@ func (n *Nacos) Resolve(ctx context.Context, name string) ([]Node, error) {
 	}
 	var nodes []Node
 	for _, h := range response.Hosts {
-		if !h.Healthy || (h.Enabled != nil && !*h.Enabled) {
+		// A missing health flag (including a null host) must not turn
+		// a malformed list into a successful drain of the pool.
+		if h.Healthy == nil {
+			return nil, ErrResponse
+		}
+		if !*h.Healthy || (h.Enabled != nil && !*h.Enabled) {
 			continue
 		}
 		m := h.Metadata

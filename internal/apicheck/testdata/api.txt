@@ -499,6 +499,7 @@ discovery	func (*Nacos).Deregister(ctx context.Context, v Instance) error
 discovery	func (*Nacos).Heartbeat(ctx context.Context, v Instance) error
 discovery	func (*Nacos).Register(ctx context.Context, v Instance) error
 discovery	func (*Nacos).Resolve(ctx context.Context, name string) ([]Node, error)
+discovery	func (*Nacos).Watch(ctx context.Context, service string, pool *Pool, interval time.Duration, onError func(error)) error
 discovery	func (*Pool).Acquire() (Node, func(error), error)
 discovery	func (*Pool).Len() int
 discovery	func (*Pool).Next() (Node, error)

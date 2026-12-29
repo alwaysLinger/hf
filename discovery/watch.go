@@ -2,10 +2,52 @@ package discovery
 
 import (
 	"context"
+	"math"
 	"net/url"
 	"strconv"
 	"time"
 )
+
+// Watch polls a Nacos service immediately, then waits interval after each
+// successful refresh. Consecutive failures retain the last snapshot and wait
+// 1, 2, 4, then 8 intervals between attempts. The optional synchronous onError
+// must return promptly. Use Pool.SetMaxSnapshotAge to limit stale selection.
+//
+// Use one watcher per pool. Watch blocks until cancellation or invalid setup.
+// The interval must be at least a millisecond and allow an eightfold delay.
+func (n *Nacos) Watch(ctx context.Context, service string, pool *Pool, interval time.Duration, onError func(error)) error {
+	if n == nil || n.config.Endpoint == "" || pool == nil || !namePattern.MatchString(service) {
+		return ErrInvalid
+	}
+	if interval < time.Millisecond || interval > math.MaxInt64/8 {
+		return ErrInvalid
+	}
+
+	var failures int
+	for {
+		err := pool.Refresh(ctx, n, service)
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		delay := interval
+		if err != nil {
+			delay <<= failures
+			failures = min(failures+1, 3)
+			if onError != nil {
+				onError(err)
+			}
+		} else {
+			failures = 0
+		}
+		timer := time.NewTimer(delay)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return ctx.Err()
+		case <-timer.C:
+		}
+	}
+}
 
 // Watch keeps one pool in sync with a Consul service. The first lookup is
 // immediate. Later lookups block for up to wait plus Consul jitter. The HTTP

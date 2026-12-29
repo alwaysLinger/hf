@@ -9,31 +9,27 @@ manual = Path(sys.argv[1])
 snippets = {
     "quick-start/overview": ("status.go",),
     "quick-start/testing": ("greeting_test.go", "notify_test.go", "patch_test.go"),
-    "services/discovery": ("snapshot_test.go",),
-    "web/request": ("patch.go",),
+    "services/discovery#Nacos 轮询与自动恢复": ("nacos_test.go",),
+    "services/discovery#限制旧地址的使用时间": ("snapshot_test.go",),
+    "web/request#用 PATCH 区分省略和零值": ("patch.go",),
     "core/events": ("notice.go",),
     "core/aop": ("reader.go",),
     "core/aop-migration": ("reader_test.go", "after.go"),
 }
 
-sections = {
-    "web/request": "用 PATCH 区分省略和零值",
-    "services/discovery": "限制旧地址的使用时间",
-}
-
-for page, names in snippets.items():
+for source, names in snippets.items():
+    page, _, section = source.partition("#")
     article = (manual / (page + ".md")).read_text(encoding="utf-8")
-    section = sections.get(page)
     if section:
         article = article.partition(f"## {section}\n")[2].partition("\n## ")[0]
     blocks = re.findall(r"^~~~go\n(.*?)^~~~$", article, re.M | re.S)
     if page == "core/aop":
         blocks = blocks[:1]  # Initial Reader, before migrating to compile-time advice.
     if len(blocks) != len(names):
-        raise SystemExit(f"{page}: expected {len(names)} Go examples, got {len(blocks)}")
+        raise SystemExit(f"{source}: expected {len(names)} Go examples, got {len(blocks)}")
     for name, code in zip(names, blocks):
         if (fixtures / "guide" / name).read_bytes() != code.encode():
-            raise SystemExit(f"{page}: review changed example and update guide/{name}")
+            raise SystemExit(f"{source}: review changed example and update guide/{name}")
 
 support = (manual / "core/support.md").read_text(encoding="utf-8")
 rows = [[cell.strip() for cell in line.split("|")[1:-1]]

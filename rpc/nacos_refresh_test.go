@@ -13,6 +13,7 @@ import (
 	"net/url"
 	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -29,9 +30,16 @@ func TestHyperfNacosRefresh(t *testing.T) {
 	f.check(err)
 	forward := httputil.NewSingleHostReverseProxy(target)
 	forward.Transport = f.agent.Transport
-	var offline atomic.Bool
-	var phpErrors atomic.Int32
-	twice := make(chan struct{})
+	// Drain any forwarded list requests before withdrawing A. Neither
+	// watcher may read the empty list until the fault is lifted.
+	var gate sync.RWMutex
+	var offline bool
+	setOffline := func(v bool) {
+		gate.Lock()
+		offline = v
+		gate.Unlock()
+	}
+	var phpErrors, goErrors atomic.Int32
 	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
 		if r.Method != "GET" || r.URL.Path != "/nacos/v1/ns/instance/list" || q.Get("serviceName") != pricingService || q.Get("groupName") != f.group || q.Get("namespaceId") != f.namespace {
@@ -39,14 +47,16 @@ func TestHyperfNacosRefresh(t *testing.T) {
 			w.WriteHeader(http.StatusBadRequest)
 			return
 		}
-		if !offline.Load() {
+		gate.RLock()
+		defer gate.RUnlock()
+		if !offline {
 			forward.ServeHTTP(w, r)
 			return
 		}
 		http.Error(w, "discovery offline", http.StatusServiceUnavailable)
 		// HF sends healthyOnly=true. Count only the PHP refreshes.
-		if q.Get("healthyOnly") != "true" && phpErrors.Add(1) == 2 {
-			close(twice)
+		if q.Get("healthyOnly") != "true" {
+			phpErrors.Add(1)
 		}
 	}))
 	defer proxy.Close()
@@ -58,32 +68,56 @@ func TestHyperfNacosRefresh(t *testing.T) {
 	a, withdraw := receipts.provider(f, "A", 1, nil)
 	f.await(map[string]providerState{f.key("A"): {a, 1, true}}, "", 0)
 	ctx, cancel := context.WithTimeout(t.Context(), 50*time.Second)
-	defer cancel()
 	pool := discovery.New()
 	resolver := lookup.driver(nil)
-	client := &Client{Transport: f.agent.Transport, Timeout: 3 * time.Second}
-	call := func(phase string) {
-		t.Helper()
-		err := pool.Refresh(ctx, resolver, pricingService)
-		if phase == "stale" {
-			node, e := pool.Next()
-			if !errors.Is(err, discovery.ErrResponse) || !strings.Contains(err.Error(), "503") || pool.Len() != 1 || e != nil || node.URL != fmt.Sprintf("http://127.0.0.1:%d", a) {
-				t.Fatalf("failed refresh: %v retained %+v %v", err, node, e)
+	done := make(chan error, 1)
+	go func() {
+		done <- resolver.Watch(ctx, pricingService, pool, 250*time.Millisecond, func(err error) {
+			if !errors.Is(err, discovery.ErrResponse) || !strings.Contains(err.Error(), "503") {
+				t.Errorf("unexpected watch error: %v", err)
+				return
 			}
-			return // This caller rejects stale routes even though the pool retained A.
+			goErrors.Add(1)
+		})
+	}()
+	defer func() {
+		cancel()
+		select {
+		case err := <-done:
+			if !errors.Is(err, context.Canceled) {
+				t.Errorf("watch: %v", err)
+			}
+		case <-time.After(3 * time.Second):
+			t.Error("watch did not stop")
 		}
-		f.check(err)
-		c := telemetry.With(ctx, telemetry.Meta{RequestID: "go-" + phase})
-		got, err := InvokeWithPool[pricingQuote, pricingResult](c, client, pricingMethod, pricingQuote{pricingOrder, pricingAmount}, true, pool, nil)
-		if phase == "empty" {
-			if !errors.Is(err, discovery.ErrNoNodes) || pool.Len() != 0 {
-				t.Fatalf("empty pool: %v", err)
+	}()
+	await := func(phase string, ready func() bool) {
+		t.Helper()
+		timeout := time.After(17 * time.Second)
+		for !ready() {
+			select {
+			case <-ctx.Done():
+				t.Fatal(ctx.Err())
+			case <-timeout:
+				t.Fatalf("%s: nodes=%d Go 503s=%d PHP 503s=%d", phase, pool.Len(), goErrors.Load(), phpErrors.Load())
+			case <-time.After(25 * time.Millisecond):
 			}
-		} else if err != nil || pool.Len() != 1 || got != (pricingResult{pricingOrder, pricingAmount, phase}) {
-			t.Fatalf("Go %s: %+v %v", phase, got, err)
 		}
 	}
-	call("A")
+	client := &Client{Transport: f.agent.Transport, Timeout: 3 * time.Second}
+	call := func(phase string, size int, want error) {
+		t.Helper()
+		await(phase, func() bool { return pool.Len() == size })
+		c := telemetry.With(ctx, telemetry.Meta{RequestID: "go-" + phase})
+		got, err := InvokeWithPool[pricingQuote, pricingResult](c, client, pricingMethod, pricingQuote{pricingOrder, pricingAmount}, true, pool, nil)
+		if !errors.Is(err, want) || pool.Len() != size || want == nil && got != (pricingResult{pricingOrder, pricingAmount, phase}) {
+			t.Fatalf("Go %s: %+v %v, nodes=%d", phase, got, err, pool.Len())
+		}
+		if err != nil {
+			t.Logf("go-%s: %v, retained %d nodes", phase, err, pool.Len())
+		}
+	}
+	call("A", 1, nil)
 	cmd := lookup.command(ctx, "refresh")
 	var log bytes.Buffer
 	cmd.Stderr = &log
@@ -122,37 +156,31 @@ func TestHyperfNacosRefresh(t *testing.T) {
 		if !slices.Equal(got, want) {
 			t.Fatalf("%s received %v want %v", phase, got, want)
 		}
-		t.Logf("%s PHP port=%d PHP refresh errors=%d received=%v", phase, port, phpErrors.Load(), got)
+		t.Logf("%s PHP port=%d PHP refresh errors=%d Go 503s=%d received=%v", phase, port, phpErrors.Load(), goErrors.Load(), got)
 	}
 
 	observe("A", a, "A:go-A", "A:php-A")
-	offline.Store(true)
+	setOffline(true)
 	withdraw()
 	f.await(nil, "", 0)
-	call("stale")
-	select {
-	case <-twice:
-	case <-time.After(17 * time.Second):
-		t.Fatalf("PHP refresh errors=%d", phpErrors.Load())
+	await("stale", func() bool { return goErrors.Load() >= 2 && phpErrors.Load() >= 2 })
+	node, err := pool.Next()
+	if err != nil || pool.Len() != 1 || node.URL != fmt.Sprintf("http://127.0.0.1:%d", a) {
+		t.Fatalf("failed refresh retained %+v %v", node, err)
 	}
 	// Two PHP polling cycles have elapsed since Go accepted A. Enabling
 	// the limit now must not give that same address another second.
 	f.check(pool.SetMaxSnapshotAge(time.Second))
-	expired := telemetry.With(ctx, telemetry.Meta{RequestID: "go-expired"})
-	_, err = InvokeWithPool[pricingQuote, pricingResult](expired, client, pricingMethod, pricingQuote{pricingOrder, pricingAmount}, true, pool, nil)
-	if !errors.Is(err, discovery.ErrStaleSnapshot) || pool.Len() != 1 {
-		t.Fatalf("expired snapshot: %v, retained %d nodes", err, pool.Len())
-	}
-	t.Logf("go-expired: %v, retained %d nodes", err, pool.Len())
+	call("expired", 1, discovery.ErrStaleSnapshot)
 	_, err = in.Write([]byte("stale\n"))
 	f.check(err)
 	observe("stale", a, "A:php-stale")
 
-	offline.Store(false)
-	call("empty")
+	setOffline(false)
+	call("empty", 0, discovery.ErrNoNodes)
 	observe("empty", 0)
 	b, _ := receipts.provider(f, "B", 1, nil)
 	f.await(map[string]providerState{f.key("B"): {b, 1, true}}, "", 0)
-	call("B")
+	call("B", 1, nil)
 	observe("B", b, "B:go-B", "B:php-B")
 }
