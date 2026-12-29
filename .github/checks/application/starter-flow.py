@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import secrets
 import select
+import socket
 import subprocess
 import sys
 import time
@@ -80,9 +81,14 @@ def wait_result(job, value):
 
 assert command("app", "info") == "name=deployed env=prod features=http,rpc,orm,cache,queue,schedule,metrics"
 assert command("catalog", "migrate") == command("catalog", "migrate") == "catalog ready"
-with process("serve", HF_CFG__REDIS__ADDR="127.0.0.1:0") as port:
-    assert call("GET", "/healthz") == "ok"
-    call("GET", "/readyz", status=503)
+# A zero Redis port fails configuration validation before HTTP can start.
+# Keep a valid loopback port bound but not listening to simulate an outage.
+with socket.socket() as offline:
+    offline.bind(("127.0.0.1", 0))
+    addr = f"127.0.0.1:{offline.getsockname()[1]}"
+    with process("serve", HF_CFG__REDIS__ADDR=addr) as port:
+        assert call("GET", "/healthz") == "ok"
+        call("GET", "/readyz", status=503)
 print("external prod profile, migration twice, Redis unavailable: live 200, ready 503")
 
 item_id = str(10**17+secrets.randbelow(10**17))
