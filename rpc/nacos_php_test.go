@@ -166,30 +166,44 @@ func (b *pausedBeat) RoundTrip(r *http.Request) (*http.Response, error) {
 	return b.RoundTripper.RoundTrip(r)
 }
 
+type nacosReceipts struct {
+	mu  sync.Mutex
+	ids []string
+}
+
+func (r *nacosReceipts) take() []string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	ids := r.ids
+	r.ids = nil
+	return ids
+}
+
+func (r *nacosReceipts) provider(f nacosFixture, node string, weight int, client *http.Client) (int, func()) {
+	t := f.t
+	srv, err := NewServer(3*time.Second, nil)
+	f.check(err)
+	f.check(Register(srv, pricingMethod, func(ctx context.Context, p pricingQuote) (pricingResult, error) {
+		if p != (pricingQuote{pricingOrder, pricingAmount}) {
+			t.Errorf("unexpected quote %+v", p)
+		}
+		r.mu.Lock()
+		r.ids = append(r.ids, node+":"+telemetry.Current(ctx).RequestID)
+		r.mu.Unlock()
+		return pricingResult{p.ID, p.Amount, node}, nil
+	}))
+	host := httptest.NewServer(srv)
+	t.Cleanup(host.Close)
+	stop := f.register(client, f.key(node), host, weight)
+	return host.Listener.Addr().(*net.TCPAddr).Port, stop
+}
+
 func TestHyperfNacosClient(t *testing.T) {
 	f := newNacosFixture(t)
-	var mu sync.Mutex
-	var received []string
-	provider := func(node string, weight int, client *http.Client) (int, func()) {
-		srv, err := NewServer(3*time.Second, nil)
-		f.check(err)
-		f.check(Register(srv, pricingMethod, func(ctx context.Context, p pricingQuote) (pricingResult, error) {
-			if p != (pricingQuote{pricingOrder, pricingAmount}) {
-				t.Errorf("unexpected quote %+v", p)
-			}
-			mu.Lock()
-			received = append(received, node+":"+telemetry.Current(ctx).RequestID)
-			mu.Unlock()
-			return pricingResult{p.ID, p.Amount, node}, nil
-		}))
-		host := httptest.NewServer(srv)
-		t.Cleanup(host.Close)
-		stop := f.register(client, f.key(node), host, weight)
-		return host.Listener.Addr().(*net.TCPAddr).Port, stop
-	}
+	var receipts nacosReceipts
 	gate := &pausedBeat{RoundTripper: f.agent.Transport, resume: make(chan struct{})}
-	a, stop := provider("A", 3, &http.Client{Transport: gate, Timeout: 40 * time.Second})
-	b, _ := provider("B", 1, nil)
+	a, stop := receipts.provider(f, "A", 3, &http.Client{Transport: gate, Timeout: 40 * time.Second})
+	b, _ := receipts.provider(f, "B", 1, nil)
 	aid, bid := f.key("A"), f.key("B")
 	states := map[string]providerState{aid: {a, 3, true}, bid: {b, 1, true}}
 	// Each phase constructs a new PHP client. Do not assume catalog order:
@@ -229,13 +243,11 @@ func TestHyperfNacosClient(t *testing.T) {
 			}
 			want = append(want, node+":"+id)
 		}
-		mu.Lock()
-		defer mu.Unlock()
+		received := receipts.take()
 		if !slices.Equal(received, want) {
 			t.Fatalf("received %v want %v", received, want)
 		}
 		t.Logf("PHP weights=%v ports=%v sequence=%s A=%d B=%d received=%v", weights, ports, order, strings.Count(order, "A"), strings.Count(order, "B"), received)
-		received = nil
 	}
 	first := f.await(states, aid, 0)
 	call(true)

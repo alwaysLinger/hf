@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Hyperf\Di\Container;
+use Hyperf\LoadBalancer\Exception\NoNodesAvailableException;
 use Hyperf\LoadBalancer\LoadBalancerManager;
 use Hyperf\LoadBalancer\WeightedRoundRobin;
 use Hyperf\Rpc\Context;
@@ -10,11 +11,13 @@ use Hyperf\Rpc\IdGenerator\IdGeneratorInterface;
 use Hyperf\RpcClient\ServiceClient;
 use Hyperf\ServiceGovernance\DriverManager;
 use Hyperf\ServiceGovernanceNacos\ConfigProvider;
+use Swoole\Coroutine;
 
 const REGISTRY = 'nacos';
 require __DIR__ . '/registry.php';
 
-function weightedQuotes(Container $container, string $name, int $count): void
+/** @return array{ServiceClient, WeightedRoundRobin, Context} */
+function weightedClient(Container $container, string $name): array
 {
     // Keep the JSON-RPC ID and the handler's request ID aligned for each
     // weighted call. The Consul fixture tests independent identifiers.
@@ -34,6 +37,12 @@ function weightedQuotes(Container $container, string $name, int $count): void
     ]);
     $pool = $container->get(LoadBalancerManager::class)->getInstance($name, $algorithm);
     check($pool instanceof WeightedRoundRobin && $pool->isAutoRefresh(), 'missing registry-backed weighted pool');
+    return [$client, $pool, $context];
+}
+
+function weightedQuotes(Container $container, string $name, int $count): void
+{
+    [$client, $pool, $context] = weightedClient($container, $name);
     // Preserve the driver's actual order. Hyperf starts at the second item
     // when there are two nodes, and Nacos does not promise a sorted list.
     $nodes = $pool->getNodes();
@@ -55,6 +64,53 @@ function weightedQuotes(Container $container, string $name, int $count): void
         'ports' => array_column($nodes, 'port'),
         'weights' => array_column($nodes, 'weight'),
     ]);
+}
+
+function refreshQuotes(Container $container, string $name): void
+{
+    [$client, $pool, $context] = weightedClient($container, $name);
+    $portA = 0;
+    check(stream_set_blocking(STDIN, false), 'cannot read parent commands asynchronously');
+    foreach (['A', 'stale', 'empty', 'B'] as $phase) {
+        if ($phase === 'stale') {
+            // Keep the coroutine scheduler running while the parent withdraws
+            // A and observes two failed registry reads by this same client.
+            $deadline = hrtime(true) + 20_000_000_000;
+            while (($command = fgets(STDIN)) === false) {
+                check(!feof(STDIN) && hrtime(true) < $deadline, 'missing stale command');
+                Coroutine::sleep(0.025);
+            }
+            check($command === "stale\n", 'unexpected parent command');
+        } elseif ($phase === 'empty' || $phase === 'B') {
+            $deadline = hrtime(true) + 12_000_000_000;
+            $count = $phase === 'empty' ? 0 : 1;
+            while (count($pool->getNodes()) !== $count) {
+                check(hrtime(true) < $deadline, "timed out waiting for $phase");
+                Coroutine::sleep(0.025);
+            }
+        }
+        $context->setData(['request_id' => "php-$phase"]);
+        if ($phase === 'empty') {
+            try {
+                $client->quote(ORDER_ID, AMOUNT);
+                throw new RuntimeException('unexpected quote from empty snapshot');
+            } catch (NoNodesAvailableException) {
+                report(['node' => 'empty', 'port' => 0]);
+                continue;
+            }
+        }
+        $nodes = $pool->getNodes();
+        check(count($nodes) === 1 && $nodes[0]->host === '127.0.0.1', 'expected one loopback provider');
+        $port = $nodes[0]->port;
+        if ($phase === 'A') {
+            $portA = $port;
+        }
+        check(($port === $portA) === ($phase !== 'B'), "unexpected port for $phase");
+        $reply = $client->quote(ORDER_ID, AMOUNT);
+        $expected = $phase === 'stale' ? 'A' : $phase;
+        check($reply['node'] === $expected && $reply['id'] === ORDER_ID && $reply['amount'] === AMOUNT, "quote mismatch for $phase");
+        report(['node' => $phase, 'port' => $port]);
+    }
 }
 
 [, $mode, $origin, $name, $group, $namespace] = $argv;
@@ -79,6 +135,8 @@ runRegistry($origin, $name, (new ConfigProvider())(), $options, static function 
     } elseif ($mode === 'client') {
         check(in_array($argv[6], ['2', '8'], true), 'unexpected number of calls');
         weightedQuotes($container, $name, (int) $argv[6]);
+    } elseif ($mode === 'refresh') {
+        refreshQuotes($container, $name);
     } else {
         check(in_array($mode, ['server', 'orders'], true) && in_array($argv[6], ['A', 'B', 'bad'], true)
             && preg_match('/^[a-zA-Z0-9_-]+$/D', $argv[7]) === 1, 'invalid mode, node or registration id');
