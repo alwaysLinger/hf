@@ -42,6 +42,17 @@ def snapshot(root):
     return hashlib.sha256(json.dumps(file_hashes(root), sort_keys=True).encode()).hexdigest()
 
 
+def check_project_skills(app, skills):
+    # The source CLI installs its own catalog before the binary upgrade.
+    version = skills["installed_version"]
+    require(skills["source"] == "bundled" and version, "missing project skills")
+    entry = "hf-framework" if version.startswith("1.1.") else "hf-assistant"
+    root = app / ".agents/skills"
+    found = [p.parent.name for p in root.glob("*/SKILL.md") if p.is_file()]
+    require(skills["skills"] == found == [entry], "unexpected project skill entry")
+    return version
+
+
 def check_remote(row, sha):
     require(row.get("Path") == MODULE and not row.get("Replace") and row.get("Version")
             and row.get("Origin", {}).get("Hash") == sha and row.get("Sum", "").startswith("h1:"),
@@ -264,9 +275,7 @@ func Owner(context.Context, []string) (string, error) { return "local applicatio
 ''')
                 self.run(self.hf, "generate", ".", cwd=app)
                 skills = self.project_skills(app, self.hf, "install", "--offline")
-                require(skills["source"] == "bundled" and skills["installed_version"]
-                        and (app / ".agents/skills/hf-framework/SKILL.md").is_file(), "missing project skills")
-                self.report["skills"][name] = skills["installed_version"]
+                self.report["skills"][name] = check_project_skills(app, skills)
             self.run(self.hf, "check", ".", cwd=app)
             if name == "pinned":
                 dep = json.loads(self.run("go", "list", "-mod=readonly", "-m", "-json", MODULE, cwd=app))

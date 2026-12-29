@@ -22,7 +22,7 @@
 
 ## 编码和测试
 
-- 新增、修改或移除功能时，必须在同一任务中更新 `hyperf/hf-docs` 的对应章节和索引，同步更新受影响的 HF 技能主题（`skills/hf-framework/references/`）、模板、README、CHANGELOG 与相关说明。核对命令、配置、示例、预期输出和限制。技能变更先升级 `skills/catalog.version`。入口约定写在 `internal/skills/SKILL.md.tmpl`，主题对应关系在 `internal/skills/testdata/routing.json`。按旧主题名维护参考页和验收场景，在 `example-*.md` 维护可运行示例。执行 `python3 .github/checks/skills/skills-catalog.py --write` 生成唯一的 `skills/hf-framework/SKILL.md` 和清单，复核索引与摘要。无参数运行该命令只检查差异。以根目录 `skills/` 为唯一来源，保留 `hf skills` 离线安装和 `npx skills` 发现能力。两种工具须在独立目录验证。
+- 新增、修改或移除功能时，必须在同一任务中更新 `hyperf/hf-docs` 的对应章节和索引，同步更新受影响的 HF 技能主题（`skills/hf-assistant/references/`）、模板、README、CHANGELOG 与相关说明。核对命令、配置、示例、预期输出和限制。技能变更先升级 `skills/catalog.version`。入口约定写在 `internal/skills/SKILL.md.tmpl`，主题对应关系在 `internal/skills/testdata/routing.json`。按旧主题名维护参考页和验收场景，在 `example-*.md` 维护可运行示例。执行 `python3 .github/checks/skills/skills-catalog.py --write` 生成唯一的 `skills/hf-assistant/SKILL.md` 和清单，复核索引与摘要。无参数运行该命令只检查差异。以根目录 `skills/` 为唯一来源，保留 `hf skills` 离线安装和 `npx skills` 发现能力。两种工具须在独立目录验证。
 - 先核对两仓身份、分支和本地改动。手册在目标仓提交并回读后，更新 CI 的手册固定提交，用 `make handbook HF_DOCS=/path/to/hf-docs HF_DOCS_SHA=<已审阅的完整提交号>` 检查链接、示例和 Skills。只执行可信提交中的验证代码。交付说明列出两仓提交、各自的验证和回退方式。如果权限受限，保留已有内容与可用入口，在 Issue 中列出未同步章节、原因和补做步骤。
 - 使用 `context.Context` 传递取消信号和调用范围。明确请求、子任务及应用资源的所有者。并发与资源改动要覆盖失败、取消、逆序释放及重复关闭。同步回调内部用 `RequestShutdown`，避免阻塞等待自身。
 - 修改声明、模板或生成器后，用 `make generate` 更新主应用需要变动的生成物。不要手改 `zz_hyperf*.go` 和装配清单。运行 `GOWORK=off go run ./cmd/hf check .`，在临时目录生成独立应用验证升级或新功能。

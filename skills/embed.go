@@ -6,10 +6,10 @@ import (
 	"io/fs"
 )
 
-//go:embed catalog.version hf-framework
+//go:embed catalog.version hf-assistant
 var catalog embed.FS
 
-// Files returns the read-only catalog.version and hf-framework directory.
+// Files returns the read-only catalog.version and hf-assistant directory.
 func Files() fs.FS {
 	return catalog
 }

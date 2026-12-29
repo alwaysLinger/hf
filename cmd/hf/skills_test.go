@@ -40,6 +40,12 @@ func TestSkillsSyntax(t *testing.T) {
 		if err := writeHelp(&out, strings.Fields(name)); err != nil || !strings.Contains(out.String(), "hf "+name) {
 			t.Fatal(out.String(), err)
 		}
+		if name == "skills install" && (!strings.Contains(out.String(), "hf-assistant") || !strings.Contains(out.String(), "npx")) {
+			t.Fatal("missing installer migration guidance", out.String())
+		}
+		if name == "skills update" && !strings.Contains(out.String(), "Back up") {
+			t.Fatal("missing local edit guidance", out.String())
+		}
 	}
 }
 
@@ -105,7 +111,7 @@ func TestSkillsScopes(t *testing.T) {
 		t.Fatal("preview wrote files")
 	}
 	got := skillsCommand(t, nil, false, "install")
-	if got.InstalledVersion != b.Version || got.Scope != "project" || !slices.Equal(got.Names, []string{"hf-framework"}) {
+	if got.InstalledVersion != b.Version || got.Scope != "project" || !slices.Equal(got.Names, []string{"hf-assistant"}) {
 		t.Fatal(got)
 	}
 	var text bytes.Buffer
@@ -116,7 +122,7 @@ func TestSkillsScopes(t *testing.T) {
 		t.Fatal("not idempotent")
 	}
 	skillsCommand(t, nil, false, "install", "--agent", "claude", "-g")
-	globalPath := filepath.Join(home, ".claude", "skills", "hf-framework", "SKILL.md")
+	globalPath := filepath.Join(home, ".claude", "skills", "hf-assistant", "SKILL.md")
 	if _, err := os.Stat(globalPath); err != nil {
 		t.Fatal(err)
 	}
@@ -150,7 +156,7 @@ func TestSkillsOnline(t *testing.T) {
 		t.Fatal(err)
 	}
 	b.Version = fmt.Sprintf("%d.%d.%d", major, minor, patch+1)
-	key := "hf-framework/references/hf-http.md"
+	key := "hf-assistant/references/hf-http.md"
 	b.Files[key] = append(b.Files[key], []byte("\nUpdated instructions.\n")...)
 	archive, err := skills.BuildArchive(b)
 	if err != nil {
@@ -323,8 +329,8 @@ func TestSkillsFromSignedFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// A small fixture in the previous layout. The lifecycle script can also
-	// exercise the complete 1.0.5 catalog with an actual previous CLI.
+	// A small fixture in the original multi-skill layout. The lifecycle script
+	// can also exercise the complete 1.0.5 catalog with an actual previous CLI.
 	const oldPath = "hf-http/SKILL.md"
 	b := skills.Bundle{Version: "1.0.5", Files: map[string][]byte{
 		oldPath:                        []byte("---\nname: hf-http\ndescription: demo\n---\n\nExample.\n"),
@@ -371,24 +377,82 @@ func TestSkillsFromSignedFile(t *testing.T) {
 	if got := skillsCommand(t, nil, false, "update", "--offline", "-g"); got.Status != "pinned" {
 		t.Fatal("ignored existing pin", got)
 	}
-	root := filepath.Join(home, ".agents", "skills")
+	checkSkillsMigration(t, filepath.Join(home, ".agents", "skills"), b, true)
+}
+
+func TestSkillsEntryRename(t *testing.T) {
+	root := filepath.Join(skillHome(t), ".agents", "skills")
+	t.Chdir(t.TempDir())
+	// Seed an unpinned single-entry installation using the previous catalog layout.
+	old := skills.Bundle{Version: "1.1.9", Files: map[string][]byte{
+		"hf-framework/SKILL.md":              []byte("---\nname: hf-framework\ndescription: HF application development\n---\n\n# HF\n"),
+		"hf-framework/references/hf-http.md": []byte("# HTTP\n"),
+	}}
+	if _, err := skills.Apply(t.Context(), root, "install", old, false, false); err != nil {
+		t.Fatal(err)
+	}
+	checkSkillsMigration(t, root, old, false)
+}
+
+func TestSkillsUnmanagedEntry(t *testing.T) {
+	// An installation made by another tool has no hf manifest.
+	dir := filepath.Join(skillHome(t), ".agents", "skills", "hf-framework")
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	entry := filepath.Join(dir, "SKILL.md")
+	if err := os.WriteFile(entry, []byte("unmanaged"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	if err := runSkills(t.Context(), &out, []string{"update", "--offline", "-g"}, nil); err == nil || !strings.Contains(err.Error(), "npx skills") {
+		t.Fatal("missing installer guidance", err)
+	}
+	skillsCommand(t, nil, false, "uninstall", "-g")
+	if data, err := os.ReadFile(entry); err != nil || string(data) != "unmanaged" {
+		t.Fatal("changed unmanaged skill", err)
+	}
+}
+
+func checkSkillsMigration(t *testing.T, root string, b skills.Bundle, pinned bool) {
+	t.Helper()
+	current := bundledSkills(t)
+	names := skills.Names(b.Files)
+	oldPath := names[0] + "/SKILL.md"
 	old := filepath.Join(root, oldPath)
-	entry := filepath.Join(root, "hf-framework", "SKILL.md")
-	update := []string{"update", "--offline", "--version", current.Version, "-g"}
+	entry := filepath.Join(root, "hf-assistant", "SKILL.md")
+	update := []string{"update", "--offline", "-g"}
+	if pinned {
+		update = append(update, "--version", current.Version)
+	}
 	verify := func(path string, want []byte) {
 		t.Helper()
 		if body, err := os.ReadFile(path); err != nil || !bytes.Equal(body, want) {
 			t.Fatalf("unexpected contents of %s: %v", path, err)
 		}
 	}
+	user := []byte("user-owned file")
+	if err := os.WriteFile(old, user, 0644); err != nil {
+		t.Fatal(err)
+	}
+	if got := skillsCommand(t, nil, true, update...); !slices.Equal(got.Conflicts, []string{oldPath}) {
+		t.Fatal("missing local edit conflict", got)
+	}
+	var text bytes.Buffer
+	if err := runSkills(t.Context(), &text, append(update, "--dry-run"), nil); err == nil || !strings.Contains(err.Error(), "restore it") {
+		t.Fatal("missing local edit guidance", err)
+	}
+	verify(old, user)
+	if err := os.WriteFile(old, b.Files[oldPath], 0644); err != nil {
+		t.Fatal(err)
+	}
 	if err := os.Mkdir(filepath.Dir(entry), 0755); err != nil {
 		t.Fatal(err)
 	}
-	user := []byte("user-owned file")
 	if err := os.WriteFile(entry, user, 0644); err != nil {
 		t.Fatal(err)
 	}
-	if got := skillsCommand(t, nil, true, update...); !slices.Contains(got.Conflicts, "hf-framework") {
+	if got := skillsCommand(t, nil, true, update...); !slices.Equal(got.Conflicts, []string{"hf-assistant"}) {
 		t.Fatal("unmanaged directory was not reported", got)
 	}
 	verify(entry, user)
@@ -397,18 +461,43 @@ func TestSkillsFromSignedFile(t *testing.T) {
 	if err := os.Rename(filepath.Dir(entry), filepath.Join(root, "third-party")); err != nil {
 		t.Fatal(err)
 	}
+	note := filepath.Join(filepath.Dir(old), "personal.md")
+	if err := os.WriteFile(note, user, 0644); err != nil {
+		t.Fatal(err)
+	}
 	preview := skillsCommand(t, nil, false, append(update, "--dry-run")...)
 	if preview.Status != "preview" || len(preview.Changes) != len(current.Files)+len(b.Files) {
 		t.Fatal("incomplete upgrade plan", preview)
 	}
 	verify(old, b.Files[oldPath])
-	got = skillsCommand(t, nil, false, update...)
-	if !slices.Equal(preview.Changes, got.Changes) || !got.Pinned || got.Previous != b.Version || got.InstalledVersion != current.Version {
+	got := skillsCommand(t, nil, false, update...)
+	if !slices.Equal(preview.Changes, got.Changes) || got.Pinned != pinned || got.Previous != b.Version ||
+		got.InstalledVersion != current.Version || !slices.Equal(got.Names, []string{"hf-assistant"}) {
 		t.Fatal("upgrade differs from preview", got)
 	}
-	verify(entry, current.Files["hf-framework/SKILL.md"])
-	if got := skillsCommand(t, nil, false, "update", "--rollback", "-g"); got.InstalledVersion != b.Version || !got.Pinned {
-		t.Fatal("rollback lost the prior pin", got)
+	for path := range b.Files {
+		if _, err := os.Stat(filepath.Join(root, path)); !os.IsNotExist(err) {
+			t.Fatal("retired file still present", path, err)
+		}
+	}
+	// Personal files survive migration. A rollback must not take over their directory.
+	rollback := []string{"update", "--rollback", "-g"}
+	text.Reset()
+	if err := runSkills(t.Context(), &text, rollback, nil); err == nil || !strings.Contains(err.Error(), "move it") || !strings.Contains(text.String(), "conflict "+names[0]+"\n") {
+		t.Fatal("missing rollback conflict guidance", text.String(), err)
+	}
+	verify(note, user)
+	verify(entry, current.Files["hf-assistant/SKILL.md"])
+	saved := filepath.Join(filepath.Dir(root), "saved")
+	if err := os.Rename(filepath.Dir(old), saved); err != nil {
+		t.Fatal(err)
+	}
+	text.Reset()
+	if err := runSkills(t.Context(), &text, rollback, nil); err != nil || !strings.Contains(text.String(), "\n"+names[0]+"\n") || strings.Contains(text.String(), "\nhf-assistant\n") {
+		t.Fatal("unexpected restored name", text.String(), err)
+	}
+	if got := skillsCommand(t, nil, false, "-g"); got.InstalledVersion != b.Version || got.Pinned != pinned || !slices.Equal(got.Names, names) {
+		t.Fatal("rollback lost the prior installation", got)
 	}
 	for path, data := range b.Files {
 		verify(filepath.Join(root, path), data)
@@ -420,4 +509,5 @@ func TestSkillsFromSignedFile(t *testing.T) {
 		}
 	}
 	verify(filepath.Join(root, "third-party", "SKILL.md"), user)
+	verify(filepath.Join(saved, "personal.md"), user)
 }

@@ -232,7 +232,7 @@ func TestProjectAgentsGuide(t *testing.T) {
 				guide := string(b)
 				for _, required := range []string{
 					name, tc.entry, "hf generate .", "hf check .", "go test",
-					"hf skills", "hf-framework/SKILL.md", "references/", "quick-start/skills.md",
+					"hf skills", "hf-assistant/SKILL.md", "references/", "quick-start/skills.md",
 				} {
 					if !strings.Contains(guide, required) {
 						t.Errorf("missing %q", required)

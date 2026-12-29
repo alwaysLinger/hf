@@ -195,7 +195,7 @@ func (r *skillReport) execute(ctx context.Context, o skillOptions, client *http.
 	var target skills.Bundle
 	if o.action == "install" || o.action == "update" {
 		if o.action == "update" && current.Installed == nil {
-			return errors.New("skills: not installed in this scope, use hf skills install first")
+			return errors.New("skills: no hf-managed installation in this scope. Use npx skills for an existing npx installation or hf skills install for a new installation")
 		}
 		if o.action == "install" && current.Installed != nil && !explicitPin && o.from == "" {
 			// A checked-in manifest without its files must be restored exactly.
@@ -295,7 +295,7 @@ func runSkills(ctx context.Context, w io.Writer, args []string, client *http.Cli
 	if report.Notes != "" {
 		fmt.Fprintln(&out, report.Notes)
 	}
-	if o.action == "" {
+	if o.action == "" || err == nil && !o.dryRun && !o.check {
 		for _, name := range report.Names {
 			fmt.Fprintln(&out, name)
 		}

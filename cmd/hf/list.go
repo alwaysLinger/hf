@@ -142,9 +142,11 @@ func writeHelp(w io.Writer, args []string) error {
 			text += "\n" + skillsInstallUsage + "\n" + skillsUpdateUsage + "\n" + skillsUninstallUsage +
 				"\n\nInspect the current project or use -g for your account. Use --agent claude for .claude/skills instead of .agents/skills."
 		case "skills install":
-			text += "\n\nInstall the HF skills. Use --offline for the bundled catalog or signed cache, --version X.Y.Z to pin it."
+			text += "\n\nThe bundled catalog provides hf-assistant. Use --offline for the bundled catalog or signed cache, --version X.Y.Z to pin it." +
+				"\nUse one installer per skills directory. If switching from npx skills, back up local edits and remove the old entry with npx skills first."
 		case "skills update":
-			text += "\n\nCheck or update skills independently of the hf executable. --rollback restores the previous local copy."
+			text += "\n\nCheck or update skills independently of the hf executable. Preview added and removed entries with --dry-run. --rollback restores the previous local copy." +
+				"\nBack up local edits outside the skills directory before resolving conflicts."
 		case "skills uninstall":
 			text += "\n\nRemove unmodified managed files only. Resolve local edits first."
 		case "make command":
