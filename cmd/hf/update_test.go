@@ -16,6 +16,7 @@ const mainBuild = "v0.0.0-20261228063122-c4198228852f"
 
 func TestUpdateOptions(t *testing.T) {
 	for _, args := range [][]string{
+		{"--direct", "--rollback"}, {"--direct=false"}, {"--direct", "--json"},
 		{"--force", "--check"}, {"--force", "--rollback"}, {"--force=false"}, {"--force", "--json"},
 		{"-f", "--check"}, {"--rollback", "-f"}, {"-f=false"}, {"-f", "--json"},
 		{"--json"}, {"--check", "--rollback"}, {"--rollback", "--channel", "stable"},
@@ -33,6 +34,65 @@ func TestUpdateOptions(t *testing.T) {
 		{"--version=v1.2.0-beta.1"}, {"--channel=stable"}, {"--check", "--channel", "main"}} {
 		if _, err := parseUpdate(args); err != nil {
 			t.Errorf("%v: %v", args, err)
+		}
+	}
+}
+
+func TestUpdateDirect(t *testing.T) {
+	for _, args := range [][]string{nil, {"--check", "--json"}, {"--channel", "main"}, {"-f", "--channel=stable"}, {"--version", mainBuild}} {
+		opts, err := parseUpdate(append(args, "--direct"))
+		if err != nil || !opts.direct {
+			t.Errorf("--direct with %v: %+v, %v", args, opts, err)
+		}
+	}
+	for _, tc := range []struct {
+		proxy, bypass string
+		hint          bool
+	}{
+		{"https://example.org,direct", "", true},
+		{"file:///tmp/proxy|off", "none", true},
+		{" , https://example.org |direct", "example.org,github.com/hyperf/*", false},
+		{"https://example.org", hf.Framework, false},
+		{"direct", "", false},
+		{" off |https://example.org", "none", false},
+		{"", "", false},
+	} {
+		p := updateProxy{GOPROXY: tc.proxy, GONOPROXY: tc.bypass}
+		if p.mayProxyHF() != tc.hint {
+			t.Errorf("unexpected proxy hint for %+v", tc)
+		}
+	}
+}
+
+func TestUpdateProxySettings(t *testing.T) {
+	dir := t.TempDir()
+	env := filepath.Join(dir, "goenv")
+	t.Setenv("GOENV", env)
+	t.Setenv("GOSUMDB", "sum.golang.org")
+	t.Setenv("GONOSUMDB", "private.example")
+	for _, name := range []string{"GONOPROXY", "GOPRIVATE", "GOPROXY"} {
+		t.Setenv(name, "")
+	}
+	for _, tc := range []struct{ setting, want string }{
+		{"", hf.Framework + ",private.example"},
+		{"GONOPROXY=none\n", hf.Framework + ",none"},
+		{"GONOPROXY=internal.example,git.example/*\n", hf.Framework + ",internal.example,git.example/*"},
+		{"GONOPROXY=github.com/hyperf/*\n", "github.com/hyperf/*"},
+	} {
+		config := "GOPRIVATE=private.example\nGOPROXY=file:///proxy,off\n" + tc.setting
+		if err := os.WriteFile(env, []byte(config), 0600); err != nil {
+			t.Fatal(err)
+		}
+		p, err := readUpdateProxy(t.Context(), dir)
+		if err != nil || p.directHF() != tc.want || p.GOPROXY != "file:///proxy,off" {
+			t.Fatalf("effective Go configuration: got %+v, %v, expected %q", p, err, tc.want)
+		}
+		out, err := updateGo(t.Context(), dir, p.directHF(), nil, "env", "GOPROXY", "GONOPROXY", "GOSUMDB", "GONOSUMDB")
+		if err != nil || string(out) != "file:///proxy,off\n"+tc.want+"\nsum.golang.org\nprivate.example\n" {
+			t.Fatalf("unexpected child proxy or checksum settings: %q, %v", out, err)
+		}
+		if b, err := os.ReadFile(env); err != nil || string(b) != config || os.Getenv("GONOPROXY") != "" {
+			t.Fatal("overwrote Go configuration")
 		}
 	}
 }
@@ -141,7 +201,7 @@ func TestUpdateInvocation(t *testing.T) {
 func TestUpdateGoCanceled(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
-	if _, err := updateGo(ctx, t.TempDir(), nil, "list", "-m"); !errors.Is(err, context.Canceled) {
+	if _, err := updateGo(ctx, t.TempDir(), "", nil, "list", "-m"); !errors.Is(err, context.Canceled) {
 		t.Fatal(err)
 	}
 }
