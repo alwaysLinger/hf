@@ -4,7 +4,6 @@ import (
 	"bufio"
 	"bytes"
 	"context"
-	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -12,11 +11,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"os/exec"
-	"path/filepath"
-	"regexp"
-	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -27,50 +22,10 @@ import (
 	"github.com/hyperf/hf/telemetry"
 )
 
-const (
-	consulService = "PricingService"
-	consulMethod  = "/pricing/quote"
-	consulOrder   = "18446744073709551615"
-	consulAmount  = "1234567890123456.7890"
-)
-
-type consulQuote struct {
-	ID     string `json:"id"`
-	Amount string `json:"amount"`
-}
-
-type consulResult struct {
-	ID     string `json:"id"`
-	Amount string `json:"amount"`
-	Node   string `json:"node"`
-}
-
 type consulFixture struct {
-	t                   *testing.T
-	origin, php, suffix string
-	agent               *http.Client
-	registry            *discovery.Consul
-	badPort             int
-}
-
-func (f *consulFixture) key(id string) string { return id + "-" + f.suffix }
-
-func (f *consulFixture) check(err error) {
-	f.t.Helper()
-	if err != nil {
-		f.t.Fatal(err)
-	}
-}
-
-func (f *consulFixture) get(path string, dst any) {
-	f.t.Helper()
-	res, err := f.agent.Get(f.origin + path)
-	f.check(err)
-	defer res.Body.Close()
-	if res.StatusCode != http.StatusOK {
-		f.t.Fatalf("%s: %s", path, res.Status)
-	}
-	f.check(json.NewDecoder(res.Body).Decode(dst))
+	*registryFixture
+	registry *discovery.Consul
+	badPort  int
 }
 
 // Check even critical and wrong-protocol registrations, including after the
@@ -82,7 +37,7 @@ func (f *consulFixture) checkEmpty() {
 		f.t.Fatal("invalid agent service list")
 	}
 	for id, entry := range entries {
-		if entry.Service == consulService {
+		if entry.Service == pricingService {
 			f.t.Fatalf("unexpected registration %s", id)
 		}
 	}
@@ -116,7 +71,7 @@ func (f *consulFixture) await(id string, port int) {
 			}
 			Checks []struct{ ServiceID, Type, Status string }
 		}
-		f.get("/v1/health/service/"+consulService, &entries)
+		f.get("/v1/health/service/"+pricingService, &entries)
 		got := make(map[string]record)
 		for _, entry := range entries {
 			s := entry.Service
@@ -130,7 +85,7 @@ func (f *consulFixture) await(id string, port int) {
 			}
 		}
 		if len(entries) == len(want) && maps.Equal(got, want) {
-			f.t.Logf("Consul %s: %+v", consulService, got)
+			f.t.Logf("Consul %s: %+v", pricingService, got)
 			return
 		}
 		if time.Now().After(deadline) {
@@ -141,15 +96,9 @@ func (f *consulFixture) await(id string, port int) {
 }
 
 func (f *consulFixture) command(ctx context.Context, role, node string) *exec.Cmd {
-	cmd := exec.CommandContext(ctx, f.php, "-d", "swoole.use_shortname=Off", "testdata/consul.php", role, f.origin, consulService, node)
+	cmd := exec.CommandContext(ctx, f.php, "-d", "swoole.use_shortname=Off", "testdata/consul.php", role, f.origin, pricingService, node)
 	cmd.WaitDelay = time.Second
 	return cmd
-}
-
-type phpReport struct {
-	Node string
-	IDs  []string
-	Port int
 }
 
 // Keep withdrawn servers listening through the empty and recovery phases.
@@ -161,42 +110,12 @@ func (f *consulFixture) server(node string) (int, func()) {
 	cmd := f.command(ctx, "server", node)
 	id := f.key("php-" + node)
 	cmd.Args = append(cmd.Args, id)
-	var log bytes.Buffer
-	cmd.Stderr = &log
-	in, err := cmd.StdinPipe()
-	f.check(err)
-	out, err := cmd.StdoutPipe()
-	f.check(err)
-	f.check(cmd.Start())
-	lines := bufio.NewScanner(out)
-	var ready phpReport
-	t.Cleanup(func() {
-		_, _ = in.Write([]byte("quit\n"))
-		in.Close()
-		var report phpReport
-		ok := lines.Scan() && json.Unmarshal(lines.Bytes(), &report) == nil
-		var extra []string
-		for lines.Scan() {
-			extra = append(extra, lines.Text())
-		}
-		err := cmd.Wait()
-		var ids []string
-		if node != "bad" {
-			ids = []string{"go-" + node + "-1", "go-" + node + "-2"}
-		}
-		if err != nil || lines.Err() != nil || !ok || len(extra) > 0 || log.Len() > 0 || report.Node != node || report.Port != ready.Port || !slices.Equal(report.IDs, ids) {
-			t.Errorf("PHP %s: exit=%v scan=%v report=%+v extra=%v stderr=%s", node, err, lines.Err(), report, extra, log.String())
-		} else {
-			t.Logf("PHP received %+v", report)
-		}
-	})
-	// Deregister even if PHP exits after registration but before signalling readiness.
-	withdraw := sync.OnceFunc(func() { f.withdraw(id, ready.Port) })
+	ready := f.startPHP(cmd, node)
+	var port int
+	withdraw := sync.OnceFunc(func() { f.withdraw(id, port) })
 	t.Cleanup(withdraw)
-	if !lines.Scan() || json.Unmarshal(lines.Bytes(), &ready) != nil || ready.Port <= 0 || ready.Port > 65535 {
-		t.Fatalf("PHP %s did not start: %q", node, lines.Text())
-	}
-	return ready.Port, withdraw
+	port = ready()
+	return port, withdraw
 }
 
 func (f *consulFixture) withdraw(id string, port int) {
@@ -206,7 +125,7 @@ func (f *consulFixture) withdraw(id string, port int) {
 		Meta                 map[string]string
 	}
 	f.get("/v1/agent/service/"+id, &s)
-	if s.ID != id || s.Service != consulService || s.Address != "127.0.0.1" || s.Meta["Protocol"] != "jsonrpc-http" || (port != 0 && s.Port != port) {
+	if s.ID != id || s.Service != pricingService || s.Address != "127.0.0.1" || s.Meta["Protocol"] != "jsonrpc-http" || (port != 0 && s.Port != port) {
 		f.t.Errorf("refusing to withdraw unexpected Consul registration %+v", s)
 		return
 	}
@@ -219,17 +138,10 @@ func (f *consulFixture) withdraw(id string, port int) {
 
 func newConsulFixture(t *testing.T) *consulFixture {
 	t.Helper()
-	if os.Getenv("HF_CONSUL_INTEROP") != "1" {
-		t.Skip("requires disposable Consul and Hyperf runtime")
-	}
-	origin, home := os.Getenv("M5_DISCOVERY_CONSUL"), os.Getenv("HYPERF_PHP_HOME")
-	if !regexp.MustCompile(`^http://127\.0\.0\.1:[1-9][0-9]{0,4}$`).MatchString(origin) || !filepath.IsAbs(home) {
-		t.Fatal("expected loopback Consul and an absolute HYPERF_PHP_HOME")
-	}
-	agent := &http.Client{Timeout: 3 * time.Second, Transport: new(http.Transport), CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	t.Cleanup(agent.CloseIdleConnections)
+	base := newRegistryFixture(t, "HF_CONSUL_INTEROP", "M5_DISCOVERY_CONSUL")
+	origin, agent := base.origin, base.agent
 	r, err := discovery.NewConsul(discovery.Config{Endpoint: origin})
-	f := &consulFixture{t: t, suffix: rand.Text(), origin: origin, php: filepath.Join(home, "bin", "php"), registry: r, agent: agent}
+	f := &consulFixture{registryFixture: base, registry: r}
 	f.check(err)
 	var self struct{ Config struct{ NodeName string } }
 	f.get("/v1/agent/self", &self)
@@ -255,7 +167,7 @@ func newConsulFixture(t *testing.T) *consulFixture {
 	}
 	other, err := discovery.NewConsul(discovery.Config{Endpoint: origin, Protocol: "multiplex.default"})
 	f.check(err)
-	tcp := discovery.Instance{Service: consulService, ID: f.key("go-tcp"), Node: discovery.Node{URL: url}}
+	tcp := discovery.Instance{Service: pricingService, ID: f.key("go-tcp"), Node: discovery.Node{URL: url}}
 	reg, err := discovery.RegisterGroup(t.Context(), other, []discovery.Instance{tcp})
 	f.check(err)
 	t.Cleanup(func() { f.check(reg.Close()) })
@@ -269,21 +181,21 @@ func TestHyperfConsulClient(t *testing.T) {
 		srv, err := NewServer(3*time.Second, nil)
 		f.check(err)
 		var calls atomic.Int32
-		f.check(Register(srv, consulMethod, func(ctx context.Context, p consulQuote) (consulResult, error) {
+		f.check(Register(srv, pricingMethod, func(ctx context.Context, p pricingQuote) (pricingResult, error) {
 			n := calls.Add(1)
 			id := telemetry.Current(ctx).RequestID
-			wantID := consulOrder
+			wantID := pricingOrder
 			if n == 2 {
 				wantID = "404"
 			}
-			if n > 2 || id != fmt.Sprintf("php-%s-%d", node, n) || p != (consulQuote{wantID, consulAmount}) {
+			if n > 2 || id != fmt.Sprintf("php-%s-%d", node, n) || p != (pricingQuote{wantID, pricingAmount}) {
 				t.Errorf("Go %s call %d: %s %+v", node, n, id, p)
 			}
 			t.Logf("Go %s received request=%s %+v", node, id, p)
 			if p.ID == "404" {
-				return consulResult{}, &Error{Code: 404, Message: "Order missing"}
+				return pricingResult{}, &Error{Code: 404, Message: "Order missing"}
 			}
-			return consulResult{p.ID, p.Amount, node}, nil
+			return pricingResult{p.ID, p.Amount, node}, nil
 		}))
 		mux := http.NewServeMux()
 		mux.Handle("POST /{$}", srv)
@@ -296,7 +208,7 @@ func TestHyperfConsulClient(t *testing.T) {
 		})
 		ctx, cancel := context.WithCancel(t.Context())
 		t.Cleanup(cancel)
-		v := discovery.Instance{ID: f.key("go-" + node), Service: consulService, Node: discovery.Node{URL: host.URL}}
+		v := discovery.Instance{ID: f.key("go-" + node), Service: pricingService, Node: discovery.Node{URL: host.URL}}
 		reg, err := discovery.RegisterGroup(ctx, f.registry, []discovery.Instance{v})
 		f.check(err)
 		t.Cleanup(func() { f.check(reg.Close()) })
@@ -355,7 +267,7 @@ func TestHyperfConsulClient(t *testing.T) {
 
 	// The second key is occupied. Roll back the first registration without
 	// disturbing the independently owned B or the two control registrations.
-	first := discovery.Instance{ID: f.key("go-transient"), Service: consulService, Node: discovery.Node{URL: fmt.Sprintf("http://127.0.0.1:%d", b)}}
+	first := discovery.Instance{ID: f.key("go-transient"), Service: pricingService, Node: discovery.Node{URL: fmt.Sprintf("http://127.0.0.1:%d", b)}}
 	occupied := first
 	occupied.ID = f.key("go-B")
 	reg, err := discovery.RegisterGroup(t.Context(), f.registry, []discovery.Instance{first, occupied})
@@ -377,17 +289,17 @@ func TestHyperfConsulServer(t *testing.T) {
 	// No stale allowance in this consumer. The pool retains the last good
 	// snapshot on lookup errors, so callers must gate sends on Refresh.
 	invoke := func(reg discovery.Resolver, id, order string) (Reply, error) {
-		if err := pool.Refresh(ctx, reg, consulService); err != nil {
+		if err := pool.Refresh(ctx, reg, pricingService); err != nil {
 			return Reply{}, err
 		}
 		req := telemetry.With(ctx, telemetry.Meta{RequestID: id})
-		return client.CallWithPool(req, Call{Method: consulMethod, Params: consulQuote{order, consulAmount}}, pool, nil)
+		return client.CallWithPool(req, Call{Method: pricingMethod, Params: pricingQuote{order, pricingAmount}}, pool, nil)
 	}
 	call := func(node string, port int) {
 		f.await("php-"+node, port)
-		reply, err := invoke(f.registry, "go-"+node+"-1", consulOrder)
-		var got consulResult
-		if err != nil || pool.Len() != 1 || json.Unmarshal(reply.Result, &got) != nil || got != (consulResult{consulOrder, consulAmount, node}) {
+		reply, err := invoke(f.registry, "go-"+node+"-1", pricingOrder)
+		var got pricingResult
+		if err != nil || pool.Len() != 1 || json.Unmarshal(reply.Result, &got) != nil || got != (pricingResult{pricingOrder, pricingAmount, node}) {
 			t.Fatalf("quote: %+v %v", reply, err)
 		}
 		_, err = invoke(f.registry, "go-"+node+"-2", "404")
@@ -403,13 +315,13 @@ func TestHyperfConsulServer(t *testing.T) {
 	transport := &http.Transport{DialContext: func(context.Context, string, string) (net.Conn, error) { return nil, offline }}
 	unavailable, err := discovery.NewConsul(discovery.Config{Endpoint: f.origin, Client: &http.Client{Transport: transport}})
 	f.check(err)
-	if _, err := invoke(unavailable, "go-offline", consulOrder); !errors.Is(err, offline) || pool.Len() != 1 {
+	if _, err := invoke(unavailable, "go-offline", pricingOrder); !errors.Is(err, offline) || pool.Len() != 1 {
 		t.Fatalf("failed discovery: %v nodes=%d", err, pool.Len())
 	}
 	t.Log("injected Consul dial failure: retained A, stale budget zero, no send")
 	withdraw()
 	f.await("", 0)
-	if _, err := invoke(f.registry, "go-empty", consulOrder); !errors.Is(err, discovery.ErrNoNodes) || pool.Len() != 0 {
+	if _, err := invoke(f.registry, "go-empty", pricingOrder); !errors.Is(err, discovery.ErrNoNodes) || pool.Len() != 0 {
 		t.Fatalf("valid empty discovery: %v nodes=%d", err, pool.Len())
 	}
 	b, _ := f.server("B")

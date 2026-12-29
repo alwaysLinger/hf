@@ -66,9 +66,9 @@ services-nacos:
 services-consul:
 	bash .github/checks/services/services-check.sh consul
 
-.PHONY: consul-interop
-consul-interop:
-	bash .github/checks/services/consul-interop.sh
+.PHONY: consul-interop nacos-interop
+consul-interop nacos-interop:
+	bash .github/checks/services/rpc-php-runtime.sh bash .github/checks/services/registry-interop.sh $(@:-interop=)
 
 .PHONY: multiplex-interop
 multiplex-interop:

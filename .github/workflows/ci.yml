@@ -319,8 +319,12 @@ jobs:
           cache: false
       - run: bash .github/checks/messaging/jobs-brokers.sh
 
-  consul-interop:
-    name: PHP Hyperf / bidirectional JSON-RPC through Consul
+  registry-interop:
+    name: PHP Hyperf / bidirectional JSON-RPC through ${{ matrix.registry }}
+    strategy:
+      fail-fast: false
+      matrix:
+        registry: [consul, nacos]
     if: >-
       github.event_name != 'workflow_dispatch' ||
       inputs.suite == 'all' || inputs.suite == 'php' ||
@@ -337,9 +341,10 @@ jobs:
           cache: false
       - name: Run the PHP client and server against Go with the race detector
         run: |
-          export HYPERF_PHP_HOME="$RUNNER_TEMP/hf-consul"
+          export HYPERF_PHP_HOME="$RUNNER_TEMP/hf-registry"
+          export PATH="$JAVA_HOME_21_X64/bin:$PATH"
           bash archive/m2/verify/php-runtime/setup.sh
-          make consul-interop
+          make ${{ matrix.registry }}-interop
 
   multiplex-interop:
     name: PHP Hyperf / multiplex.default and typed JSON-RPC
