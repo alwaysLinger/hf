@@ -7,6 +7,8 @@ import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
+from calibration import frame_gaps
+
 
 HERE = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location("calibration", HERE / "prepare-calibration.py")
@@ -51,6 +53,37 @@ class Inputs(unittest.TestCase):
         self.assertIs(protocol["require_nonempty"], True)
         self.assertEqual(protocol["min_coverage_percent"], 80)
         self.assertEqual(protocol["diagnostic_only"]["profiles"], ["k2", "k4", "k6"])
+
+
+class MissingFrames(unittest.TestCase):
+    frames = [(1, 1, 0), (5, 2, 1), (32, 3, 23), (36, 1, 0)]
+
+    def test_between_scans_and_overrun(self):
+        gap = frame_gaps.explain(self.frames, (1, 3), 7, 32)
+        self.assertEqual(gap["reason"], "between_scans")
+        self.assertEqual((gap["previous_seq"], gap["next_seq"], gap["start_gap_ns"]), (1, 2, 27))
+        self.assertEqual((gap["previous_end_ns"], gap["next_start_ns"], gap["next_late_ns"]), (0, 25, 23))
+        self.assertEqual(frame_gaps.explain(self.frames, (1, 3), 7, 34)["reason"], "scan_crosses_end")
+
+    def test_partial_frame_at_start(self):
+        self.assertEqual(frame_gaps.explain(self.frames, (1, 3), 6, 31)["reason"], "scan_crosses_start")
+
+    def test_generation_and_exact_boundaries(self):
+        self.assertEqual(frame_gaps.explain(self.frames, (1, 2), 32, 35)["reason"], "outside_generation")
+        with self.assertRaisesRegex(ValueError, "complete"):
+            frame_gaps.explain(self.frames, (1, 3), 32, 35)
+        for bounds in ((0, 2), (8, 7), (7, 37)):
+            with self.assertRaises(ValueError):
+                frame_gaps.explain(self.frames, (1, 3), *bounds)
+
+    def test_reject_tampering_and_formal_input(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "summary.json"
+            path.write_bytes(b'{"diagnostic_only":false}')
+            with self.assertRaisesRegex(ValueError, "independent"):
+                frame_gaps.analyze(path.parent, digest(path.read_bytes()))
+            with self.assertRaisesRegex(ValueError, "unverified"):
+                frame_gaps.analyze(path.parent, "0"*64)
 
 
 class Restoration(unittest.TestCase):
