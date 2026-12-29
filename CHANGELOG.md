@@ -4,6 +4,7 @@
 
 以下功能需要使用当前主线源码，未包含在 `v0.1.0-beta.1` 候选包内。
 
+- PHP Hyperf 的 `multiplex.default` 现在会在公开业务错误中保留处理器显式返回的[上下文](https://github.com/hyperf/hf-docs/blob/main/services/rpc.md#业务错误上下文与协议迁移)。`rpc.NewMultiplexServerWithOptions` 可按需兼容旧请求格式、映射协议错误，默认校验保持不变。
 - `hf update` 遇到迁移前 `src/cmd/hf` 入口的备份时，会提示[核对并另存旧备份](https://github.com/hyperf/hf-docs/blob/main/quick-start/cli.md#另存旧入口的备份)，保留原文件。更新在替换前再次检查备份，回滚仍只接受当前入口。
 - [`hf update --direct`](https://github.com/hyperf/hf-docs/blob/main/quick-start/cli.md#直连复核主线版本) 支持单次直连 HF 源仓库检查或安装。通过代理检查主线且未发现更新时，文本输出提示缓存可能滞后。`--json` 字段、其他依赖的代理设置和校验策略保持不变。
 - [HF Skills 1.1.1](skills/hf-framework/SKILL.md) 的源码移到根目录 `skills/`，可用 `hf skills` 管理，也可[通过 npx 安装](https://github.com/hyperf/hf-docs/blob/main/quick-start/skills.md#使用-npx-安装)。旧 CLI 无法从新目录在线更新，请先升级 CLI。已有受管安装可原地升级。

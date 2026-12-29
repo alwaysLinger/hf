@@ -38,8 +38,16 @@ func TestHyperfMultiplexClient(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.Handle("/example/fail", func(context.Context, MultiplexRequest) (MultiplexResult, error) {
-		return MultiplexResult{}, &Error{Code: 404, Message: "Missing", Data: json.RawMessage(`{"reason":"absent"}`)}
+	if err := s.Handle("/example/fail", func(_ context.Context, r MultiplexRequest) (MultiplexResult, error) {
+		var meta map[string]string
+		if json.Unmarshal(r.Context, &meta) != nil || meta["extra"] != "omit" {
+			return MultiplexResult{}, &Error{Code: InvalidParams, Message: "Unexpected context"}
+		}
+		raw, err := json.Marshal(map[string]string{"trace": meta["trace"]})
+		if err != nil {
+			return MultiplexResult{}, err
+		}
+		return MultiplexResult{Context: raw}, &Error{Code: 404, Message: "Missing", Data: json.RawMessage(`{"reason":"absent"}`)}
 	}); err != nil {
 		t.Fatal(err)
 	}
