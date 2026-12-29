@@ -1,0 +1,34 @@
+# 注册任务与可靠消费
+
+异步发送订单通知？代理选型选 [hf-brokers](hf-brokers.md)。
+
+Dispatch HF jobs, handle retries and reconcile dead letters.
+
+## 实施步骤
+
+1. `hf make job welcome` 和 `hf make consumer inbox` 分别看任务声明及消费入口，`hf list --app` 核对项目命令。普通 `jobs publish` 配 `jobs work`，需持久化尝试次数及死信时用 `jobs dispatch` 配 `jobs run`。接受入队与处理完成分开报告。
+2. 业务提交后才返回 nil，永久错误用 `queue.Permanent(err)`。同一 ID 加业务内容校验去重，重放前核实外部结果。同步等待任务时可共享 `queue.NewPartitions(8)` 限制同键并发，只在进程内互斥，碰撞不保证顺序。
+
+## 核验
+
+在目标版本运行 `go doc github.com/hyperf/hf/queue.NewPartitions`，核对进程内分区并发限制，另查实际消费命令。
+
+## 场景一 · 重复通知
+
+- 前置 含 queue 的独立副本，执行过 `hf make service greeting` 并构建，独享 Redis 前缀。
+- 操作 在单独终端启动 `./dist/app jobs run`，两次执行 `./dist/app job greeting order-1 hello | ./dist/app jobs dispatch`，查询 `./dist/app jobs status order-1`。
+- 预期 核对同 ID 记录、最终 done 和消费进程目录内的结果。业务唯一键另验。出现重复副作用时按 [hf-queue-recovery](hf-queue-recovery.md) 对账。
+- 失败与清理 终止消费者并等待排空，清除测试前缀及结果文件。
+
+## 场景二 · 毒消息与退出
+
+- 前置 可靠队列中有合成任务，处理器可返回永久错误或阻塞等待取消。
+- 操作 投递失败样本，查 `./dist/app jobs dead`，向阻塞处理中的消费者发送 SIGTERM。
+- 预期 永久失败入死信，取消能退出，未确认工作可按状态与代次追查。
+- 失败与清理 不直接重放。核实副作用和当前代次，恢复处理器，清理隔离任务。
+
+## PHP 对照边界
+
+- 部分迁移 · `hyperf/async-queue`
+
+主线手册 · [异步队列](https://github.com/hyperf/hf-docs/blob/main/services/queue.md)

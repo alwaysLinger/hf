@@ -270,7 +270,11 @@ func runSkills(ctx context.Context, w io.Writer, args []string, client *http.Cli
 	var out strings.Builder
 	fmt.Fprintf(&out, "HF skills %s (%s, %s) %s\n", report.Status, report.Scope, report.Agent, report.Root)
 	if report.InstalledVersion != "" {
-		fmt.Fprintf(&out, "installed %s (%d skills)", report.InstalledVersion, len(report.Names))
+		unit := "skills"
+		if len(report.Names) == 1 {
+			unit = "skill"
+		}
+		fmt.Fprintf(&out, "installed %s (%d %s)", report.InstalledVersion, len(report.Names), unit)
 		if report.Pinned {
 			out.WriteString(" [pinned]")
 		}

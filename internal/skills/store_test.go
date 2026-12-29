@@ -288,6 +288,10 @@ func TestStoreConflicts(t *testing.T) {
 				if err == nil || len(state.Conflicts) == 0 {
 					t.Fatalf("dry=%t accepted conflict %+v (%v)", dry, state, err)
 				}
+				if scenario == "unknown skill" && (!slices.Equal(state.Conflicts, []string{"hf-demo"}) ||
+					strings.Count(err.Error(), "unmanaged directory") != 1 || len(state.Changes) != len(b.Files)) {
+					t.Fatalf("expected one directory conflict and a full plan, got %+v (%v)", state, err)
+				}
 			}
 			if !bytes.Equal(storeFile(t, external, storeSkill), a.Files[storeSkill]) {
 				t.Fatal("wrote outside installation")

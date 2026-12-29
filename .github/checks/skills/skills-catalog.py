@@ -11,6 +11,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 CATALOG = ROOT / "internal/skills/catalog"
 DATA = CATALOG.parent / "testdata"
+ENTRY = "hf-framework/SKILL.md"
+EXAMPLES = ("project", "http", "database", "queue", "testing")
 HANDBOOK = "https://github.com/hyperf/hf-docs/blob/main/"
 
 
@@ -63,52 +65,85 @@ def identifiers(package):
     return words
 
 
+def reference(key):
+    return CATALOG / "hf-framework" / "references" / (key + ".md")
+
+
+def title(page):
+    heading = read(page).split("\n", 1)[0]
+    require(re.fullmatch(r"# [^\[\]#<>]+", heading), f"missing or unsafe title in {page.name}")
+    return heading[2:]
+
+
+def local_links(text, known, origin):
+    for target in re.findall(r"\]\((.*?)\)", text):
+        if not target.startswith(HANDBOOK):
+            require(target in known, f"{origin}: missing or unsafe link {target}")
+
+
+def render(matrix):
+    template = read(CATALOG.parent / "SKILL.md.tmpl")
+    groups = {}
+    for name, item in matrix.items():
+        link = f"[{name} · {title(reference(name))}](references/{name}.md)"
+        groups.setdefault(item["group"], []).append(f"- {link}")
+    topics = ["### " + group + "\n\n" + "\n".join(links) for group, links in groups.items()]
+    examples = []
+    for name in EXAMPLES:
+        key = "example-" + name
+        page = reference(key)
+        require(re.search(r"^(?:~~~|```)(?:go|sh|bash)$", read(page), re.M), f"missing example in {key}")
+        examples.append(f"- [{title(page)}](references/{key}.md)")
+    for marker, blocks in (("{{topics}}", "\n\n".join(topics)), ("{{examples}}", "\n".join(examples))):
+        require(template.count(marker) == 1, f"expected one {marker} marker")
+        template = template.replace(marker, blocks)
+    match = re.fullmatch(r"---\nname: hf-framework\ndescription: ([^\n]+)\n---\n\n# (.+)", template, re.S)
+    require(match, "hf-framework front matter")
+    description, body = match.groups()
+    require(len(description) <= 1024 and not re.search(r": | #|[<>]", description), "description")
+    require("github.com/hyperf/hf" in description and "仅在" in description, "missing HF boundary")
+    for term in ("AGENTS.md", "go.mod", "hf list --json", "勿手改生成物", "授权", "秘密", "最小复现"):
+        require(term in body, f"missing safety instruction {term}")
+    return template
+
+
 def check(name, item, matrix, status, scenarios):
     def verify(condition, reason):
         require(condition, f"{name} {reason}")
 
-    directory = CATALOG / name
-    verify(re.fullmatch("hf-[a-z-]+", name), "name")
-    verify(not directory.is_symlink() and not (directory / "references").is_symlink(), "symlink")
-    guide = read(directory / "SKILL.md")
-    cases = read(directory / "references/checks.md")
-    match = re.fullmatch(r"---\nname: " + name + r"\ndescription: ([^\n]+)\n---\n\n# (.+)", guide, re.S)
-    verify(match, "front matter")
-    description, body = match.groups()
-    verify(len(description) <= 1024 and not re.search(r": | #|[<>]", description), "description")
+    guide = read(reference(name))
     verify(re.search("[一-龥]", item["zh"]) and re.search("[A-Za-z]+ [A-Za-z]+", item["en"]), "languages")
-    for field in ("zh", "en", "exclude"):
-        verify(item[field] and item[field] in description, f"missing prompt {field}")
     adjacent = re.findall(r"hf-[a-z-]+", item["exclude"])
     verify(len(adjacent) == 1 and adjacent[0] in matrix and adjacent[0] != name, "routing")
-    verify(item["negative"] == matrix[adjacent[0]]["zh"] and item["negative"] not in description,
+    other = adjacent[0]
+    alternative = item["exclude"].replace(other, f"[{other}]({other}.md)")
+    for prompt in (item["zh"], item["en"], alternative):
+        verify(prompt and prompt in guide, f"missing prompt {prompt}")
+    verify(item["negative"] == matrix[other]["zh"] and item["negative"] not in guide,
            "negative task must belong to the indicated alternative")
-    verify(description.startswith("仅适用于 Go 框架 HF。"), "missing HF boundary")
     topics = item["topics"] + (["quick-start/skills"] if name == "hf-cli" else [])
-    links = ["references/checks.md"] + [f"{HANDBOOK}{topic}.md" for topic in topics]
-    verify(re.findall(r"\]\((.*?)\)", guide + cases) == links, "references")
-    verify(180 <= len(body) <= 3000, "guide length")
-    for term in ("AGENTS.md", "go.mod", "hf list --json", "勿手改生成物", "授权", "秘密", "最小复现"):
-        verify(term in body, f"missing safety instruction {term}")
-    for line in (guide + cases).splitlines():
+    links = [link for link in re.findall(r"\]\((.*?)\)", guide) if link.startswith(HANDBOOK)]
+    verify(links == [f"{HANDBOOK}{topic}.md" for topic in topics], "handbook references")
+    verify(guide.count("## 实施步骤\n") == guide.count("## 核验\n") == 1, "instructions and verification")
+    for line in guide.splitlines():
         verify(line.count("`") % 2 == 0 and line.rstrip() == line, "format " + line)
     for command in item["commands"]:
-        verify(re.search(r"`hf " + re.escape(command) + r"(?: |`)", guide + cases), command)
+        verify(re.search(r"`hf " + re.escape(command) + r"(?: |`)", guide), command)
     for component in item["components"]:
         verify(any(line.startswith("- " + status[component] + " · ") and f"`hyperf/{component}`" in line
-                   for line in cases.splitlines()), component)
-    for target in re.findall(r"go doc github.com/hyperf/hf/([a-zA-Z0-9/.-]+)", guide + cases):
+                   for line in guide.splitlines()), component)
+    for target in re.findall(r"go doc github.com/hyperf/hf/([a-zA-Z0-9/.-]+)", guide):
         pkg, *names = target.split(".")
         package = ROOT / pkg
         verify(package.is_dir(), f"unknown package {pkg}")
         verify(all(part in identifiers(package) for part in names), f"missing doc target {target}")
-    for code in re.findall(r"`([^`\n]+)`", guide + cases):
+    for code in re.findall(r"`([^`\n]+)`", guide):
         for pkg, symbol in re.findall(r"\b([a-z]+)\.([A-Z]\w+)", code):
             package = ROOT / pkg
             if package.is_dir():
                 verify(symbol in identifiers(package), f"missing identifier {pkg}.{symbol}")
-    sections = re.split(r"^## 场景[一二] · ", cases, flags=re.M)
-    verify(len(sections) == 3 and "## 场景一" in cases and "## 场景二" in cases, "two scenarios")
+    sections = re.split(r"^## 场景[一二] · ", guide, flags=re.M)
+    verify(len(sections) == 3 and "## 场景一" in guide and "## 场景二" in guide, "two scenarios")
     for section in sections[1:]:
         fields = re.findall(r"^- (前置|操作|预期|失败与清理) (.+)$", section, re.M)
         verify([label for label, _ in fields] == ["前置", "操作", "预期", "失败与清理"], "steps")
@@ -118,10 +153,13 @@ def check(name, item, matrix, status, scenarios):
         scenarios.add(action)
 
 
-def manifest(paths, write):
+def manifest(paths, write, entry=None):
     version = read(CATALOG.parent / "catalog.version").strip()
     require(re.fullmatch(r"(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}", version), "version")
-    files = {path: sha256((CATALOG / path).read_bytes()).hexdigest() for path in sorted(paths)}
+    files = {}
+    for name in sorted(paths):
+        content = entry.encode() if name == ENTRY and entry is not None else (CATALOG / name).read_bytes()
+        files[name] = sha256(content).hexdigest()
     # Match skills.ManifestDigest, including the order of the two JSON fields.
     index = dict(version=version, files=files)
     index["digest"] = sha256(json.dumps(index, separators=(",", ":")).encode()).hexdigest()
@@ -129,11 +167,17 @@ def manifest(paths, write):
     expected = json.dumps(index, sort_keys=True, indent=2) + "\n"
     if write:
         require(not path.is_symlink(), "unsafe manifest.json")
-        if path.exists():
+        if path.exists() and read(path) != expected:
             previous = json.loads(read(path))
             require(tuple(map(int, version.split("."))) > tuple(map(int, previous["version"].split("."))),
                     "increase catalog.version before updating the manifest")
+        if entry is not None:
+            (CATALOG / ENTRY).write_text(entry, encoding="utf-8")
         path.write_text(expected, encoding="utf-8")
+    if entry is not None:
+        page = CATALOG / ENTRY
+        require(page.is_file() and page.read_bytes() == entry.encode(),
+                "generated SKILL.md differs, check sources and run --write")
     require(read(path) == expected, "manifest.json differs from bundled skills")
     print(f"Skills {version} ({len(files)} files): {index['digest']}")
 
@@ -141,7 +185,7 @@ def manifest(paths, write):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manual", type=Path, help="also check a local hf-docs checkout")
-    parser.add_argument("--write", action="store_true", help="refresh the manifest after a version bump")
+    parser.add_argument("--write", action="store_true", help="regenerate the entry and manifest after a version bump")
     args = parser.parse_args()
     matrix = json.loads(read(DATA / "routing.json"))
     groups = Counter(item["group"] for item in matrix.values())
@@ -150,16 +194,26 @@ def main():
         require(len({item[language] for item in matrix.values()}) == 48, f"duplicate {language} prompt")
     status = inventory(matrix, args.manual)
     require(CATALOG.is_dir() and not CATALOG.is_symlink(), "missing internal/skills/catalog")
-    require({d.name for d in CATALOG.iterdir() if d.is_dir()} == set(matrix), "skill directories")
-    files = {path.relative_to(CATALOG).as_posix() for path in CATALOG.rglob("*") if not path.is_dir()}
-    require(files == {f"{key}/{file}" for key in matrix for file in ("SKILL.md", "references/checks.md")},
-            "unexpected or missing skill file")
+    require(all(re.fullmatch("hf-[a-z-]+", k) for k in matrix), "invalid topic name")
+    refs = {f"{k}.md" for k in matrix} | {f"example-{k}.md" for k in EXAMPLES}
+    paths = {f"hf-framework/references/{name}" for name in refs}
+    actual = set()
+    for path in CATALOG.rglob("*"):
+        require(not path.is_symlink(), f"symlink in catalog: {path}")
+        if not path.is_dir():
+            actual.add(path.relative_to(CATALOG).as_posix())
+    require(actual - {ENTRY} == paths, f"unknown or missing files: {(actual - {ENTRY}) ^ paths}")
+    for path in sorted(paths):
+        local_links(read(CATALOG / path), refs, path)
+    entry = render(matrix)
+    local_links(entry, {"references/" + name for name in refs}, ENTRY)
     scenarios = set()
     for name, item in matrix.items():
         check(name, item, matrix, status, scenarios)
-    manifest(files, args.write)
-    print(f"Static coverage: {len(matrix)} skills, {len(scenarios)} scenarios, "
-          f"48 commands, 35 topics, {len(status)} components. No live scenarios or model selection tested.")
+    manifest(paths | {ENTRY}, args.write, entry)
+    print(f"hf-framework: {len(entry.encode())} entry bytes, {len(matrix)} topics, "
+          f"{len(scenarios)} scenarios, {len(EXAMPLES)} examples, 48 commands, 35 manual topics, "
+          f"{len(status)} components. Static coverage only.")
 
 
 if __name__ == "__main__":
