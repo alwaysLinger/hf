@@ -66,3 +66,7 @@ python3 -B scripts/m52-discovery.py "$work/hf"
 - Codex CLI 0.172.0-alpha.2 在临时项目和临时用户目录中分别发现 48 项，路径与完整描述一致。各自卸载后返回 0 项 HF 技能。Claude Code 只验文件布局和生命周期，未运行客户端。见[单项和组合选择差异](routing.md)。
 - Go 1.26.12 的八组离线任务覆盖订单服务、切面迁移前后审计、提交结果未知、旧值回填、发券幂等、部署入口、合成 p99 和 Socket.IO 回环。10 次 Go 测试入口全部实际运行并通过。对照原生构建和 hf 构建的入口，未使用历史二进制。数据故障与消息回执使用模拟，未实测外部系统切换、PHP 互通或助手在客户端内自主完成这些任务。
 - 按并行交付顺序，先推送技能内容、安装器与上述专项，再与 M51 合并核对两个稳定版的全仓回归及三版 Actions。线上签名渠道和全部 96 个场景的端到端验证仍有待独立安排。
+
+## 依赖清单复核
+
+[首次全仓检查](https://github.com/hyperf/hf/actions/runs/52428673182) 的核心回归在依赖清单比对处受阻。模块更新使用现有 `golang.org/x/mod/sumdb/dirhash` 核对 ZIP 的 Go 校验和。x/mod v0.30.0 的引用包数由 5 增至 6，模块版本、GoSum、LICENSE 和 PATENTS 摘要均不变。保留 [M42 固定快照](../m42/dependencies.csv)，当前[依赖清单](dependencies.csv)由 `python3 scripts/m7-licenses.py --check` 核对，仍为 34 个外部模块、CLI 1 个、44 份许可及声明文件。最终按修正后同一提交的全部必需任务验收。
