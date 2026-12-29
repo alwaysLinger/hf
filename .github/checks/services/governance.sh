@@ -7,7 +7,7 @@ case "${1:-core}" in
   core)
     python3 .github/checks/core/check-tests.py
     tests=(TestBudgetBounds TestSharedAdmission TestRetrySchedule TestWindowBreaker
-           TestWeightedRandom TestNodeRecovery TestPoolFailover TestGroupRollback)
+           TestWeightedRandom TestNodeRecovery TestPoolFailover TestPoolRefreshDuringRetry TestGroupRollback)
     packages=(./cache ./web ./governance ./discovery ./rpc)
     ;;
   live)
