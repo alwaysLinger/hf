@@ -125,6 +125,15 @@ stability-live:
 soak:
 	M18_SECONDS=10 M18_ROUNDS=10 bash .github/checks/core/soak.sh
 
+.PHONY: annotations annotations-redis
+annotations:
+	python3 -B .github/checks/application/check-annotations.py --current
+	python3 -B .github/checks/application/annotation-sources.py
+	bash .github/checks/application/annotations-php.sh
+	bash .github/checks/application/annotations-go.sh core
+annotations-redis:
+	bash .github/checks/application/annotations-go.sh redis
+
 .PHONY: parity parity-audit parity-php
 parity:
 	bash .github/checks/application/parity-core.sh

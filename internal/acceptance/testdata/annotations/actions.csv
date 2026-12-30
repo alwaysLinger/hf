@@ -1,0 +1,8 @@
+priority,package,finding,recommendation,example,cost,non_goal,acceptance
+P0,di,取消必需绑定后原生构建仍能运行，private 的保护可失效,把两条构建路径的状态和缺少强制绑定的风险纳入现有检查，先提供可选严格检查,当前用 aop.Require(aop.BindWithContext(...))，在 CI 运行 hf go test,中，需区分开发工具的普通构建与上线构建,不改变普通 Go 构建语义，不默认拒绝已有可选绑定,有 Require 时原生运行显式失败，缺少绑定的失败用例被识别，织入版本命中。无切面的旧应用保持原行为
+P0,devtool,describe aspects 只显示 weave，编译绑定存在时可能仍为空。删除目标后旧包装阻止重新生成,增加分开显示两类来源的只读诊断，报告目标、优先级和残留文件的修复方法,先看 hf describe aspects，再看 hf aop explain ./modules/catalog Reader.ReadOne,低，旧 JSON 格式需保持兼容,不直接删除用户文件，不推测运行期启用状态,双路径应用均可追溯，零声明能解释原因，重复检查零写入，旧格式快照不变
+P1,cache,PHP 的 Cacheable 能消除同键重复执行，HF 缓存需手动组织键、TTL 和失效,先用已有类型化切面做可选示例，再评估是否固化为可复用适配器,"store.Remember(ctx, key, ttl, load)，键包含租户与业务参数",中，须限制支持的返回类型并处理并发加载,不默认缓存错误、用户私有响应或有写入副作用的方法,空值、错误、取消、租户隔离、失效和同键并发逐例比较显式调用
+P1,async-queue,PHP 去掉注册后投递变成同步执行。HF 有 job 与发布 API，自动转换会改变事务和返回语义,优先提供生产者、处理者和事务 Outbox 的成对生成示例，显式标出幂等键,//hyperf:job 配合 queue.Publisher 或 outbox.Enqueue,高，消息版本和事务边界影响重放,不自动替换任意方法，不承诺外部副作用只执行一次,同键冲突、回滚、确认丢失、重复投递、处理者递归入队均有反例
+P1,rate-limit,保留限流参数但关闭注册时业务执行次数改变，HF 需显式组装治理策略,把限流、熔断、重试的生效次序和回退责任列入路由与 RPC 的检查示例,web.RateLimit 配合 governance.Policy.DoWithBackoff,中，重试次数、超时预算和指标会相互影响,不因声明存在自动重试非幂等请求,被拒绝时下游零执行，熔断半开探测受控，取消停止退避，明确 429 和 503 差异
+P2,crontab,PHP 方法可被调度器收集，HF 需显式建立任务与停止流程,先提供可生成的调度注册示例，记录时间区、抢占和清理参数,"schedule.NewSlotJob(cfg, retention, action)",中，须拥有启动、取消和等待责任,不自动拉起进程或启用共享 Redis,重复槽仅执行一次，跨时区和停机用例可复现
+P2,swagger,41 个 Attribute 中 37 个继承外部构造函数，默认值受依赖约束影响,先说明常用字段到显式 Operation 的映射并固定生成结果,"swagger.Generate(service, version, ops...)",中，两个依赖系列需分别审查,不整体复制 PHP 属性或把签名变化算作不兼容,相同路由参数、响应结构和必填字段独立比对，未支持项可定位

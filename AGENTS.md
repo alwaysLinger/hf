@@ -44,6 +44,11 @@
 - `make history` 从固定提交在临时目录校验文件和复算历史。浅检出须先按 `python3 .github/checks/history/replay-history.py -h` 准备对象。需要旧版构建和故障脚本时，在完整克隆执行 `python3 .github/checks/history/replay-history.py --verify-only --worktree /new/external/path`。历史短测从独立的 HF historical checks 工作流启动。历史回放不能替代当前验收，不得由短测自动启动正式长测。
 - 发行核查只运行 `verify`。原始 Beta 包的离线校验使用 `python3 .github/checks/release/original.py --archive /path/to/original.zip`。下载失败、缺卷或校验不一致时停止，保留现场。
 
+## 注解与切面对照
+
+- `make verify` 离线核对 `internal/acceptance/testdata/annotations/` 中的 108 包判断、声明、注册、用例和摘要。矩阵仅评价注解和切面能力。清单中的引用不能证明切面已执行。修改结论时先复查固定版本、用例和对应源码，再通过 `python3 -B .github/checks/application/check-annotations.py --write` 重算派生列和摘要。
+- Linux x86-64 下导出环境变量 `HYPERF_PHP_HOME` 为尚不存在的绝对目录，运行 `bash archive/m2/verify/php-runtime/setup.sh` 和 `GOWORK=off GOTOOLCHAIN=local go mod download`。然后运行 `make annotations` 比对当前装配、固定归档、PHP 正反例和 Go 生成应用。若已有 `tag.tgz`、`master.tgz`、`swagger4.tgz`、`swagger6.tgz`，可用 `python3 -B .github/checks/application/annotation-sources.py --archives <目录>` 单独复核来源。仅在 127.0.0.1:16379 有专用临时 Redis 时运行 `make annotations-redis`。
+
 ## 阶段提交
 
 - 目标为 `hyperf/hf` 的 `main`。按用户持续授权，完成每个阶段后自动提交并推送本阶段相关源码、测试、文档、记录和工作流。仅讨论、只读审阅或用户指定不推送时，不执行阶段发布。

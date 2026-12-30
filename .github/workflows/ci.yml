@@ -141,6 +141,7 @@ jobs:
     timeout-minutes: 10
     outputs:
       applications: ${{ steps.changes.outputs.applications }}
+      annotations: ${{ steps.changes.outputs.annotations }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -153,6 +154,12 @@ jobs:
         run: |
           required=$(bash .github/checks/cli/app-compat-paths.sh "$BASE_SHA")
           echo "applications=$required" >> "$GITHUB_OUTPUT"
+          # Replay the pinned upstream audit when its inputs or probes change.
+          if ! git diff --quiet "$BASE_SHA" HEAD -- '.github/checks/application/*annot*' \
+              .github/checks/application/swagger-defaults.php internal/acceptance/testdata/{annotations,guide,components} \
+              archive/m2/verify/php-runtime; then
+            echo "annotations=true" >> "$GITHUB_OUTPUT"
+          fi
       - run: bash .github/checks/core/check.sh static
 
   applications:
@@ -444,6 +451,38 @@ jobs:
           make multiplex-interop
       - name: Check sequential TCP drain, typed RPC failover and the PHP retry budget
         run: HYPERF_PHP_HOME="$RUNNER_TEMP/hf-multiplex" bash .github/checks/services/services-check.sh php
+
+  annotations:
+    name: PHP Hyperf / annotation registration and Go aspect builds
+    needs: static
+    if: >-
+      needs.static.outputs.annotations == 'true' ||
+      (github.event_name == 'workflow_dispatch' && (inputs.suite == 'all' || inputs.suite == 'php'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    services:
+      redis:
+        image: redis:8.0
+        ports: ['16379:6379']
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s --health-timeout=5s --health-retries=12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.27.0'
+          cache: false
+      - name: Check pinned sources, PHP controls and both Go build paths
+        run: |
+          export HYPERF_PHP_HOME="$RUNNER_TEMP/hf-annotations"
+          bash archive/m2/verify/php-runtime/setup.sh
+          GOWORK=off GOTOOLCHAIN=local go mod download
+          make annotations
+      - name: Check cache fills, reliable delivery and scheduled slots
+        run: make annotations-redis
 
   php-parity:
     name: 108 packages, PHP DI, AOP, config and coroutine parity
