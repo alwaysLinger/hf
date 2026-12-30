@@ -4,6 +4,7 @@
 
 以下功能需要使用当前主线源码，未包含在 `v0.1.0-beta.1` 候选包内。
 
+- [多路复用服务摘流](https://github.com/hyperf/hf-docs/blob/main/services/rpc.md#多路复用服务摘流) 新增 `rpc.MultiplexServer.BeginDrain()`。已接纳的调用可继续写回响应，后续调用默认收到 `-32002`，心跳仍可用。HF Skills 1.2.10 更新了 RPC 与部署指引。
 - 增加 [PHP Hyperf 与 Go 的 RPC 服务摘流验证](https://github.com/hyperf/hf-docs/blob/main/services/rpc.md#rpc-服务摘流)。用真实 Nacos 和常驻 PHP 客户端核对已进入的调用、旧地址上的 HTTP 503 和业务处理次数。HF Skills 1.2.9 同步更新下线指引。
 - [Nacos 轮询与自动恢复](https://github.com/hyperf/hf-docs/blob/main/services/discovery.md#nacos-轮询与自动恢复) 提供 `Nacos.Watch`。查询失败时自动退避，恢复后继续更新原节点池，可配合快照时限停用旧地址。`Pool.Watch` 仍在首次错误时返回。修复 Nacos 将缺少健康标志的异常条目误当作不健康节点、导致误清空列表的问题。HF Skills 1.2.8 更新了服务发现指引。
 - 服务发现可按节点池[限制旧地址的使用时间](https://github.com/hyperf/hf-docs/blob/main/services/discovery.md#限制旧地址的使用时间)。`pool.SetMaxSnapshotAge` 默认关闭，非空快照到期时选址返回 `discovery.ErrStaleSnapshot`。HF Skills 1.2.7 同步更新服务发现、RPC 和熔断指引。

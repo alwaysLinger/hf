@@ -1100,6 +1100,7 @@ rpc	field Reply.Version string json:"jsonrpc"
 rpc	func (*Client).Call(ctx context.Context, call Call) (reply Reply, err error)
 rpc	func (*Client).CallWithPool(ctx context.Context, call Call, pool *discovery.Pool, backoff func(int) time.Duration) (Reply, error)
 rpc	func (*Error).Error() string
+rpc	func (*MultiplexServer).BeginDrain() <-chan struct{}
 rpc	func (*MultiplexServer).Handle(path string, h MultiplexHandler) error
 rpc	func (*MultiplexServer).ServeTCP(ctx context.Context, ln net.Listener, maxConns int, maxInFlight int, idle time.Duration) error
 rpc	func (*Server).Dispatch(parent context.Context, body []byte) (res Reply)

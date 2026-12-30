@@ -14,12 +14,13 @@ Generate HF JSON-RPC methods and verify HTTP, TCP and multiplexed framing.
 6. 强类型 JSON-RPC 要按节点摘除和探测时，复用服务的 `*discovery.Pool`，用 `rpc.InvokeWithPool[In, Out]`。最后三个参数依次为幂等标记、节点池和退避函数。每次从池中选址，忽略 `Next`，先校验结果再回报节点。仅对可重放操作传 `true`。启用快照时限后，退避期间到期且未续期时返回 `discovery.ErrStaleSnapshot`，不发送下一次请求。参见 [hf-governance](hf-governance.md)。
 
 7. 通过 `app.HTTP` 提供 JSON-RPC 时，`app.BeginDrain()` 会让后到的请求收到 HTTP 503。PHP Hyperf 3.2.9 的默认 `jsonrpc-http` 客户端可能只报告 `RequestException`。按请求 ID 核对 HTTP 状态和业务实收，不能仅凭异常重放写入。
+8. 对独立的 `multiplex.default` 监听器调用 `server.BeginDrain()`。所有连接上后续通过格式校验的调用默认收到 `-32002`，可用 `ProtocolErrors` 映射。心跳继续。重复调用返回同一通道，在所有已接纳调用的响应写完或放弃后关闭。它不保证对端已收到响应，处理器中不要等待自身完成。
 
 ## 核验
 
 在目标版本运行 `go doc github.com/hyperf/hf/rpc.Invoke`，核对请求与响应类型参数及幂等标记。需要节点反馈时另查 `go doc github.com/hyperf/hf/rpc.InvokeWithPool`，旧版随附框架可能没有此入口。
 
-对接 PHP 时用 `rpc.NewMultiplexServer` 注册回显和失败路径，启动独立 TCP 监听器。让 Hyperf 的 `multiplex.default` 客户端并发发送带不同 `trace` 的成功和失败请求，逐帧检查通道、ID、异常数据及筛选后的上下文。PHP 端抛出异常前可能不会更新本地上下文，应核对解包结果。并发达到上限时新调用应返回 `-32000`，心跳仍有效。停服后等待处理器退出。
+对接 PHP 时用 `rpc.NewMultiplexServer` 注册回显和失败路径，启动独立 TCP 监听器。让 Hyperf 的 `multiplex.default` 客户端并发发送带不同 `trace` 的成功和失败请求，逐帧检查通道、ID、异常数据及筛选后的上下文。PHP 端抛出异常前可能不会更新本地上下文，应核对解包结果。并发达到上限时新调用应返回 `-32000`，心跳仍有效。再让一笔慢请求保持在途，发起摘流。检查同一连接上的下一笔请求沿原通道和 ID 返回 `-32002`，业务无新增，慢请求仍能完成。超时或断连后，先核实写入结果再决定是否重试。
 
 ## 场景一 · 类型契约
 

@@ -403,7 +403,7 @@ func TestMultiplexErrors(t *testing.T) {
 }
 
 func TestMultiplexCancellation(t *testing.T) {
-	for _, mode := range []string{"disconnect", "shutdown", "oversize", "invalid-heartbeat"} {
+	for _, mode := range []string{"disconnect", "shutdown", "drain-shutdown", "oversize", "invalid-heartbeat"} {
 		t.Run(mode, func(t *testing.T) {
 			s, _ := NewMultiplexServer(time.Minute)
 			started, stopped := make(chan struct{}), make(chan error, 1)
@@ -420,10 +420,14 @@ func TestMultiplexCancellation(t *testing.T) {
 			case <-time.After(time.Second):
 				t.Fatal("handler not started")
 			}
+			var drained <-chan struct{}
 			switch mode {
 			case "disconnect":
 				conn.Close()
 			case "shutdown":
+				cancel()
+			case "drain-shutdown":
+				drained = s.BeginDrain()
 				cancel()
 			case "oversize":
 				if _, err := conn.Write(binary.BigEndian.AppendUint32(nil, protocol.MaxFrame+1)); err != nil {
@@ -439,6 +443,13 @@ func TestMultiplexCancellation(t *testing.T) {
 				}
 			case <-time.After(time.Second):
 				t.Fatal("handler not canceled")
+			}
+			if mode == "drain-shutdown" {
+				select {
+				case <-drained:
+				case <-time.After(time.Second):
+					t.Fatal("canceled call blocked drain")
+				}
 			}
 			if mode != "disconnect" {
 				if _, err := conn.Read(make([]byte, 1)); !errors.Is(err, io.EOF) {

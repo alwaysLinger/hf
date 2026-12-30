@@ -61,14 +61,14 @@ Swoole\Coroutine\run(function () use ($port) {
         'services' => ['consumers' => [[
             'name' => ExampleService::class,
             'nodes' => [['host' => '127.0.0.1', 'port' => $port]],
-            'options' => ['client_count' => 1, 'retry_count' => 0, 'heartbeat' => 1, 'recv_timeout' => 3],
+            'options' => ['client_count' => 1, 'retry_count' => 0, 'heartbeat' => 1, 'recv_timeout' => 5],
         ]]],
     ]));
     $container->set(NormalizerInterface::class, new SimpleNormalizer());
     $container->set(MethodDefinitionCollectorInterface::class, new MethodDefinitionCollector());
     $container->get(RegisterProtocolListener::class)->process(new stdClass());
 
-    // Only override the JSON ID for the two concurrent calls. The socket's
+    // Override the JSON ID for calls with an explicit request_id. The socket's
     // own integer channel generator is independent of the RPC ID.
     $ctx = $container->get(Context::class);
     $container->set(IdGeneratorInterface::class, new class($ctx) extends UniqidIdGenerator {
@@ -174,12 +174,31 @@ Swoole\Coroutine\run(function () use ($port) {
         }
         $ctx->setData(['trace' => 'recovery']);
         check($client->echo('已恢复') === '已恢复', 'recovery after error');
+        check($ctx->getData() === ['server' => 'go', 'trace' => 'recovery'], 'recovery context');
+
+        // Recovery starts the drain on Go while the slow echo is still pending.
+        $drain = ['trace' => 'drain', 'request_id' => 'late-after-drain'];
+        $ctx->setData($drain);
+        try {
+            $client->echo('摘流后');
+            throw new RuntimeException('expected drain error');
+        } catch (RequestException $e) {
+            check($e->getCode() === -32002 && $e->getMessage() === 'Server draining', 'drain exception');
+            check($packer->reply['id'] === $drain['request_id'] && $packer->reply['context'] === [], 'drain frame');
+            check($packer->reply['error']['data'] === [] && $e->getThrowable() === [], 'drain error data');
+            check($ctx->getData() === $drain, 'drain error changed client context');
+        }
+        $packer->watchPing = true;
+        check($events->pop(3) === 'pong', 'missing heartbeat during drain');
+        check(array_values($packer->pending) === ['9007199254740993'] && $slow->isEmpty(), 'slow call ended before drain');
+        fwrite(STDOUT, "drain rejected\n");
+        fflush(STDOUT);
         $result = $slow->pop(3);
         if ($result instanceof Throwable) {
             throw $result;
         }
         check($result === ['慢请求', ['server' => 'go', 'trace' => 'slow']], 'wrong slow reply');
-        check($ctx->getData() === ['server' => 'go', 'trace' => 'recovery'], 'recovery context');
+        check($ctx->getData() === $drain, 'slow reply changed caller context');
         check($packer->pending === [], 'requests still pending');
         echo "multiplex.default concurrent OK\n";
     } finally {
