@@ -6,7 +6,7 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/hyperf/hf/data"
+	"github.com/hyperf/hf/data/transaction"
 )
 
 // Dirty returns the sorted column names modified since original. Keep the
@@ -36,16 +36,16 @@ func (m Model[T, K]) changes(original, current T) (map[string]any, error) {
 // UpdateDirty compares the edited model with the caller's original snapshot,
 // not with the latest database row. Concurrent edits to untouched fields
 // survive. For overlapping fields the last writer wins.
-func (m Model[T, K]) UpdateDirty(ctx context.Context, tx *data.Scope, original, current T) error {
+func (m Model[T, K]) UpdateDirty(ctx context.Context, tx *transaction.Scope, original, current T) error {
 	return m.updateDirty(ctx, tx, original, current, nil)
 }
 
-func (m Model[T, K]) updateDirty(ctx context.Context, tx *data.Scope, original, current T, capture func(*data.Scope, T, T) error) error {
+func (m Model[T, K]) updateDirty(ctx context.Context, tx *transaction.Scope, original, current T, capture func(*transaction.Scope, T, T) error) error {
 	id := m.opt.Key(original)
 	if m.opt.Key(current) != id {
 		return errors.New("orm: changed primary key")
 	}
-	return m.savepoint(ctx, tx, id, func(s *data.Scope, key any) error {
+	return m.savepoint(ctx, tx, id, func(s *transaction.Scope, key any) error {
 		locked, err := m.rowForWrite(ctx, s, key, false)
 		if err != nil {
 			return err

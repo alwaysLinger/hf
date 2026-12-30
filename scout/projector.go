@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"unicode/utf8"
 
-	"github.com/hyperf/hf/data"
+	"github.com/hyperf/hf/data/transaction"
 	es "github.com/hyperf/hf/elasticsearch"
 )
 
@@ -98,7 +98,7 @@ func (p Projector) Apply(ctx context.Context, changes ...Change) error {
 }
 
 // AfterCommit snapshots fields now. A failed post-commit hook does not roll back SQL.
-func (p Projector) AfterCommit(s *data.Scope, changes ...Change) error {
+func (p Projector) AfterCommit(s *transaction.Scope, changes ...Change) error {
 	if p.Engine == nil || p.Index == "" || s == nil {
 		return errors.New("scout: missing engine, index or transaction")
 	}

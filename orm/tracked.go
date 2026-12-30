@@ -8,7 +8,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/hyperf/hf/data"
+	"github.com/hyperf/hf/data/transaction"
 )
 
 // Tracked holds the local edit history of one row. Use Model.Track to create
@@ -16,7 +16,7 @@ import (
 type Tracked[T any] struct {
 	clone             func(T) T
 	diff              func(T, T) (map[string]any, error)
-	write             func(context.Context, *data.Scope, T, T, func(*data.Scope, T, T) error) error
+	write             func(context.Context, *transaction.Scope, T, T, func(*transaction.Scope, T, T) error) error
 	version           uint64
 	original, current T
 	dirty, changes    map[string]any

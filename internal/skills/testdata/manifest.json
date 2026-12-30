@@ -1,12 +1,12 @@
 {
-  "digest": "ea358ac857b37c000762b010f38eb0d2cc31f769b07057c6360e33b40d3f20c7",
+  "digest": "93230b72d2af7f753874a7cd2b8d2765bedae58722fbcaf3520e2456dd6747df",
   "files": {
     "hf-assistant/SKILL.md": "126e0494a921b4e5a76ebb960565644221c46971fc4390343946f31aa774f9a7",
-    "hf-assistant/references/example-database.md": "2660bc5efe53440d5e30bf4046f18d876bc4a5d508843487c5e6bd9325f0ab79",
+    "hf-assistant/references/example-database.md": "8dc77b1a8e17bb55ea96934d5e65d9a2a8c7806e11928bd35cced6bb9e2cba62",
     "hf-assistant/references/example-http.md": "00ceb842d8d6ccb0b05b242ac585ef9c2c124b3fce13cce28eb43154b06565d7",
     "hf-assistant/references/example-project.md": "524bf784bf2743544017bfa4b50f0d6c1f96ea4c587a33c088ef69d5c022b9b7",
     "hf-assistant/references/example-queue.md": "f35641c97adeea47689c68931f51542ff28c97e68652056546dcdf20ec326910",
-    "hf-assistant/references/example-testing.md": "724af8a67d1e8a0e275aacf6184ae68bfe4f818eac44ca005f33c8f7bbbc5a1f",
+    "hf-assistant/references/example-testing.md": "7bd43078f17e1a3c21b1fa58aa8dbda9e0ef574d96c8a13b799c8c8d59a23de6",
     "hf-assistant/references/hf-aop.md": "bb964b603dff58e885bcdc359ab3722282aa80fe5820403aa7be6ed283bfc248",
     "hf-assistant/references/hf-api.md": "c01375c7620623f5625b70481436cd1ac67898669dff66f0b9a047288e936600",
     "hf-assistant/references/hf-brokers.md": "5c4fded302124080d54f14a9d3285402cb73e620953cb627072f6e66c0efbe50",
@@ -18,8 +18,8 @@
     "hf-assistant/references/hf-config-center.md": "047faab63212e7668b7e8654670132e55711c6211f1053fdbaf4d75650987f47",
     "hf-assistant/references/hf-config.md": "0f4360e61fd9f70ee3e7bb211b05e4fec2f4671cb8af6cefdec7503957745890",
     "hf-assistant/references/hf-context.md": "f759d9f0c2ec88cfd48a1294692d516b48d29177c057c25400735748910d2700",
-    "hf-assistant/references/hf-data-recovery.md": "f8242069728100db0c39cc73c3d47476e2e6bc9a337e15f32c11eb2965850096",
-    "hf-assistant/references/hf-database.md": "24c61276e0250e04bb4712bb34b7bcfae1a7f7a90e7743ed85df012c2a202661",
+    "hf-assistant/references/hf-data-recovery.md": "9781487b58198183783c7956d68cb4faa3d303531c65b47aa1c1bfb1cec1f5fc",
+    "hf-assistant/references/hf-database.md": "615bc5a17bd04e9f932765fcb7063356e0176dd82e0c32d83bcb75b047b2b98a",
     "hf-assistant/references/hf-debug.md": "15219415e32f645c1804a1896df0e0e69883c4a3508286e1c0b49836dfe1a9d9",
     "hf-assistant/references/hf-deployment.md": "5cfe97310168ebd13e45417f6b0e6b16ed53ff1ce0c72b3fee1fe6a3c0de7e5a",
     "hf-assistant/references/hf-dev.md": "bee03fea5d0a312d62d14ad49d2adbe93b76923b4dffaf4258adc8d201d86171",
@@ -37,7 +37,7 @@
     "hf-assistant/references/hf-migrations.md": "8fae2e589013932df2aa39fd2f99e853dc0696d69c365d7126ffdd849d9fb7c5",
     "hf-assistant/references/hf-modules.md": "c15534b2dba1c7f7e0e587501ecb7426ece4a4a0f09eef7fcbf8fddc3107d3f5",
     "hf-assistant/references/hf-observability.md": "921bbef556088ef135a173d9cb6c00a4fccf8340b3a7b76e2e18c1d892308e2d",
-    "hf-assistant/references/hf-orm.md": "a16f6b64e1d7d80ac6fec9bdc801a5e1c99174716c898e04b49a2f5c8f0844b4",
+    "hf-assistant/references/hf-orm.md": "00cb4ce56bdc2404555809f2f9139387cb7491a1269fc2b8baad776ec1406536",
     "hf-assistant/references/hf-performance.md": "7d512981e77fe089935c920fe015e9792ec614b53cbd42232e21d3d8f9dd7d6d",
     "hf-assistant/references/hf-php-migration.md": "ce2d7d882d34af1157d07e8771942706013491edefd6085b9ee02b28405e403e",
     "hf-assistant/references/hf-project.md": "2484477b306d34ee44f5ff5827586c01d7ddf1112f8378cdc227ba06ebb58241",
@@ -56,5 +56,5 @@
     "hf-assistant/references/hf-view.md": "ada8e8ba4579f5fd4febfb6b896a43269d828835073decc5c608304951093717",
     "hf-assistant/references/hf-weaving.md": "7fe92154b23d3acd48708f21525a2176e3da7ae79ed92e15897e0827a3e77b8a"
   },
-  "version": "1.2.38"
+  "version": "1.2.39"
 }

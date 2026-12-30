@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"go/types"
+	"path"
 	"slices"
 	"strings"
 )
@@ -15,6 +16,7 @@ type surface struct {
 	legacy     bool
 	lines      []string
 	contracts  map[string]string
+	packages   map[string]*types.Package
 }
 
 func (s *surface) prefix() string {
@@ -50,8 +52,12 @@ func (s *surface) snapshot() []byte {
 }
 
 func (s *surface) add(pkg *types.Package) {
+	if s.packages == nil {
+		s.packages = make(map[string]*types.Package)
+	}
+	s.packages[pkg.Path()] = pkg
 	path := s.relative(pkg) + "\t"
-	for _, line := range signatures(pkg, s.prefix()) {
+	for _, line := range signatures(pkg, s.prefix(), nil) {
 		s.lines = append(s.lines, path+line)
 	}
 	if s.contracts == nil {
@@ -106,6 +112,41 @@ func frameworkLine(path string) string {
 	return fmt.Sprintf(".\tconst Framework untyped string = %q", path)
 }
 
+// A package can move named types into a new subpackage while keeping
+// aliases. Compare the old spelling too, using the real declarations and
+// methods. Never collapse two pre-existing package identities or a different
+// type with the same name. The snapshot always shows the actual aliases.
+func (s *surface) reexports(before *surface) map[*types.Package]*types.Package {
+	homes := make(map[*types.Package]*types.Package)
+children:
+	for key, child := range s.packages {
+		parent := s.packages[path.Dir(key)]
+		if parent == nil || before.contracts[s.relative(child)+"\tpackage name"] != "" || before.contracts[s.relative(parent)+"\tpackage name"] == "" {
+			continue
+		}
+		found := false
+		for _, name := range child.Scope().Names() {
+			target, ok := child.Scope().Lookup(name).(*types.TypeName)
+			if !ok || !target.Exported() {
+				continue
+			}
+			old := parent.Scope().Lookup(name)
+			if old == nil {
+				continue
+			}
+			alias, ok := old.(*types.TypeName)
+			if !ok || !alias.IsAlias() || target.IsAlias() || !types.Identical(alias.Type(), target.Type()) {
+				continue children
+			}
+			found = true
+		}
+		if found {
+			homes[child] = parent
+		}
+	}
+	return homes
+}
+
 func compatible(before, after *surface) error {
 	if after.modulePath != module || !slices.Contains(frameworkModules, before.modulePath) {
 		return fmt.Errorf("unexpected framework comparison %s -> %s", before.modulePath, after.modulePath)
@@ -117,6 +158,13 @@ func compatible(before, after *surface) error {
 	current := make(map[string]bool, len(after.lines))
 	for _, line := range after.lines {
 		current[line] = true
+	}
+	if homes := after.reexports(before); len(homes) > 0 {
+		for _, pkg := range after.packages {
+			for _, line := range signatures(pkg, after.prefix(), homes) {
+				current[after.relative(pkg)+"\t"+line] = true
+			}
+		}
 	}
 	var diff []string
 	for _, line := range before.lines {

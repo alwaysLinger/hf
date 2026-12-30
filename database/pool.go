@@ -8,7 +8,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/hyperf/hf/data"
+	"github.com/hyperf/hf/data/transaction"
 )
 
 // PoolOptions sets explicit database/sql limits. Zero lifetimes disable expiry.
@@ -49,7 +49,7 @@ func NewRouter(writer *sql.DB, readers ...*sql.DB) (*Router, error) {
 type Session struct {
 	router   *Router
 	reader   *sql.DB
-	tx       *data.Scope
+	tx       *transaction.Scope
 	sticky   bool
 	position *MySQLPosition
 }
@@ -92,13 +92,13 @@ func (s *Session) BypassCache() bool { return s.position != nil || s.sticky || s
 
 // Within establishes a transaction on the writer. Use tx.Nested explicitly
 // for savepoints. The caller must not use a single session concurrently.
-func (s *Session) Within(ctx context.Context, fn func(*data.Scope) error) data.Outcome {
+func (s *Session) Within(ctx context.Context, fn func(*transaction.Scope) error) transaction.Outcome {
 	if s.tx != nil || fn == nil {
-		return data.Outcome{State: data.NotStarted, Err: errors.New("database: missing callback or nested Within")}
+		return transaction.Outcome{State: transaction.NotStarted, Err: errors.New("database: missing callback or nested Within")}
 	}
 	old := s.sticky
 	s.sticky = true
-	result := data.Within(ctx, s.router.writer, func(tx *data.Scope) error {
+	result := transaction.Within(ctx, s.router.writer, func(tx *transaction.Scope) error {
 		// Check on the transaction's own connection before handing control
 		// to the callback. A rejected position rolls back without running it.
 		if s.position != nil {
@@ -110,7 +110,7 @@ func (s *Session) Within(ctx context.Context, fn func(*data.Scope) error) data.O
 		defer func() { s.tx = nil }()
 		return fn(tx)
 	})
-	if result.State == data.RolledBack || result.State == data.NotStarted {
+	if result.State == transaction.RolledBack || result.State == transaction.NotStarted {
 		s.sticky = old
 	}
 	return result

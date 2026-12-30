@@ -6,13 +6,13 @@ import (
 	"fmt"
 	"reflect"
 
-	"github.com/hyperf/hf/data"
+	"github.com/hyperf/hf/data/transaction"
 )
 
 // Save writes dirty columns through the model's events. The locked row after
 // the operation becomes Original only after the outer transaction commits.
 // Use one save per editor per transaction. Do not edit until Within returns.
-func (r *Tracked[T]) Save(ctx context.Context, tx *data.Scope) error {
+func (r *Tracked[T]) Save(ctx context.Context, tx *transaction.Scope) error {
 	return r.SaveExcept(ctx, tx, nil)
 }
 
@@ -20,7 +20,7 @@ func (r *Tracked[T]) Save(ctx context.Context, tx *data.Scope) error {
 // from its second argument to its first. It runs twice on detached values:
 // first to exclude edits from the write, then to restore them over the result.
 // Pre-write events still run and can set their own values.
-func (r *Tracked[T]) SaveExcept(ctx context.Context, tx *data.Scope, keep func(*T, T)) error {
+func (r *Tracked[T]) SaveExcept(ctx context.Context, tx *transaction.Scope, keep func(*T, T)) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -42,7 +42,7 @@ func (r *Tracked[T]) SaveExcept(ctx context.Context, tx *data.Scope, keep func(*
 			return err
 		}
 	}
-	return r.write(ctx, tx, r.Original(), submitted, func(s *data.Scope, before, stored T) error {
+	return r.write(ctx, tx, r.Original(), submitted, func(s *transaction.Scope, before, stored T) error {
 		original, next := r.clone(stored), r.clone(stored)
 		if keep != nil {
 			keep(&next, current)

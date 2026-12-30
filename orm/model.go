@@ -10,7 +10,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/hyperf/hf/data"
+	"github.com/hyperf/hf/data/transaction"
 	"github.com/hyperf/hf/database"
 	"github.com/hyperf/hf/internal/sqlparam"
 )
@@ -123,22 +123,22 @@ func (m Model[T, K]) List(ctx context.Context, db database.Executor, q database.
 	return items, nil
 }
 
-func (m Model[T, K]) Create(ctx context.Context, tx *data.Scope, v T) error {
+func (m Model[T, K]) Create(ctx context.Context, tx *transaction.Scope, v T) error {
 	return m.write(ctx, tx, Created, m.opt.Key(v), v)
 }
 
 // Update replaces all mapped non-key columns, including zero values.
-func (m Model[T, K]) Update(ctx context.Context, tx *data.Scope, v T) error {
+func (m Model[T, K]) Update(ctx context.Context, tx *transaction.Scope, v T) error {
 	return m.write(ctx, tx, Updated, m.opt.Key(v), v)
 }
 
 // Delete physically removes the row only when soft deletion is disabled.
-func (m Model[T, K]) Delete(ctx context.Context, tx *data.Scope, id K) error {
+func (m Model[T, K]) Delete(ctx context.Context, tx *transaction.Scope, id K) error {
 	var v T
 	return m.write(ctx, tx, Deleted, id, v)
 }
 
-func (m Model[T, K]) Restore(ctx context.Context, tx *data.Scope, id K) error {
+func (m Model[T, K]) Restore(ctx context.Context, tx *transaction.Scope, id K) error {
 	if m.opt.Deleted == nil {
 		return errors.New("orm: soft deletion disabled")
 	}
@@ -148,7 +148,7 @@ func (m Model[T, K]) Restore(ctx context.Context, tx *data.Scope, id K) error {
 
 // Each write owns a savepoint, so an observer failure after SQL cannot leave
 // a partial operation even if the caller handles the error and continues.
-func (m Model[T, K]) savepoint(ctx context.Context, tx *data.Scope, id K, fn func(*data.Scope, any) error) error {
+func (m Model[T, K]) savepoint(ctx context.Context, tx *transaction.Scope, id K, fn func(*transaction.Scope, any) error) error {
 	if tx == nil {
 		return errors.New("orm: transaction required")
 	}
@@ -159,7 +159,7 @@ func (m Model[T, K]) savepoint(ctx context.Context, tx *data.Scope, id K, fn fun
 	if m.repo.Dialect() == database.SQLServer {
 		nested = tx.NestedSQLServer
 	}
-	return nested(ctx, func(s *data.Scope) error {
+	return nested(ctx, func(s *transaction.Scope) error {
 		// A driver.Valuer can change or reuse its buffer between calls. Bind
 		// one key for the lock, write and readback, even across observers.
 		key, err := sqlparam.Resolve(id)
@@ -173,7 +173,7 @@ func (m Model[T, K]) savepoint(ctx context.Context, tx *data.Scope, id K, fn fun
 	})
 }
 
-func (m Model[T, K]) rowForWrite(ctx context.Context, tx *data.Scope, id any, restoring bool) (T, error) {
+func (m Model[T, K]) rowForWrite(ctx context.Context, tx *transaction.Scope, id any, restoring bool) (T, error) {
 	read := m.repo.FindForUpdate
 	if m.repo.Dialect() == database.SQLite {
 		// SQLite provides transaction snapshots instead of row-level locks.
@@ -188,8 +188,8 @@ func (m Model[T, K]) rowForWrite(ctx context.Context, tx *data.Scope, id any, re
 	return row, err
 }
 
-func (m Model[T, K]) write(ctx context.Context, tx *data.Scope, op Event, id K, v T) error {
-	return m.savepoint(ctx, tx, id, func(s *data.Scope, key any) error {
+func (m Model[T, K]) write(ctx context.Context, tx *transaction.Scope, op Event, id K, v T) error {
+	return m.savepoint(ctx, tx, id, func(s *transaction.Scope, key any) error {
 		if op != Created {
 			row, err := m.rowForWrite(ctx, s, key, op == Restored)
 			if err != nil {
@@ -260,7 +260,7 @@ func (m Model[T, K]) write(ctx context.Context, tx *data.Scope, op Event, id K, 
 	})
 }
 
-func (m Model[T, K]) complete(ctx context.Context, s *data.Scope, op Event, v T, after ...Event) error {
+func (m Model[T, K]) complete(ctx context.Context, s *transaction.Scope, op Event, v T, after ...Event) error {
 	persisted := v
 	if err := m.fire(ctx, &v, after...); err != nil {
 		return err
