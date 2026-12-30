@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/hyperf/hf/discovery"
@@ -292,4 +293,47 @@ func TestRPCUnsentErrors(t *testing.T) {
 			}
 		})
 	}
+}
+
+// Context cancellation may reach the client's child after the parent
+// deadline. Model that interval without relying on goroutine scheduling.
+type pendingDeadline struct {
+	context.Context
+	at time.Time
+}
+
+func (c pendingDeadline) Deadline() (time.Time, bool) { return c.at, true }
+
+func TestRPCDeadlineBeforeTransport(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		parent, cancel := context.WithTimeout(t.Context(), 2*time.Second)
+		defer cancel()
+		ctx := pendingDeadline{parent, time.Now().Add(time.Second)}
+		breaker, _ := governance.NewBreaker(1, time.Minute)
+		var calls int
+		client := Client{
+			Timeout: 5 * time.Second,
+			Policy:  governance.Policy{Breaker: breaker},
+			Next: func() (string, error) {
+				time.Sleep(time.Second)
+				return "http://peer.invalid", nil
+			},
+			Transport: probeTransport(func(*http.Request) (*http.Response, error) {
+				calls++
+				return nil, io.EOF
+			}),
+		}
+		call := Call{Method: "/echo", Params: lookup{}}
+		_, err := client.Call(ctx, call)
+		if err != context.DeadlineExceeded || calls != 0 {
+			t.Errorf("expired during selection: err=%v transport calls=%d", err, calls)
+		}
+		_, err = client.Call(t.Context(), call)
+		if !errors.Is(err, io.EOF) || calls != 1 {
+			t.Fatalf("local expiry changed circuit: err=%v transport calls=%d", err, calls)
+		}
+		if _, err = client.Call(t.Context(), call); err != governance.ErrOpen || calls != 1 {
+			t.Fatalf("real failure did not open circuit: err=%v transport calls=%d", err, calls)
+		}
+	})
 }
