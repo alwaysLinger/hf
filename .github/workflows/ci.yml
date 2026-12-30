@@ -192,7 +192,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: hyperf/hf-docs
-          ref: f043a0be1ba347d9002cb78e9ed943d0722b11fd
+          ref: a7af599af3b1c97a6417f3594cb3cee60ca72c30
           path: handbook
           persist-credentials: false
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
