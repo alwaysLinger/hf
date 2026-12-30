@@ -10,6 +10,8 @@ Budget HF retries, circuit breakers and per-node isolation.
 2. 原始响应使用 `client.CallWithPool`，强类型使用 `rpc.InvokeWithPool`。两者传入同一服务的池和退避函数，传 nil 退避沿用 `Policy.Backoff`。Attempts 包含首次，共享总期限。仅已证明幂等的瞬时错误可重试。写入超时先查结果，取消不得继续尝试。
 3. 幂等 HTTP RPC 可用 `pool.SetPreferDifferentNodeOnRetry(true)` 避让上一次地址。若有多个故障节点，单独启用 `pool.SetPreferUntriedNodesOnRetry(true)`，优先选本次未尝试的可用或可探测地址。都试过时先避让上一次，再按原健康规则选址。两个选项默认关闭，关闭后者保留前者的设置。总次数、配额和期限不变。
 
+注册回执丢失后核对实际目录。增强模式下用 `errors.As` 查找 `*discovery.RegistrationCleanupError`，用保留路由和租户信息的有限时上下文调用 `Retry`。标记丢失或变化时核对所有者，禁止强删。
+
 ## 核验
 
 将连续失败和窗口熔断阈值分别设为 1。收到 503 并冷却后插入一份本地超限参数，对端仍应只收到一次请求。阻塞下一次有效探测，另一并发调用应返回 `governance.ErrOpen`，服务端累计收到两次。自定义 `Policy.CountsFailure` 仍可对原始选址错误显式记失败。

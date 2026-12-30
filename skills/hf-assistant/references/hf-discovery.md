@@ -12,6 +12,8 @@ Register HF instances, roll back partial failure and refresh discovery pools.
 4. 刷新失败默认保留旧地址。用 `pool.SetMaxSnapshotAge(age)` 设置从最近一次成功提交起算的时限，预留轮询或阻塞等待、抖动和网络耗时。相同列表也能续期。设为零会重新允许旧地址，负值报错。
 5. 幂等重试若只需避让上次地址，启用 `pool.SetPreferDifferentNodeOnRetry(true)`，手动选址用 `pool.AcquireForRetry(previousURL)`，首次传空串。若要优先未尝试的节点，启用 `pool.SetPreferUntriedNodesOnRetry(true)`，用 `pool.AcquireWithHistory(attemptedURLs)`。首次传 nil，选中后按顺序追加完整 URL，历史仅限本次调用。每次成功选址都要回报结果。普通 `Next` 和 `Acquire` 不受影响。
 
+显式选择 `discovery.AcknowledgedOnly` 或 `discovery.VerifyOwnership`，核对单实例和组注册行为。增强模式须有读权限、独占实例键并透传归属标记和所需的续约能力。回读与注销之间无法原子防止抢占。
+
 ## 核验
 
 使用 HTTP 检查时，保持实例注册和监听。让就绪路径从 200 切到 503，确认 Consul 中该实例仍存在且为 `critical`，再核对 Go 的 `Resolve` 与 PHP 常驻客户端刷新后的节点列表。短暂故障恢复时确认原 RPC 地址和权重不变。

@@ -30,9 +30,8 @@ var ErrResponse = errors.New("discovery: invalid registry response")
 var ErrMissing = errors.New("discovery: key not found")
 
 type registry struct {
-	config     Config
-	client     http.Client
-	groupOwner string
+	config Config
+	client http.Client
 }
 
 func build(c Config) (registry, error) {
@@ -62,9 +61,9 @@ func build(c Config) (registry, error) {
 	return registry{config: c, client: h}, nil
 }
 
-func (r *registry) metadata(values map[string]string) map[string]string {
-	if r.groupOwner != "" {
-		values[groupOwnerKey] = r.groupOwner
+func registrationMetadata(ctx context.Context, values map[string]string) map[string]string {
+	if marker := RegistrationMarker(ctx); marker != "" {
+		values[groupOwnerKey] = marker
 	}
 	return values
 }

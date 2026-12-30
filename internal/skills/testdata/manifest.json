@@ -1,5 +1,5 @@
 {
-  "digest": "6971bc735aefced74138301a356bc861423f25bdaa08877b9c4917ba652f963b",
+  "digest": "b4bb38d92df616278271f5d3b5e8d5c38b8a0ea2431fb1313c1d39160b452f56",
   "files": {
     "hf-assistant/SKILL.md": "126e0494a921b4e5a76ebb960565644221c46971fc4390343946f31aa774f9a7",
     "hf-assistant/references/example-database.md": "2660bc5efe53440d5e30bf4046f18d876bc4a5d508843487c5e6bd9325f0ab79",
@@ -24,10 +24,10 @@
     "hf-assistant/references/hf-deployment.md": "5cfe97310168ebd13e45417f6b0e6b16ed53ff1ce0c72b3fee1fe6a3c0de7e5a",
     "hf-assistant/references/hf-dev.md": "bee03fea5d0a312d62d14ad49d2adbe93b76923b4dffaf4258adc8d201d86171",
     "hf-assistant/references/hf-di.md": "51aaceecb006ca37d9fad25cbb00fda4c1ed84916b7ac93508de1b07f067a2c6",
-    "hf-assistant/references/hf-discovery.md": "31835eaa003047e956e4b0a34e2b142a8ea2ed776a0da9910868e333fadf40e4",
+    "hf-assistant/references/hf-discovery.md": "3781396846ae767502e0e45215f1c61ceed9c314aac3fff1268070f0f6017853",
     "hf-assistant/references/hf-events.md": "3328a42e6195622b01e72b548134aeffd96c06b18517545d20664206fdcd000c",
     "hf-assistant/references/hf-files.md": "10b31e075aa80d491f66faa1822d86674406ecd1c2eb6fcee07ae2f6b6b8b552",
-    "hf-assistant/references/hf-governance.md": "ffe2f22bf30cb716a1452a8a4ed879a76173b59892b2a42556868579f650a352",
+    "hf-assistant/references/hf-governance.md": "eee6b0ef749b5b9b3ec00976ea4cab1870585789799d0a6ea8e65b542c52ce43",
     "hf-assistant/references/hf-graphql.md": "9360bff5d056153a2165483c0e905081b05317790e9e52f71009e55276e49281",
     "hf-assistant/references/hf-grpc.md": "25504070834d9b76d2ae321a87e5596d4dfb2cf2063558037b8d6e39f76df6dd",
     "hf-assistant/references/hf-http-client.md": "132239c04dc2fd45ad5fca799995bfbc7e534ee5fc23a50d85ba20d66d05a39d",
@@ -56,5 +56,5 @@
     "hf-assistant/references/hf-view.md": "ada8e8ba4579f5fd4febfb6b896a43269d828835073decc5c608304951093717",
     "hf-assistant/references/hf-weaving.md": "7fe92154b23d3acd48708f21525a2176e3da7ae79ed92e15897e0827a3e77b8a"
   },
-  "version": "1.2.35"
+  "version": "1.2.36"
 }

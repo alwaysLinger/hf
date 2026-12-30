@@ -30,6 +30,7 @@ func TestM38NacosRollback(t *testing.T) {
 }
 
 func verifyGroupRollback(t *testing.T, endpoint string, consul bool) {
+	t.Run("registrationPolicy", func(t *testing.T) { verifyRegistrationPolicy(t, endpoint, consul) })
 	ctx, stop := context.WithTimeout(t.Context(), 30*time.Second)
 	defer stop()
 	const service = "hf-m38"
@@ -188,7 +189,7 @@ func verifyGroupRollback(t *testing.T, endpoint string, consul bool) {
 
 	if !consul {
 		n := &Nacos{observer}
-		q, err := n.instance(other)
+		q, err := n.instance(ctx, other)
 		require(t, err)
 		q.Set("enabled", "false")
 		_, err = n.request(ctx, "POST", prefix, q, nil)
