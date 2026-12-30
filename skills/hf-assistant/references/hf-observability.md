@@ -11,6 +11,8 @@ Trace HF HTTP requests through jobs, Prometheus metrics and OpenTelemetry.
 
 追踪消息的名称包含保留前缀 `hf.trace.v1.`，总长度最多 255 字节。先升级消费者，再升级生产者。处理历史积压时，恰好只有 `context` 对象和 `body` 的 JSON 对象保留给旧信封。回退前先排空新版积压。
 
+用真实 HTTP 逐项核对状态码、异常种类和操作计数。业务 4xx 的操作计失败，不发服务端异常。到期单报超时，主动取消不告警，5xx 只报一次。请求解析早于中间件，须用入口指标另计。
+
 ## 核验
 
 在目标版本运行 `go doc github.com/hyperf/hf/telemetry.Recorder.JobHandler`，确认如何包装消费回调。

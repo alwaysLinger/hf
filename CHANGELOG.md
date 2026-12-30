@@ -4,6 +4,7 @@
 
 以下功能需要使用当前主线源码，未包含在 `v0.1.0-beta.1` 候选包内。
 
+- HTTP 异常处理完成后，按最终响应和原始原因分别[核对告警与操作失败](https://github.com/hyperf/hf-docs/blob/main/services/observability.md#核对-http-告警与失败数)。普通业务 4xx 不再作为服务端故障上报，超时单列，响应监听失败日志不再输出原始错误。 HF Skills 1.2.37 同步更新。
 - 单实例和组注册可显式选择相同的[回执丢失处理策略](https://github.com/hyperf/hf-docs/blob/main/services/discovery.md#核对丢失的注册回执)。按归属回收时只清理匹配的标记，回读失败可重试。心跳停止时保留与取消同时出现的错误。 HF Skills 1.2.36 同步更新。
 - 字符串任务可在独占的 Redis 7 以上票据流启用[结果保留和票据回收](https://github.com/hyperf/hf-docs/blob/main/services/queue.md#字符串任务的可选保留策略)。投递与结果检查可在一条脚本内完成，退出时保留消费者清理错误。旧入口沿用原保留策略。 HF Skills 1.2.35 同步更新。
 - ORM 在一次写入中只解析一次主键，确认插入一行后才发出创建事件，启用回调的创建和全量更新按库中实际值生成[事件快照](https://github.com/hyperf/hf-docs/blob/main/data/orm.md#区分已写入和已提交)。已有模型缓存补偿表可单独[追加和回退补偿键索引](https://github.com/hyperf/hf-docs/blob/main/data/cache.md#为补偿键增加索引)。 HF Skills 1.2.34 同步更新。

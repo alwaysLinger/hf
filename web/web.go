@@ -64,6 +64,14 @@ type App struct {
 	limit    int64
 }
 
+// Inputs and fault observers share one request context. A handler may
+// be wrapped directly without declaring middleware on its Route.
+type requestKey struct{}
+type requestState struct {
+	input   Input
+	reports requestReports
+}
+
 // New compiles immutable chains. The v1 subset accepts literal segments and
 // full-segment {name} parameters, with static routes before dynamic routes.
 func New(events Events, routes []Route, global []Middleware, handlers ...ExceptionHandler) (*App, error) {
@@ -295,10 +303,11 @@ func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			log.Print("web: HTTP scope cleanup failed")
 		}
 	}()
-	r = r.Clone(ctx)
+	state := new(requestState)
+	r = r.Clone(context.WithValue(ctx, requestKey{}, state))
 	if a.limit > 0 {
 		var err error
-		r, err = prepareInput(r, a.limit)
+		state.input, err = prepareInput(r, a.limit)
 		if err != nil {
 			// Parsing precedes dispatch. There is no lifecycle yet.
 			result := a.handleError(r, err)
@@ -317,6 +326,7 @@ func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		res = Text(500, "Invalid response")
 		err = errors.New("invalid response status")
 	}
+	state.reports.finish(res.Status, err)
 	notify := func(name string) {
 		defer func() {
 			if recover() != nil {
@@ -333,7 +343,7 @@ func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			e.Response = &snapshot
 		}
 		if e := a.events.Dispatch(r.Context(), name, e); e != nil {
-			log.Printf("%s: %v", name, e)
+			log.Printf("%s: listener failed", name)
 		}
 	}
 	defer notify(Terminated)

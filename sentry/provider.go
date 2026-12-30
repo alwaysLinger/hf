@@ -99,8 +99,10 @@ func (i *Integration) Middleware(labels bool) web.Middleware {
 			run := func(work context.Context) {
 				i.Client.httpTransaction(work, r.Method, r.Pattern, func(tx context.Context) error {
 					response, err = guard(r.WithContext(tx))
-					if err == nil && response.Status >= 500 {
-						return errors.New("http server response")
+					// Operations include client rejections. ReportFailures separately
+					// classifies exceptions after the server maps the response.
+					if err == nil && (response.Status < 200 || response.Status >= 400) {
+						return errors.New("unsuccessful HTTP operation")
 					}
 					return err
 				})
@@ -111,7 +113,7 @@ func (i *Integration) Middleware(labels bool) web.Middleware {
 			} else {
 				run(ctx)
 			}
-			if err == nil && response.Status < 500 {
+			if err == nil && response.Status >= 200 && response.Status < 400 {
 				outcome = "ok"
 			}
 			return response, err
