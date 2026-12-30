@@ -78,6 +78,27 @@ func (r Repository[T]) Diff(original, current T) (map[string]any, error) {
 // UpdateColumns writes an explicit nonempty subset of non-key columns in
 // mapping order. As with Update, this low-level method does not run ORM events.
 func (r Repository[T]) UpdateColumns(ctx context.Context, db Executor, id any, changes map[string]any) (int64, error) {
+	return r.updateColumns(ctx, db, id, Query{}, changes)
+}
+
+// UpdateColumnsWhere adds nonempty Where or WhereIn conditions to the primary
+// key in the same UPDATE. Joins, subqueries, ordering and paging are rejected.
+// The caller supplies both the expected version and its replacement when
+// using optimistic concurrency. As with UpdateColumns, no ORM events run and
+// the driver may report zero affected rows for a matched but unchanged row.
+func (r Repository[T]) UpdateColumnsWhere(ctx context.Context, db Executor, id any, where Query, changes map[string]any) (int64, error) {
+	if len(where.filters) == 0 || len(where.joins) != 0 || where.ordered || where.paged {
+		return 0, errors.New("database: conditional update requires single-table filters without ordering or paging")
+	}
+	for _, p := range where.filters {
+		if p.sub != nil {
+			return 0, errors.New("database: conditional update does not support subqueries")
+		}
+	}
+	return r.updateColumns(ctx, db, id, where, changes)
+}
+
+func (r Repository[T]) updateColumns(ctx context.Context, db Executor, id any, where Query, changes map[string]any) (int64, error) {
 	if len(changes) == 0 {
 		return 0, errors.New("database: no columns to update")
 	}
@@ -91,8 +112,8 @@ func (r Repository[T]) UpdateColumns(ctx context.Context, db Executor, id any, c
 		}
 	}
 	setters := make([]string, 0, len(changes))
-	args := make([]any, 0, len(changes)+1)
 	d := r.dialect
+	c := compiler{dialect: d, args: make([]any, 0, len(changes)+1+len(where.filters))}
 	for _, name := range r.model.Columns {
 		v, ok := changes[name]
 		if !ok {
@@ -102,10 +123,21 @@ func (r Repository[T]) UpdateColumns(ctx context.Context, db Executor, id any, c
 		if err != nil {
 			return 0, fmt.Errorf("database: %s: %w", name, err)
 		}
-		args = append(args, value)
-		setters = append(setters, d.quote(name)+" = "+d.param(len(args)))
+		setters = append(setters, d.quote(name)+" = "+c.bind(value))
 	}
-	args = append(args, key)
-	query := "UPDATE " + d.quote(r.model.Table) + " SET " + strings.Join(setters, ", ") + " WHERE " + d.quote(r.model.Key) + " = " + d.param(len(args))
-	return affected(db.ExecContext(ctx, query, args...))
+	predicates := []string{d.quote(r.model.Key) + " = " + c.bind(key)}
+	sources := scope{r.Source()}
+	for _, p := range where.filters {
+		name, err := sources.column(p.name)
+		if err != nil {
+			return 0, err
+		}
+		clause, err := c.condition(name, p, 0)
+		if err != nil {
+			return 0, err
+		}
+		predicates = append(predicates, clause)
+	}
+	query := "UPDATE " + d.quote(r.model.Table) + " SET " + strings.Join(setters, ", ") + " WHERE " + strings.Join(predicates, " AND ")
+	return affected(db.ExecContext(ctx, query, c.args...))
 }

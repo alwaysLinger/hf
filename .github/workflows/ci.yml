@@ -158,7 +158,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: hyperf/hf-docs
-          ref: 26094504f27b3a82bd42a569031172ee374a2e93
+          ref: cb6e8ad509d486df9b75ce0310ee019a971ec67a
           path: handbook
           persist-credentials: false
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6

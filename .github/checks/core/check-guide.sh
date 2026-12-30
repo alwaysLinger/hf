@@ -19,7 +19,7 @@ mkdir -p modules/status modules/notice
 cp "$guide/status.go" modules/status/entry.go
 cp "$guide/notice.go" modules/notice/entry.go
 cp "$guide/snapshot_test.go" "$guide/nacos_test.go" modules/app/
-cp "$guide/patch.go" modules/app/patch.go
+cp "$guide/patch.go" "$guide/guarded_patch.go" modules/app/
 cp "$guide/greeting_test.go" "$guide/notify_test.go" "$guide/patch_test.go" .
 ../hf generate .
 ../hf check .

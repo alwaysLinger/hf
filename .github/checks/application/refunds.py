@@ -53,7 +53,7 @@ def check(shop, hf, env):
         else:
             result.check_returncode()
             passed = re.findall(r"^\s*--- PASS: (\S+) ", log, re.M)
-            for name in ["TestApp", "TestRefund", "TestBatch", "TestPatch",
+            for name in ["TestApp", "TestRefund", "TestBatch", "TestPatch", "TestGuardedPatch",
                          "TestRefund/success", "TestRefund/after_write", "TestRefund/after_hook",
                          "TestRefund/denied", "TestRefund/notify_failed"]:
                 if passed.count(name) != 1:
@@ -66,7 +66,7 @@ def check(shop, hf, env):
         exercise("-run", f"^{name.replace('/', '$/^')}$", ".", failure=name, marker=marker)
     module.write_text(source)
     exercise("./...")
-    print("Independent application passed: three faults detected, five refund outcomes, batch and PATCH")
+    print("Independent application passed: three faults detected, five refund outcomes, batch, PATCH and guarded writes")
 
 
 def main():

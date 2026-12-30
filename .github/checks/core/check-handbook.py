@@ -12,6 +12,7 @@ snippets = {
     "services/discovery#Nacos 轮询与自动恢复": ("nacos_test.go",),
     "services/discovery#限制旧地址的使用时间": ("snapshot_test.go",),
     "web/request#用 PATCH 区分省略和零值": ("patch.go",),
+    "data/database#带条件的局部更新": ("guarded_patch.go",),
     "core/events": ("notice.go",),
     "core/aop": ("reader.go",),
     "core/aop-migration": ("reader_test.go", "after.go"),

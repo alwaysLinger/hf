@@ -107,18 +107,25 @@ func Status(ctx context.Context, _ []string, db *sql.DB, jobs *fake.Publisher) (
 }
 
 type Order struct {
-	ID      uint64
-	Balance int64
-	Enabled bool
-	Quota   int64
-	Remark  sql.NullString
+	ID        uint64
+	Balance   int64
+	Enabled   bool
+	Quota     int64
+	Remark    sql.NullString
+	Tenant    int
+	DeletedAt sql.NullInt64
+	Version   int
 }
 
 func Orders() (database.Repository[Order], error) {
 	return database.NewRepository(database.Model[Order]{
-		Table: "trial_order", Key: "id", Columns: []string{"balance", "enabled", "quota", "remark"},
-		Values: func(o Order) []any { return []any{o.Balance, o.Enabled, o.Quota, o.Remark} },
-		Dest:   func(o *Order) []any { return []any{&o.ID, &o.Balance, &o.Enabled, &o.Quota, &o.Remark} },
+		Table: "trial_order", Key: "id", Columns: []string{"balance", "enabled", "quota", "remark", "tenant", "deleted_at", "version"},
+		Values: func(o Order) []any {
+			return []any{o.Balance, o.Enabled, o.Quota, o.Remark, o.Tenant, o.DeletedAt, o.Version}
+		},
+		Dest: func(o *Order) []any {
+			return []any{&o.ID, &o.Balance, &o.Enabled, &o.Quota, &o.Remark, &o.Tenant, &o.DeletedAt, &o.Version}
+		},
 	})
 }
 

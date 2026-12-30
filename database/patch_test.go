@@ -21,6 +21,64 @@ func (p *patchRecorder) ExecContext(_ context.Context, q string, args ...any) (s
 	return driver.RowsAffected(1), nil
 }
 
+func TestUpdateColumnsWhere(t *testing.T) {
+	type row struct{}
+	m := Model[row]{Table: "items", Key: "id", Columns: []string{"tenant", "enabled", "deleted_at", "version"},
+		Values: func(row) []any { return nil }, Dest: func(*row) []any { return nil }}
+	ctx := t.Context()
+	changes := map[string]any{"version": 9, "enabled": false}
+	for _, tc := range []struct {
+		dialect Dialect
+		want    string
+	}{
+		{MySQL, "UPDATE `items` SET `enabled` = ?, `version` = ? WHERE `id` = ? AND `tenant` IN (?, ?) AND `deleted_at` IS NULL AND `version` = ?"},
+		{SQLite, `UPDATE "items" SET "enabled" = ?, "version" = ? WHERE "id" = ? AND "tenant" IN (?, ?) AND "deleted_at" IS NULL AND "version" = ?`},
+		{PostgreSQL, `UPDATE "items" SET "enabled" = $1, "version" = $2 WHERE "id" = $3 AND "tenant" IN ($4, $5) AND "deleted_at" IS NULL AND "version" = $6`},
+		{SQLServer, "UPDATE [items] SET [enabled] = @p1, [version] = @p2 WHERE [id] = @p3 AND [tenant] IN (@p4, @p5) AND [deleted_at] IS NULL AND [version] = @p6"},
+	} {
+		t.Run(string(tc.dialect), func(t *testing.T) {
+			r, err := NewRepositoryFor(tc.dialect, m)
+			if err != nil {
+				t.Fatal(err)
+			}
+			calls := 0
+			version := valueFunc(func() (driver.Value, error) { calls++; return int64(8), nil })
+			where := Query{}.WhereIn("items.tenant", 7, 12).Where("deleted_at", "=", sql.NullTime{}).Where("version", "=", version)
+			db := new(patchRecorder)
+			n, err := r.UpdateColumnsWhere(ctx, db, 42, where, changes)
+			if err != nil || n != 1 || calls != 1 || db.statement != tc.want || !reflect.DeepEqual(db.args, []any{false, int64(9), 42, 7, 12, int64(8)}) {
+				t.Fatal(db, n, calls, err)
+			}
+		})
+	}
+	r, err := NewRepository(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	guard := Query{}.Where("tenant", "=", 7)
+	for _, bad := range []Query{
+		{}, guard.OrderBy("id", false), guard.Page(2, 0), guard.Join(r.Source(), "id", "tenant"),
+		guard.WhereInQuery("tenant", r.Source(), "id", Query{}), guard.Where("bad", "=", 1),
+		guard.Where("tenant", "OR", 1), guard.Where("version", "<", nil),
+	} {
+		if _, err := r.UpdateColumnsWhere(ctx, nil, 42, bad, changes); err == nil {
+			t.Fatal("invalid guard", bad)
+		}
+	}
+	for _, bad := range []map[string]any{nil, {"id": 1}, {"enabled": true, "other": nil}} {
+		if _, err := r.UpdateColumnsWhere(ctx, nil, 42, guard, bad); err == nil {
+			t.Fatal("invalid patch", bad)
+		}
+	}
+	if _, err := r.UpdateColumnsWhere(ctx, nil, nil, guard, changes); err == nil {
+		t.Fatal("missing key")
+	}
+	db := new(patchRecorder)
+	if _, err := r.UpdateColumnsWhere(ctx, db, 42, Query{}.WhereIn("tenant"), changes); err != nil || db.statement != "UPDATE `items` SET `enabled` = ?, `version` = ? WHERE `id` = ? AND 1 = 0" {
+		t.Fatal(db, err)
+	}
+}
+
 func TestUpdateColumns(t *testing.T) {
 	ctx := t.Context()
 	type row struct{ Label, Other, Count any }

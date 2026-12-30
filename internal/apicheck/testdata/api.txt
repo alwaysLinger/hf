@@ -427,6 +427,7 @@ database	func (Repository[T]).SelectSQL(q Query) (string, []any, error)
 database	func (Repository[T]).Source() Source
 database	func (Repository[T]).Update(ctx context.Context, db Executor, id any, v T) (int64, error)
 database	func (Repository[T]).UpdateColumns(ctx context.Context, db Executor, id any, changes map[string]any) (int64, error)
+database	func (Repository[T]).UpdateColumnsWhere(ctx context.Context, db Executor, id any, where Query, changes map[string]any) (int64, error)
 database	func (Source).HasColumn(name string) bool
 database	func (Source).PrimaryKey() string
 database	func ConfigurePool(db *database/sql.DB, o PoolOptions) error

@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -22,6 +23,7 @@ import (
 	"github.com/hyperf/hf/hftest"
 	"github.com/hyperf/hf/hftest/factory"
 	"github.com/hyperf/hf/hftest/fake"
+	"github.com/hyperf/hf/queue"
 )
 
 type shop struct {
@@ -73,7 +75,8 @@ func openShop(t *testing.T) shop {
 			}
 		})
 	}
-	create("trial_order", "id BIGINT PRIMARY KEY, balance BIGINT NOT NULL, enabled BOOLEAN NOT NULL, quota BIGINT NOT NULL, remark VARCHAR(50)")
+	create("trial_order", `id BIGINT PRIMARY KEY, balance BIGINT NOT NULL, enabled BOOLEAN NOT NULL, quota BIGINT NOT NULL,
+		remark VARCHAR(50), tenant INT NOT NULL, deleted_at BIGINT, version INT NOT NULL`)
 	create("trial_refund", "id VARCHAR(30) PRIMARY KEY, amount BIGINT NOT NULL")
 	c := hftest.New(t, wired.Build)
 	probe, err := di.Get[*app.Probe](c.App().Container)
@@ -81,7 +84,7 @@ func openShop(t *testing.T) shop {
 	jobs, err := di.Get[*fake.Publisher](c.App().Container)
 	must(t, err)
 	orders := factory.New(func(id uint64) app.Order {
-		return app.Order{ID: id, Balance: 10000, Enabled: true, Quota: 10, Remark: sql.NullString{String: "old", Valid: true}}
+		return app.Order{ID: id, Balance: 10000, Enabled: true, Quota: 10, Remark: sql.NullString{String: "old", Valid: true}, Tenant: 7, Version: 1}
 	})
 	out := data.Within(t.Context(), peer, func(tx *data.Scope) error {
 		return factory.CreateMany(t.Context(), tx.Nested, []app.Order{orders.Make(1)}, app.Insert)
@@ -280,5 +283,115 @@ func TestPatch(t *testing.T) {
 		if enabled != tc.enabled || quota != tc.quota || remark != tc.remark || strings.Join(s.probe.Writes, ";") != tc.query {
 			t.Fatal(tc.body, enabled, quota, remark, s.probe.Writes)
 		}
+	}
+}
+
+func TestGuardedPatch(t *testing.T) {
+	s := openShop(t)
+	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
+	defer cancel()
+	db, err := di.Get[*sql.DB](s.App().Container)
+	must(t, err)
+	repo, err := app.Orders()
+	must(t, err)
+	guard := database.Query{}.Where("tenant", "=", 7).Where("deleted_at", "=", nil).Where("version", "=", 1)
+
+	// Without a version increment, a matching no-op can report zero changed rows.
+	cfg, err := mysql.ParseDSN(os.Getenv("SHOP_TEST_DSN"))
+	must(t, err)
+	cfg.ClientFoundRows = true
+	found, err := sql.Open("mysql", cfg.FormatDSN())
+	must(t, err)
+	defer found.Close()
+	for want, conn := range []*sql.DB{db, found} {
+		n, err := repo.UpdateColumnsWhere(ctx, conn, 1, guard, map[string]any{"quota": 10})
+		must(t, err)
+		if n != int64(want) {
+			t.Fatalf("same value affected %d, want %d", n, want)
+		}
+	}
+
+	conflict := errors.New("order changed")
+	write := func(tx *data.Scope, quota int) error {
+		n, err := repo.UpdateColumnsWhere(ctx, tx, 1, guard, map[string]any{"quota": quota, "version": 2})
+		if err != nil {
+			return err
+		}
+		if n == 0 {
+			return conflict
+		}
+		if n != 1 {
+			return fmt.Errorf("updated %d orders", n)
+		}
+		msg, err := queue.NewMessage("order-1-v2", "order.changed", quota)
+		if err != nil {
+			return err
+		}
+		tx.AfterCommit(func(ctx context.Context) error { return s.jobs.Publish(ctx, msg) })
+		return nil
+	}
+
+	// An independent writer changes exactly one predicate after the initial read.
+	for _, change := range []string{"tenant=8", "deleted_at=100", "version=3"} {
+		out := data.Within(ctx, db, func(tx *data.Scope) error {
+			before, err := repo.Find(ctx, tx, 1)
+			if err != nil {
+				return err
+			}
+			if before.Tenant != 7 || before.DeletedAt.Valid || before.Version != 1 {
+				return errors.New("invalid snapshot")
+			}
+			if _, err := s.peer.ExecContext(ctx, "UPDATE trial_order SET "+change+" WHERE id=1"); err != nil {
+				return err
+			}
+			return write(tx, 0)
+		})
+		if out.State != data.RolledBack || !errors.Is(out.Err, conflict) {
+			t.Fatal(change, out)
+		}
+		var matches int
+		must(t, s.peer.QueryRowContext(ctx, "SELECT COUNT(*) FROM trial_order WHERE quota=10 AND "+change).Scan(&matches))
+		if matches != 1 || len(s.jobs.Attempts()) != 0 {
+			t.Fatal("stale patch changed the order or notified", change)
+		}
+		_, err = s.peer.ExecContext(ctx, "UPDATE trial_order SET tenant=7, deleted_at=NULL, version=1 WHERE id=1")
+		must(t, err)
+	}
+
+	// Rendezvous after both transactions read version 1, before either writes.
+	ready := make(chan struct{})
+	var results [2]data.Outcome
+	var writers sync.WaitGroup
+	for i, conn := range []*sql.DB{db, s.peer} {
+		writers.Go(func() {
+			results[i] = data.Within(ctx, conn, func(tx *data.Scope) error {
+				row, err := repo.Find(ctx, tx, 1)
+				if err != nil {
+					return err
+				}
+				if row.Version != 1 {
+					return fmt.Errorf("unexpected starting version %d", row.Version)
+				}
+				select {
+				case ready <- struct{}{}:
+				case <-ready:
+				case <-ctx.Done():
+					return ctx.Err()
+				}
+				return write(tx, i)
+			})
+		})
+	}
+	writers.Wait()
+	after, err := repo.Find(ctx, s.peer, 1)
+	must(t, err)
+	win := after.Quota
+	if after.Version != 2 || (win != 0 && win != 1) || results[win].State != data.Committed || results[win].Err != nil ||
+		results[1-win].State != data.RolledBack || !errors.Is(results[1-win].Err, conflict) {
+		t.Fatal(after, results)
+	}
+	s.books(t, 10000, 0, 1, 1)
+	if string(s.jobs.Published()[0].Payload) != fmt.Sprint(win) {
+		t.Fatal("wrong writer notified")
 	}
 }

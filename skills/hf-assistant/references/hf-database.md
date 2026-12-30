@@ -10,11 +10,15 @@ Implement HF repository queries, cursor pagination and connection budgets.
 2. MySQL 组件的 `database.read_addrs` 用逗号分读池，池内用 `|` 分隔共享连接额度的候选。副本可互换时，用 `round_robin(a:3306|b:3306)` 按新建物理连接轮换首选端点。复用连接不轮换，未启用轮换的读池和写池仍按序回退。GTID 定位要求每池固定一个实例。
 3. `q = q.Where("tenant_id", "=", tenant)` 用映射列与参数。`data.Within` 内只用传入的 tx，勿再向池借连接。`Paginate` 的总数和列表分两次查询，严格一致需同一快照。
 
+4. 局部更新先核对项目是否提供 `UpdateColumnsWhere`。在 `repo.UpdateColumnsWhere(ctx, tx, id, where, changes)` 里用非空的单表 `Where` 或 `WhereIn` 检查租户、未删除状态和预期版本，不能加连接、排序、分页或子查询。租户取自认证身份。按字段权限收集修改，空集跳过，版本由服务端检查范围后递增。仓储不触发模型事件，命中一行后才登记 `tx.AfterCommit`。
+
 组件创建的 MySQL 读写池使用 `mysql.NopLogger`，握手及后续驱动诊断不写入 stderr。其他池的日志和调用方收到的错误不受影响。记录错误前仍需脱敏。
 
 ## 核验
 
 在目标版本运行 `go doc github.com/hyperf/hf/database.Cursor`，先对照排序值、主键与数据库列类型。
+
+用两个独立连接提交同一版本的修改，预期只有一次写入和一次提交后通知。让另一连接先转移租户或软删除记录，再提交旧请求，预期零行且无通知。回滚不得触发通知。MySQL 默认同值更新也可能返回零行，`clientFoundRows=true` 报告匹配行数，不能只看零行就判定记录不存在。
 
 ## 场景一 · 同名商品翻页
 
