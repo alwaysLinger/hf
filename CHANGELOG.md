@@ -4,6 +4,7 @@
 
 以下功能需要使用当前主线源码，未包含在 `v0.1.0-beta.1` 候选包内。
 
+- 新生成的入口在装配前接管退出信号，启动取消后等待回滚最多 10 秒，第二次信号强制退出。[旧入口迁移](https://github.com/hyperf/hf-docs/blob/main/core/lifecycle.md#迁移已有入口)需手动合并 `main.go`。受管 HTTP 服务默认读取 30 秒、写入 60 秒、空闲 90 秒，支持[分别配置或关闭](https://github.com/hyperf/hf-docs/blob/main/core/config.md#设置受管-http-时限)。自建服务原有 `application.Serve` 保持原行为。HF Skills 1.2.26 同步更新。
 - [按次依赖](https://github.com/hyperf/hf-docs/blob/main/core/di.md#区分共享与按次实例)与共享工厂同时匹配调用入口时，生成器会指出两个来源。需要按次实例的入口可显式使用 `*di.Scoped[T]`。应用总线在构造和绑定时拒绝提前发布，避免声明的监听器静默失效。请将发布移到 [Boot 或 Start](https://github.com/hyperf/hf-docs/blob/main/core/events.md#选择首次发布的时机)。HF Skills 1.2.25 同步更新。
 - 修复[事务失效后仍能写入](https://github.com/hyperf/hf-docs/blob/main/data/database.md#区分局部回滚与事务失效)的问题。保存点管理失败或检测到数据库已回滚整笔事务时，`data.Scope` 会拒绝后续读写和嵌套操作，避免写入被自动提交。局部回滚成功后仍可处理预期冲突。HF Skills 1.2.24 同步更新事务、模型和 Outbox 指引。
 - 新增[可运行的组件示例](https://github.com/hyperf/hf-docs/blob/main/quick-start/testing.md#运行组件示例)，对照缓存调用与切面，验证队列投递、事务回执、路由与 RPC 治理、跨时区调度及 OpenAPI 文档。

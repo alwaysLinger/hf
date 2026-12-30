@@ -18,7 +18,14 @@ import (
 	http "net/http"
 )
 
-func Build() (*kernel.App, error) {
+func Build() (*kernel.App, error) { return BuildContext(context.Background()) }
+func BuildContext(ctx context.Context) (*kernel.App, error) {
+	if ctx == nil {
+		return nil, fmt.Errorf("wired: missing startup context")
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	values, err := provider.Assemble(
 		provider.Source{Name: "modules/checkout/jobs.go:39", Load: mod9.ConfigProvider},
 	)
@@ -31,7 +38,7 @@ func Build() (*kernel.App, error) {
 	if err != nil {
 		return nil, err
 	}
-	return kernel.Build(config.New(values), bus, []di.Provider{
+	return kernel.BuildContext(ctx, config.New(values), bus, []di.Provider{
 		// modules/checkout/orders.go:22
 		func(r *di.Registry) error {
 			return di.ProvideResource(r, func(c *di.Container) (*mod10.DB, func() error, error) {

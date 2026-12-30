@@ -9,6 +9,8 @@ Trace dotenv and HF_CFG__ overrides or debug typed options.
 1. 默认不读取 `.env`，先检查启动者实际传入的变量名。应用仅一处 `//hyperf:config profile` 启用文件层。依次查提供器默认值、`app.json`、已装配组件文件、`HF_ENV` 对应 JSON（默认 local）、`HF_CFG__` 标量覆盖、挂载密钥、专用运行变量与监听参数。
 2. 对照 `HF_CONFIG_DIR` 及 `hf explain 'options components.mailer'`。多个提供器在相同路径提供标量会合成列表。`//hyperf:options` 的导出字段需唯一 config 标签，未知键与 null 均会失败。密钥挂载仅用空字符串占位，排查只报来源和类型。
 
+3. 受管 HTTP 服务在 Boot 后读取 `http.read_timeout`、`http.write_timeout`、`http.idle_timeout`，默认各为 30s、60s、90s。用时长字符串，设为 `"0s"` 关闭单项。要用 `HF_CFG__HTTP__READ_TIMEOUT`，先在配置树定义字符串键。
+
 ## 核验
 
 在目标版本运行 `go doc github.com/hyperf/hf/config.LoadRuntime`，对照内核专用环境变量，另查应用是否启用 profile。

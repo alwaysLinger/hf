@@ -12,6 +12,8 @@ Build HF HTTP routes, groups and reverse links.
 
 部分更新先核对应用依赖中的 `web.Optional`。`hf make request --patch product` 创建 `modules/request_product/entry.go`，仍需显式注册路由并传入业务授权函数。用 [HTTP 示例](example-http.md) 验证 PATCH 路由、[请求校验](hf-validation.md)和显式传入的 `false`。
 
+4. 受管服务读取时限含正文，写入时限从读完请求头起算。长上传同时调整两项，流式响应宜使用单独监听器并显式管理写入时限。用真实连接检查断开与清理，`httptest.ResponseRecorder` 无法验证网络期限。
+
 ## 核验
 
 在目标版本运行 `go doc github.com/hyperf/hf/web.Router.URL`，核对命名、路径参数和查询串分别需要的类型。

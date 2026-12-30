@@ -36,6 +36,7 @@ type App struct {
 	Lifecycle *Lifecycle
 
 	runtime    config.Runtime
+	timeouts   application.HTTPTimeouts
 	drainDelay time.Duration
 	shutdown   shutdown
 	draining   atomic.Bool
@@ -164,6 +165,10 @@ func BuildContext(ctx context.Context, cfg *config.Repository, bus *event.NamedD
 		return nil, err
 	}
 	a.drainDelay, err = cfg.DrainDelay(runtime.ShutdownGrace)
+	if err != nil {
+		return nil, err
+	}
+	a.timeouts.Read, a.timeouts.Write, a.timeouts.Idle, err = cfg.HTTPTimeouts()
 	if err != nil {
 		return nil, err
 	}
@@ -360,5 +365,5 @@ func RunContext(ctx context.Context, a *App, args []string, output io.Writer) (e
 	}
 	stopDrain := context.AfterFunc(ctx, a.BeginDrain)
 	defer stopDrain()
-	return application.Serve(ctx, ln, a.HTTP, nil, a.runtime.ShutdownGrace)
+	return application.ServeWithTimeouts(ctx, ln, a.HTTP, nil, a.runtime.ShutdownGrace, a.timeouts)
 }

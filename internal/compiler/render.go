@@ -211,7 +211,10 @@ func (p *Plan) render() ([]byte, error) {
 			e.names[path] = known[path]
 		}
 	}
-	contextual := slices.ContainsFunc(p.Entries, (*item).componentConfig)
+	// Plain providers do not take a context, but Boot and Start still need
+	// the caller's cancellation. Preserve the old output for older kernels.
+	components := slices.ContainsFunc(p.Entries, (*item).componentConfig)
+	contextual := p.loaded[core+"kernel"].Scope().Lookup("BuildContext") != nil
 	if contextual {
 		e.pkg("context")
 		e.names["context"] = "context"
@@ -235,7 +238,7 @@ func (p *Plan) render() ([]byte, error) {
 		}
 		return 0
 	})
-	if contextual {
+	if components {
 		e.line("values,err:=provider.AssembleContext(ctx,")
 		for _, a := range configs {
 			load := e.fn(a)
@@ -249,6 +252,12 @@ func (p *Plan) render() ([]byte, error) {
 			e.line("provider.Component{Name:%q,Path:%q,Load:%s},", a.Source+" "+a.Symbol, a.Mount, load)
 		}
 	} else {
+		if contextual {
+			e.pkg("fmt")
+			e.names["fmt"] = "fmt"
+			e.line(`if ctx==nil{return nil,fmt.Errorf("wired: missing startup context")}`)
+			e.line("if err:=ctx.Err();err!=nil{return nil,err}")
+		}
 		e.line("values,err:=provider.Assemble(")
 		for _, a := range configs {
 			e.line("provider.Source{Name:%q, Load:%s},", a.Source, e.fn(a))
