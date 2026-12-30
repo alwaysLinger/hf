@@ -12,7 +12,9 @@ Track dirty fields, preload relations and soft-delete HF models.
 
 [仓储](hf-database.md) 的 `UpdateColumnsWhere` 可以在单条 SQL 内检查主键、租户、软删除状态与版本。条件须显式传入。需要模型事件和快照维护时，保留 `UpdateDirty` 并在事务内保护写入条件。
 
-用测试工厂写入隔离库时，在 `data.Within` 内调用 `factory.CreateMany(ctx, tx.Nested, rows, model.Create)`。SQL Server 传 `tx.NestedSQLServer`。复合键使用业务写入函数。支持 `factory.RowError` 时，声明 `var row *factory.RowError` 并用 `errors.As(err, &row)` 读取从 1 开始的 `row.Row`，继续解包检查底层原因。保存点回滚成功时只撤销本批写入和提交钩子，已发生的外部操作无法撤回。检查最终事务状态，遇到 `Unknown` 或带回调错误的 `Committed` 不要自动重试。
+用测试工厂写入隔离库时，在 `data.Within` 内调用 `factory.CreateMany(ctx, tx.Nested, rows, model.Create)`。SQL Server 传 `tx.NestedSQLServer`。复合键使用业务写入函数。支持 `factory.RowError` 时，声明 `var row *factory.RowError` 并用 `errors.As(err, &row)` 读取从 1 开始的 `row.Row`，继续解包检查底层原因。
+
+保存点回滚成功时只撤销本批写入和提交钩子，已发生的外部操作无法撤回。保存点管理失败时，即使错误链中还包含重复键错误，也要停止整笔事务并[核对结果](hf-data-recovery.md)。遇到 `Unknown` 或带回调错误的 `Committed` 不要自动重试。
 
 ## 核验
 
