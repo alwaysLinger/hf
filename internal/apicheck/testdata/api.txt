@@ -564,6 +564,7 @@ elasticsearch	var ErrName error
 elasticsearch	var ErrPartial error
 event	func (*Dispatcher).Dispatch(ctx context.Context, name string, payload any) error
 event	func (*Dispatcher).On(name string, priority int, listener Listener) error
+event	func (*NamedDispatcher).BeginBinding() (finish func(), err error)
 event	func (*NamedDispatcher).Dispatch(ctx context.Context, name string, payload any) error
 event	func (*NamedDispatcher).On(name string, priority int, listener Listener) error
 event	func New() *Dispatcher
