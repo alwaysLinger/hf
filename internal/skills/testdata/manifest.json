@@ -1,5 +1,5 @@
 {
-  "digest": "5f64b38724ef1097dc0687f133d86feaf94a08aa159ab619cc75f707f03a52f7",
+  "digest": "ba2495457d49e6809564c6017a5aa359514f388cf09ed153267bfaecd9aa10d4",
   "files": {
     "hf-assistant/SKILL.md": "126e0494a921b4e5a76ebb960565644221c46971fc4390343946f31aa774f9a7",
     "hf-assistant/references/example-database.md": "2660bc5efe53440d5e30bf4046f18d876bc4a5d508843487c5e6bd9325f0ab79",
@@ -36,13 +36,13 @@
     "hf-assistant/references/hf-middleware.md": "45c8e0e7a4449732fd38df6fd2c859d12ecd5b64664bdd55288e871d72eee174",
     "hf-assistant/references/hf-migrations.md": "8fae2e589013932df2aa39fd2f99e853dc0696d69c365d7126ffdd849d9fb7c5",
     "hf-assistant/references/hf-modules.md": "c15534b2dba1c7f7e0e587501ecb7426ece4a4a0f09eef7fcbf8fddc3107d3f5",
-    "hf-assistant/references/hf-observability.md": "948325135ef652dddd1c3cf7b902ab342e0208cc98dc9d6b2464c20e3c41fdbf",
+    "hf-assistant/references/hf-observability.md": "e9e5c32aabdfcf0aeaedbccff60984ef96e0633b999bb119806d3b0e78dc0a97",
     "hf-assistant/references/hf-orm.md": "4bb3767c1181a75eed51da290cea82395d9abd10cd8db1d438d059cf3a1290c7",
     "hf-assistant/references/hf-performance.md": "7d512981e77fe089935c920fe015e9792ec614b53cbd42232e21d3d8f9dd7d6d",
     "hf-assistant/references/hf-php-migration.md": "ce2d7d882d34af1157d07e8771942706013491edefd6085b9ee02b28405e403e",
     "hf-assistant/references/hf-project.md": "2484477b306d34ee44f5ff5827586c01d7ddf1112f8378cdc227ba06ebb58241",
     "hf-assistant/references/hf-queue-recovery.md": "69a505ec43f15fd9ed68f9e78a5b6b0ad1fec3dcebf1eafe8947318e7f2fbb3b",
-    "hf-assistant/references/hf-queue.md": "e3bb26364feb09951b5d0ce6e0219e719a895924558a19ecaf5d55e2b9a96877",
+    "hf-assistant/references/hf-queue.md": "d13fb46fe8ccb8e1ae1b4229d5d3f8196c7d7f135c25fb961e43f96832ad5765",
     "hf-assistant/references/hf-realtime.md": "ec4bf129e369743baf0699543be8c4fb6fe08e16fc20b67b4881d5e0cedbc3a0",
     "hf-assistant/references/hf-redis.md": "3f133a909a65a6f5fa548e154b00817460c37ecd7c4bf349dc558348c96de7e0",
     "hf-assistant/references/hf-response.md": "5882f1462d6def641cf2f2fc2eb014819b9c9d45d1732ac038b169826a07efb7",
@@ -56,5 +56,5 @@
     "hf-assistant/references/hf-view.md": "ada8e8ba4579f5fd4febfb6b896a43269d828835073decc5c608304951093717",
     "hf-assistant/references/hf-weaving.md": "7fe92154b23d3acd48708f21525a2176e3da7ae79ed92e15897e0827a3e77b8a"
   },
-  "version": "1.2.31"
+  "version": "1.2.32"
 }

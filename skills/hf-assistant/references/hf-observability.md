@@ -9,6 +9,8 @@ Trace HF HTTP requests through jobs, Prometheus metrics and OpenTelemetry.
 1. 同一进程共享 `telemetry.Recorder`，子操作用 `telemetry.Measure` 的回调 ctx，业务日志用 `telemetry.Correlate`。`web.ReportFailures(signals)` 装在追踪上下文内部。`rec.PublishJob` 与 `rec.JobHandler(signals.GuardJob(handle))` 传递关联信息，消费者另设超时。
 2. `signals.Prometheus()` 按进程暴露，限制访问。id、用户、路径和业务内容不做指标标签。完整模块才按需接入 telemetry/otel、otlp，结束后用独立期限 ForceFlush 与 Shutdown。
 
+追踪消息的名称包含保留前缀 `hf.trace.v1.`，总长度最多 255 字节。先升级消费者，再升级生产者。处理历史积压时，恰好只有 `context` 对象和 `body` 的 JSON 对象保留给旧信封。回退前先排空新版积压。
+
 ## 核验
 
 在目标版本运行 `go doc github.com/hyperf/hf/telemetry.Recorder.JobHandler`，确认如何包装消费回调。
