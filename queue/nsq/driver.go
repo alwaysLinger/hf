@@ -23,9 +23,9 @@ type Config struct {
 type Driver struct {
 	lookup   *lookupConfig
 	cfg      Config
-	producer *client.Producer
+	producer *producer
 	active   atomic.Bool
-	closed   chan struct{}
+	closed   <-chan struct{}
 	once     sync.Once
 }
 
@@ -51,40 +51,11 @@ func New(cfg Config) (*Driver, error) {
 		strings.HasSuffix(cfg.Channel, "#ephemeral") || strings.HasSuffix(cfg.Topic, "#ephemeral") {
 		return nil, errors.New("nsq: TCP address, persistent topic and channel required")
 	}
-	p, err := client.NewProducer(cfg.Address, settings())
+	p, err := newProducer()
 	if err != nil {
 		return nil, err
 	}
-	return &Driver{cfg: cfg, producer: p, closed: make(chan struct{})}, nil
-}
-
-// Publish waits for nsqd's response. Cancellation after submitting a command
-// leaves the outcome uncertain and requires idempotent processing.
-func (d *Driver) Publish(ctx context.Context, m queue.Message) error {
-	select {
-	case <-d.closed:
-		return queue.ErrClosed
-	default:
-	}
-	if err := ctx.Err(); err != nil {
-		return err
-	}
-	data, err := queue.Encode(m)
-	if err != nil {
-		return err
-	}
-	done := make(chan *client.ProducerTransaction, 1)
-	if err = d.producer.PublishAsync(d.cfg.Topic, data, done); err != nil {
-		return err
-	}
-	select {
-	case result := <-done:
-		return result.Error
-	case <-ctx.Done():
-		return ctx.Err()
-	case <-d.closed:
-		return queue.ErrClosed
-	}
+	return &Driver{cfg: cfg, producer: p, closed: p.life.Done()}, nil
 }
 
 // Consume owns the subscription until it returns. The business handler runs on
@@ -180,6 +151,6 @@ func deliver(ctx context.Context, msg *client.Message, handler queue.Handler) er
 
 // Close is idempotent. Cancel Consume's context and wait for it first.
 func (d *Driver) Close() error {
-	d.once.Do(func() { close(d.closed); d.producer.Stop() })
+	d.once.Do(d.producer.close)
 	return nil
 }
