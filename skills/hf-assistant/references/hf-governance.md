@@ -12,6 +12,8 @@ Budget HF retries, circuit breakers and per-node isolation.
 
 ## 核验
 
+将连续失败和窗口熔断阈值分别设为 1。收到 503 并冷却后插入一份本地超限参数，对端仍应只收到一次请求。阻塞下一次有效探测，另一并发调用应返回 `governance.ErrOpen`，服务端累计收到两次。自定义 `Policy.CountsFailure` 仍可对原始选址错误显式记失败。
+
 在目标版本运行 `go doc github.com/hyperf/hf/governance.Policy`，确认尝试次数、限额和熔断器绑定位置。用权重 5∶1、隔离阈值 2、最多两次尝试的全新节点池做对照。让 A 返回 HTTP 503、B 正常，幂等调用默认两次到 A，开启换址后先到 A 再到 B。非幂等请求仍只发送一次。
 
 手册“核对限流、熔断和重试顺序”先验证身份，再用 `web.RateLimit`。同一主体超额返回 429，活跃主体已满时新主体收到 503，两者均不进入 RPC。另测下游 503，幂等查询可重试，预订只发一次。客户端已执行 `Policy.DoWithBackoff`，避免叠加重试。分别统计逻辑调用和实际尝试，熔断时只增加前者。

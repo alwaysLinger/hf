@@ -45,6 +45,19 @@ func transient(e error) bool {
 	return errors.As(e, &transport)
 }
 
+// Keep pre-transport errors opaque to retry and dependency classifiers.
+// Callers and explicit CountsFailure policies receive the original error.
+type unsentError struct{ error }
+
+func (unsentError) CircuitNeutral() bool { return true }
+
+func originalError(err error) error {
+	if local, ok := err.(unsentError); ok {
+		return local.error
+	}
+	return err
+}
+
 type transportError struct{ error }
 
 func (t transportError) Unwrap() error { return t.error }
@@ -91,7 +104,9 @@ func (c *Client) invoke(ctx context.Context, call Call, validate func(json.RawMe
 	}()
 	id := telemetry.Current(ctx).RequestID
 	policy := c.Policy
-	if policy.CountsFailure == nil {
+	if classify := policy.CountsFailure; classify != nil {
+		policy.CountsFailure = func(err error) bool { return classify(originalError(err)) }
+	} else {
 		policy.CountsFailure = dependencyFailure
 	}
 	// Keep the common case of up to three attempts local to this invocation.
@@ -102,6 +117,9 @@ func (c *Client) invoke(ctx context.Context, call Call, validate func(json.RawMe
 		outcome := context.Canceled
 		if pool == nil {
 			endpoint, e = c.Next()
+			if e != nil {
+				return unsentError{e}
+			}
 		} else {
 			node, report, err := pool.AcquireWithHistory(history)
 			if err != nil {
@@ -112,9 +130,6 @@ func (c *Client) invoke(ctx context.Context, call Call, validate func(json.RawMe
 			if call.Idempotent && attempt < policy.Attempts {
 				history = append(history, endpoint)
 			}
-		}
-		if e != nil {
-			return e
 		}
 		child, end := c.Recorder.Begin(ctx, "attempt", call.Method)
 		defer func() {
@@ -127,9 +142,12 @@ func (c *Client) invoke(ctx context.Context, call Call, validate func(json.RawMe
 		md := telemetry.Current(child)
 		body, e := json.Marshal(map[string]any{"jsonrpc": "2.0", "method": call.Method, "params": json.RawMessage(params), "id": id, "context": md})
 		if e != nil || len(body) > MaxBytes {
-			return errors.New("rpc: oversized or invalid request")
+			return unsentError{errors.New("rpc: oversized or invalid request")}
 		}
 		reply, e = c.post(child, endpoint, body, md)
+		if _, local := e.(unsentError); local {
+			return e
+		}
 		if e == nil && validate != nil {
 			e = validate(reply.Result)
 		}
@@ -143,15 +161,15 @@ func (c *Client) invoke(ctx context.Context, call Call, validate func(json.RawMe
 		}
 		return e
 	})
-	return reply, err
+	return reply, originalError(err)
 }
 func (c *Client) post(ctx context.Context, endpoint string, body []byte, md telemetry.Meta) (Reply, error) {
 	req, e := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(body))
 	if e != nil {
-		return Reply{}, e
+		return Reply{}, unsentError{e}
 	}
 	if req.URL.User != nil || req.URL.Host == "" || (req.URL.Scheme != "http" && req.URL.Scheme != "https") {
-		return Reply{}, errors.New("rpc: invalid endpoint")
+		return Reply{}, unsentError{errors.New("rpc: invalid endpoint")}
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Traceparent", md.Traceparent)
@@ -161,6 +179,9 @@ func (c *Client) post(ctx context.Context, endpoint string, body []byte, md tele
 	transport := c.Transport
 	if transport == nil {
 		transport = http.DefaultTransport
+	}
+	if err := ctx.Err(); err != nil {
+		return Reply{}, unsentError{err}
 	}
 	res, e := transport.RoundTrip(req)
 	if e != nil {

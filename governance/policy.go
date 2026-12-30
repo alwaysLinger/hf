@@ -198,10 +198,11 @@ func (p Policy) DoWithBackoff(ctx context.Context, idempotent bool, transient fu
 			return ErrLimited
 		}
 		err = fn(ctx, i)
+		neutral, ok := errors.AsType[circuitNeutral](err)
 		if ctx.Err() != nil {
-			// A caller cancel is neutral. Expiring during the call counts once
-			// for the breaker, without granting another retry.
-			failed = errors.Is(ctx.Err(), context.DeadlineExceeded)
+			// A deadline during a dependency call counts once. Cancellation
+			// and expiry during local admission leave the circuit unchanged.
+			failed = errors.Is(ctx.Err(), context.DeadlineExceeded) && !(ok && neutral.CircuitNeutral())
 			ignored = !failed
 			return ctx.Err()
 		}
@@ -210,9 +211,7 @@ func (p Policy) DoWithBackoff(ctx context.Context, idempotent bool, transient fu
 		if err != nil && p.CountsFailure != nil {
 			failed = p.CountsFailure(err)
 		}
-		// An empty pool did not reach a dependency. Preserve the circuit
-		// state and release any half-open probe for a real attempt.
-		neutral, ok := errors.AsType[circuitNeutral](err)
+		// Local refusals release the probe without signaling recovery.
 		ignored = !failed && ok && neutral.CircuitNeutral()
 		if !retry || i == attempts {
 			return err

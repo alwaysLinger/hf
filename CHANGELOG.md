@@ -4,6 +4,7 @@
 
 以下功能需要使用当前主线源码，未包含在 `v0.1.0-beta.1` 候选包内。
 
+- HTTP JSON-RPC 在选址失败、请求过大或地址无效时保留[半开探测](https://github.com/hyperf/hf-docs/blob/main/services/governance.md#判断半开探测是否有效)状态。选址函数返回的 503 不会触发自动重试，显式 `CountsFailure` 仍能检查原始错误。 HF Skills 1.2.28 同步更新。
 - 可靠队列嵌套 `Worker.Handle` 时，由外层统一管理尝试、退避和死信。资源释放错误单独记录，不再把暂时失败误判为永久失败。自定义驱动用 `queue.IsPermanent` 判断业务结果。升级时请核对[重试与死信的归属](https://github.com/hyperf/hf-docs/blob/main/services/queue.md#谁决定重试和死信)。 HF Skills 1.2.27 同步更新。
 - 新生成的入口在装配前接管退出信号，启动取消后等待回滚最多 10 秒，第二次信号强制退出。[旧入口迁移](https://github.com/hyperf/hf-docs/blob/main/core/lifecycle.md#迁移已有入口)需手动合并 `main.go`。受管 HTTP 服务默认读取 30 秒、写入 60 秒、空闲 90 秒，支持[分别配置或关闭](https://github.com/hyperf/hf-docs/blob/main/core/config.md#设置受管-http-时限)。自建服务原有 `application.Serve` 保持原行为。HF Skills 1.2.26 同步更新。
 - [按次依赖](https://github.com/hyperf/hf-docs/blob/main/core/di.md#区分共享与按次实例)与共享工厂同时匹配调用入口时，生成器会指出两个来源。需要按次实例的入口可显式使用 `*di.Scoped[T]`。应用总线在构造和绑定时拒绝提前发布，避免声明的监听器静默失效。请将发布移到 [Boot 或 Start](https://github.com/hyperf/hf-docs/blob/main/core/events.md#选择首次发布的时机)。HF Skills 1.2.25 同步更新。
