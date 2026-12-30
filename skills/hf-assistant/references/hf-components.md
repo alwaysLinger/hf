@@ -9,6 +9,8 @@ Install an HF component and publish configuration safely.
 1. 先看 `hf component list` 和 `hf component check`。随附运行时只包含选中的包。已有可导入包用 `hf component add "$pkg"`，外部包先固定模块版本并审查 `hf component install --dry-run "$pkg@$version"`。本地组件骨架用 `hf make component welcome`。
 2. 注册后看 `hf inspect .`，手工接好路由或中间件。启用 profile 才按需执行 `hf component publish "$pkg"` 导出静态 JSON。`hf component remove --dry-run "$pkg"` 仅计划移除工具管理的直接引用，检查传递依赖和手写配置。预览涉及模块解析，先确认代理访问范围。
 
+对跨模块组件运行 `hf aop check --strict`。组件可提供切面函数给本地目标使用。目标定义在依赖自身且需要增强时，先按 [hf-aop](hf-aop.md) 处理模块边界。
+
 ## 核验
 
 在目标版本运行 `hf help component install`，核实当前工具是否支持预览及其参数位置。

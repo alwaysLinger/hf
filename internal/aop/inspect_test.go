@@ -96,7 +96,7 @@ func TestBindingCgoPosition(t *testing.T) {
 	original := filepath.Join(dir, "bridge.go")
 	pkg := listedPackage{
 		Dir: dir, ImportPath: "example.org/bridge",
-		Module: &struct{ Main bool }{true}, CgoFiles: []string{"bridge.go"},
+		Module: &listedModule{Main: true, Dir: dir}, CgoFiles: []string{"bridge.go"},
 		CompiledGoFiles: []string{filepath.Join(cache, "build-d")},
 	}
 	// Simulate a cmd/cgo input to go list -compiled without requiring a C compiler.

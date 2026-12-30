@@ -4,8 +4,8 @@ package compiler
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
-	"github.com/hyperf/hf/internal/aopcomments"
 	"go/ast"
 	"go/importer"
 	"go/parser"
@@ -20,12 +20,13 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/hyperf/hf/internal/aopcomments"
 	"github.com/hyperf/hf/provider"
 	"github.com/hyperf/hf/weaving"
 )
 
 const core = "github.com/hyperf/hf/"
-const marker = "//hyperf:"
+const marker = aopcomments.Prefix
 
 // A binding still depends on the selected constructor, even when the
 // lookup key is an independently cached interface. Keep both on the edge.
@@ -72,12 +73,20 @@ type Plan struct {
 	aliases      map[string][]string
 	loaded       map[string]*types.Package
 
-	Catalog map[string]ComponentInfo `json:"-"`
+	Catalog  map[string]ComponentInfo `json:"-"`
+	Warnings []string                 `json:"-"`
 }
-type unit struct {
+
+// SourcePackage describes one package selected by go list for this build.
+type SourcePackage struct {
 	ImportPath, Dir, Name, Export string
-	GoFiles                       []string
+	GoFiles, CgoFiles             []string
 	Module                        *moduleInfo
+}
+
+// Files returns the active, original sources, before cgo preprocessing.
+func (u SourcePackage) Files() []string {
+	return slices.Concat(u.GoFiles, u.CgoFiles)
 }
 
 // UsesProfile reports whether the application opts into layered startup
@@ -104,8 +113,8 @@ func run(root string, args ...string) ([]byte, error) {
 	}
 	return out, nil
 }
-func list(root string, compiled bool) ([]unit, error) {
-	args := []string{"list", "-deps", "-json=ImportPath,Dir,Name,GoFiles,Export,Module"}
+func list(root string, compiled bool) ([]SourcePackage, error) {
+	args := []string{"list", "-deps", "-json=ImportPath,Dir,Name,GoFiles,CgoFiles,Export,Module"}
 	if compiled {
 		args = append(args, "-export", core+"config", core+"event", core+"di", core+"web", core+"kernel", core+"provider")
 	}
@@ -114,14 +123,14 @@ func list(root string, compiled bool) ([]unit, error) {
 	if err != nil {
 		return nil, err
 	}
-	var units []unit
+	var units []SourcePackage
 	dec := json.NewDecoder(bytes.NewReader(out))
 	for dec.More() {
-		var u unit
+		var u SourcePackage
 		if err = dec.Decode(&u); err != nil {
 			return nil, err
 		}
-		if compiled || strings.HasPrefix(u.Dir, filepath.Join(root, "modules")+string(os.PathSeparator)) || u.Dir == filepath.Join(root, "modules") {
+		if compiled || u.local(root) {
 			units = append(units, u)
 		}
 	}
@@ -174,9 +183,19 @@ func scan(root string) (*Plan, error) {
 	if err != nil {
 		return nil, err
 	}
+	unwoven, err := unwovenBindings(root, units, origins)
+	if err != nil {
+		return nil, err
+	}
+	for _, binding := range unwoven {
+		if binding.Required {
+			return nil, errors.New(binding.Message)
+		}
+		plan.Warnings = append(plan.Warnings, binding.Message)
+	}
 	var profileSource string
 	for _, u := range units {
-		local := belowModules(root, u.Dir)
+		local := u.local(root)
 		origin, external := origins[u.ImportPath]
 		if !local && !external {
 			continue
@@ -199,8 +218,9 @@ func scan(root string) (*Plan, error) {
 			return nil, e
 		}
 		plan.loaded[u.ImportPath] = pkg
-		sort.Strings(u.GoFiles)
-		for _, name := range u.GoFiles {
+		files := u.Files()
+		sort.Strings(files)
+		for _, name := range files {
 			if name == "zz_hyperf_weave.gen.go" {
 				continue
 			}
@@ -225,7 +245,7 @@ func scan(root string) (*Plan, error) {
 				case *ast.GenDecl:
 					if d.Tok == token.IMPORT && d.Doc != nil {
 						for _, c := range d.Doc.List {
-							if c.Text == marker+"component" {
+							if componentDirective(c.Text) {
 								consumed[c] = true
 							}
 						}
@@ -399,7 +419,10 @@ func scan(root string) (*Plan, error) {
 			}
 			plan.Catalog[u.ImportPath] = info
 			if checkWeave {
-				if err := weaving.CheckComponent(root, u.Dir, u.GoFiles); err != nil {
+				if len(u.CgoFiles) > 0 {
+					return nil, fmt.Errorf("%s: component %s: weaving does not support cgo targets", origin, u.ImportPath)
+				}
+				if err := weaving.CheckComponent(root, u.Dir, files); err != nil {
 					return nil, fmt.Errorf("%s: check component %s: %w", origin, u.ImportPath, err)
 				}
 			}

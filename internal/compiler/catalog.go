@@ -12,8 +12,9 @@ import (
 )
 
 type moduleInfo struct {
-	Path, Version string
-	Replace       *moduleInfo
+	Path, Version, Dir string
+	Main               bool
+	Replace            *moduleInfo
 }
 
 func (m *moduleInfo) version() string {

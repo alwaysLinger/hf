@@ -4,6 +4,7 @@
 
 以下功能需要使用当前主线源码，未包含在 `v0.1.0-beta.1` 候选包内。
 
+- 装配、切面诊断与构建按活动文件和应用模块判断[组件切面](https://github.com/hyperf/hf-docs/blob/main/core/aop.md#确定切面的目标模块)。依赖内无法织入的必需目标会提前报错，可选绑定给出诊断。本地目标仍可调用外部切面。生成时请与构建保持相同的标签及 cgo 选项。 HF Skills 1.2.30 同步更新。
 - RabbitMQ 和 NSQ 发布时限覆盖排队、握手、发送和确认。写入后失去确认可用 `errors.Is(err, queue.ErrPublishUnknown)` 识别。请先[核实投递结果](https://github.com/hyperf/hf-docs/blob/main/services/queue.md#识别发布结果未知)。RabbitMQ 收发分离，NSQ 单连接串行发布，不自动重发。 HF Skills 1.2.29 同步更新。
 - HTTP JSON-RPC 在选址失败、请求过大或地址无效时保留[半开探测](https://github.com/hyperf/hf-docs/blob/main/services/governance.md#判断半开探测是否有效)状态。选址函数返回的 503 不会触发自动重试，显式 `CountsFailure` 仍能检查原始错误。 HF Skills 1.2.28 同步更新。
 - 可靠队列嵌套 `Worker.Handle` 时，由外层统一管理尝试、退避和死信。资源释放错误单独记录，不再把暂时失败误判为永久失败。自定义驱动用 `queue.IsPermanent` 判断业务结果。升级时请核对[重试与死信的归属](https://github.com/hyperf/hf-docs/blob/main/services/queue.md#谁决定重试和死信)。 HF Skills 1.2.27 同步更新。

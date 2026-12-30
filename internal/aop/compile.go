@@ -18,6 +18,8 @@ import (
 	"runtime"
 	"slices"
 	"strings"
+
+	"github.com/hyperf/hf/internal/aopcomments"
 )
 
 // RuntimePath is the canonical import path of the public AOP runtime package.
@@ -175,7 +177,7 @@ var escapedMarkers = [][]byte{
 }
 
 func hasDirectiveBytes(data []byte) bool {
-	return bytes.Contains(data, []byte("//hyperf:before")) || bytes.Contains(data, []byte("//hyperf:aspect"))
+	return aopcomments.HasDirective(data, "before", "aspect")
 }
 
 func marked(data []byte) bool {
@@ -359,6 +361,20 @@ func inModule(root, file string, data []byte) (bool, error) {
 		line, _, _ := bytes.Cut(data, []byte("\n"))
 		file = strings.TrimSuffix(string(line[len("//line "):]), ":1:1")
 	}
+	return ownsDir(root, filepath.Dir(file))
+}
+
+// OwnsDir reports whether dir belongs to this module, using the same nearest
+// go.mod as the build proxy. A workspace can contain several main modules.
+func OwnsDir(root, dir string) bool {
+	if root == dir {
+		return true
+	}
+	ok, err := ownsDir(root, dir)
+	return err == nil && ok
+}
+
+func ownsDir(root, dir string) (bool, error) {
 	owner, err := os.Stat(filepath.Join(root, "go.mod"))
 	if err != nil {
 		return false, err
@@ -366,7 +382,7 @@ func inModule(root, file string, data []byte) (bool, error) {
 	if owner.IsDir() {
 		return false, fmt.Errorf("%s: go.mod is a directory", root)
 	}
-	dir, err := filepath.Abs(filepath.Dir(file))
+	dir, err = filepath.Abs(dir)
 	if err != nil {
 		return false, err
 	}

@@ -11,6 +11,8 @@ Generate, explain and test HF compile-time AOP bindings and Match exclusions.
 3. 看 `hf aop explain ./modules/catalog Reader.ReadOne` 的优先级与参数、`hf aop preview ./modules/catalog Reader.ReadOne` 的入口、`hf aop usages ./modules/catalog Audit` 的反向引用。每层只委托一次，`aop.Require` 在漏织入时于包初始化触发 panic，单看构建成功无法确认生效。
 4. 在可回退副本试 `hf aop sync ./modules/catalog`。注释仅供审查，验证必须走 `hf go test -race -count=1 ./...` 和实际构建。
 
+外部组件能注册入口，并不保证其内部目标可以织入。检查 `dependency_binding`，按最近的 `go.mod` 核对模块归属。把必需目标移入应用模块，或让组件显式调用切面逻辑。保持构建标签与 `CGO_ENABLED` 一致，实际运行构建产物核对业务输出。
+
 ## 核验
 
 先用 `hf help aop check` 和 `hf help aop gen` 确认目标版本支持相应开关。静态检查仅覆盖当前构建条件选中的本地包。用实际产物测试放行和拒绝路径。

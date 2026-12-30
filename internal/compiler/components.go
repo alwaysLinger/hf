@@ -10,6 +10,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/hyperf/hf/internal/aop"
+	"github.com/hyperf/hf/internal/aopcomments"
 	"golang.org/x/mod/module"
 )
 
@@ -18,31 +20,50 @@ func belowModules(root, dir string) bool {
 	return err == nil && (rel == "modules" || strings.HasPrefix(filepath.ToSlash(rel), "modules/"))
 }
 
+// A nested module can share both the filesystem and import path prefix
+// with the application. Even a workspace main module has its own owner.
+func (u SourcePackage) owned(root string) bool {
+	return u.Module == nil || u.Module.Main && aop.OwnsDir(u.Module.Dir, root)
+}
+
+func (u SourcePackage) local(root string) bool {
+	return belowModules(root, u.Dir) && u.owned(root)
+}
+
+func componentDirective(comment string) bool {
+	fields := aopcomments.Fields(comment)
+	return len(fields) == 1 && fields[0] == "component"
+}
+
 // Follow only marked imports reachable from active application packages.
 // Explicit roots keep their duplicate checks. Shared dependencies (including
 // a direct root reached again through another component) are scanned once.
 // The Go build graph has already rejected import cycles and excluded inactive files.
-func components(root string, units []unit) (map[string]string, error) {
+func components(root string, units []SourcePackage) (map[string]string, error) {
 	origins := map[string]string{}
-	available := make(map[string]unit, len(units))
-	var pending []unit
+	available := make(map[string]SourcePackage, len(units))
+	var pending []SourcePackage
 	for _, u := range units {
 		available[u.ImportPath] = u
-		if belowModules(root, u.Dir) {
+		if u.local(root) {
 			pending = append(pending, u)
 		}
 	}
 	for len(pending) != 0 {
 		u := pending[0]
 		pending = pending[1:]
-		local := belowModules(root, u.Dir)
+		local := u.local(root)
 		seen := map[string]bool{}
-		for _, file := range u.GoFiles {
+		for _, file := range u.Files() {
 			path := filepath.Join(u.Dir, file)
 			fs := token.NewFileSet()
 			f, err := parser.ParseFile(fs, path, nil, parser.ParseComments|parser.ImportsOnly)
 			if err != nil {
 				return nil, err
+			}
+			ignored, err := aopcomments.Filter(f)
+			if err != nil {
+				return nil, fmt.Errorf("%s: %w", path, err)
 			}
 			for _, d := range f.Decls {
 				g, ok := d.(*ast.GenDecl)
@@ -50,7 +71,7 @@ func components(root string, units []unit) (map[string]string, error) {
 					continue
 				}
 				for _, c := range g.Doc.List {
-					if c.Text != marker+"component" {
+					if ignored[c] || !componentDirective(c.Text) {
 						continue
 					}
 					rel := filepath.Join(u.ImportPath, file)
@@ -77,7 +98,7 @@ func components(root string, units []unit) (map[string]string, error) {
 					if !ok || dep.Dir == "" {
 						return nil, fmt.Errorf("%s: missing component %s", source, id)
 					}
-					if belowModules(root, dep.Dir) {
+					if dep.local(root) {
 						return nil, fmt.Errorf("%s: component %s is already scanned under modules/", source, id)
 					}
 					seen[id] = true
@@ -88,6 +109,53 @@ func components(root string, units []unit) (map[string]string, error) {
 		}
 	}
 	return origins, nil
+}
+
+// DependencyBinding describes a target the application compiler cannot weave.
+type DependencyBinding struct {
+	Required bool
+	Message  string
+}
+
+// ComponentBindings checks the same transitive component graph as generation.
+func ComponentBindings(root string, units []SourcePackage) ([]DependencyBinding, error) {
+	// A package-scoped check may start in modules/... itself.
+	for _, u := range units {
+		if u.Module != nil && u.owned(root) && belowModules(u.Module.Dir, root) {
+			root = u.Module.Dir
+			break
+		}
+	}
+	origins, err := components(root, units)
+	if err != nil {
+		return nil, err
+	}
+	return unwovenBindings(root, units, origins)
+}
+
+func unwovenBindings(root string, units []SourcePackage, origins map[string]string) ([]DependencyBinding, error) {
+	var names []string
+	modules := map[string]string{}
+	for _, u := range units {
+		if _, ok := origins[u.ImportPath]; ok && !u.owned(root) {
+			names = append(names, u.ImportPath)
+			modules[u.ImportPath] = u.Module.Path
+		}
+	}
+	hooks, err := aop.ComponentBindings(root, names)
+	if err != nil {
+		return nil, err
+	}
+	var result []DependencyBinding
+	for _, h := range hooks {
+		kind := "optional"
+		if h.Required {
+			kind = "required"
+		}
+		message := fmt.Sprintf("module %s: %s binding on %s.%s (%s) cannot be woven by hf build. Move the target into the application module or call the advice explicitly in the component.", modules[h.Package], kind, h.Package, h.Target, h.Advice)
+		result = append(result, DependencyBinding{h.Required, message})
+	}
+	return result, nil
 }
 
 // Bindings name a package-local interface (or alias to an imported contract).
