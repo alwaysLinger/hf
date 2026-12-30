@@ -9,6 +9,8 @@ import (
 	"database/sql"
 	_ "embed"
 	"errors"
+	"fmt"
+	"math"
 	"time"
 
 	"github.com/hyperf/hf/queue"
@@ -54,6 +56,10 @@ type Config struct {
 
 var ErrMismatch = errors.New("outbox: envelope mismatch")
 var ErrNotReplayable = errors.New("outbox: expected a dead or exhausted job")
+
+// ErrReplayConflict means the requested generation cannot be replayed.
+// The job may be missing, no longer parked or unable to advance further.
+var ErrReplayConflict = fmt.Errorf("%w at the requested generation", ErrNotReplayable)
 
 // Relay claims due jobs with a compare-and-set. A crashed publisher leaves a
 // deadline, never a permanent lock. A transport timeout is an unknown outcome.
@@ -197,12 +203,31 @@ func (s Store) DeadLetter(ctx context.Context, f queue.Failure) error {
 	return s.finish(ctx, f.Message, nil, f.Attempts)
 }
 
-// Replay is an explicit operation. Never reset a completed row.
+// Replay resets any currently dead or exhausted job by ID. Use ReplayAt
+// when approval is tied to a particular generation.
 func (s Store) Replay(ctx context.Context, id string) error {
+	return s.replay(ctx, id, nil)
+}
+
+// ReplayAt atomically resets a dead or exhausted job only at the observed
+// generation. On ErrReplayConflict inspect the job again before retrying.
+func (s Store) ReplayAt(ctx context.Context, id string, generation uint64) error {
+	return s.replay(ctx, id, &generation)
+}
+
+func (s Store) replay(ctx context.Context, id string, generation *uint64) error {
 	if s.DB == nil {
 		return errors.New("outbox: missing db")
 	}
-	r, e := s.DB.ExecContext(ctx, "UPDATE hf_jobs SET state='pending',generation=generation+1,sends=0,failed_attempts=0,next_at=NOW(6) WHERE job_id=? AND state IN ('dead','exhausted')", id)
+	query := "UPDATE hf_jobs SET state='pending',generation=generation+1,sends=0,failed_attempts=0,next_at=NOW(6) WHERE job_id=? AND state IN ('dead','exhausted')"
+	args := []any{id}
+	conflict := ErrNotReplayable
+	if generation != nil {
+		query += " AND generation=? AND generation<?"
+		args = append(args, *generation, uint64(math.MaxUint64))
+		conflict = ErrReplayConflict
+	}
+	r, e := s.DB.ExecContext(ctx, query, args...)
 	if e != nil {
 		return e
 	}
@@ -211,7 +236,7 @@ func (s Store) Replay(ctx context.Context, id string) error {
 		return e
 	}
 	if n != 1 {
-		return ErrNotReplayable
+		return conflict
 	}
 	return nil
 }

@@ -1003,6 +1003,7 @@ queue/outbox	func (Store).DeadLetter(ctx context.Context, f queue.Failure) error
 queue/outbox	func (Store).Inbox(subscriber string, fn Handler) (queue.Handler, error)
 queue/outbox	func (Store).Relay(ctx context.Context, p queue.Publisher, c Config) (int, error)
 queue/outbox	func (Store).Replay(ctx context.Context, id string) error
+queue/outbox	func (Store).ReplayAt(ctx context.Context, id string, generation uint64) error
 queue/outbox	func (Store).Wrap(fn Handler) queue.Handler
 queue/outbox	func Enqueue(ctx context.Context, tx Executor, m queue.Message) error
 queue/outbox	func EnqueueAfter(ctx context.Context, tx Executor, m queue.Message, delay time.Duration) error
@@ -1012,6 +1013,7 @@ queue/outbox	type Handler func(context.Context, *database/sql.Tx, queue.Message)
 queue/outbox	type Store struct
 queue/outbox	var ErrMismatch error
 queue/outbox	var ErrNotReplayable error
+queue/outbox	var ErrReplayConflict error
 queue/outbox	var InboxSchema string
 queue/outbox	var Schema string
 queue/rabbit	field Config.Exchange string
