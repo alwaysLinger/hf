@@ -10,7 +10,7 @@ Register HF instances, roll back partial failure and refresh discovery pools.
 2. 按服务和协议隔离 `discovery.Pool`。退出等待注册句柄的 `Done()` 或主动 Close，核对注销结果与未确认注册。注销后消费者可能仍用旧地址，HTTP 提供方结合 [摘流](hf-lifecycle.md) 阻止新请求。
 3. 消费端用 `n.Watch(ctx, name, pool, interval, report)` 轮询 Nacos HTTP v1。立即首次查询，失败后等待 1、2、4、8 倍间隔，封顶 8 倍，成功重置。错误回调同步执行，尽快返回。每池只运行一个循环，退出时取消并等待返回。要在首次错误时退出用 `pool.Watch`。
 4. 刷新失败默认保留旧地址。用 `pool.SetMaxSnapshotAge(age)` 设置从最近一次成功提交起算的时限，预留轮询或阻塞等待、抖动和网络耗时。相同列表也能续期。设为零会重新允许旧地址，负值报错。
-5. 需要让幂等重试优先其他地址时，调用 `pool.SetPreferDifferentNodeOnRetry(true)`。手动选址时，每次逻辑调用从空字符串开始，用 `pool.AcquireForRetry(previousURL)` 并逐次回报结果。只有本次调用保存上一次实际选中的 URL。普通 `Next` 和 `Acquire` 的策略不变。
+5. 幂等重试若只需避让上次地址，启用 `pool.SetPreferDifferentNodeOnRetry(true)`，手动选址用 `pool.AcquireForRetry(previousURL)`，首次传空串。若要优先未尝试的节点，启用 `pool.SetPreferUntriedNodesOnRetry(true)`，用 `pool.AcquireWithHistory(attemptedURLs)`。首次传 nil，选中后按顺序追加完整 URL，历史仅限本次调用。每次成功选址都要回报结果。普通 `Next` 和 `Acquire` 不受影响。
 
 ## 核验
 

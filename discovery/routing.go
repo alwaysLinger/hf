@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"math/rand/v2"
+	"slices"
 	"time"
 )
 
@@ -31,24 +32,33 @@ func (p *Pool) UseWeightedRandom(seed uint64) {
 	p.random = rand.New(rand.NewPCG(seed, ^seed))
 }
 
-// SetPreferDifferentNodeOnRetry lets AcquireForRetry prefer another eligible
-// URL on a retry. It is off by default and does not change node health,
-// retry eligibility or the selection made by Next and Acquire.
+// SetPreferDifferentNodeOnRetry makes AcquireForRetry and AcquireWithHistory
+// prefer a different URL from the last attempt. It is off by default.
+// SetPreferUntriedNodesOnRetry takes precedence while enabled.
 func (p *Pool) SetPreferDifferentNodeOnRetry(enabled bool) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.preferDifferent = enabled
 }
 
+// SetPreferUntriedNodesOnRetry makes AcquireWithHistory prefer eligible
+// URLs not yet tried in this call. It is off by default. Neither retry
+// setting changes Next, Acquire, node health or the number of attempts.
+func (p *Pool) SetPreferUntriedNodesOnRetry(enabled bool) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.preferUntried = enabled
+}
+
 // choose runs under p.mu. Only a caller with a feedback path can own a probe.
-func (p *Pool) choose(feedback bool, avoid string) (Node, error) {
+func (p *Pool) choose(feedback bool, avoid []string) (Node, error) {
 	if p.maxSnapshotAge > 0 && len(p.nodes) > 0 && time.Since(p.snapshotAt) >= p.maxSnapshotAge {
 		return Node{}, ErrStaleSnapshot
 	}
 	if feedback && p.health != nil {
 		now := time.Now()
 		for _, n := range p.nodes {
-			if n.URL == avoid {
+			if slices.Contains(avoid, n.URL) {
 				continue
 			}
 			h := p.health[n.URL]
@@ -61,7 +71,7 @@ func (p *Pool) choose(feedback bool, avoid string) (Node, error) {
 	best := -1
 	var total int64
 	for i, n := range p.nodes {
-		if h := p.health[n.URL]; n.URL == avoid || (h != nil && !h.until.IsZero()) {
+		if h := p.health[n.URL]; slices.Contains(avoid, n.URL) || (h != nil && !h.until.IsZero()) {
 			continue
 		}
 		weight := int64(n.Weight)
@@ -91,24 +101,47 @@ func (p *Pool) choose(feedback bool, avoid string) (Node, error) {
 // context.Canceled for an abandoned attempt, or a dependency failure.
 // Always complete a probe. Duplicate and stale completions are ignored.
 func (p *Pool) Acquire() (Node, func(error), error) {
-	return p.AcquireForRetry("")
+	return p.AcquireWithHistory(nil)
 }
 
-// AcquireForRetry works like Acquire. With SetPreferDifferentNodeOnRetry
-// enabled, it avoids the previous attempt's exact URL if another node can
-// serve or be probed. Pass an empty URL for the first attempt. Report the
-// outcome once using the returned callback, just as for Acquire.
+// AcquireForRetry works like AcquireWithHistory with only the previous
+// attempt's exact URL. Either retry preference can steer the retry to
+// another eligible node. Pass an empty URL for the first attempt.
 func (p *Pool) AcquireForRetry(previousURL string) (Node, func(error), error) {
+	if previousURL == "" {
+		return p.Acquire()
+	}
+	return p.AcquireWithHistory([]string{previousURL})
+}
+
+// AcquireWithHistory works like Acquire. Pass this call's previously selected
+// URLs in attempt order, oldest first, or nil for the first attempt. The pool
+// does not retain or modify the slice. Complete each attempt as for Acquire.
+//
+// With SetPreferUntriedNodesOnRetry enabled, prefer an eligible or probeable
+// URL outside the history. If none remain, prefer any alternative to the last
+// URL, as with SetPreferDifferentNodeOnRetry. Both allow normal selection
+// when no alternative is eligible. By default the history is ignored.
+func (p *Pool) AcquireWithHistory(attemptedURLs []string) (Node, func(error), error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	if !p.preferDifferent {
-		previousURL = ""
+
+	var last []string
+	if len(attemptedURLs) > 0 && (p.preferUntried || p.preferDifferent) {
+		last = attemptedURLs[len(attemptedURLs)-1:]
 	}
-	n, err := p.choose(true, previousURL)
-	if previousURL != "" && err == ErrNoNodes {
-		// No eligible alternative consumed a weight, random draw or probe.
-		// Apply normal health and freshness rules to the fallback as well.
-		n, err = p.choose(true, "")
+	avoid := last
+	if p.preferUntried {
+		avoid = attemptedURLs
+	}
+	n, err := p.choose(true, avoid)
+	// An empty candidate set consumes no weight, random draw or probe.
+	// Only relax the URL filter, never freshness or health requirements.
+	if err == ErrNoNodes && len(avoid) > 1 {
+		n, err = p.choose(true, last)
+	}
+	if err == ErrNoNodes && len(last) != 0 {
+		n, err = p.choose(true, nil)
 	}
 	if err != nil {
 		return Node{}, nil, err

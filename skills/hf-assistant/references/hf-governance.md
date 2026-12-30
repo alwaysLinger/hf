@@ -8,7 +8,7 @@ Budget HF retries, circuit breakers and per-node isolation.
 
 1. 进程内用 `web.RateLimit`，跨实例按已验证主体隔离 Redis 配额。节点池 `discovery.NewResilient(2, 10*time.Second)` 默认平滑加权轮询，失败按尝试计数。服务级 `governance.NewWindowBreaker` 按最终逻辑结果计数。
 2. 原始响应使用 `client.CallWithPool`，强类型使用 `rpc.InvokeWithPool`。两者传入同一服务的池和退避函数，传 nil 退避沿用 `Policy.Backoff`。Attempts 包含首次，共享总期限。仅已证明幂等的瞬时错误可重试。写入超时先查结果，取消不得继续尝试。
-3. 若高权重节点拒绝新请求但尚未隔离，可在池上开启 `pool.SetPreferDifferentNodeOnRetry(true)`。仅在同一次调用重试时优先选择不同于上一次的 URL。没有合格备选时按原有健康和快照规则选址。此选项不增加尝试次数。
+3. 幂等 HTTP RPC 可用 `pool.SetPreferDifferentNodeOnRetry(true)` 避让上一次地址。若有多个故障节点，单独启用 `pool.SetPreferUntriedNodesOnRetry(true)`，优先选本次未尝试的可用或可探测地址。都试过时先避让上一次，再按原健康规则选址。两个选项默认关闭，关闭后者保留前者的设置。总次数、配额和期限不变。
 
 ## 核验
 

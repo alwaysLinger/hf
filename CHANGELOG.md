@@ -4,6 +4,7 @@
 
 以下功能需要使用当前主线源码，未包含在 `v0.1.0-beta.1` 候选包内。
 
+- [重试优先未尝试的节点](https://github.com/hyperf/hf-docs/blob/main/services/rpc.md#重试优先未尝试的节点)。开启 `pool.SetPreferUntriedNodesOnRetry(true)` 后，Go HTTP RPC 优先选择本次调用尚未尝试的可用地址。手动选址可用 `pool.AcquireWithHistory`。默认关闭，保留原有尝试次数、健康检查和隔离阈值。HF Skills 1.2.15 同步更新服务发现、治理与 RPC 指引。
 - [幂等 RPC 重试换址](https://github.com/hyperf/hf-docs/blob/main/services/rpc.md#幂等-rpc-重试换址) 可用 `pool.SetPreferDifferentNodeOnRetry(true)` 开启。Go 的普通和强类型 HTTP RPC 重试时优先其他可用节点，没有备选时仍按原有健康与快照规则选择。默认关闭，保留重试条件和总次数。HF Skills 1.2.14 同步服务发现、治理与 RPC 指引。
 - [Consul HTTP 就绪检查](https://github.com/hyperf/hf-docs/blob/main/services/discovery.md#consul-http-就绪检查) 新增 `discovery.NewConsulWithHTTPCheck(cfg, "/readyz")`。服务仍在监听时，Consul 可按就绪响应将实例移出健康列表，恢复后继续使用原 RPC 地址和权重。`NewConsul` 仍默认检查 TCP 端口。HF Skills 1.2.13 更新了服务发现与部署指引。
 - [独立 HTTP 服务摘流](https://github.com/hyperf/hf-docs/blob/main/services/rpc.md#独立-http-服务摘流) 新增 `rpc.Server.BeginHTTPDrain()`。直接挂载的 `ServeHTTP` 停止接纳新 POST 并返回不可缓存的 503，已接纳的响应可以写完。顺序 TCP 和进程内调用保持可用。HF Skills 1.2.12 更新了 RPC 与部署指引。

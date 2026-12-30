@@ -95,10 +95,9 @@ func TestPoolRetryRouting(t *testing.T) {
 		f.call.Idempotent = false
 		run(t, f, nil, HTTPError(503))
 	})
-	t.Run("business error", func(t *testing.T) {
+	businessError := func(t *testing.T, f *trial) {
+		t.Helper()
 		// The code alone cannot prove the handler did not run.
-		f := setup(t, "A")
-		f.pool.SetPreferDifferentNodeOnRetry(true)
 		f.call.Method = "/reserved"
 		if err := f.a.Handle(f.call.Method, func(context.Context, json.RawMessage) (any, error) {
 			return nil, &Error{Code: -32002, Message: "Server draining"}
@@ -109,6 +108,11 @@ func TestPoolRetryRouting(t *testing.T) {
 		if err == nil || got.Failure == nil || got.Failure.Code != -32002 || f.a.recorder.Snapshot().Calls != 1 {
 			t.Fatal(got, err)
 		}
+	}
+	t.Run("business error", func(t *testing.T) {
+		f := setup(t, "A")
+		f.pool.SetPreferDifferentNodeOnRetry(true)
+		businessError(t, f)
 	})
 	t.Run("only avoid last", func(t *testing.T) {
 		// C is healthy, but after B fails A is again the preferred candidate.
@@ -118,6 +122,64 @@ func TestPoolRetryRouting(t *testing.T) {
 		f.replace(f.first, f.second, f.peer("C", fixture(t), 1))
 		f.client.Policy.Attempts = 3
 		run(t, f, nil, HTTPError(503))
+	})
+	untried := func(t *testing.T, want string) *trial {
+		t.Helper()
+		f := setup(t, want)
+		f.pool.SetPreferUntriedNodesOnRetry(true)
+		<-f.b.BeginHTTPDrain()
+		f.replace(f.first, f.second, f.peer("C", fixture(t), 1))
+		f.client.Policy.Attempts = 3
+		return f
+	}
+	t.Run("prefer untried", func(t *testing.T) {
+		run(t, untried(t, "ABC"), nil, nil)
+	})
+	t.Run("untried beyond attempt limit", func(t *testing.T) {
+		f := untried(t, "AB")
+		f.client.Policy.Attempts = 2
+		run(t, f, nil, HTTPError(503))
+	})
+	t.Run("untried beyond quota", func(t *testing.T) {
+		f := untried(t, "AB")
+		bucket, err := governance.NewBucket(0.01, 2)
+		if err != nil {
+			t.Fatal(err)
+		}
+		f.client.Policy.Bucket = bucket
+		run(t, f, nil, governance.ErrLimited)
+	})
+	t.Run("untried write", func(t *testing.T) {
+		f := untried(t, "A")
+		f.call.Idempotent = false
+		run(t, f, nil, HTTPError(503))
+	})
+	t.Run("untried business error", func(t *testing.T) {
+		businessError(t, untried(t, "A"))
+	})
+	nested := func(t *testing.T, f *trial, node discovery.Node) {
+		t.Helper()
+		f.replace(node)
+		got, err := f.client.CallWithPool(t.Context(), f.call, f.pool, nil)
+		if err != nil || string(got.Result) != "[42]" {
+			t.Fatal(got, err)
+		}
+	}
+	t.Run("untried after refresh and overlapping call", func(t *testing.T) {
+		f := setup(t, "ABCC")
+		f.pool.SetPreferUntriedNodesOnRetry(true)
+		f.client.Policy.Attempts = 3
+		<-f.b.BeginHTTPDrain()
+		third := f.peer("C", fixture(t), 1)
+		run(t, f, func(retry int) time.Duration {
+			if retry == 2 {
+				// A and B disappear and return in new positions. Only the
+				// nested call has tried C when the outer call resumes.
+				nested(t, f, third)
+				f.replace(third, f.first, f.second)
+			}
+			return 0
+		}, nil)
 	})
 	t.Run("refresh between attempts", func(t *testing.T) {
 		f := setup(t, "AC")
@@ -131,11 +193,7 @@ func TestPoolRetryRouting(t *testing.T) {
 		f := setup(t, "ABB")
 		f.pool.SetPreferDifferentNodeOnRetry(true)
 		run(t, f, func(int) time.Duration {
-			f.replace(f.second)
-			got, err := f.client.CallWithPool(t.Context(), f.call, f.pool, nil)
-			if err != nil || string(got.Result) != "[42]" {
-				t.Fatal(got, err)
-			}
+			nested(t, f, f.second)
 			f.replace(f.first, f.second)
 			return 0
 		}, nil)
