@@ -19,12 +19,16 @@ unset HF_CONSUL_INTEROP HF_NACOS_INTEROP HF_RPC_VENDOR
 unset M5_DISCOVERY_CONSUL M5_DISCOVERY_NACOS M5_DISCOVERY_PHP M5_CONFIG_ETCD M5_CONFIG_ZK M5_CONFIG_NACOS M5_CONFIG_APOLLO
 unset M4B_TEST_NATS M4B_TEST_NSQ M4B_TEST_NSQ_HTTP M4B_BROKER M4B_LIVE HF_AUDIT_JOBS HF_AUDIT_FAIL HF_JOB_DRIVER HF_JOB_RULE HF_JOB_ENDPOINT M4_LIVE M3_LIVE M3_DSN M3_POOL_TEST_DSN M3_REDIS_POOL_TEST M3_INJECT
 case "${1:-all}" in
-  all|workspace|core|adapters|static|release) suite=${1:-all} ;;
-  *) echo "usage: bash .github/checks/core/check.sh [all|workspace|core|adapters|static|release]" >&2; exit 2;;
+  all|workspace|core|adapters|static|docs|release) suite=${1:-all} ;;
+  *) echo "usage: bash .github/checks/core/check.sh [all|workspace|core|adapters|static|docs|release]" >&2; exit 2;;
 esac
+if [[ $suite == all || $suite == static || $suite == docs ]]; then
+  python3 .github/checks/core/check-layout.py
+  python3 .github/checks/release/beta.py check
+fi
 if [[ $suite == all || $suite == static ]]; then
   (
-    python3 .github/checks/core/check-layout.py
+    python3 .github/checks/core/docs-only-test.py
     python3 .github/checks/core/check-tests.py
     python3 .github/checks/core/race_test.py
     python3 .github/checks/skills/check-components.py
@@ -34,7 +38,6 @@ if [[ $suite == all || $suite == static ]]; then
     python3 .github/checks/core/support.py
     python3 .github/checks/skills/skills-catalog.py
     python3 .github/checks/skills/coverage_test.py
-    python3 .github/checks/release/beta.py check
     python3 .github/checks/release/original.py
     python3 .github/checks/release/test_original.py
     python3 .github/checks/history/replay-history-test.py

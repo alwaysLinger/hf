@@ -17,13 +17,19 @@ on:
 permissions:
   contents: read
 
+env:
+  HF_DOCS_SHA: 2cb156bfedd41f2b73748a9cb2b82b54f6e8b0a7
+
 concurrency:
-  group: hf-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  # A later docs-only push must not replace a pending code run for main.
+  group: hf-${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'push' && github.run_id || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   verify:
     name: Go ${{ matrix.go }} / monorepo / ${{ matrix.suite }}
+    needs: static
+    if: needs.static.outputs.docs_only != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     strategy:
@@ -140,6 +146,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
+      docs_only: ${{ steps.changes.outputs.docs_only }}
       applications: ${{ steps.changes.outputs.applications }}
       annotations: ${{ steps.changes.outputs.annotations }}
     steps:
@@ -152,6 +159,19 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
+          # A multi-commit push may start before the shallow checkout. Only the
+          # old tree is needed. If it is unavailable, keep the normal checks.
+          if [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ && "$BASE_SHA" != 0000000000000000000000000000000000000000 ]] &&
+             ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+            git fetch --no-tags --depth=1 --filter=blob:none origin "$BASE_SHA" ||
+              echo "::warning::Base unavailable, keeping full CI"
+          fi
+          docs_only=$(python3 .github/checks/core/docs-only.py "$BASE_SHA")
+          echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
+          if [[ "$docs_only" == true ]]; then
+            echo "Only root documentation changed. Checking links, examples and version metadata." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           required=$(bash .github/checks/cli/app-compat-paths.sh "$BASE_SHA")
           echo "applications=$required" >> "$GITHUB_OUTPUT"
           # Replay the pinned upstream audit when its inputs or probes change.
@@ -160,7 +180,22 @@ jobs:
               archive/m2/verify/php-runtime; then
             echo "annotations=true" >> "$GITHUB_OUTPUT"
           fi
-      - run: bash .github/checks/core/check.sh static
+      - name: Check root documentation
+        if: steps.changes.outputs.docs_only == 'true'
+        run: bash .github/checks/core/check.sh docs
+      - name: Fetch reviewed handbook for link checks
+        if: steps.changes.outputs.docs_only == 'true'
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: hyperf/hf-docs
+          ref: ${{ env.HF_DOCS_SHA }}
+          path: handbook
+          persist-credentials: false
+      - name: Check handbook links without running examples
+        if: steps.changes.outputs.docs_only == 'true'
+        run: python3 -I handbook/scripts/check-links.py --framework .
+      - if: steps.changes.outputs.docs_only != 'true'
+        run: bash .github/checks/core/check.sh static
 
   applications:
     name: Go 1.27.0 / offline application compatibility
@@ -181,7 +216,8 @@ jobs:
 
   handbook:
     name: Pinned handbook and runnable examples
-    if: github.event_name != 'pull_request'
+    needs: static
+    if: needs.static.outputs.docs_only != 'true' && github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -192,7 +228,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: hyperf/hf-docs
-          ref: 2cb156bfedd41f2b73748a9cb2b82b54f6e8b0a7
+          ref: ${{ env.HF_DOCS_SHA }}
           path: handbook
           persist-credentials: false
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
@@ -207,6 +243,8 @@ jobs:
 
   live:
     name: Data / MySQL, Redis, PostgreSQL and SQLite
+    needs: static
+    if: needs.static.outputs.docs_only != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     services:
@@ -394,6 +432,7 @@ jobs:
 
   registry-interop:
     name: PHP Hyperf / ${{ matrix.label }}
+    needs: static
     strategy:
       fail-fast: false
       matrix:
@@ -405,7 +444,7 @@ jobs:
           - target: orders
             label: independent orders consumer with Nacos and Redis
     if: >-
-      github.event_name != 'workflow_dispatch' ||
+      (github.event_name != 'workflow_dispatch' && needs.static.outputs.docs_only != 'true') ||
       inputs.suite == 'all' || inputs.suite == 'php' ||
       inputs.suite == 'services'
     runs-on: ubuntu-24.04
@@ -432,8 +471,9 @@ jobs:
 
   multiplex-interop:
     name: PHP Hyperf / multiplex.default and typed JSON-RPC
+    needs: static
     if: >-
-      github.event_name != 'workflow_dispatch' ||
+      (github.event_name != 'workflow_dispatch' && needs.static.outputs.docs_only != 'true') ||
       inputs.suite == 'all' || inputs.suite == 'php' ||
       inputs.suite == 'services' || inputs.suite == 'data'
     runs-on: ubuntu-24.04
@@ -1210,7 +1250,10 @@ jobs:
 
   skills:
     name: Go ${{ matrix.go }} / skills lifecycle and isolated consumers
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && (inputs.suite == 'all' || inputs.suite == 'components'))
+    needs: static
+    if: >-
+      (github.event_name == 'push' && needs.static.outputs.docs_only != 'true') ||
+      (github.event_name == 'workflow_dispatch' && (inputs.suite == 'all' || inputs.suite == 'components'))
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
