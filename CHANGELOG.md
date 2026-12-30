@@ -4,6 +4,7 @@
 
 以下功能需要使用当前主线源码，未包含在 `v0.1.0-beta.1` 候选包内。
 
+- [Consul HTTP 就绪检查](https://github.com/hyperf/hf-docs/blob/main/services/discovery.md#consul-http-就绪检查) 新增 `discovery.NewConsulWithHTTPCheck(cfg, "/readyz")`。服务仍在监听时，Consul 可按就绪响应将实例移出健康列表，恢复后继续使用原 RPC 地址和权重。`NewConsul` 仍默认检查 TCP 端口。HF Skills 1.2.13 更新了服务发现与部署指引。
 - [独立 HTTP 服务摘流](https://github.com/hyperf/hf-docs/blob/main/services/rpc.md#独立-http-服务摘流) 新增 `rpc.Server.BeginHTTPDrain()`。直接挂载的 `ServeHTTP` 停止接纳新 POST 并返回不可缓存的 503，已接纳的响应可以写完。顺序 TCP 和进程内调用保持可用。HF Skills 1.2.12 更新了 RPC 与部署指引。
 - [顺序 TCP 服务摘流](https://github.com/hyperf/hf-docs/blob/main/services/rpc.md#顺序-tcp-服务摘流) 新增 `rpc.Server.BeginTCPDrain()`。已接纳的请求可继续写回响应，之后的合法调用收到 `-32002`。同一服务器的 HTTP 和进程内调用保持可用。HF Skills 1.2.11 更新了 RPC 与部署指引。
 - [多路复用服务摘流](https://github.com/hyperf/hf-docs/blob/main/services/rpc.md#多路复用服务摘流) 新增 `rpc.MultiplexServer.BeginDrain()`。已接纳的调用可继续写回响应，后续调用默认收到 `-32002`，心跳仍可用。HF Skills 1.2.10 更新了 RPC 与部署指引。

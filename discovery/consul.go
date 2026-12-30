@@ -10,29 +10,59 @@ import (
 	"strings"
 )
 
-type Consul struct{ registry }
+type Consul struct {
+	registry
+	httpCheckPath string
+}
 
 var _ Registry = (*Consul)(nil)
 
+// NewConsul registers instances with TCP connectivity checks.
 func NewConsul(c Config) (*Consul, error) {
 	r, e := build(c)
 	if e != nil {
 		return nil, e
 	}
-	return &Consul{r}, nil
+	return &Consul{registry: r}, nil
 }
 
-// Register uses a TCP readiness check. Service ID must be unique per instance.
+// NewConsulWithHTTPCheck asks Consul to GET a readiness path on each
+// registered instance's own HTTP(S) origin without following redirects.
+// Use "/" or an absolute path of slash-separated registry names, e.g.
+// "/health/ready". The advertised RPC path is independent of this check.
+func NewConsulWithHTTPCheck(c Config, path string) (*Consul, error) {
+	if path != "/" && (!strings.HasPrefix(path, "/") || !validKey(path[1:])) {
+		return nil, ErrInvalid
+	}
+	client, err := NewConsul(c)
+	if err != nil {
+		return nil, err
+	}
+	client.httpCheckPath = path
+	return client, nil
+}
+
+// Register installs the configured health check. Service ID must be unique per instance.
 func (c *Consul) Register(ctx context.Context, v Instance) error {
 	a, e := parseInstance(v)
 	if e != nil {
 		return e
 	}
+	host := net.JoinHostPort(a.Host, strconv.Itoa(a.Port))
+	check := map[string]any{"Interval": "1s", "DeregisterCriticalServiceAfter": "2m"}
+	if c.httpCheckPath == "" {
+		check["TCP"] = host
+	} else {
+		probe := url.URL{Scheme: a.Scheme, Host: host, Path: c.httpCheckPath}
+		check["HTTP"] = probe.String()
+		check["Method"] = "GET"
+		check["DisableRedirects"] = true
+	}
 	b := marshal(map[string]any{
 		"ID": v.ID, "Name": v.Service, "Address": a.Host, "Port": a.Port,
 		"Meta":    c.metadata(map[string]string{"Protocol": c.config.Protocol, "Scheme": a.Scheme, "Path": a.Path}),
 		"Weights": map[string]int{"Passing": a.Weight, "Warning": 1},
-		"Check":   map[string]string{"TCP": net.JoinHostPort(a.Host, strconv.Itoa(a.Port)), "Interval": "1s", "DeregisterCriticalServiceAfter": "2m"},
+		"Check":   check,
 	})
 	_, e = c.request(ctx, "PUT", "/v1/agent/service/register", url.Values{"replace-existing-checks": {"true"}}, b)
 	return e
