@@ -16,6 +16,8 @@ Build HF HTTP routes, groups and reverse links.
 
 在目标版本运行 `go doc github.com/hyperf/hf/web.Router.URL`，核对命名、路径参数和查询串分别需要的类型。
 
+按手册“核对路由和 OpenAPI 文档”给商品预览接口发送合法 JSON、缺字段、坏 JSON、超长请求体和错误媒体类型，分别核对 200、422、400、413、415。再用 [hf-api](hf-api.md) 比对路径参数、必填字段和响应内容。
+
 ## 场景一 · 订单查询
 
 - 前置 保留默认首页的新版 minimal 副本，处理器对合法编号返回 JSON，非法编号返回 400。

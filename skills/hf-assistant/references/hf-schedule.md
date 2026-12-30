@@ -13,6 +13,8 @@ Schedule HF cron slots, backfill missed ticks and limit DAG workers.
 
 在目标版本运行 `go doc github.com/hyperf/hf/schedule.SlotJob.RunAt`，确认补跑时刻需符合当前计划。
 
+按手册“验证重复触发和停机”用上海时间 09:00 和同日 UTC 01:00 补跑同一时刻。让一个实例持有租约，另一个应收到 `schedule.ErrOverlap`。取消前者并等待退出后可再补跑，成功后在保留期内重复触发应得到 `schedule.ErrSlotDone`。任务退出后再关闭 Redis 客户端。
+
 ## 场景一 · 双实例补跑
 
 - 前置 独立 Redis 租约及完成键，两实例共享同一计划。

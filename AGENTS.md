@@ -46,6 +46,7 @@
 
 ## 注解与切面对照
 
+- 在空的独占 MySQL 8.4（与 `make test-outbox` 同一测试配置）和 Redis 8（`127.0.0.1:16379`）上串行执行 `make test-component-examples`。仅用于临时实例。命令在独立应用中检查[组件示例](https://github.com/hyperf/hf-docs/blob/main/quick-start/testing.md#运行组件示例)，会新建并清理测试表。
 - `make test-aop` 运行生成包装、编译绑定与命令行诊断的竞态测试。在应用模块运行 `hf aop check --json`，先看 `ok` 和 `compile_checked`，再区分生成包装与编译绑定。若项目要求每条编译期切面绑定都由 `aop.Require` 保护，使用 `hf aop check --strict`。仍需通过实际构建产物验证放行和拒绝路径。
 - `make verify` 离线核对 `internal/acceptance/testdata/annotations/` 中的 108 包判断、声明、注册、用例和摘要。矩阵仅评价注解和切面能力。清单中的引用不能证明切面已执行。修改结论时先复查固定版本、用例和对应源码，再通过 `python3 -B .github/checks/application/check-annotations.py --write` 重算派生列和摘要。
 - Linux x86-64 下导出环境变量 `HYPERF_PHP_HOME` 为尚不存在的绝对目录，运行 `bash archive/m2/verify/php-runtime/setup.sh` 和 `GOWORK=off GOTOOLCHAIN=local go mod download`。然后运行 `make annotations` 比对当前装配、固定归档、PHP 正反例和 Go 生成应用。若已有 `tag.tgz`、`master.tgz`、`swagger4.tgz`、`swagger6.tgz`，可用 `python3 -B .github/checks/application/annotation-sources.py --archives <目录>` 单独复核来源。仅在 127.0.0.1:16379 有专用临时 Redis 时运行 `make annotations-redis`。

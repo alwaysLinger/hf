@@ -19,6 +19,8 @@ Write HF regression tests for HTTP, commands, cancellation and real services.
 
 在目标版本运行 `hf help check`，在独立项目中先核对装配，`wired` 的导入路径取自应用模块名。构造自定义请求用 `c.Do(req)`。仅对包含字段错误码的 422 JSON 响应使用 `hftest.AssertFieldError`，见[HTTP 示例](example-http.md)。用 `hftest.AssertCount` 核对数据库行数时显式传入执行器、仓库和租户过滤条件，已提交结果用隔离写库复查。
 
+按手册“运行组件示例”在独立应用中核对 RPC 尝试次数、队列消费和 OpenAPI 文档。分开记录模拟传输与专用 MySQL、Redis 上的实测。含 [只读缓存切面](hf-cache.md) 的包用 `hf go test`，另用普通 Go 测试确认漏织入时守卫能阻止启动。
+
 ## 场景一 · 命令与 HTTP 复用
 
 - 前置 minimal 应用中已执行 `hf make service greeting`，为测试设置 HF_CFG__SERVICES__GREETING__PREFIX 为 shop。

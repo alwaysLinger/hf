@@ -125,6 +125,10 @@ stability-live:
 soak:
 	M18_SECONDS=10 M18_ROUNDS=10 bash .github/checks/core/soak.sh
 
+.PHONY: test-component-examples
+test-component-examples:
+	bash .github/checks/application/component-examples.sh
+
 .PHONY: test-aop
 test-aop:
 	GOWORK=off GOTOOLCHAIN=local go test -race -count=1 -mod=readonly ./weaving ./internal/aop

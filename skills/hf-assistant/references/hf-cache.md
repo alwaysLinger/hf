@@ -16,6 +16,8 @@ Prevent stale HF cache fills and replay durable model invalidations.
 
 在单进程用 `cache.NewLocal(2, 10*time.Second)`，从第 0 秒写 A、B，第 5 秒读 A，第 6 秒写 C。此时 B 应被淘汰，第 10 秒 A 过期、C 仍命中。可用 Go 的 `testing/synctest` 控制时间，无需 Redis。
 
+按手册“用切面缓存只读标题”对照显式调用和绑定了 `aop.Require` 的只读函数。两者共用含租户、商品编号的键和相同 TTL。让多个读取同时未命中，核对只加载一次。空标题可命中，错误和取消后的迟到结果不回填，提交后失效再读应得到新标题。
+
 ## 场景一 · 旧加载器竞争
 
 - 前置 独立 Redis 前缀，用通道阻塞加载器。

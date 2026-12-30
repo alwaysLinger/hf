@@ -1,0 +1,78 @@
+{
+  "info": {
+    "title": "catalog",
+    "version": "1.0.0"
+  },
+  "openapi": "3.0.3",
+  "paths": {
+    "/products/{sku}/preview": {
+      "post": {
+        "operationId": "previewProduct",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sku",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "title"
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sku": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "sku",
+                    "title"
+                  ]
+                }
+              }
+            },
+            "description": "Product preview"
+          },
+          "400": {
+            "description": "Invalid JSON"
+          },
+          "413": {
+            "description": "Request too large"
+          },
+          "415": {
+            "description": "Expected application/json"
+          },
+          "422": {
+            "description": "Missing or blank title"
+          }
+        }
+      }
+    }
+  }
+}
