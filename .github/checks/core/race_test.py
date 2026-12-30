@@ -9,6 +9,7 @@ import unittest
 from unittest.mock import patch
 
 import race
+import support
 
 
 class RaceReportTest(unittest.TestCase):
@@ -42,6 +43,53 @@ class RaceReportTest(unittest.TestCase):
         for diagnostic in ("fixture_test.go:42", "cannot compile"):
             self.assertIn(diagnostic, log.getvalue())
             self.assertNotIn(diagnostic, summary)
+
+    def test_required_results(self):
+        package = "github.com/hyperf/hf/governance"
+        name = "TestRetryInterruption"
+        required = support.required(support.selected([name]))
+        self.assertEqual(required, {f"governance:{name}{suffix}" for suffix in ("", "/quota", "/cancel")})
+
+        def events(test, outcome="pass", owner=package):
+            return [json.dumps(dict(Action=action, Package=owner, Test=test, Elapsed=0.1))
+                    for action in ("run", outcome)]
+
+        normal = events(name) + events(name + "/cancel")
+        quota = events(name + "/quota")
+        end = [json.dumps(dict(Action="pass", Package=package, Elapsed=0.3))]
+        for sample, fail in [
+            (quota, False), ([], True), (quota * 2, True), (quota[1:], True),
+            (events(name + "/quota", "skip"), True),
+            (events(name + "/quota", owner="example.org/governance"), True),
+        ]:
+            summary = io.StringIO()
+            self.assertEqual(race.report(normal + sample + end, "core", summary, required, ("./...",)), fail)
+            self.assertEqual("/quota" in summary.getvalue(), fail)
+
+        for stream in ([], normal + quota, normal + quota + end * 2):
+            summary = io.StringIO()
+            self.assertTrue(race.report(stream, "probe", summary, required, ("./governance",)))
+
+        selected = {f"governance:{name}"}
+        with patch("sys.stdin", normal + quota + end), contextlib.redirect_stdout(io.StringIO()):
+            support.verify_stream("selection", selected)
+        bare = [line.replace(package, "governance") for line in normal + quota + end]
+        with patch("sys.stdin", bare), self.assertRaises(SystemExit):
+            support.verify_stream("selection", selected)
+
+    def test_build_failure_and_absent_package(self):
+        for sample, label in [([], "required tests"), ([dict(Action="build-fail")], "Build failed")]:
+            summary = io.StringIO()
+            self.assertTrue(race.report(map(json.dumps, sample), "workspace", summary, {"app:TestA"}, ("./...",)))
+            self.assertIn(label, summary.getvalue())
+
+    def test_local_gate_without_actions(self):
+        with patch.dict(os.environ, clear=True), patch("race.subprocess.Popen") as popen, \
+                contextlib.redirect_stdout(io.StringIO()):
+            proc = popen.return_value.__enter__.return_value
+            proc.stdout = []
+            proc.wait.return_value = 0
+            self.assertEqual(race.main("core", "./..."), 1)
 
 
 if __name__ == "__main__":

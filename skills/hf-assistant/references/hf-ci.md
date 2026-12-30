@@ -9,6 +9,8 @@ Validate generated HF wiring, Go toolchains and pinned module consumption in CI.
 1. 按 go.mod 最低版和项目流程选工具链，候选版单列。记录 `go env GOVERSION GOWORK` 和 `hf version`，锁定构建工具及依赖。独立消费项目先 `GOWORK=off GOTOOLCHAIN=local hf check .`，不要先生成掩盖过期文件。
 2. 干净副本中生成再比对受管文件、未跟踪项及 `go mod tidy -diff`。区分随附运行时与固定版本消费，均需编译测试。框架仓库另保留自身工作区验证。竞态需要支持平台和 C 编译器，切面用 hf go 路径。
 
+在 HF 框架源码中，分别核对 `make workspace` 和 `make test` 的实际选版、顶层用例与必跑子例。仅看父用例通过会漏掉跳过的子例。用公开行为的最小反例检查门槛是否生效。构建失败和超时单列，真实服务另核对同一版本的专项结果。
+
 ## 核验
 
 在目标版本运行 `go env GOVERSION GOWORK`，在各任务的实际工作目录分别记录工具链与工作区。
