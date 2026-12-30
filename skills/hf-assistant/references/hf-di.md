@@ -10,6 +10,8 @@ Resolve ambiguous HF dependency injection and scope factories.
 2. 资源工厂用 `(*T, func() error, error)`，非空清理由容器接管。调用级服务用 `//hyperf:provide scoped` 与 `*di.Scoped[*T]`，仅在调用内 `Get(ctx)`。避免共享实例保存请求状态。
 3. 命令、HTTP、RPC 或任务入口直接接收 `T` 时，若共享与按次工厂同时匹配，按 `ambiguous lifetime` 列出的两个位置核对用途。按次实例改用 `*di.Scoped[T]`，共享值可用独立具名类型。提高优先级或改用 Go 别名不能消除冲突。
 
+用 `hf explain` 对照处理函数和入参的模块、工厂及生命周期。Go 类型别名沿用原类型身份。用两次实际调用和清理记录区分共享对象、单次取值和显式句柄。
+
 ## 核验
 
 在目标版本运行 `go doc github.com/hyperf/hf/di.Scoped`，核对 Get 接收的上下文类型与首次构造的缓存边界。

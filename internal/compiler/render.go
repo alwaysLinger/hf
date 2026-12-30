@@ -123,50 +123,54 @@ func (e *emitter) factory(a *item, resources bool) {
 		e.line("di.%s[%s,%s],", bind, e.contract(a), e.typeOf(a.typ))
 	}
 }
+func argTail(args []string) string {
+	if len(args) == 0 {
+		return ""
+	}
+	return "," + strings.Join(args, ",")
+}
+
+// Only the call syntax differs across transports. The scope and storage
+// decisions were already made while resolving the entry's parameters.
+func (a *item) callArgs(deps []string, ctx, failure string) (string, string) {
+	var prologue strings.Builder
+	for i, d := range a.deps {
+		if d.inScope {
+			local := "local" + strconv.Itoa(i)
+			fmt.Fprintf(&prologue, "%s,err:=%s.Get(%s);if err!=nil{%s};", local, deps[i], ctx, failure)
+			deps[i] = local
+		}
+	}
+	if a.entry.transport != "" {
+		deps = deps[1:]
+	}
+	return prologue.String(), argTail(deps)
+}
+
 func (e *emitter) bind(a *item) {
 	e.line("// %s\n{", a.Source)
 	deps := e.args(a, "app.Container", "return err")
 	fn := e.fn(a)
-	var prologue strings.Builder
-	for i, name := range deps {
-		if !a.deps[i].inScope {
-			continue
-		}
-		ctx, failure := "ctx", `return "",err`
-		switch a.Kind {
-		case "route":
-			ctx, failure = "r.Context()", "return web.Response{},err"
-		case "rpc":
-			failure = "return " + e.typeOf(a.sig.Results().At(0).Type()) + "{},err"
-		case "job":
-			failure = "return err"
-		}
-		deps[i] = "local" + strconv.Itoa(i)
-		fmt.Fprintf(&prologue, "%s,err:=%s.Get(%s);if err!=nil{%s};", deps[i], name, ctx, failure)
-	}
-	var transport string
-	if a.Kind == "rpc" || a.Kind == "job" {
-		transport, deps = deps[0], deps[1:]
-	}
-	tail := ""
-	if len(deps) > 0 {
-		tail = "," + strings.Join(deps, ",")
-	}
 	switch a.Kind {
 	case "rpc":
-		input, output := e.typeOf(a.sig.Params().At(1).Type()), e.typeOf(a.sig.Results().At(0).Type())
-		e.line("if err:=%s.Register(%s,%q,func(ctx context.Context,in %s)(%s,error){%sreturn %s(ctx,in%s)});err!=nil{return %s.Errorf(%q,err)}", e.pkg(core+"rpc"), transport, a.Arguments[0], input, output, prologue.String(), fn, tail, e.pkg("fmt"), a.Source+": %w")
+		input, output := e.typeOf(a.entry.input), e.typeOf(a.entry.output)
+		prologue, tail := a.callArgs(deps, "ctx", "return "+output+"{},err")
+		e.line("if err:=%s.Register(%s,%q,func(ctx context.Context,in %s)(%s,error){%sreturn %s(ctx,in%s)});err!=nil{return %s.Errorf(%q,err)}", e.pkg(core+"rpc"), deps[0], a.Arguments[0], input, output, prologue, fn, tail, e.pkg("fmt"), a.Source+": %w")
 	case "job":
-		input := e.typeOf(a.sig.Params().At(2).Type())
-		e.line("if err:=%s.Register(%s,%q,func(ctx context.Context,id string,in %s)error{%sreturn %s(ctx,id,in%s)});err!=nil{return %s.Errorf(%q,err)}", e.pkg(core+"queue"), transport, a.Arguments[0], input, prologue.String(), fn, tail, e.pkg("fmt"), a.Source+": %w")
+		input := e.typeOf(a.entry.input)
+		prologue, tail := a.callArgs(deps, "ctx", "return err")
+		e.line("if err:=%s.Register(%s,%q,func(ctx context.Context,id string,in %s)error{%sreturn %s(ctx,id,in%s)});err!=nil{return %s.Errorf(%q,err)}", e.pkg(core+"queue"), deps[0], a.Arguments[0], input, prologue, fn, tail, e.pkg("fmt"), a.Source+": %w")
 	case "command":
+		prologue, tail := a.callArgs(deps, "ctx", `return "",err`)
 		e.pkg("context")
-		e.line("app.Commands[%q]=func(ctx context.Context,args []string)(string,error){%sreturn %s(ctx,args%s)}", a.Arguments[0], prologue.String(), fn, tail)
+		e.line("app.Commands[%q]=func(ctx context.Context,args []string)(string,error){%sreturn %s(ctx,args%s)}", a.Arguments[0], prologue, fn, tail)
 	case "route":
+		prologue, tail := a.callArgs(deps, "r.Context()", "return web.Response{},err")
 		e.pkg("net/http")
 		e.pkg(core + "web")
-		e.line("app.Routes=append(app.Routes,web.Route{Method:%q,Pattern:%q,Handle:func(r *http.Request)(web.Response,error){%sreturn %s(r%s)}})", a.Arguments[0], a.Arguments[1], prologue.String(), fn, tail)
+		e.line("app.Routes=append(app.Routes,web.Route{Method:%q,Pattern:%q,Handle:func(r *http.Request)(web.Response,error){%sreturn %s(r%s)}})", a.Arguments[0], a.Arguments[1], prologue, fn, tail)
 	case "listen":
+		tail := argTail(deps)
 		e.pkg("context")
 		e.pkg("fmt")
 		e.line("if err:=app.Bus.On(%q,%d,func(ctx context.Context,v any)error{payload,ok:=v.(%s);if !ok{return fmt.Errorf(%q,v)}; return %s(ctx,payload%s)});err!=nil{return err}", eventKey(a.typ), a.Priority, e.typeOf(a.typ), "invalid payload for "+a.Symbol+": %T", fn, tail)
@@ -214,7 +218,7 @@ func (p *Plan) render() ([]byte, error) {
 	// Plain providers do not take a context, but Boot and Start still need
 	// the caller's cancellation. Preserve the old output for older kernels.
 	components := slices.ContainsFunc(p.Entries, (*item).componentConfig)
-	contextual := p.loaded[core+"kernel"].Scope().Lookup("BuildContext") != nil
+	contextual := p.runtime.buildContext
 	if contextual {
 		e.pkg("context")
 		e.names["context"] = "context"
@@ -292,14 +296,13 @@ func (p *Plan) render() ([]byte, error) {
 	}
 	// Offline projects from previous releases retain their original runtime
 	// and byte-identical assembly until they update the framework.
-	resources := p.loaded[core+"di"].Scope().Lookup("ProvideResource") != nil
+	resources := p.runtime.resources
 	for _, a := range p.sorted {
 		e.factory(a, resources)
 	}
 	e.line("},func(app *kernel.App)error{")
 	for _, a := range p.Entries {
-		switch a.Kind {
-		case "listen", "command", "route", "boot", "rpc", "job":
+		if a.entry != nil || a.Kind == "boot" || a.Kind == "listen" {
 			e.bind(a)
 		}
 	}

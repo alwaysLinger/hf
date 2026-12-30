@@ -322,6 +322,22 @@ func TestComponentDryRun(t *testing.T) {
 	}
 	p.expect(t, "command", "audit show", "added")
 	p.expect(t, "module", "example.org/addons", "added")
+	// Re-resolve on apply. A command introduced since the preview now
+	// conflicts, even though the same module versions are available.
+	const clash = "modules/app/clash.go"
+	writeTestFile(t, root, clash, `package app
+import "context"
+//hyperf:command audit show
+func Clash(context.Context, []string) (string, error) { return "", nil }
+`)
+	before := discoverySnapshot(t, root)
+	if err := run([]string{"component", "install", target, root}); err == nil || !strings.Contains(err.Error(), "duplicate command audit show") {
+		t.Fatalf("install after preview: %v", err)
+	}
+	if !maps.Equal(before, discoverySnapshot(t, root)) {
+		t.Fatal("failed install changed application files")
+	}
+	planMust(t, os.Remove(filepath.Join(root, clash)))
 	applyAndCompare(t, root, p, "install", target)
 	planMust(t, run([]string{"component", "publish", name, root}))
 	config := "config/components/components.audit.json"

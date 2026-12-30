@@ -120,13 +120,9 @@ func checkBuildInputs(root string, replacing bool) (bool, error) {
 	dec := json.NewDecoder(bytes.NewReader(b))
 	for dec.More() {
 		var pkg struct {
+			compiler.SourcePackage
 			DepOnly    bool
-			ImportPath string
-			Name, Dir  string
 			EmbedFiles []string
-			GoFiles    []string
-			CgoFiles   []string
-			Module     *struct{ Main bool }
 		}
 		if err := dec.Decode(&pkg); err != nil {
 			return false, err
@@ -136,19 +132,14 @@ func checkBuildInputs(root string, replacing bool) (bool, error) {
 		}
 		if pkg.ImportPath == internalaop.RuntimePath {
 			usesAOP = true
-		} else if !usesAOP && pkg.Module != nil && pkg.Module.Main {
-			for _, list := range [][]string{pkg.GoFiles, pkg.CgoFiles} {
-				for _, name := range list {
-					data, err := os.ReadFile(filepath.Join(pkg.Dir, name))
-					if err != nil {
-						return false, err
-					}
-					if internalaop.HasDirective(data) {
-						usesAOP = true
-						break
-					}
+		} else if !usesAOP && pkg.InModule(root) {
+			for _, name := range pkg.Files() {
+				data, err := os.ReadFile(filepath.Join(pkg.Dir, name))
+				if err != nil {
+					return false, err
 				}
-				if usesAOP {
+				if internalaop.HasDirective(data) {
+					usesAOP = true
 					break
 				}
 			}

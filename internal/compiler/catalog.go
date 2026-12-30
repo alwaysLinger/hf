@@ -126,7 +126,7 @@ func (p *Plan) ComponentMounts() []string {
 
 func (p *Plan) validateCatalog() error {
 	mounts := p.ComponentMounts()
-	if len(mounts) > 0 && p.UsesProfile() && p.loaded[core+"config"].Scope().Lookup("LoadProfileWithComponents") == nil {
+	if len(mounts) > 0 && p.UsesProfile() && !p.runtime.componentProfile {
 		return errors.New("component templates require a runtime with config.LoadProfileWithComponents")
 	}
 	return config.CheckMounts(mounts...)

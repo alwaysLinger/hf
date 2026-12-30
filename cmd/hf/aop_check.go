@@ -124,6 +124,7 @@ func (r *aopCheckReport) inspect() error {
 		if pkg.DepOnly {
 			continue
 		}
+		local := pkg.Dir != "" && pkg.InModule(cwd)
 		if pkg.Error != nil {
 			// A renamed package or damaged generated header can itself cause
 			// a go list error. Still inspect the available local sources.
@@ -132,11 +133,11 @@ func (r *aopCheckReport) inspect() error {
 				where = pkg.ImportPath
 			}
 			r.problem("analysis", where+": "+pkg.Error.Err)
-			if pkg.Dir == "" || pkg.Module == nil || !pkg.Module.Main {
+			if !local {
 				continue
 			}
 		}
-		if pkg.Module == nil || !pkg.Module.Main || pkg.Dir == "" {
+		if !local {
 			return fmt.Errorf("expected packages in the main module, got %q", pkg.ImportPath)
 		}
 		r.Packages++

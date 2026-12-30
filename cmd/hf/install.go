@@ -95,16 +95,16 @@ func frameworkPin(data []byte) (string, error) {
 
 // installComponent operates on a single consumer module. Go resolves the
 // requested package in an alternate modfile before changing project files.
-func installComponent(root, id, version string) (err error) {
+func installComponent(root, id, version string) (plan *compiler.Plan, err error) {
 	root, err = filepath.Abs(root)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	for _, pair := range [][2]string{{"GOWORK", "off"}, {"GOTOOLCHAIN", "local"}} {
 		key := pair[0]
 		old, set := os.LookupEnv(key)
 		if err := os.Setenv(key, pair[1]); err != nil {
-			return err
+			return nil, err
 		}
 		defer func() {
 			if set {
@@ -116,7 +116,7 @@ func installComponent(root, id, version string) (err error) {
 	}
 	work, err := os.MkdirTemp(root, ".hf-install-*")
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer os.RemoveAll(work)
 	names := []string{"go.mod", "go.sum"}
@@ -124,25 +124,25 @@ func installComponent(root, id, version string) (err error) {
 	for i, name := range names {
 		original[i], err = readDependency(filepath.Join(root, name))
 		if err != nil {
-			return err
+			return nil, err
 		}
 		if original[i].exists {
 			if err := os.WriteFile(filepath.Join(work, name), original[i].data, 0600); err != nil {
-				return err
+				return nil, err
 			}
 		}
 	}
 	pin, err := frameworkPin(original[0].data)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	mod := "-modfile=" + filepath.Join(work, "go.mod")
 	if _, err := goOutput(root, "get", mod, id+"@"+version); err != nil {
-		return fmt.Errorf("cannot resolve %s@%s: check module access and dependencies", id, version)
+		return nil, fmt.Errorf("cannot resolve %s@%s: check module access and dependencies", id, version)
 	}
 	raw, err := goOutput(root, "list", mod, "-mod=readonly", "-json=Module,ImportPath", id)
 	if err != nil {
-		return fmt.Errorf("cannot load %s at requested version", id)
+		return nil, fmt.Errorf("cannot load %s at requested version", id)
 	}
 	var pkg struct {
 		ImportPath string
@@ -153,12 +153,12 @@ func installComponent(root, id, version string) (err error) {
 	}
 	if json.Unmarshal(raw, &pkg) != nil || pkg.Module == nil || pkg.ImportPath != id ||
 		pkg.Module.Version != version || len(pkg.Module.Replace) != 0 {
-		return errReplacedComponent
+		return nil, errReplacedComponent
 	}
 	for i, name := range names {
 		updated[i], err = readDependency(filepath.Join(work, name))
 		if err != nil {
-			return err
+			return nil, err
 		}
 		if updated[i].exists {
 			updated[i].mode = 0644
@@ -168,12 +168,12 @@ func installComponent(root, id, version string) (err error) {
 		}
 	}
 	if selected, err := frameworkPin(updated[0].data); err != nil || selected != pin {
-		return errFrameworkChange
+		return nil, errFrameworkChange
 	}
 	for i, name := range names {
 		path := filepath.Join(root, name)
 		if err = swapDependency(path, original[i], updated[i]); err != nil {
-			return err
+			return nil, err
 		}
 		defer func() {
 			if err != nil {
@@ -181,6 +181,5 @@ func installComponent(root, id, version string) (err error) {
 			}
 		}()
 	}
-	_, err = compiler.Generate(root, false)
-	return err
+	return compiler.Generate(root, false)
 }

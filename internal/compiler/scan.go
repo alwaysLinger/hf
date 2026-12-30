@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"go/ast"
+	"go/constant"
 	"go/importer"
 	"go/parser"
 	"go/token"
@@ -55,6 +56,10 @@ type item struct {
 	Matches           []string `json:"matches,omitempty"`
 	packagePath, name string
 	sig               *types.Signature
+	entry             *entrypoint
+	registration      serviceKey
+	module            string
+	component         bool
 	typ               types.Type
 	fields            []*types.Var
 	deps              []dependency
@@ -71,7 +76,7 @@ type Plan struct {
 	commands     []CommandHelp
 	sorted       []*item
 	aliases      map[string][]string
-	loaded       map[string]*types.Package
+	runtime      runtimeCapabilities
 
 	Catalog  map[string]ComponentInfo `json:"-"`
 	Warnings []string                 `json:"-"`
@@ -80,13 +85,43 @@ type Plan struct {
 // SourcePackage describes one package selected by go list for this build.
 type SourcePackage struct {
 	ImportPath, Dir, Name, Export string
-	GoFiles, CgoFiles             []string
+	GoFiles, CgoFiles, Imports    []string
 	Module                        *moduleInfo
 }
 
 // Files returns the active, original sources, before cgo preprocessing.
 func (u SourcePackage) Files() []string {
 	return slices.Concat(u.GoFiles, u.CgoFiles)
+}
+
+// Resolve capabilities from the target application once. Bundled applications
+// can have older providers and kernels than the CLI generating their assembly.
+type runtimeCapabilities struct {
+	buildContext, componentContext, commandPaths                  bool
+	componentProfile, decode, resources, bindSeparate, invocation bool
+	jobPrefix                                                     string
+}
+
+func detectRuntime(loaded map[string]*types.Package, invocation bool) runtimeCapabilities {
+	has := func(pkg, name string) bool { return loaded[core+pkg].Scope().Lookup(name) != nil }
+	contextual := has("kernel", "BuildContext")
+	var jobPrefix string
+	if wire := loaded[core+"internal/jobwire"]; wire != nil {
+		if prefix, ok := wire.Scope().Lookup("Prefix").(*types.Const); ok && prefix.Val().Kind() == constant.String {
+			jobPrefix = constant.StringVal(prefix.Val())
+		}
+	}
+	return runtimeCapabilities{
+		buildContext:     contextual,
+		componentContext: contextual && has("provider", "AssembleContext"),
+		commandPaths:     has("kernel", "ResolveCommand"),
+		componentProfile: has("config", "LoadProfileWithComponents"),
+		decode:           has("config", "Decode"),
+		resources:        has("di", "ProvideResource"),
+		bindSeparate:     has("di", "BindSeparate"),
+		invocation:       invocation,
+		jobPrefix:        jobPrefix,
+	}
 }
 
 // UsesProfile reports whether the application opts into layered startup
@@ -98,8 +133,7 @@ func (p *Plan) UsesProfile() bool {
 // SupportsCommandPaths reports whether the project's runtime can dispatch
 // multi-word command names without compatibility code in the build overlay.
 func (p *Plan) SupportsCommandPaths() bool {
-	kernel := p.loaded[core+"kernel"]
-	return kernel != nil && kernel.Scope().Lookup("ResolveCommand") != nil
+	return p.runtime.commandPaths
 }
 
 func run(root string, args ...string) ([]byte, error) {
@@ -114,7 +148,11 @@ func run(root string, args ...string) ([]byte, error) {
 	return out, nil
 }
 func list(root string, compiled bool) ([]SourcePackage, error) {
-	args := []string{"list", "-deps", "-json=ImportPath,Dir,Name,GoFiles,CgoFiles,Export,Module"}
+	fields := "-json=ImportPath,Dir,Name,GoFiles,CgoFiles,Export,Module"
+	if compiled {
+		fields += ",Imports"
+	}
+	args := []string{"list", "-deps", fields}
 	if compiled {
 		args = append(args, "-export", core+"config", core+"event", core+"di", core+"web", core+"kernel", core+"provider")
 	}
@@ -140,7 +178,7 @@ func list(root string, compiled bool) ([]SourcePackage, error) {
 	return units, nil
 }
 func key(t types.Type) string {
-	return types.TypeString(types.Unalias(t), func(p *types.Package) string { return p.Path() })
+	return types.TypeString(accessibleType(types.Unalias(t)), func(p *types.Package) string { return p.Path() })
 }
 func scan(root string) (*Plan, error) {
 	units, err := list(root, true)
@@ -149,10 +187,14 @@ func scan(root string) (*Plan, error) {
 	}
 	exports := map[string]string{}
 	var framework string
+	var queueWire bool
 	for _, u := range units {
 		exports[u.ImportPath] = u.Export
-		if u.ImportPath == core+"config" {
+		switch u.ImportPath {
+		case core + "config":
 			framework = u.Module.version()
+		case core + "queue":
+			queueWire = slices.Contains(u.Imports, core+"internal/jobwire")
 		}
 	}
 	fs := token.NewFileSet()
@@ -163,16 +205,24 @@ func scan(root string) (*Plan, error) {
 		}
 		return os.Open(path)
 	})
-	plan := &Plan{Catalog: map[string]ComponentInfo{}, Format: "hf/v1", loaded: map[string]*types.Package{}, aliases: map[string][]string{}}
-	for _, mod := range []string{"config", "event", "di", "web", "kernel", "provider"} {
+	plan := &Plan{Catalog: map[string]ComponentInfo{}, Format: "hf/v1", aliases: map[string][]string{}}
+	loaded := map[string]*types.Package{}
+	packages := []string{"config", "event", "di", "web", "kernel", "provider"}
+	// Read reserved names from the target queue's own wire dependency.
+	// Older queues can coexist with other packages importing jobwire.
+	if queueWire {
+		packages = append(packages, "internal/jobwire")
+	}
+	for _, mod := range packages {
 		pkg, err := imp.Import(core + mod)
 		if err != nil {
 			return nil, err
 		}
-		plan.loaded[core+mod] = pkg
+		loaded[core+mod] = pkg
 	}
+	plan.runtime = detectRuntime(loaded, exports[core+"invocation"] != "")
 	for _, b := range [][2]string{{"config", "Repository"}, {"event", "NamedDispatcher"}, {"kernel", "Lifecycle"}} {
-		obj := plan.loaded[core+b[0]].Scope().Lookup(b[1])
+		obj := loaded[core+b[0]].Scope().Lookup(b[1])
 		// Existing offline projects can still carry a pre-lifecycle runtime.
 		if obj == nil && b[0] == "kernel" {
 			continue
@@ -217,7 +267,6 @@ func scan(root string) (*Plan, error) {
 		if e != nil {
 			return nil, e
 		}
-		plan.loaded[u.ImportPath] = pkg
 		files := u.Files()
 		sort.Strings(files)
 		for _, name := range files {
@@ -317,6 +366,10 @@ func scan(root string) (*Plan, error) {
 						continue
 					}
 					a := &item{Source: source, Kind: fields[0], Arguments: fields[1:], Symbol: u.ImportPath + "." + id, packagePath: u.ImportPath, name: id}
+					if u.Module != nil {
+						a.module = u.Module.Path
+					}
+					a.component = external
 					if method && a.Kind == "weave" {
 						plan.Entries = append(plan.Entries, a)
 						continue
@@ -338,7 +391,7 @@ func scan(root string) (*Plan, error) {
 							return nil, fmt.Errorf("%s: expected a function", source)
 						}
 						a.sig = fn.Signature()
-						if e := checkSignature(a); e != nil {
+						if e := checkSignature(a, plan.runtime); e != nil {
 							return nil, fmt.Errorf("%s: %w", source, e)
 						}
 						if a.Kind == "command" {
@@ -348,11 +401,8 @@ func scan(root string) (*Plan, error) {
 							}
 							plan.commands = append(plan.commands, help)
 						}
-						if a.componentConfig() && (plan.loaded[core+"provider"].Scope().Lookup("AssembleContext") == nil || plan.loaded[core+"kernel"].Scope().Lookup("BuildContext") == nil) {
+						if a.componentConfig() && !plan.runtime.componentContext {
 							return nil, fmt.Errorf("%s: config provider requires a runtime with provider.AssembleContext and kernel.BuildContext", source)
-						}
-						if (a.Kind == "rpc" || a.Kind == "job") && exports[core+"invocation"] == "" {
-							return nil, fmt.Errorf("%s: %s needs a framework runtime with invocation scopes", source, a.Kind)
 						}
 						if a.Profile {
 							if external {
@@ -367,7 +417,7 @@ func scan(root string) (*Plan, error) {
 							if e := a.contract(pkg); e != nil {
 								return nil, fmt.Errorf("%s: %w", source, e)
 							}
-							if a.Separate && plan.loaded[core+"di"].Scope().Lookup("BindSeparate") == nil {
+							if a.Separate && !plan.runtime.bindSeparate {
 								return nil, fmt.Errorf("%s: separate binding requires a runtime with di.BindSeparate", source)
 							}
 						}
@@ -441,7 +491,7 @@ func scan(root string) (*Plan, error) {
 }
 func (a *item) componentConfig() bool { return a.Kind == "config" && (a.Mount != "" || a.ConfigError) }
 
-func checkSignature(a *item) error {
+func checkSignature(a *item, runtime runtimeCapabilities) error {
 	s := a.sig
 	p, r := s.Params(), s.Results()
 	if s.TypeParams().Len() > 0 || s.Variadic() {
@@ -492,12 +542,16 @@ func checkSignature(a *item) error {
 		if r.Len() == 0 || r.Len() > 3 || (r.Len() > 1 && key(r.At(r.Len()-1).Type()) != "error") || (r.Len() == 3 && key(r.At(1).Type()) != "func() error") {
 			return fmt.Errorf("constructor must return T, (T,error) or (T,func()error,error)")
 		}
-		a.typ = r.At(0).Type()
+		a.typ = accessibleType(r.At(0).Type())
 		if !strings.HasPrefix(key(a.typ), "*") && !types.IsInterface(a.typ) {
 			return fmt.Errorf("provide a pointer or named interface")
 		}
-	case "rpc", "job":
-		return a.entrySignature()
+	case "boot":
+		if r.Len() != 1 || key(r.At(0).Type()) != "error" {
+			return fmt.Errorf("boot must return error")
+		}
+	case "rpc", "job", "route", "command":
+		return a.entrySignature(runtime)
 	case "listen":
 		if p.Len() < 2 || key(p.At(0).Type()) != "context.Context" || r.Len() != 1 || key(r.At(0).Type()) != "error" {
 			return fmt.Errorf("listener needs (context.Context, event, ...deps) error")
@@ -505,25 +559,6 @@ func checkSignature(a *item) error {
 		a.typ = p.At(1).Type()
 		if t, ok := a.typ.Underlying().(*types.Interface); ok && t.NumMethods() == 0 {
 			return fmt.Errorf("empty listener interface")
-		}
-	case "route":
-		if len(a.Arguments) != 2 || !strings.HasPrefix(a.Arguments[1], "/") || p.Len() < 1 || key(p.At(0).Type()) != "*net/http.Request" || r.Len() != 2 || key(r.At(0).Type()) != core+"web.Response" || key(r.At(1).Type()) != "error" {
-			return fmt.Errorf("route needs METHOD /path and (*http.Request, ...deps) (web.Response,error)")
-		}
-	case "command":
-		if len(a.Arguments) == 0 || a.Arguments[0] == "serve" || p.Len() < 2 || key(p.At(0).Type()) != "context.Context" || key(p.At(1).Type()) != "[]string" || r.Len() != 2 || key(r.At(0).Type()) != "string" || key(r.At(1).Type()) != "error" {
-			return fmt.Errorf("command needs a non-reserved name and (context.Context, []string, ...deps) (string,error)")
-		}
-		for _, word := range a.Arguments {
-			if strings.Contains(word, ":") || strings.HasPrefix(word, "-") {
-				return fmt.Errorf("invalid command word %q (use spaces between words, without colons or leading dashes)", word)
-			}
-		}
-		// Resolution, the manifest and app.Commands all use one canonical key.
-		a.Arguments = []string{strings.Join(a.Arguments, " ")}
-	case "boot":
-		if r.Len() != 1 || key(r.At(0).Type()) != "error" {
-			return fmt.Errorf("boot must return error")
 		}
 	default:
 		return fmt.Errorf("unknown directive %s", a.Kind)
