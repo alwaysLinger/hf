@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 # Only on a new, empty CI MySQL database and a disposable loopback Redis.
 set -euo pipefail
+suite=${1:-outbox}
+case "$suite" in outbox|orders) ;; *) exit 2 ;; esac
 cd -P "$(dirname "$0")/../../.."
 root=$PWD
+fixtures=$root/.github/checks/application/testdata/durable
 work=$(mktemp -d)
 trap 'chmod -R u+w "$work"; rm -rf -- "$work"' EXIT
 export GOWORK=off GOTOOLCHAIN=local GOFLAGS= GORACE=atexit_sleep_ms=0
@@ -25,7 +28,14 @@ exercise() (
     fi
     "$work/hf" new "${flags[@]}" "$mode" example.org/shop
     cd "$mode"
-    cp "$root"/.github/checks/application/testdata/durable/*_test.go .
+    local required=(TestApp TestOutboxRestart TestOutboxRecovery)
+    cp "$fixtures"/{recovery,restart}_test.go .
+    if [[ $suite == orders ]]; then
+        "$work/hf" make request --patch refund .
+        cp "$fixtures"/orders.go modules/app/
+        cp "$fixtures"/{flow,reconcile}_test.go .
+        required+=(TestOrderFlow)
+    fi
     if [[ $mode == pinned ]]; then
         [[ ! -e framework ]]
         go list -mod=mod -deps -test ./... > /dev/null
@@ -37,12 +47,16 @@ exercise() (
     fi
     "$work/hf" generate .
     "$work/hf" check .
+    if [[ $suite == orders && $mode == offline ]]; then
+        python3 -B "$root/.github/checks/application/order-faults.py"
+    fi
     go test -mod=readonly -race -timeout=120s -count=1 -v ./... | tee "$work/results"
     if grep -q -- '--- SKIP:' "$work/results"; then exit 1; fi
-    for test in TestApp TestOutboxRestart TestOutboxRecovery; do
+    for test in "${required[@]}"; do
         [[ $(grep -c "^--- PASS: $test " "$work/results") == 1 ]]
     done
     echo "Outbox consumer passed: $mode"
+    if [[ $suite == orders ]]; then echo "Order flow passed: $mode"; fi
 )
 exercise offline
 exercise pinned

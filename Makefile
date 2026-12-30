@@ -11,7 +11,7 @@ test:
 verify:
 	bash .github/checks/core/check.sh static
 
-.PHONY: history handbook skills skills-orders test-refunds test-outbox test-app-compat
+.PHONY: history handbook skills skills-orders test-refunds test-outbox test-order-flow test-app-compat
 history:
 	python3 -B .github/checks/history/replay-history.py
 handbook:
@@ -26,6 +26,8 @@ test-refunds:
 	python3 -B .github/checks/application/refunds.py
 test-outbox:
 	bash .github/checks/application/durable.sh
+test-order-flow:
+	bash .github/checks/application/durable.sh orders
 test-app-compat:
 	bash .github/checks/cli/check-app-compat.sh "$(HF_BASE)"
 generate:

@@ -27,9 +27,11 @@ func requireOK(t *testing.T, err error) {
 	}
 }
 
+const fixtureDSN = "m3:m3test@tcp(127.0.0.1:13306)/m3test?timeout=3s&readTimeout=5s&writeTimeout=5s"
+
 func connect(t *testing.T) *sql.DB {
 	t.Helper()
-	db, err := sql.Open("mysql", "m3:m3test@tcp(127.0.0.1:13306)/m3test?timeout=3s&readTimeout=5s&writeTimeout=5s")
+	db, err := sql.Open("mysql", fixtureDSN)
 	requireOK(t, err)
 	t.Cleanup(func() {
 		if err := db.Close(); err != nil {
@@ -99,13 +101,13 @@ func postRefund(ctx context.Context, db *sql.DB, abort bool) data.Outcome {
 
 // Start a fresh copy of this generated application's test binary. The two
 // intentional crash exits bypass deferred cleanup and all subsequent steps.
-func runWorker(t *testing.T, phase, stream string, code int) {
+func runWorker(t *testing.T, test, phase, stream string, code int) {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
 	defer cancel()
 	exe, err := os.Executable()
 	requireOK(t, err)
-	cmd := exec.CommandContext(ctx, exe, "-test.run=^TestOutboxRestart$", "-test.v")
+	cmd := exec.CommandContext(ctx, exe, "-test.run=^"+test+"$", "-test.v")
 	cmd.Env = append(os.Environ(), "DURABLE_PHASE="+phase, "DURABLE_STREAM="+stream)
 	log, err := cmd.CombinedOutput()
 	if ctx.Err() != nil || cmd.ProcessState == nil || cmd.ProcessState.ExitCode() != code || strings.Contains(string(log), "DATA RACE") || !strings.Contains(string(log), "worker "+phase) {
@@ -197,14 +199,14 @@ func recoverNotification(t *testing.T, db *sql.DB, jobID string) {
 		}
 	})
 	checkNumber(t, db, "SELECT COUNT(*) FROM hf_jobs WHERE job_id=? AND state='pending' AND sends=0", 1, jobID)
-	runWorker(t, "relay", stream, 0)
+	runWorker(t, "TestOutboxRestart", "relay", stream, 0)
 	if n, err := r.XLen(ctx, stream).Result(); err != nil || n != 1 {
 		t.Fatal("missing publication", n, err)
 	}
-	runWorker(t, "before-ack", stream, 74)
+	runWorker(t, "TestOutboxRestart", "before-ack", stream, 74)
 	for _, pending := range []int64{1, 0} {
 		if pending == 0 {
-			runWorker(t, "resume", stream, 0)
+			runWorker(t, "TestOutboxRestart", "resume", stream, 0)
 		}
 		state, err := r.XPending(ctx, stream, "refunds").Result()
 		requireOK(t, err)
@@ -228,7 +230,7 @@ func TestOutboxRestart(t *testing.T) {
 	}
 	checkNumber(t, db, "SELECT COUNT(*) FROM refunds", 0)
 	checkNumber(t, db, "SELECT COUNT(*) FROM hf_jobs", 0)
-	runWorker(t, "commit", "", 73)
+	runWorker(t, "TestOutboxRestart", "commit", "", 73)
 	checkNumber(t, db, "SELECT amount FROM refunds WHERE id='refund-1'", 25)
 	recoverNotification(t, db, "refund-1")
 }

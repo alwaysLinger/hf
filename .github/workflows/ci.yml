@@ -243,8 +243,8 @@ jobs:
           go-version: '1.26.12'
           cache: false
       - run: GOWORK=off GOTOOLCHAIN=local go mod download
-      - name: Recover durable notifications in offline and pinned applications
-        run: make test-outbox
+      - name: Reconcile orders and recover notifications in offline and pinned applications
+        run: make test-order-flow
       - name: upgrade M8 product rows through M9 before live checks
         if: github.event_name == 'workflow_dispatch' && (inputs.suite == 'data' || inputs.suite == 'all')
         run: |
