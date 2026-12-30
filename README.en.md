@@ -1,6 +1,6 @@
 # HF
 
-[简体中文](README.md) | English | [繁體中文](README.zh-TW.md)
+[简体中文](README.md) | [繁體中文](README.zh-TW.md) | English
 
 HF is a Go framework for building web services, microservices, and background jobs. Its component design draws on [Hyperf](https://github.com/hyperf/hyperf). Start with a single HTTP endpoint and add a database, a cache, message queues, or scheduled jobs as you need them.
 

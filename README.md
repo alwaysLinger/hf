@@ -1,6 +1,6 @@
 # HF
 
-简体中文 | [English](README.en.md) | [繁體中文](README.zh-TW.md)
+简体中文 | [繁體中文](README.zh-TW.md) | [English](README.en.md)
 
 HF 是一个 Go 应用框架，借鉴了 [Hyperf](https://github.com/hyperf/hyperf) 的组件设计，适合构建 Web 服务、微服务和后台任务。你可以从一个 HTTP 接口开始，按需加入数据库、缓存、消息队列和定时任务。
 
