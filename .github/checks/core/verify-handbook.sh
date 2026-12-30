@@ -17,5 +17,6 @@ python3 -I "$manual/scripts/test_links.py"
 python3 -B .github/checks/core/check-handbook.py "$manual"
 python3 -B .github/checks/skills/skills-catalog.py --manual "$manual"
 GOWORK=off GOTOOLCHAIN=local go test -count=1 -v -run '^(Example|TestCatalogName.*)$' ./components/database
+GOWORK=off GOTOOLCHAIN=local go test -mod=readonly internal/acceptance/testdata/guide/outbox.go
 bash .github/checks/core/check-guide.sh
 bash .github/checks/skills/skills-scenarios.sh

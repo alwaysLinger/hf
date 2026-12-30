@@ -17,6 +17,7 @@
 - `modules/app/` 提供应用入口和健康检查。先核对 `config/` 中的环境配置。初始组件为 `[[.Features]]`，用法见 `README.md`。
 [[if .DB -]]
 - 数据库测试使用独立的 MySQL 实例。[[if .ORM]]需要商品表时，先核对目标库和迁移授权，再运行 `hf run catalog migrate`。[[end]]
+- 需要在进程重启后补发消息时，先核对项目是否提供 [事务 Outbox](https://github.com/hyperf/hf-docs/blob/main/services/queue.md#用事务-outbox-补发通知)。通过迁移创建 `hf_jobs`，在业务事务里调用 `outbox.Enqueue`，独立验证中继和消费回执。
 [[end -]]
 [[if .Redis -]]
 - Redis 测试使用独立实例及专用键前缀。[[if .Queue]]仅在隔离队列中测试消费、重试和消息确认。[[end]]

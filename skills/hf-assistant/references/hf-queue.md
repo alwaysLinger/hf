@@ -8,12 +8,16 @@ Dispatch HF jobs, handle retries and reconcile dead letters.
 
 1. `hf make job welcome` 和 `hf make consumer inbox` 分别看任务声明及消费入口，`hf list --app` 核对项目命令。普通 `jobs publish` 配 `jobs work`，需持久化尝试次数及死信时用 `jobs dispatch` 配 `jobs run`。接受入队与处理完成分开报告。
 2. 业务提交后才返回 nil，永久错误用 `queue.Permanent(err)`。同一 ID 加业务内容校验去重，重放前核实外部结果。同步等待任务时可共享 `queue.NewPartitions(8)` 限制同键并发，只在进程内互斥，碰撞不保证顺序。
+3. 需要在业务提交后跨进程补发时，用 `go doc github.com/hyperf/hf/queue/outbox.Store.Relay` 核对运行时。新版离线应用选 `database`、`orm`、`cache` 或 `service` 预设可获得 `queue/outbox`。联用 Redis Streams 选 `--with database,queue`。通过版本化迁移在业务库执行 `outbox.Schema`，启动应用不会自动建表。
+4. 给任务稳定的业务 ID。用 `outbox.Enqueue(ctx, tx, msg)` 和业务写入一起提交或回滚。独立进程定期调用 `Store.Relay`，同时核对返回数量和错误。单一逻辑订阅者用 `Store.Wrap`，只在回调收到的 SQL 事务内完成业务效果。跨库和外部操作仍需独立幂等。
 
 构造函数接收 `queue.Publisher` 时可在测试里传 `fake.NewPublisher(errBusy, nil)`，验证第一次失败、第二次成功和第三次超额。待并发调用完成，调用 `Verify()` 检查预设是否恰好用完。业务吞掉超发错误时仍可用 `errors.Is(err, fake.ErrUnexpectedCall)` 判断。取消、无效消息不消耗预设，无预设时不限次。用 `Attempts()` 核对每次尝试与错误，用 `Published()` 核对被接受的消息。需要测试消费时，把消息交给真实 `Worker.Handle`，见[重试示例](example-queue.md)。持久化和确认另用隔离代理验证。
 
 ## 核验
 
 在目标版本运行 `go doc github.com/hyperf/hf/queue.NewPartitions`，核对进程内分区并发限制，另查实际消费命令。
+
+在隔离 MySQL 和 Redis 上验证事务 Outbox。写入后回滚应无待发记录。另一次提交后、发布前退出，重启中继应补发。模拟确认丢失和重投，逐笔核对本库业务效果和 `hf_jobs` 的 `done` 状态。
 
 ## 场景一 · 重复通知
 

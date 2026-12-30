@@ -18,6 +18,7 @@ import (
 //go:embed runtime.mod LICENSE.hyperf application/*.go aop/*.go aspect/*.go config/*.go contextx/*.go invocation/*.go di/*.go event/*.go kernel/*.go provider/*.go web/*.go pipeline/*.go all:templates
 //go:embed governance/*.go telemetry/*.go protocol/*.go rpc/*.go discovery/*.go configcenter/*.go httpclient/*.go
 //go:embed queue/*.go queue/rabbit/*.go dag/*.go task/*.go process/*.go
+//go:embed queue/outbox/*.go queue/outbox/schema.sql queue/outbox/inbox.sql
 //go:embed collection/*.go snowflake/*.go
 //go:embed hftest/*.go hftest/factory/*.go hftest/fake/*.go
 //go:embed watcher/*.go carbon/*.go constants/*.go rpn/*.go translation/*.go view/*.go viewengine/*.go swagger/*.go filesystem/*.go elasticsearch/*.go scout/*.go data/tx.go

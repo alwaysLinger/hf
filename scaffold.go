@@ -125,7 +125,7 @@ func (s starter) includes(path string) bool {
 		case "metrics.go.tmpl":
 			return s.Metrics || s.Sentry
 		}
-	case strings.HasPrefix(path, "components/database/"):
+	case strings.HasPrefix(path, "components/database/"), strings.HasPrefix(path, "queue/outbox/"):
 		return s.DB()
 	case strings.HasPrefix(path, "components/redis/"):
 		return s.Redis()

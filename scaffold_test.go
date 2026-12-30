@@ -59,6 +59,56 @@ func TestRuntimePackageLayout(t *testing.T) {
 	}
 }
 
+func TestOutboxBundle(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		opts ProjectOptions
+		want bool
+	}{
+		{"orders", ProjectOptions{}, false},
+		{"minimal", ProjectOptions{Preset: "minimal"}, false},
+		{"queue", ProjectOptions{With: []string{"queue"}}, false},
+		{"database", ProjectOptions{With: []string{"database"}}, true},
+		{"orm", ProjectOptions{With: []string{"orm"}}, true},
+		{"cache", ProjectOptions{With: []string{"cache"}}, true},
+		{"database-queue", ProjectOptions{With: []string{"database", "queue"}}, true},
+		{"service", ProjectOptions{Preset: "service"}, true},
+		{"pinned", ProjectOptions{Preset: "service", Version: "v1.2.3"}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := filepath.Join(t.TempDir(), "app")
+			if err := CreateProject(root, "example.org/app", tc.opts); err != nil {
+				t.Fatal(err)
+			}
+			dir := filepath.Join(root, "framework", "queue", "outbox")
+			files, err := os.ReadDir(dir)
+			if !tc.want {
+				if !os.IsNotExist(err) {
+					t.Fatalf("unexpected outbox bundle: %v", err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, f := range files {
+				if strings.HasSuffix(f.Name(), "_test.go") {
+					t.Errorf("copied test file %s", f.Name())
+				}
+			}
+			for _, name := range []string{"outbox.go", "schema.sql", "inbox.go", "inbox.sql"} {
+				want, err := os.ReadFile(filepath.Join("queue", "outbox", name))
+				if err != nil {
+					t.Fatal(err)
+				}
+				if got, err := os.ReadFile(filepath.Join(dir, name)); err != nil || string(got) != string(want) {
+					t.Errorf("missing or changed %s: %v", name, err)
+				}
+			}
+		})
+	}
+}
+
 func TestM16StarterSelection(t *testing.T) {
 	for _, opts := range []ProjectOptions{
 		{Preset: "unknown"}, {Preset: "orders", With: []string{"rpc"}}, {Preset: "service", With: []string{"orm"}},
@@ -190,6 +240,7 @@ func TestStarterComponents(t *testing.T) {
 		if st.includes("components/database/component.go") != st.DB() ||
 			st.includes("components/redis/component.go") != st.Redis() ||
 			st.includes("components/queue/component.go") != st.Queue ||
+			st.includes("queue/outbox/schema.sql") != st.DB() ||
 			st.includes("queue/rabbit/publisher.go") != st.Rabbit ||
 			strings.Contains(st.requirements(), "github.com/rabbitmq/amqp091-go ") != st.Rabbit ||
 			st.includes("components/sentry/component.go") != st.Sentry ||

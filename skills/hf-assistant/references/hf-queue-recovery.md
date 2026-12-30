@@ -8,6 +8,7 @@ Reconcile lost XACK replies and stale HF consumer offsets after failover.
 
 1. 记录消息 ID、内容摘要、尝试、所有者、提交和确认。业务账本以 ID 唯一，外部副作用另做下游幂等或可恢复投递。按 ID 逐项求差，不能以总数相等或 ACK 成功证明无重复。
 2. Redis 专用单组流看 `redisstream.NewExclusive` 与 `ErrLost`。Kafka 用 `ConsumeRebalancing`，撤销分区后取消旧处理器，核对已提交下一偏移。JetStream 迟到 ACK 仍可能被接收，不能当作所有权证明。
+3. [事务 Outbox](hf-queue.md) 用 MySQL 的 `hf_jobs` 对账。发布结果未知时核对 `sends` 和 `next_at`，未收到回执的任务到期后可再次领取。相同 ID 但内容冲突时隔离 `outbox.ErrMismatch`。核实业务效果后，只对 `dead` 或 `exhausted` 调用 `Store.Replay`，确认代次递增且旧代投递不再生效。外部消息按逻辑订阅者另用 `Store.Inbox` 和 `hf_inbox`。
 
 ## 核验
 

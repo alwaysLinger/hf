@@ -10,7 +10,7 @@ Implement HF repository queries, cursor pagination and connection budgets.
 2. MySQL 组件的 `database.read_addrs` 用逗号分读池，池内用 `|` 分隔共享连接额度的候选。副本可互换时，用 `round_robin(a:3306|b:3306)` 按新建物理连接轮换首选端点。复用连接不轮换，未启用轮换的读池和写池仍按序回退。GTID 定位要求每池固定一个实例。
 3. `q = q.Where("tenant_id", "=", tenant)` 用映射列与参数。`data.Within` 内只用传入的 tx，勿再向池借连接。`Paginate` 的总数和列表分两次查询，严格一致需同一快照。
 
-4. 局部更新先核对项目是否提供 `UpdateColumnsWhere`。在 `repo.UpdateColumnsWhere(ctx, tx, id, where, changes)` 里用非空的单表 `Where` 或 `WhereIn` 检查租户、未删除状态和预期版本，不能加连接、排序、分页或子查询。租户取自认证身份。按字段权限收集修改，空集跳过，版本由服务端检查范围后递增。仓储不触发模型事件，命中一行后才登记 `tx.AfterCommit`。
+4. 局部更新先核对项目是否提供 `UpdateColumnsWhere`。在 `repo.UpdateColumnsWhere(ctx, tx, id, where, changes)` 里用非空的单表 `Where` 或 `WhereIn` 检查租户、未删除状态和预期版本，不能加连接、排序、分页或子查询。租户取自认证身份。按字段权限收集修改，空集跳过，版本由服务端检查范围后递增。仓储不触发模型事件，命中一行后才登记 `tx.AfterCommit`。进程退出后仍须补发的消息改用[事务 Outbox](hf-queue.md)，在同一个 MySQL 事务内调用 `outbox.Enqueue(ctx, tx, msg)`，将错误返回给事务。
 
 5. 单表遍历先确认运行时提供 `Repository.ChunkByID`，调用 `repo.ChunkByID(ctx, db, q, size, visit)`。主键稳定且 `Dest` 首项指向可绑定的主键。批量大小 1 至 1000，查询仅用 `Where`、`WhereIn` 过滤。方法按主键升序读取，回调前保存末行主键。回调返回 `true, nil` 继续，`false, nil` 提前结束，错误向上传递。需要同一快照时显式传入合适隔离级别的事务。
 

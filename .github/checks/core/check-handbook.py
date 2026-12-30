@@ -10,6 +10,7 @@ snippets = {
     "quick-start/generators#生成 PATCH 请求": ("product_patch_test.go",),
     "quick-start/overview": ("status.go",),
     "quick-start/testing": ("greeting_test.go", "notify_test.go", "patch_test.go"),
+    "services/queue#用事务 Outbox 补发通知": ("outbox.go",),
     "services/discovery#Nacos 轮询与自动恢复": ("nacos_test.go",),
     "services/discovery#限制旧地址的使用时间": ("snapshot_test.go",),
     "web/request#用 PATCH 区分省略和零值": ("patch.go",),
