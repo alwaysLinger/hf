@@ -183,6 +183,11 @@ func (c *Client) post(ctx context.Context, endpoint string, body []byte, md tele
 	if err := ctx.Err(); err != nil {
 		return Reply{}, unsentError{err}
 	}
+	// The deadline can pass while selecting a node, before cancellation
+	// reaches this child context. Do not start a probe with no time left.
+	if deadline, ok := ctx.Deadline(); ok && !time.Now().Before(deadline) {
+		return Reply{}, unsentError{context.DeadlineExceeded}
+	}
 	res, e := transport.RoundTrip(req)
 	if e != nil {
 		return Reply{}, transportError{e}
