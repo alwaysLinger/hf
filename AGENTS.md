@@ -30,6 +30,28 @@
 - 阶段交付前用两个目标 Go 版本分别执行 `bash .github/checks/core/check.sh`，有针对性复跑真实依赖。`make verify` 检查当前静态契约，不能代替实测。上游 PHP 对照使用固定来源和隔离目录。不得将跳过、旧记录、模拟或已知行为差异记成实测等价。
 - 仅使用合成数据和明确授权的隔离服务。遵守软件许可的授权范围。不要提交令牌、凭据、数据库内容、私有配置、缓存、二进制和临时工作目录。迁移验收聚焦框架行为。
 
+## Go API 参考手册同步
+
+公开包、类型、字段、函数、方法、常量或变量新增、改名、调整或移除时，在同一任务中更新 [API 参考手册](https://github.com/hyperf/hf-docs/tree/main/api/go) 的对应分组页和 `api/go/README.md`。同步检查手册首页、相关教程和三个语言版本的框架 README。新增分组页须从手册首页直接链接，删除或移动接口须修正旧链接并说明替代方式。
+
+即使签名不变，默认值、错误语义、取消与并发、资源归属、事务或重试行为有变化时，也要核对 Go Doc、参考页和受影响的示例。依据实现和测试说明调用条件、返回值及失败后的处理，标明适用版本，避免把主线能力写成旧版保证。更新索引中的框架依据，使用包含所述接口的可回读提交。
+
+在框架根目录运行以下命令，将 `HF_DOCS` 指向已核对的手册工作区。分组页用二级标题标识模块内包路径（根包为 `hf`），`text` 代码块逐行保留快照声明，允许缩进和空行。两次比较分别核对源码与快照、快照与参考页，不能代替行为验证。
+
+~~~sh
+HF_DOCS=../hf-docs
+GOWORK=off GOTOOLCHAIN=local go run ./internal/apicheck -check internal/apicheck/testdata/api.txt
+awk '
+  /^## / {pkg = ($2 == "hf" ? "." : $2)}
+  /^~~~text$/ {decl = 1; next}
+  /^~~~$/ {decl = 0; next}
+  decl && NF {sub(/^[[:space:]]+/, ""); print pkg "\t" $0}
+' "$HF_DOCS"/api/go/*.md | LC_ALL=C sort | diff -u internal/apicheck/testdata/api.txt -
+python3 "$HF_DOCS/scripts/check-links.py" --framework .
+~~~
+
+对变更的接口用 `go doc` 核对实际依赖，复跑相关用例和手册示例。按上文的两仓流程用已审阅的手册提交运行 `make handbook`，在对应 Issue 记录两仓版本、核对结果及未测边界。
+
 ## 验证入口
 
 - `make verify` 执行本地静态检查与反例。`make check` 还运行工作区、竞态、适配器、API、独立应用和本地模块代理安装。先准备各模块所需依赖。两者均不读取相邻仓库或历史提交。
