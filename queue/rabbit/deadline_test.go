@@ -348,6 +348,7 @@ func TestLiveCloseDuringPublish(t *testing.T) {
 			t.Fatal(err)
 		}
 		t.Cleanup(func() { _ = d.Close() })
+		handle := *d
 		ack := proxy.block(60, 80, false)
 		result := make(chan error, 1)
 		go func() { result <- d.Publish(t.Context(), m) }()
@@ -358,7 +359,7 @@ func TestLiveCloseDuringPublish(t *testing.T) {
 		}
 		watch := time.AfterFunc(2*time.Second, proxy.cancel)
 		start := time.Now()
-		err = d.Close()
+		err = handle.Close()
 		elapsed := time.Since(start)
 		watch.Stop()
 		t.Logf("round=%d close=%v", i+1, elapsed)
@@ -367,6 +368,9 @@ func TestLiveCloseDuringPublish(t *testing.T) {
 		}
 		if err := <-result; !errors.Is(err, queue.ErrClosed) || !errors.Is(err, queue.ErrPublishUnknown) {
 			t.Fatal("lost in-flight outcome", err)
+		}
+		if handle != *d || d.Close() != nil || !errors.Is(d.Publish(t.Context(), m), queue.ErrClosed) {
+			t.Fatal("copied handle must share shutdown with the original")
 		}
 		proxy.expectActive(t, 0)
 	}
