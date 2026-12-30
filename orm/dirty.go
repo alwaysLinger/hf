@@ -45,8 +45,8 @@ func (m Model[T, K]) updateDirty(ctx context.Context, tx *data.Scope, original, 
 	if m.opt.Key(current) != id {
 		return errors.New("orm: changed primary key")
 	}
-	return m.savepoint(ctx, tx, func(s *data.Scope) error {
-		locked, err := m.rowForWrite(ctx, s, id, false)
+	return m.savepoint(ctx, tx, id, func(s *data.Scope, key any) error {
+		locked, err := m.rowForWrite(ctx, s, key, false)
 		if err != nil {
 			return err
 		}
@@ -75,11 +75,11 @@ func (m Model[T, K]) updateDirty(ctx context.Context, tx *data.Scope, original, 
 			}
 			return m.fire(ctx, &current, Saved)
 		}
-		if _, err = m.repo.UpdateColumns(ctx, s, id, changes); err != nil {
+		if _, err = m.repo.UpdateColumns(ctx, s, key, changes); err != nil {
 			return err
 		}
 		// Callbacks must observe the merged row, including concurrent edits.
-		row, err := m.rowForWrite(ctx, s, id, false)
+		row, err := m.rowForWrite(ctx, s, key, false)
 		if err != nil {
 			return err
 		}

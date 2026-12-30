@@ -3,6 +3,7 @@
 package orm
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"errors"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/hyperf/hf/data"
 	"github.com/hyperf/hf/database"
+	"github.com/hyperf/hf/internal/sqlparam"
 )
 
 type Event string
@@ -37,9 +39,13 @@ type Options[T any, K comparable] struct {
 	Deleted   func(T) bool
 	Mark      func(*T, *time.Time)
 	// On runs synchronously. Return an error to veto a write or reject a read.
-	// Only pre-write callbacks should mutate fields. Never change the primary key.
+	// Only pre-write callbacks may mutate fields. Never change the primary key.
+	// Post-write events are provisional, even Created. Borrow their values
+	// read-only for the duration of the call, including slices and pointers.
 	On func(context.Context, Event, *T) error
 	// AfterCommit sees one completion event per operation. It cannot undo a commit.
+	// With either callback, Create and Update read mapped values back within
+	// the savepoint. Custom scanners must provide owned storage for each row.
 	AfterCommit func(context.Context, Event, T) error
 }
 
@@ -142,7 +148,7 @@ func (m Model[T, K]) Restore(ctx context.Context, tx *data.Scope, id K) error {
 
 // Each write owns a savepoint, so an observer failure after SQL cannot leave
 // a partial operation even if the caller handles the error and continues.
-func (m Model[T, K]) savepoint(ctx context.Context, tx *data.Scope, fn func(*data.Scope) error) error {
+func (m Model[T, K]) savepoint(ctx context.Context, tx *data.Scope, id K, fn func(*data.Scope, any) error) error {
 	if tx == nil {
 		return errors.New("orm: transaction required")
 	}
@@ -153,10 +159,21 @@ func (m Model[T, K]) savepoint(ctx context.Context, tx *data.Scope, fn func(*dat
 	if m.repo.Dialect() == database.SQLServer {
 		nested = tx.NestedSQLServer
 	}
-	return nested(ctx, fn)
+	return nested(ctx, func(s *data.Scope) error {
+		// A driver.Valuer can change or reuse its buffer between calls. Bind
+		// one key for the lock, write and readback, even across observers.
+		key, err := sqlparam.Resolve(id)
+		if err != nil {
+			return err
+		}
+		if b, ok := key.([]byte); ok {
+			key = bytes.Clone(b)
+		}
+		return fn(s, key)
+	})
 }
 
-func (m Model[T, K]) rowForWrite(ctx context.Context, tx *data.Scope, id K, restoring bool) (T, error) {
+func (m Model[T, K]) rowForWrite(ctx context.Context, tx *data.Scope, id any, restoring bool) (T, error) {
 	read := m.repo.FindForUpdate
 	if m.repo.Dialect() == database.SQLite {
 		// SQLite provides transaction snapshots instead of row-level locks.
@@ -172,9 +189,9 @@ func (m Model[T, K]) rowForWrite(ctx context.Context, tx *data.Scope, id K, rest
 }
 
 func (m Model[T, K]) write(ctx context.Context, tx *data.Scope, op Event, id K, v T) error {
-	return m.savepoint(ctx, tx, func(s *data.Scope) error {
+	return m.savepoint(ctx, tx, id, func(s *data.Scope, key any) error {
 		if op != Created {
-			row, err := m.rowForWrite(ctx, s, id, op == Restored)
+			row, err := m.rowForWrite(ctx, s, key, op == Restored)
 			if err != nil {
 				return err
 			}
@@ -214,17 +231,30 @@ func (m Model[T, K]) write(ctx context.Context, tx *data.Scope, op Event, id K, 
 		var n int64
 		switch {
 		case op == Created:
-			err = m.repo.Insert(ctx, s, id, v)
+			n, err = m.repo.InsertAffected(ctx, s, key, v)
 		case op == Deleted && m.opt.Mark == nil:
-			n, err = m.repo.Delete(ctx, s, id)
+			n, err = m.repo.Delete(ctx, s, key)
 		default:
-			n, err = m.repo.Update(ctx, s, id, v)
+			n, err = m.repo.Update(ctx, s, key, v)
 		}
 		if err != nil {
 			return err
 		}
+		// Finding the key alone cannot distinguish an ignored INSERT
+		// from an existing row. MySQL may report zero on a no-op UPDATE.
+		if op == Created && n != 1 {
+			return fmt.Errorf("orm: expected one inserted row, got %d", n)
+		}
 		if (op == Deleted || op == Restored) && n != 1 {
 			return errors.New("orm: expected one deletion state change")
+		}
+		if (op == Created || op == Updated) && (m.opt.On != nil || m.opt.AfterCommit != nil) {
+			// Scan into fresh storage so observers see database defaults and
+			// conversions, detached from the caller's input buffer.
+			v, err = m.rowForWrite(ctx, s, key, false)
+			if err != nil {
+				return fmt.Errorf("orm: read back %s row: %w", op, err)
+			}
 		}
 		return m.complete(ctx, s, op, v, after...)
 	})

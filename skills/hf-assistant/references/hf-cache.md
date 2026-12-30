@@ -10,6 +10,8 @@ Prevent stale HF cache fills and replay durable model invalidations.
 2. 提交后 `store.Delete` 可撤销旧加载资格。仅回调无法抵御崩溃。先用 `go doc github.com/hyperf/hf/modelcache` 核实包可用。用 `modelcache.NewInvalidations` 建队列并按 `q.Migration(version)` 建表，同事务 `q.Enqueue(ctx, tx, key)`，所有强约束读入口用 `memo.WithInvalidations(q)`。队列与路由使用同一主库池，失效键完全一致。漏登记和并发窗口仍需直读主库。
 3. 需要单进程缓存时，使用 `cache.NewLocal(capacity, ttl)`，两个参数必须为正。按条目数淘汰，命中只更新 LRU 顺序，重新写入才重置 TTL。`Set` 和 `Get` 复制字节切片，按 `hit` 区分空值和未命中。实例由进程复用，跨进程失效需另行处理。
 
+积压量大时，对照 `WithInvalidations` 查询的实际计划，再决定是否用 `q.CacheKeyIndexMigration(version, schema)` 追加非唯一索引。用新版本保留建表历史，MySQL 传空模式名，PostgreSQL 传实际模式名。预留锁等待和磁盘预算，回退只移除新增索引。
+
 ## 核验
 
 在目标版本运行 `go doc github.com/hyperf/hf/cache.Store.Remember`，检查加载回调如何接收取消和报告失败。

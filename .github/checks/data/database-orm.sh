@@ -9,12 +9,12 @@ trap 'rm -rf -- "$work"' EXIT
 case ${1:-core} in
     core)
         tests='CursorSQL|ChunkByID|ChunkByIDBoundary|GroupKeysSQL|RelationStatsErrors|OutboxDialect|ReverseDDL'
-        lab='CursorSQLite|ChunkByIDSQLite|RelationStatsSQLite'
+        lab='CreateEventsSQLite|CursorSQLite|ChunkByIDSQLite|RelationStatsSQLite'
         ;;
     live)
         export M27_LIVE=1 M3_DB_PORT=13306
         tests='LiveConnectionRecovery|LiveReverseMigration'
-        lab='CursorSQLite|CursorMySQL|CursorPostgreSQL|InvalidationsPostgreSQL|ChunkByIDSQLite|ChunkByIDMySQL|ChunkByIDPostgreSQL|RelationStatsSQLite|RelationStatsMySQL|RelationStatsPostgreSQL'
+        lab='CreateEventsSQLite|CreateEventsMySQL|CursorSQLite|CursorMySQL|CursorPostgreSQL|InvalidationsPostgreSQL|ChunkByIDSQLite|ChunkByIDMySQL|ChunkByIDPostgreSQL|RelationStatsSQLite|RelationStatsMySQL|RelationStatsPostgreSQL'
         ;;
     queries)
         export M27_LIVE=1 M3_DB_PORT=13306

@@ -16,6 +16,8 @@ Track dirty fields, preload relations and soft-delete HF models.
 
 保存点回滚成功时只撤销本批写入和提交钩子，已发生的外部操作无法撤回。保存点管理失败时，即使错误链中还包含重复键错误，也要停止整笔事务并[核对结果](hf-data-recovery.md)。遇到 `Unknown` 或带回调错误的 `Committed` 不要自动重试。
 
+`Create` 必须插入一行。启用回调后，创建和全量更新会在保存点内回读映射列。`On` 的写后参数只在调用期借用，只读使用。外部动作等待 `AfterCommit`，核对回滚、忽略冲突、主键转换与复用输入切片后的事件内容。
+
 ## 核验
 
 在目标版本运行 `go doc github.com/hyperf/hf/orm.Options`，查清软删除列、判定、赋值及事件回调契约。
