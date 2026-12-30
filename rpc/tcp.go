@@ -11,24 +11,52 @@ import (
 	"github.com/hyperf/hf/protocol"
 )
 
+// BeginTCPDrain permanently stops admission on all of this server's
+// length-prefixed TCP connections. HTTP, Dispatch and Respond are unaffected.
+// Admission is decided after reading a complete frame. Subsequent valid
+// calls receive -32002 without entering the handler.
+//
+// Repeated calls return the same channel. It closes when all admitted frames
+// have finished writing their replies or abandoned them, without waiting for
+// partial frames, rejection writes or peer acknowledgements. Wait with a
+// deadline outside handlers, then cancel ServeTCP and wait for it to return.
+func (s *Server) BeginTCPDrain() <-chan struct{} {
+	return s.tcpDrain.begin()
+}
+
 // ServeTCP accepts Hyperf's length-prefixed JSON-RPC protocol. The listener
 // belongs to the server. Requests are sequential within a connection.
 func (s *Server) ServeTCP(parent context.Context, ln net.Listener, limit int, idle time.Duration) error {
 	return serveTCP(parent, ln, limit, idle, func(ctx context.Context, conn net.Conn) {
-		for ctx.Err() == nil {
-			if conn.SetReadDeadline(time.Now().Add(idle)) != nil {
-				return
-			}
-			body, e := protocol.Read(conn)
-			if e != nil {
-				return
-			}
-			reply := s.Respond(ctx, body)
-			if conn.SetWriteDeadline(time.Now().Add(idle)) != nil || protocol.Write(conn, reply) != nil {
-				return
-			}
-		}
+		s.serveTCPConn(ctx, conn, idle)
 	})
+}
+
+func (s *Server) serveTCPConn(ctx context.Context, conn net.Conn, idle time.Duration) {
+	for ctx.Err() == nil {
+		if conn.SetReadDeadline(time.Now().Add(idle)) != nil {
+			return
+		}
+		body, err := protocol.Read(conn)
+		if err != nil || ctx.Err() != nil {
+			return
+		}
+		if s.replyTCP(ctx, conn, body, idle) != nil {
+			return
+		}
+	}
+}
+
+func (s *Server) replyTCP(ctx context.Context, conn net.Conn, body []byte, idle time.Duration) error {
+	refusal := s.tcpDrain.admit(nil)
+	if refusal == nil {
+		defer s.tcpDrain.finish()
+	}
+	reply := encodeReply(s.dispatch(ctx, body, refusal))
+	if err := conn.SetWriteDeadline(time.Now().Add(idle)); err != nil {
+		return err
+	}
+	return protocol.Write(conn, reply)
 }
 
 func serveTCP(parent context.Context, ln net.Listener, limit int, idle time.Duration, serve func(context.Context, net.Conn)) error {

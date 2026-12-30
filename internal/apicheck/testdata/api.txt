@@ -1103,6 +1103,7 @@ rpc	func (*Error).Error() string
 rpc	func (*MultiplexServer).BeginDrain() <-chan struct{}
 rpc	func (*MultiplexServer).Handle(path string, h MultiplexHandler) error
 rpc	func (*MultiplexServer).ServeTCP(ctx context.Context, ln net.Listener, maxConns int, maxInFlight int, idle time.Duration) error
+rpc	func (*Server).BeginTCPDrain() <-chan struct{}
 rpc	func (*Server).Dispatch(parent context.Context, body []byte) (res Reply)
 rpc	func (*Server).Handle(method string, h Handler) error
 rpc	func (*Server).Respond(ctx context.Context, body []byte) []byte
