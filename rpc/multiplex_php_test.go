@@ -1,6 +1,8 @@
 package rpc
 
 import (
+	"bufio"
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -10,6 +12,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -42,7 +45,9 @@ func TestHyperfMultiplexClient(t *testing.T) {
 	// Only a real client timeout starts the slow call. Its arrival releases
 	// the late reply, which tells PHP it can now issue the fast call.
 	slowEntered, releaseSlow := make(chan struct{}), make(chan struct{})
+	var echoes atomic.Int32
 	if err := s.Handle("/example/echo", func(ctx context.Context, r MultiplexRequest) (MultiplexResult, error) {
+		echoes.Add(1)
 		var args []string
 		var meta, extra map[string]string
 		if json.Unmarshal(r.Data, &args) != nil || len(args) != 1 || json.Unmarshal(r.Context, &meta) != nil || json.Unmarshal(r.Extra, &extra) != nil || extra["from"] != "fixture" {
@@ -63,7 +68,7 @@ func TestHyperfMultiplexClient(t *testing.T) {
 				return MultiplexResult{}, &Error{Code: InvalidParams, Message: "Expected exact string ID"}
 			}
 		case "recovery":
-			close(releaseSlow)
+			s.BeginDrain()
 		default:
 			return MultiplexResult{}, &Error{Code: InvalidParams, Message: "Unexpected trace"}
 		}
@@ -110,7 +115,35 @@ func TestHyperfMultiplexClient(t *testing.T) {
 	go func() { done <- s.ServeTCP(ctx, listener, 1, 2, 6*time.Second) }()
 	cmd := exec.CommandContext(ctx, filepath.Join(home, "bin", "php"), "-d", "swoole.use_shortname=Off", "testdata/multiplex.php", strconv.Itoa(ln.Addr().(*net.TCPAddr).Port))
 	cmd.WaitDelay = time.Second
-	out, err := cmd.CombinedOutput()
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	out, err := cmd.StdoutPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	lines := bufio.NewScanner(out)
+	// Release the slow call only once PHP has observed the refusal and a pong.
+	if !lines.Scan() || lines.Text() != "drain rejected" {
+		t.Errorf("missing PHP drain confirmation: %q", lines.Text())
+		cancel()
+	} else {
+		select {
+		case <-s.BeginDrain():
+			t.Error("drain completed with a pending slow call")
+		default:
+		}
+		close(releaseSlow)
+	}
+	if !lines.Scan() || lines.Text() != "multiplex.default concurrent OK" {
+		t.Errorf("missing PHP completion: %q", lines.Text())
+	}
+	for lines.Scan() {
+		t.Errorf("unexpected PHP output: %s", lines.Text())
+	}
+	err = cmd.Wait()
 	cancel()
 	select {
 	case err := <-done:
@@ -120,8 +153,12 @@ func TestHyperfMultiplexClient(t *testing.T) {
 	case <-time.After(2 * time.Second):
 		t.Fatal("multiplex server did not stop")
 	}
-	if err != nil || string(out) != "multiplex.default concurrent OK\n" || listener.accepted != 1 {
-		t.Fatalf("PHP client: %v, accepted %d connections\n%s", err, listener.accepted, out)
+	if err != nil || lines.Err() != nil || stderr.Len() != 0 || listener.accepted != 1 {
+		t.Fatalf("PHP client: %v, scan: %v, accepted %d connections\n%s", err, lines.Err(), listener.accepted, stderr.String())
+	}
+	if got := echoes.Load(); got != 4 { // late, slow, fast, recovery
+		t.Fatalf("expected four echo calls, got %d", got)
 	}
 	t.Log("Hyperf Client → ServeTCP: one connection, timeout and late reply, fast before slow, in-flight ping/pong, string IDs, scoped context, errors and recovery")
+	t.Log("drain: PHP RequestException -32002, ping/pong before slow reply, 4 echo calls, no new handler entry")
 }

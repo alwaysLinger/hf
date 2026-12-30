@@ -38,7 +38,10 @@ type MultiplexResult struct {
 // code, message and optional JSON object or array as data.
 type MultiplexHandler func(context.Context, MultiplexRequest) (MultiplexResult, error)
 
-const multiplexBusy = -32000
+const (
+	multiplexBusy     = -32000
+	multiplexDraining = -32002
+)
 
 // MultiplexOptions enables individual compatibility rules for older clients.
 // The zero value preserves strict request validation and protocol error codes.
@@ -51,7 +54,8 @@ type MultiplexOptions struct {
 	AddLeadingSlash bool
 	// ProtocolErrors replaces framework failures by code. Supported keys are
 	// ParseError, InvalidRequest, InvalidParams, MethodNotFound, InternalError,
-	// Timeout and -32000 (busy). Public handler errors are never remapped.
+	// Timeout, -32000 (busy) and -32002 (draining). Public handler errors
+	// are never remapped.
 	ProtocolErrors map[int]Error
 }
 
@@ -59,6 +63,8 @@ type MultiplexOptions struct {
 type MultiplexServer struct {
 	mu      sync.RWMutex
 	routes  map[string]MultiplexHandler
+	active  int
+	drained chan struct{}
 	timeout time.Duration
 	options MultiplexOptions
 }
@@ -78,7 +84,7 @@ func NewMultiplexServerWithOptions(timeout time.Duration, opts MultiplexOptions)
 	opts.ProtocolErrors = make(map[int]Error, len(mappings))
 	for code, failure := range mappings {
 		switch code {
-		case ParseError, InvalidRequest, InvalidParams, MethodNotFound, InternalError, Timeout, multiplexBusy:
+		case ParseError, InvalidRequest, InvalidParams, MethodNotFound, InternalError, Timeout, multiplexBusy, multiplexDraining:
 		default:
 			return nil, fmt.Errorf("rpc: unknown multiplex protocol error %d", code)
 		}
@@ -103,6 +109,52 @@ func (s *MultiplexServer) Handle(path string, h MultiplexHandler) error {
 	}
 	s.routes[path] = h
 	return nil
+}
+
+// BeginDrain permanently rejects new valid calls on all connections with
+// -32002 by default. Heartbeats and request validation continue. Repeated
+// calls return the same channel, closed when all previously admitted calls
+// have finished writing their replies or abandoned them. This does not
+// acknowledge delivery, wait for rejections, or close the listener.
+//
+// Wait with a deadline outside handlers, then cancel ServeTCP's context
+// and wait for it to return. A handler must not wait for its own reply.
+func (s *MultiplexServer) BeginDrain() <-chan struct{} {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.drained == nil {
+		s.drained = make(chan struct{})
+		if s.active == 0 {
+			close(s.drained)
+		}
+	}
+	return s.drained
+}
+
+// Reserve a connection slot and count the call atomically with BeginDrain.
+func (s *MultiplexServer) admit(slots chan struct{}) *Error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.drained != nil {
+		return &Error{Code: multiplexDraining, Message: "Server draining"}
+	}
+	select {
+	case slots <- struct{}{}:
+		s.active++
+		return nil
+	default:
+		return &Error{Code: multiplexBusy, Message: "Server busy"}
+	}
+}
+
+// The slot is released before writing, but drain must cover the write too.
+func (s *MultiplexServer) finishCall() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.active--
+	if s.drained != nil && s.active == 0 {
+		close(s.drained)
+	}
 }
 
 // ServeTCP owns ln and at most maxConns connections. Each permits maxInFlight
@@ -161,19 +213,17 @@ func (s *MultiplexServer) serveConn(parent context.Context, conn net.Conn, limit
 			continue
 		}
 		req, failure := decodeMultiplex(body, s.options)
+		if failure == nil {
+			failure = s.admit(slots)
+		}
 		if failure != nil {
 			write(channel, s.protocolFailure(req.ID, failure), false)
 			continue
 		}
-		select {
-		case slots <- struct{}{}:
-			calls.Go(func() {
-				write(channel, s.respondMultiplex(ctx, req), true)
-			})
-		default:
-			busy := &Error{Code: multiplexBusy, Message: "Server busy"}
-			write(channel, s.protocolFailure(req.ID, busy), false)
-		}
+		calls.Go(func() {
+			defer s.finishCall()
+			write(channel, s.respondMultiplex(ctx, req), true)
+		})
 	}
 }
 
