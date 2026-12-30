@@ -914,11 +914,13 @@ queue	func (*Worker).Run(ctx context.Context, d Driver) error
 queue	func (Message).Validate() error
 queue	func Decode(raw []byte) (Message, error)
 queue	func Encode(m Message) ([]byte, error)
+queue	func IsPermanent(err error) bool
 queue	func NewMessage(id string, name string, payload any) (Message, error)
 queue	func NewPartitions(count int) (*Partitions, error)
 queue	func NewWorker(r *Registry, p Policy) (*Worker, error)
 queue	func Permanent(err error) error
 queue	func Register[T any](r *Registry, name string, fn func(context.Context, string, T) error) error
+queue	func RunAttempt(ctx context.Context, m Message, h Handler) error
 queue	type Driver interface{Close() error; Consume(context.Context, Handler) error; Publisher}
 queue	type Failure struct
 queue	type Handler func(context.Context, Message) error

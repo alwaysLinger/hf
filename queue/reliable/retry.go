@@ -23,6 +23,12 @@ type deferredRetry struct {
 func (e *deferredRetry) Error() string { return e.cause.Error() }
 func (e *deferredRetry) Unwrap() error { return e.cause }
 
+// WithQueueCause keeps an explicit parent delay when queue.RunAttempt
+// separates a child Worker's business error from its diagnostics.
+func (e *deferredRetry) WithQueueCause(err error) error {
+	return RetryAfter(err, e.wait)
+}
+
 // RetryAfter requests a minimum wait before the next transient retry.
 // It cannot shorten the configured schedule or bypass a permanent failure
 // or the attempt limit. Nonpositive delays and nil errors pass through.

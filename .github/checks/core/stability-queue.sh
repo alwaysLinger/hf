@@ -39,7 +39,15 @@ func Hold(ctx context.Context, id string, in Gate) error {
     return os.WriteFile("recovered", []byte("ok"), 0600)
 }
 GO
+cp -R .github/checks/core/testdata/job-outcomes/. "$work/demo/"
 "$work/hf" generate "$work/demo"
+(cd "$work/demo" && go test -race -mod=readonly -count=1 -timeout=90s -v -run '^TestJobOutcomes$' .) | tee "$work/results"
+if grep -q -- '--- SKIP:' "$work/results"; then exit 1; fi
+for path in direct worker; do
+    for mode in temporary cleanup-timeout success permanent timeout panic exhaust; do
+        grep -qF -- "--- PASS: TestJobOutcomes/$path/$mode (" "$work/results"
+    done
+done
 "$work/hf" build "$work/demo"
 mv "$work/demo/dist" "$work/deployed"
 mv "$work/demo/config" "$work/settings"

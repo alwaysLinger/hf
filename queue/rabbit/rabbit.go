@@ -214,7 +214,7 @@ func (d *Driver) Consume(ctx context.Context, h queue.Handler) error {
 				err = h(ctx, msg)
 			}
 			if err != nil {
-				if d.deadLetter && ctx.Err() == nil && (malformed || errors.Is(err, queue.ErrPermanent)) {
+				if d.deadLetter && ctx.Err() == nil && (malformed || queue.IsPermanent(err)) {
 					if reject := row.Reject(false); reject != nil {
 						return errors.Join(err, reject)
 					}

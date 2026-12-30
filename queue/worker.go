@@ -51,7 +51,55 @@ func Register[T any](r *Registry, name string, fn func(context.Context, string, 
 
 var ErrPermanent = errors.New("queue: permanent failure")
 
+// deliveryError retains all errors for diagnostics while recording the
+// dispatch decision separately from cleanup and dead-letter sink failures.
+type deliveryError struct {
+	error
+	cause error
+}
+
+func (e *deliveryError) Unwrap() error { return e.error }
+
 func Permanent(err error) error { return errors.Join(ErrPermanent, err) }
+
+// IsPermanent reports whether the handler requested a terminal failure.
+// Use it for delivery decisions. errors.Is also sees scope cleanup errors.
+func IsPermanent(err error) bool {
+	return errors.Is(businessCause(err), ErrPermanent)
+}
+
+// A handler may return the result of an independent child Worker. Ignore
+// its diagnostics, preserving decisions on sibling branches in either order.
+// Errors without Worker diagnostics pass through unchanged.
+func businessCause(err error) error {
+	var diagnostic *deliveryError
+	if !errors.As(err, &diagnostic) {
+		return err
+	}
+	for node := err; node != nil; node = errors.Unwrap(node) {
+		switch e := node.(type) {
+		case *deliveryError:
+			return businessCause(e.cause)
+		case interface { // Preserve an explicit reliable.RetryAfter around a child failure.
+			Unwrap() error
+			WithQueueCause(error) error
+		}:
+			cause := businessCause(e.Unwrap())
+			if wrapped := e.WithQueueCause(cause); wrapped != nil {
+				return wrapped
+			}
+			// A third-party wrapper must never convert a failed job to success.
+			return cause
+		case interface{ Unwrap() []error }:
+			var causes []error
+			for _, child := range e.Unwrap() {
+				causes = append(causes, businessCause(child))
+			}
+			return errors.Join(causes...)
+		}
+	}
+	return err
+}
 
 type Failure struct {
 	Message  Message
@@ -82,28 +130,39 @@ func NewWorker(r *Registry, p Policy) (*Worker, error) {
 	return &Worker{r, p}, nil
 }
 
-func invoke(ctx context.Context, h Handler, m Message) (err error, permanent bool) {
+type attemptKey struct{}
+type delivery struct {
+	id, name   string
+	generation uint64
+}
+
+// RunAttempt runs h in a fresh job scope for a scheduler that owns the
+// deadline, retries and dead letters. Pass the supplied context through
+// middleware. A Worker handling this delivery dispatches just once in that
+// scope. Cleanup is logged separately. Panics propagate after cleanup.
+func RunAttempt(ctx context.Context, m Message, h Handler) error {
+	if ctx == nil || h == nil {
+		return errors.New("queue: context and handler required")
+	}
+	ctx = context.WithValue(ctx, attemptKey{}, delivery{m.ID, m.Name, m.Generation})
+	err, _ := invoke(ctx, m, h)
+	if cause := businessCause(err); cause != nil {
+		return cause
+	}
+	return err
+}
+
+func invoke(ctx context.Context, m Message, h Handler) (err, cleanup error) {
 	ctx, scope := invocation.Begin(ctx, invocation.Job, m.Name)
 	defer func() {
-		// Cleanup must never replay an acknowledged side effect or change a
-		// transient failure into a permanent one.
-		if cleanup := scope.Close(); cleanup != nil {
-			if err != nil {
-				err = errors.Join(err, cleanup)
-			} else {
-				log.Print("queue: job scope cleanup failed after success")
-			}
+		cleanup = scope.Close()
+		if cleanup != nil {
+			log.Print("queue: job scope cleanup failed")
 		}
 	}()
-	defer func() {
-		if v := recover(); v != nil {
-			err = fmt.Errorf("queue: handler panic: %v", v)
-		}
-	}()
-	m.Payload = bytes.Clone(m.Payload)
-	err = h(ctx, m)
-	return err, errors.Is(err, ErrPermanent)
+	return h(ctx, m), nil
 }
+
 func (w *Worker) Handle(ctx context.Context, m Message) error {
 	if err := ctx.Err(); err != nil {
 		return err
@@ -118,6 +177,31 @@ func (w *Worker) Handle(ctx context.Context, m Message) error {
 	if h == nil {
 		f.Cause = Permanent(fmt.Errorf("unknown job %q", m.Name))
 	}
+	if owner, ok := ctx.Value(attemptKey{}).(delivery); ok {
+		// A job dispatched by this handler, even with the same ID, is a
+		// separate delivery. Do not pass the scheduler's marker to it.
+		ctx = context.WithValue(ctx, attemptKey{}, nil)
+		if owner == (delivery{m.ID, m.Name, m.Generation}) {
+			if h == nil {
+				return f.Cause
+			}
+			m.Payload = bytes.Clone(m.Payload)
+			return h(ctx, m)
+		}
+	}
+	var permanent bool
+	dispatch := func(ctx context.Context, m Message) (err error) {
+		defer func() {
+			if v := recover(); v != nil {
+				err = fmt.Errorf("queue: handler panic: %v", v)
+			}
+		}()
+		m.Payload = bytes.Clone(m.Payload)
+		err = h(ctx, m)
+		permanent = IsPermanent(err)
+		return err
+	}
+	var cleanup error
 	for h != nil && f.Attempts < w.policy.Attempts {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -128,8 +212,7 @@ func (w *Worker) Handle(ctx context.Context, m Message) error {
 		if w.policy.Timeout > 0 {
 			attempt, cancel = context.WithTimeout(ctx, w.policy.Timeout)
 		}
-		var permanent bool
-		f.Cause, permanent = invoke(attempt, h, m)
+		f.Cause, cleanup = invoke(attempt, m, dispatch)
 		if cancel != nil {
 			cancel()
 		}
@@ -151,13 +234,17 @@ func (w *Worker) Handle(ctx context.Context, m Message) error {
 			}
 		}
 	}
-	if w.policy.DeadLetter == nil {
-		return f.Cause
+	if w.policy.DeadLetter != nil {
+		if err := w.park(ctx, f); err != nil {
+			// Failed storage must leave the delivery recoverable.
+			return &deliveryError{errors.Join(f.Cause, cleanup, fmt.Errorf("dead letter: %w", err)), errors.New("queue: dead letter failed")}
+		}
+		return nil
 	}
-	if err := w.park(ctx, f); err != nil {
-		return errors.Join(f.Cause, fmt.Errorf("dead letter: %w", err))
+	if cleanup != nil {
+		return &deliveryError{errors.Join(f.Cause, cleanup), f.Cause}
 	}
-	return nil
+	return f.Cause
 }
 
 func (w *Worker) park(ctx context.Context, f Failure) (err error) {
