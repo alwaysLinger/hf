@@ -55,7 +55,7 @@ var toolCommands = []toolCommand{
 	{"make migration", "hf make migration VERSION TABLE KEY:TYPE,COLUMN:TYPE,... [DIR]\nhf make migration --from-db VERSION TABLE [DIR]"},
 	{"make model", "hf make model NAME TABLE KEY:TYPE,COLUMN:TYPE,... [DIR]\nhf make model --from-db NAME TABLE [--bool=COLUMN,...] [DIR]"},
 	{"make module", "hf make module NAME [DIR]"},
-	{"make request", "hf make request NAME [DIR]"},
+	{"make request", "hf make request [--patch] NAME [DIR]"},
 	{"make rpc", "hf make rpc NAME [DIR]"},
 	{"make service", "hf make service NAME [DIR]"},
 	{"new", "hf new [--json] [--preset orders|minimal|service] [--with rpc,orm,cache,queue,schedule,metrics,database,redis,sentry,rabbit] [--require VERSION] DIR [MODULE]"},

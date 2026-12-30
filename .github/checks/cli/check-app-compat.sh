@@ -32,6 +32,29 @@ check_app() (
     cd "$work/$name"
     local required=(TestSameAssembly)
     if [[ $name == minimal || $name == service ]]; then required=(TestApp); fi
+
+    # Repeating generation must preserve user edits. A pre-Optional dependency
+    # must reject the flag without upgrading or leaving a partial package.
+    if [[ $name != previous ]]; then
+        local files=(go.mod)
+        if [[ -f go.sum ]]; then files+=(go.sum); fi
+        sha256sum "${files[@]}" > "$work/module"
+        "$hf" make request --patch edit .
+        sha256sum -c "$work/module"
+        [[ ${#files[@]} == 2 || ! -e go.sum ]]
+        [[ -f modules/request_edit/entry.go ]]
+        echo '// local change' >> modules/request_edit/entry.go
+    fi
+    cp -R . "$work/before-$name"
+    if "$hf" make request --patch edit . >"$work/rejected" 2>&1; then
+        echo "$name: unexpected PATCH generation success" >&2
+        exit 1
+    fi
+    diff -qr "$work/before-$name" .
+    if [[ $name == previous ]]; then
+        grep -F 'web.Optional' "$work/rejected"
+    fi
+
     if [[ $name != previous ]]; then
         mkdir -p modules/app
         cp "$guide/patch.go" modules/app/
@@ -40,12 +63,43 @@ check_app() (
 package main
 
 import (
+    "errors"
+    "net/http"
+    "net/http/httptest"
+    "strings"
     "testing"
 
+    "example.org/shop/modules/request_edit"
     "example.org/shop/wired"
     "github.com/hyperf/hf/hftest"
     "github.com/hyperf/hf/hftest/factory"
+    "github.com/hyperf/hf/validation"
 )
+
+func TestGeneratedPatch(t *testing.T) {
+    request := func(body string) *http.Request {
+        r := httptest.NewRequestWithContext(t.Context(), "PATCH", "/edit", strings.NewReader(body))
+        r.Header.Set("Content-Type", "application/json")
+        return r
+    }
+    if _, err := request_edit.Bind(request("{}"), nil); !errors.Is(err, validation.ErrUnauthorized) {
+        t.Fatal("missing authorization policy should deny access", err)
+    }
+    empty, err := request_edit.Bind(request("{}"), validation.Allow)
+    if err != nil || empty != (request_edit.Input{}) {
+        t.Fatal("omitted fields should remain absent", err)
+    }
+    got, err := request_edit.Bind(request(`{"enabled":false,"quota":0,"remark":null}`), validation.Allow)
+    if err != nil { t.Fatal(err) }
+    if v, ok := got.Enabled.Get(); !ok || v { t.Fatal("lost false") }
+    if v, ok := got.Quota.Get(); !ok || v != 0 { t.Fatal("lost zero") }
+    if v, ok := got.Remark.Get(); !ok || v != nil { t.Fatal("lost explicit null") }
+    for _, body := range []string{`{"quota":null}`, `{"quota":"0"}`, `{"quota":1,"quota":2}`, `{"tenant":7}`} {
+        if _, err := request_edit.Bind(request(body), validation.Allow); err == nil {
+            t.Fatal("accepted invalid input", body)
+        }
+    }
+}
 
 func TestPatchConsumer(t *testing.T) {
     t.Setenv("HF_ORDER_DIR", t.TempDir())
@@ -62,7 +116,7 @@ func TestPatchConsumer(t *testing.T) {
     }
 }
 GO
-        required+=(TestPatchConsumer TestNotify)
+        required+=(TestPatchConsumer TestNotify TestGeneratedPatch)
         # The new tests import data through factory. Resolve their additional
         # dependencies before switching back to read-only module checks.
         if [[ $name == current ]]; then go list -mod=mod -deps -test ./... > /dev/null; fi

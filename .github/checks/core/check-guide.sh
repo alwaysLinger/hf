@@ -15,6 +15,8 @@ cd "$work"
 cd hello
 ../hf make service greeting
 guide="$root/internal/acceptance/testdata/guide"
+../hf make request --patch product
+cp "$guide/product_patch_test.go" modules/request_product/
 mkdir -p modules/status modules/notice
 cp "$guide/status.go" modules/status/entry.go
 cp "$guide/notice.go" modules/notice/entry.go

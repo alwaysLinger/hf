@@ -7,6 +7,7 @@ root = Path(__file__).resolve().parents[3]
 fixtures = root / "internal/acceptance/testdata"
 manual = Path(sys.argv[1])
 snippets = {
+    "quick-start/generators#生成 PATCH 请求": ("product_patch_test.go",),
     "quick-start/overview": ("status.go",),
     "quick-start/testing": ("greeting_test.go", "notify_test.go", "patch_test.go"),
     "services/discovery#Nacos 轮询与自动恢复": ("nacos_test.go",),

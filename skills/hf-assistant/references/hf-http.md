@@ -10,7 +10,7 @@ Build HF HTTP routes, groups and reverse links.
 2. 参考 `hf make api users`，用 `//hyperf:route GET /orders/{id}` 标注处理器，`strconv.ParseUint(r.PathValue("id"), 10, 64)` 校验编号。`hf generate .` 后用 `hf describe routes --method GET --path /orders --json` 查声明位置。
 3. 命名路由用 `web.NamedGroup` 和 `web.NewRouter`，合并到唯一的 `*web.Router` 提供器。`Router.URL` 传原始参数，处理文本时路径仅解码一次。运行时手工挂载的路由要发请求核实，测试分层选 [hf-testing](hf-testing.md)。
 
-部分更新先核对应用依赖中的 `web.Optional`。用 [HTTP 示例](example-http.md) 验证 PATCH 路由、[请求校验](hf-validation.md)和显式传入的 `false`。
+部分更新先核对应用依赖中的 `web.Optional`。`hf make request --patch product` 创建 `modules/request_product/entry.go`，仍需显式注册路由并传入业务授权函数。用 [HTTP 示例](example-http.md) 验证 PATCH 路由、[请求校验](hf-validation.md)和显式传入的 `false`。
 
 ## 核验
 

@@ -268,6 +268,9 @@ var listenerTemplate string
 //go:embed request.go.tmpl
 var requestTemplate string
 
+//go:embed request_patch.go.tmpl
+var patchRequestTemplate string
+
 //go:embed aspect.go.tmpl
 var aspectTemplate string
 
@@ -277,6 +280,10 @@ var registryTemplate string
 var validName = regexp.MustCompile("^[a-z][a-z0-9_]{0,62}$")
 
 func makeModule(args []string) error {
+	patch := len(args) >= 2 && args[0] == "request" && args[1] == "--patch"
+	if patch {
+		args = append([]string{"request"}, args[2:]...)
+	}
 	if len(args) < 2 || len(args) > 3 {
 		return errors.New(usage)
 	}
@@ -298,6 +305,9 @@ func makeModule(args []string) error {
 	dir := "."
 	if len(args) == 3 {
 		dir = args[2]
+		if kind == "request" && dir == "--patch" {
+			return errors.New(usage)
+		}
 	}
 	root := appRoot(dir)
 	modules := filepath.Join(root, "modules")
@@ -342,6 +352,9 @@ func makeModule(args []string) error {
 		pkg, tmpl, note = kind+"_"+name, listenerTemplate, "Handle subscribes to *Event"
 	case "request":
 		pkg, tmpl, note = kind+"_"+name, requestTemplate, "call Bind with a request and an authorization policy"
+		if patch {
+			tmpl, note = patchRequestTemplate, "call Bind with an authorization policy and use Get for PATCH fields"
+		}
 	case "aspect":
 		pkg, tmpl, note = kind+"_"+name, aspectTemplate, "Service.Process wraps the private method with Normalize"
 	default:
@@ -350,6 +363,14 @@ func makeModule(args []string) error {
 	entry, err := createModule(modules, pkg, strings.ReplaceAll(tmpl, "{{name}}", name))
 	if err != nil {
 		return err
+	}
+
+	// A newer CLI can target a pinned runtime that predates web.Optional.
+	// Compile the request against that runtime before changing the assembly.
+	if patch {
+		if _, err := goOutput(root, "build", "-mod=readonly", "-buildvcs=false", "./modules/"+pkg); err != nil {
+			return errors.Join(fmt.Errorf("PATCH requests require web.Optional and web.Bind: %w", err), entry.rollback())
+		}
 	}
 
 	// Resolve one missing transport at a time. A project may already

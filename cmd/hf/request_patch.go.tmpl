@@ -1,0 +1,30 @@
+package request_{{name}}
+
+import (
+	"context"
+	"net/http"
+
+	"github.com/hyperf/hf/validation"
+	"github.com/hyperf/hf/web"
+)
+
+// Input keeps omitted fields distinct from explicit zero values.
+// Remark alone accepts null. Check field permissions before applying changes.
+type Input struct {
+	Enabled web.Optional[bool]    `bind:"json,enabled,optional" json:"enabled"`
+	Quota   web.Optional[int64]   `bind:"json,quota,optional" json:"quota"`
+	Remark  web.Optional[*string] `bind:"json,remark,optional" json:"remark"`
+}
+
+// Bind denies access when authorize is nil. Use each field's Get method
+// to select only the supplied values for an update.
+func Bind(r *http.Request, authorize func(context.Context) (bool, error)) (Input, error) {
+	return web.Bind(r, 16<<10, validation.FormRequest[Input]{
+		Authorize: authorize,
+		Fields: []validation.Field{
+			{Path: "remark", Nullable: true, Rules: []validation.Rule{
+				validation.String(), validation.Length(0, 500),
+			}},
+		},
+	})
+}

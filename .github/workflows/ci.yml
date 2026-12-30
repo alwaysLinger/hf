@@ -139,11 +139,38 @@ jobs:
     name: Offline contracts, skills and release inputs
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    outputs:
+      applications: ${{ steps.changes.outputs.applications }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          fetch-depth: 2
           persist-credentials: false
+      - id: changes
+        if: github.event_name == 'push' || github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          required=$(bash .github/checks/cli/app-compat-paths.sh "$BASE_SHA")
+          echo "applications=$required" >> "$GITHUB_OUTPUT"
       - run: bash .github/checks/core/check.sh static
+
+  applications:
+    name: Go 1.27.0 / offline application compatibility
+    needs: static
+    if: needs.static.outputs.applications == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.27.0'
+          cache: false
+      - run: bash .github/checks/cli/run-app-compat.sh
 
   handbook:
     name: Pinned handbook and runnable examples
@@ -158,7 +185,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: hyperf/hf-docs
-          ref: bfd55ae58e87ba04b59412cfc2558b2e38fdd760
+          ref: df9e32b6218dd338e5b7489b4bcaf4435e441b51
           path: handbook
           persist-credentials: false
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
@@ -663,13 +690,7 @@ jobs:
       - name: Verify refund rollback and payment replay in an independent HF app
         run: make skills-orders
       - name: Exercise offline applications and both sides of the hftest upgrade
-        run: |
-          base=10de0a0dfe7514deb86b77adf61aee9f32fefea8
-          git merge-base --is-ancestor "$base" HEAD
-          git worktree add --detach "$RUNNER_TEMP/pre-hftest" "$base"
-          trap 'git worktree remove "$RUNNER_TEMP/pre-hftest"' EXIT
-          GOWORK=off GOTOOLCHAIN=local go mod download
-          make test-app-compat HF_BASE="$RUNNER_TEMP/pre-hftest"
+        run: bash .github/checks/cli/run-app-compat.sh
       - name: Compare public declarations and type contracts
         env:
           GOWORK: 'off'
