@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+
+	"github.com/hyperf/hf/internal/jobwire"
 	"github.com/hyperf/hf/queue"
 )
 
@@ -12,7 +14,8 @@ type jobPayload struct {
 	Body json.RawMessage `json:"body"`
 }
 
-// Job wraps the business payload only for consumers using JobHandler.
+// Job uses the reserved hf.trace.v1. destination prefix. Call JobHandler
+// before decoding the business payload to restore the original name.
 // Delayed work inherits correlation, never the producer's request deadline.
 func Job(ctx context.Context, id, name string, payload any) (queue.Message, error) {
 	m := Current(ctx)
@@ -24,21 +27,37 @@ func Job(ctx context.Context, id, name string, payload any) (queue.Message, erro
 	if e != nil {
 		return queue.Message{}, e
 	}
-	return queue.NewMessage(id, name, jobPayload{m, data})
+	if jobwire.Name(name) != name {
+		return queue.Message{}, queue.ErrInvalid
+	}
+	msg, err := queue.NewMessage(id, name, jobPayload{m, data})
+	if err != nil {
+		return queue.Message{}, err
+	}
+	msg.Name = jobwire.Prefix + name
+	if err = msg.Validate(); err != nil {
+		return queue.Message{}, err
+	}
+	return msg, nil
 }
 
 // JobHandler belongs inside the business handler, after a durable store
 // has verified the original envelope. Its lifetime is the worker's context.
 func (r *Recorder) JobHandler(h queue.Handler) queue.Handler {
 	return func(ctx context.Context, m queue.Message) error {
-		var payload jobPayload
-		if h == nil || json.Unmarshal(m.Payload, &payload) != nil || len(payload.Body) == 0 || !payload.Meta.Valid() || payload.Meta.DeadlineMS != 0 {
+		raw, body := jobwire.Split(m.Payload)
+		var meta Meta
+		if h == nil || raw == nil || json.Unmarshal(raw, &meta) != nil || !meta.Valid() || meta.DeadlineMS != 0 {
 			return queue.Permanent(errors.New("telemetry: invalid traced job"))
 		}
-		ctx, end := r.Begin(With(ctx, payload.Meta), "consumer", m.Name)
+		m.Name = jobwire.Name(m.Name)
+		if m.Name == "" || jobwire.Name(m.Name) != m.Name {
+			return queue.Permanent(queue.ErrInvalid)
+		}
+		ctx, end := r.Begin(With(ctx, meta), "consumer", m.Name)
 		status := "error"
 		defer func() { end(status) }()
-		m.Payload = payload.Body
+		m.Payload = body
 		err := h(ctx, m)
 		if err == nil {
 			status = "ok"

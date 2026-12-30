@@ -17,6 +17,8 @@ RabbitMQ 与 NSQ 发布若匹配 `queue.ErrPublishUnknown`，复用原业务 ID 
 
 构造函数接收 `queue.Publisher` 时可在测试里传 `fake.NewPublisher(errBusy, nil)`，验证第一次失败、第二次成功和第三次超额。待并发调用完成，调用 `Verify()` 检查预设是否恰好用完。业务吞掉超发错误时仍可用 `errors.Is(err, fake.ErrUnexpectedCall)` 判断。取消、无效消息不消耗预设，无预设时不限次。用 `Attempts()` 核对每次尝试与错误，用 `Published()` 核对被接受的消息。需要测试消费时，把消息交给真实 `Worker.Handle`，见[重试示例](example-queue.md)。持久化和确认另用隔离代理验证。
 
+通过 `queue.Register` 绑定普通任务时只传业务值。追踪任务用独立目的地，消费端在持久层核对原始信封后，通过 `JobHandler` 交给 Worker。格式错配要查真实业务字段、死信及 ACK，不能只看处理函数的返回值。
+
 ## 核验
 
 在目标版本运行 `go doc github.com/hyperf/hf/queue.NewPartitions`，核对进程内分区并发限制，另查实际消费命令。

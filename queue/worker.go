@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/hyperf/hf/internal/jobwire"
 	"github.com/hyperf/hf/invocation"
 )
 
@@ -20,6 +21,9 @@ type Registry struct {
 }
 
 func (r *Registry) Handle(name string, fn Handler) error {
+	if jobwire.Name(name) != name {
+		return errors.New("queue: hf.trace.v1. is reserved for traced jobs")
+	}
 	if r == nil || !validKey(name) || fn == nil {
 		return errors.New("queue: require registry, name and handler")
 	}
@@ -36,11 +40,15 @@ func (r *Registry) Handle(name string, fn Handler) error {
 }
 
 // Register decodes the payload afresh on every attempt. The ID is stable across retries.
+// A traced envelope must pass through telemetry.JobHandler first.
 func Register[T any](r *Registry, name string, fn func(context.Context, string, T) error) error {
 	if fn == nil {
 		return errors.New("queue: nil typed handler")
 	}
 	return r.Handle(name, func(ctx context.Context, m Message) error {
+		if _, body := jobwire.Split(m.Payload); jobwire.Name(m.Name) != m.Name || body != nil {
+			return Permanent(errors.New("queue: traced job requires telemetry.JobHandler before typed decoding"))
+		}
 		var input T
 		if err := json.Unmarshal(m.Payload, &input); err != nil {
 			return Permanent(err)
@@ -144,7 +152,7 @@ func RunAttempt(ctx context.Context, m Message, h Handler) error {
 	if ctx == nil || h == nil {
 		return errors.New("queue: context and handler required")
 	}
-	ctx = context.WithValue(ctx, attemptKey{}, delivery{m.ID, m.Name, m.Generation})
+	ctx = context.WithValue(ctx, attemptKey{}, delivery{m.ID, jobwire.Name(m.Name), m.Generation})
 	err, _ := invoke(ctx, m, h)
 	if cause := businessCause(err); cause != nil {
 		return cause
@@ -153,7 +161,7 @@ func RunAttempt(ctx context.Context, m Message, h Handler) error {
 }
 
 func invoke(ctx context.Context, m Message, h Handler) (err, cleanup error) {
-	ctx, scope := invocation.Begin(ctx, invocation.Job, m.Name)
+	ctx, scope := invocation.Begin(ctx, invocation.Job, jobwire.Name(m.Name))
 	defer func() {
 		cleanup = scope.Close()
 		if cleanup != nil {
@@ -171,7 +179,7 @@ func (w *Worker) Handle(ctx context.Context, m Message) error {
 		return err
 	}
 	w.registry.mu.RLock()
-	h := w.registry.jobs[m.Name]
+	h := w.registry.jobs[jobwire.Name(m.Name)]
 	w.registry.mu.RUnlock()
 	f := Failure{Message: m}
 	if h == nil {
@@ -181,7 +189,7 @@ func (w *Worker) Handle(ctx context.Context, m Message) error {
 		// A job dispatched by this handler, even with the same ID, is a
 		// separate delivery. Do not pass the scheduler's marker to it.
 		ctx = context.WithValue(ctx, attemptKey{}, nil)
-		if owner == (delivery{m.ID, m.Name, m.Generation}) {
+		if owner == (delivery{m.ID, jobwire.Name(m.Name), m.Generation}) {
 			if h == nil {
 				return f.Cause
 			}
