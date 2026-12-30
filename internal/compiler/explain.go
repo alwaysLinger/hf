@@ -60,7 +60,13 @@ func (p *Plan) Explain(query string) (string, error) {
 			}
 		}
 		fmt.Fprintln(&buf)
-		for _, input := range a.Inputs {
+		if a.entry != nil {
+			fmt.Fprintf(&buf, "  %s\n", a.owner())
+		}
+		for i, input := range a.Inputs {
+			if a.entry != nil {
+				input += " [" + a.deps[i].description() + "]"
+			}
 			fmt.Fprintf(&buf, "  %s\n", input)
 		}
 		for _, dep := range a.deps {
@@ -82,4 +88,45 @@ func (a *item) matchesQuery(query string) bool {
 		return strings.Join(a.Arguments, " ") == query
 	}
 	return false
+}
+
+// EntryBindings describes resolved application entry points for a change
+// preview. Only symbols, module names and storage decisions are included.
+func (p *Plan) EntryBindings() map[string]string {
+	bindings := map[string]string{}
+	for _, a := range p.Entries {
+		if a.entry == nil {
+			continue
+		}
+		var b strings.Builder
+		fmt.Fprintf(&b, "%s [%s]", a.Symbol, a.owner())
+		for _, d := range a.deps {
+			fmt.Fprintf(&b, " <- %s [%s]", d.service.Symbol, d.description())
+		}
+		bindings[a.entryName()] = b.String()
+	}
+	return bindings
+}
+
+func (a *item) owner() string {
+	if a.Kind == "builtin" {
+		return "runtime"
+	}
+	if a.component {
+		return "component module " + a.module
+	}
+	return "application module " + a.module
+}
+
+func (d dependency) description() string {
+	use := "shared"
+	switch {
+	case d.inScope:
+		use = "scoped value"
+	case d.separate:
+		use = "separate binding"
+	case d.service.registration.handle != "":
+		use = d.service.registration.handle + " handle"
+	}
+	return use + ", " + d.service.owner()
 }

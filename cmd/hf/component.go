@@ -74,13 +74,14 @@ func component(args []string) error {
 	if args[0] == "publish" {
 		return publishComponent(root, id)
 	}
-	return applyComponent(os.Stdout, root, args[0], id, version)
+	_, err := applyComponent(os.Stdout, root, args[0], id, version)
+	return err
 }
 
-func applyComponent(out io.Writer, root, action, id, version string) error {
+func applyComponent(out io.Writer, root, action, id, version string) (*compiler.Plan, error) {
 	modules := filepath.Join(root, "modules")
 	if fi, err := os.Lstat(modules); err != nil || !fi.IsDir() {
-		return fmt.Errorf("expected a modules directory in %s", root)
+		return nil, fmt.Errorf("expected a modules directory in %s", root)
 	}
 	// Store an ordinary import so go mod tidy retains the selected dependency.
 	// Only the marker is owned by hf. Version selection remains with go.mod.
@@ -89,21 +90,22 @@ func applyComponent(out io.Writer, root, action, id, version string) error {
 	if action == "add" || action == "install" {
 		file, err := createModule(modules, name, source)
 		if err != nil {
-			return err
+			return nil, err
 		}
+		var plan *compiler.Plan
 		if version != "" {
-			err = installComponent(root, id, version)
+			plan, err = installComponent(root, id, version)
 		} else {
-			_, err = compiler.Generate(root, false)
+			plan, err = compiler.Generate(root, false)
 		}
 		if err != nil {
-			return errors.Join(err, file.rollback())
+			return nil, errors.Join(err, file.rollback())
 		}
 		if version != "" {
 			id += "@" + version
 		}
 		fmt.Fprintln(out, "enabled", id)
-		return nil
+		return plan, nil
 	}
 	// Stage outside modules/ so the Go tool stops discovering this package.
 	dir := filepath.Join(modules, name)
@@ -111,47 +113,48 @@ func applyComponent(out io.Writer, root, action, id, version string) error {
 	for _, path := range []string{dir, file} {
 		info, err := os.Lstat(path)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		if path == dir && !info.IsDir() || path == file && !info.Mode().IsRegular() {
-			return fmt.Errorf("invalid component registration %s", path)
+			return nil, fmt.Errorf("invalid component registration %s", path)
 		}
 	}
 	expected, err := format.Source([]byte(source))
 	if err != nil {
-		return err
+		return nil, err
 	}
 	b, err := os.ReadFile(file)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	files, err := os.ReadDir(dir)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if len(files) != 1 || !bytes.Equal(b, expected) {
-		return fmt.Errorf("%w %s", errEditedRegistration, dir)
+		return nil, fmt.Errorf("%w %s", errEditedRegistration, dir)
 	}
 	tmp, err := os.MkdirTemp(modules, ".hf-disabled-")
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer os.Remove(tmp)
 	backup := filepath.Join(tmp, "entry.go")
 	if err = os.Rename(file, backup); err != nil {
-		return err
+		return nil, err
 	}
-	if _, err = compiler.Generate(root, false); err != nil {
+	plan, err := compiler.Generate(root, false)
+	if err != nil {
 		if restore := os.Link(backup, file); restore != nil {
-			return errors.Join(err, fmt.Errorf("recover registration from %s: %w", backup, restore))
+			return nil, errors.Join(err, fmt.Errorf("recover registration from %s: %w", backup, restore))
 		}
-		return errors.Join(err, os.Remove(backup))
+		return nil, errors.Join(err, os.Remove(backup))
 	}
 	if err = errors.Join(os.Remove(backup), os.Remove(dir)); err != nil {
-		return err
+		return nil, err
 	}
 	fmt.Fprintln(out, "disabled", id)
-	return nil
+	return plan, nil
 }
 
 func explain(args []string) error {

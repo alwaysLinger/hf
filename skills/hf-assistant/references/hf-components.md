@@ -11,6 +11,8 @@ Install an HF component and publish configuration safely.
 
 对跨模块组件运行 `hf aop check --strict`。组件可提供切面函数给本地目标使用。目标定义在依赖自身且需要增强时，先按 [hf-aop](hf-aop.md) 处理模块边界。
 
+组件预览返回 `entry` 变化时，核对改动前后处理函数、依赖工厂、模块与实例生命周期。保持构建标签和工作区一致，再运行真实入口。
+
 ## 核验
 
 在目标版本运行 `hf help component install`，核实当前工具是否支持预览及其参数位置。

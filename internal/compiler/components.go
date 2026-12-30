@@ -20,14 +20,14 @@ func belowModules(root, dir string) bool {
 	return err == nil && (rel == "modules" || strings.HasPrefix(filepath.ToSlash(rel), "modules/"))
 }
 
-// A nested module can share both the filesystem and import path prefix
-// with the application. Even a workspace main module has its own owner.
-func (u SourcePackage) owned(root string) bool {
-	return u.Module == nil || u.Module.Main && aop.OwnsDir(u.Module.Dir, root)
+// InModule reports whether this package is in the main module containing
+// root. Workspace members can share both the filesystem and import prefix.
+func (u SourcePackage) InModule(root string) bool {
+	return u.Module != nil && u.Module.Main && aop.OwnsDir(u.Module.Dir, root)
 }
 
 func (u SourcePackage) local(root string) bool {
-	return belowModules(root, u.Dir) && u.owned(root)
+	return belowModules(root, u.Dir) && (u.Module == nil || u.InModule(root))
 }
 
 func componentDirective(comment string) bool {
@@ -121,7 +121,7 @@ type DependencyBinding struct {
 func ComponentBindings(root string, units []SourcePackage) ([]DependencyBinding, error) {
 	// A package-scoped check may start in modules/... itself.
 	for _, u := range units {
-		if u.Module != nil && u.owned(root) && belowModules(u.Module.Dir, root) {
+		if u.InModule(root) && belowModules(u.Module.Dir, root) {
 			root = u.Module.Dir
 			break
 		}
@@ -137,7 +137,7 @@ func unwovenBindings(root string, units []SourcePackage, origins map[string]stri
 	var names []string
 	modules := map[string]string{}
 	for _, u := range units {
-		if _, ok := origins[u.ImportPath]; ok && !u.owned(root) {
+		if _, ok := origins[u.ImportPath]; ok && u.Module != nil && !u.InModule(root) {
 			names = append(names, u.ImportPath)
 			modules[u.ImportPath] = u.Module.Path
 		}

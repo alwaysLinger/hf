@@ -4,6 +4,7 @@
 
 以下功能需要使用当前主线源码，未包含在 `v0.1.0-beta.1` 候选包内。
 
+- HTTP、命令、RPC 和任务入口共用已解析的装配信息。可以在[组件预览](https://github.com/hyperf/hf-docs/blob/main/core/components.md#预览组件变更)和[入口解释](https://github.com/hyperf/hf-docs/blob/main/core/di.md#核对入口依赖)核对工厂、生命周期、模块来源与类型别名。目标队列保留的任务名称在生成前报错。 HF Skills 1.2.33 同步更新。
 - 追踪任务使用保留前缀 `hf.trace.v1.`。强类型任务拒绝误投的追踪信封，避免写入空业务字段。按[任务追踪升级与回退](https://github.com/hyperf/hf-docs/blob/main/services/observability.md#升级和回退任务追踪)核对历史积压、保留的 JSON 形状及键长，先升消费者。 HF Skills 1.2.32 同步更新。
 - 新建项目按所选组件装配客户端。随附与[固定模块](https://github.com/hyperf/hf-docs/blob/main/quick-start/install.md#核对固定模块的客户端配置)配置一致，旧版缺少所需组件时明确报错。诊断、开发、预览和构建统一识别[配置与密钥目录](https://github.com/hyperf/hf-docs/blob/main/quick-start/cli.md#核对应用使用的配置目录)，相对配置路径从项目根解析。 HF Skills 1.2.31 同步更新。
 - 恢复 `rabbit.Driver` 的 Go 可比较性。复制的句柄共享连接与关闭状态。请继续通过构造函数创建驱动，按[消息发布与连接管理](https://github.com/hyperf/hf-docs/blob/main/services/queue.md#识别发布结果未知)处理确认结果。

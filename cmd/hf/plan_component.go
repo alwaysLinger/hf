@@ -196,11 +196,13 @@ func (p *changePlan) componentCopy(ctx context.Context, root, tmp string, mod *m
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		if err = applyComponent(io.Discard, copyRoot, verb, id, version); err != nil {
+		// Report exactly the plan that wrote this isolated copy. Actual changes
+		// always run applyComponent again on the live project.
+		after, err := applyComponent(io.Discard, copyRoot, verb, id, version)
+		if err != nil {
 			return err
 		}
-		after, err := compiler.Generate(copyRoot, true)
-		if err != nil {
+		if err := ctx.Err(); err != nil {
 			return err
 		}
 		revised, err := projectFiles(copyRoot, "")
@@ -236,6 +238,7 @@ func (p *changePlan) componentCopy(ctx context.Context, root, tmp string, mod *m
 			c.Via = entry.ImportedBy
 		}
 		p.compare("command", a, b, false)
+		p.compare("entry", before.EntryBindings(), after.EntryBindings(), false)
 		p.Notes = append(p.Notes, "Components include transitive registrations. Removing a registration does not run go mod tidy or delete configuration.")
 		return p.retainedConfig(root, before, after)
 	})
