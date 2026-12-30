@@ -132,6 +132,7 @@ sha256sum -c "$work/generated"
 
 # Replacing the last weave declaration does not remove its wrapper.
 cp "$guide"/after.go modules/catalog/reader.go
+reject 'wrapper_orphan' "$hf" aop check --json ./modules/catalog
 reject 'no //hyperf:weave targets' "$hf" check .
 reject 'no //hyperf:weave targets' "$hf" generate .
 sha256sum -c "$work/generated"
@@ -140,6 +141,14 @@ cp "$src"/policy{,_test}.go modules/catalog/
 "$hf" generate .
 "$hf" check .
 [[ $("$hf" describe aspects --json) == '[]' ]]
+"$hf" aop check --json ./modules/catalog | python3 -c '
+import json,sys
+r = json.load(sys.stdin)
+hooks = [(b["priority"],b["source"],b["required"]) for b in r["compile"] if b["target"] == "Reader.ReadOne"]
+if not r["ok"] or r["weave"] or hooks != [(100,"bind",False),(50,"annotation",False),(10,"bind",True)]:
+    raise SystemExit(f"unexpected binding provenance: {r}")
+print("compile: Reader.ReadOne", hooks)'
+reject 'optional_binding' "$hf" aop check --strict --json ./modules/catalog
 "$hf" aop usages ./modules/catalog Label | grep -F 'example.org/demo/modules/catalog.Reader.ReadOne'
 "$hf" aop explain ./modules/catalog Reader.ReadOne | tee "$work/explain"
 [[ $(awk '$1 ~ /^[0-9]+$/ {print $1,$2,$3}' "$work/explain") == $'100 point audit\n50 point normalize\n10 guard guard' ]]

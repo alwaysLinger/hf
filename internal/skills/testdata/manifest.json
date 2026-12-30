@@ -1,13 +1,13 @@
 {
-  "digest": "9549f8145321c35a88a364efa108f22537e68019094c7098761dce3504a97b4e",
+  "digest": "a2e747690971119e928e4fc2a68732564c8fced278755a97616d457296457c6d",
   "files": {
-    "hf-assistant/SKILL.md": "e408d5a9ae9b54b9c3fd4d7f00fd08e9a1fb4ddc93c8fb67b934403be43b1fde",
+    "hf-assistant/SKILL.md": "126e0494a921b4e5a76ebb960565644221c46971fc4390343946f31aa774f9a7",
     "hf-assistant/references/example-database.md": "2660bc5efe53440d5e30bf4046f18d876bc4a5d508843487c5e6bd9325f0ab79",
     "hf-assistant/references/example-http.md": "00ceb842d8d6ccb0b05b242ac585ef9c2c124b3fce13cce28eb43154b06565d7",
     "hf-assistant/references/example-project.md": "524bf784bf2743544017bfa4b50f0d6c1f96ea4c587a33c088ef69d5c022b9b7",
     "hf-assistant/references/example-queue.md": "f35641c97adeea47689c68931f51542ff28c97e68652056546dcdf20ec326910",
     "hf-assistant/references/example-testing.md": "724af8a67d1e8a0e275aacf6184ae68bfe4f818eac44ca005f33c8f7bbbc5a1f",
-    "hf-assistant/references/hf-aop.md": "463357c1f7cbfb291eab4201c8dd269738ce37e903c3cc424751e8516095f539",
+    "hf-assistant/references/hf-aop.md": "90ef99d4c36147499964830e70a2dfe146ea6a0d3e7bbc19aec3fb38f7c7c867",
     "hf-assistant/references/hf-api.md": "6cbb51cf71fad0f55bc0008cab3b3cc62147d538c24f76a2b068baea15c84a2e",
     "hf-assistant/references/hf-brokers.md": "57b3f473e0dffc7ee75bd8e1c74effb3e11d41889a34dc40ab0629bf8893c79e",
     "hf-assistant/references/hf-cache.md": "15decf51edeaa2f6ff167f8eb14468d13ae4cdcbdec6a49929fb245c56988f27",
@@ -54,7 +54,7 @@
     "hf-assistant/references/hf-toolkit.md": "809a2ac406910467317005b494114cc6ab5541366b3870551073c4e93b5c076a",
     "hf-assistant/references/hf-validation.md": "59ce6eba25411c1c03a5c46e0ef04fcf472ae5777640bec11c1d535b53cac238",
     "hf-assistant/references/hf-view.md": "ada8e8ba4579f5fd4febfb6b896a43269d828835073decc5c608304951093717",
-    "hf-assistant/references/hf-weaving.md": "eb27bbc09665afb5d69496398b52de18cebd4e561a986c88088e3542582a400b"
+    "hf-assistant/references/hf-weaving.md": "7fe92154b23d3acd48708f21525a2176e3da7ae79ed92e15897e0827a3e77b8a"
   },
-  "version": "1.2.21"
+  "version": "1.2.22"
 }

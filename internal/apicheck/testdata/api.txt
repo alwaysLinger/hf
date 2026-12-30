@@ -1476,8 +1476,18 @@ watcher	field Config.Interval time.Duration
 watcher	field Config.Root string
 watcher	func Run(ctx context.Context, c Config) error
 watcher	type Config struct
+weaving	field Binding.Advice string
+weaving	field Binding.File string
+weaving	field Binding.Line int
+weaving	field Binding.Priority int64
+weaving	field Binding.Target string
+weaving	field Inspection.Bindings []Binding
+weaving	field Inspection.State string
 weaving	func CheckComponent(root string, dir string, files []string) error
 weaving	func Generate(dir string, check bool) error
+weaving	func Inspect(dir string, files []string) (Inspection, error)
+weaving	type Binding struct
+weaving	type Inspection struct
 web	const Handled untyped string = "http.RequestHandled"
 web	const Received untyped string = "http.RequestReceived"
 web	const Terminated untyped string = "http.RequestTerminated"

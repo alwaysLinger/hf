@@ -6,18 +6,18 @@ Migrate HF weave rules or explicit aspect chains without changing dispatch.
 
 ## 实施步骤
 
-1. 先用 `hf describe aspects` 分清 `//hyperf:weave` 生成的公开方法、`aspect.Bind` 返回的显式链和编译期 Bind。`hf make aspect note` 可生成独立示例。检查调用方走公开方法还是绕过链直接调用私有函数。
+1. 先用 `hf aop check` 查看 `weave` 包装和 `compile` 编译期绑定。`hf describe aspects` 只列 `//hyperf:weave` 声明。手动接入 `aspect.Bind` 时要检查调用方是否使用它返回的函数。`hf make aspect note` 可生成独立示例。
 2. 规则优先级高的在外层。显式链省略 once 时可能多次委托，需多次 next 的目标不迁到单次委托模式。旧方案用 `hf weave ./modules/catalog` 更新包装及 `hf weave-check ./modules/catalog` 检查。逐个目标切换，避免同时定义两个入口。交付前按 [hf-testing](hf-testing.md) 对照迁移前后的业务结果。
 
 ## 核验
 
-在目标版本运行 `hf help weave-check`，对照生成包范围和过期判定。
+用 `hf aop check --json ./modules/catalog` 确认 `weave` 下的文件状态。`missing` 或 `stale` 时核对声明再生成。出现 `orphan` 时先复核构建标签、文件头与本地修改，确认只剩旧的生成包装才将它另存到项目外。
 
 ## 场景一 · 内部调用与拒绝
 
 - 前置 测试包有 ReadThrough 调公开 ReadOne，外层审计和内层 guard。
-- 操作 用正常和被拒绝的 ID 记录参数、顺序、业务调用次数、返回值与错误，改声明后 `hf generate .`，运行对应构建路径的测试。
-- 预期 日志先入外层，拒绝路径也有审计，底层业务零次。迁移前后内部调用仍经过保护。
+- 操作 记录正常和被拒绝调用的先后顺序、业务执行次数、结果与错误。切换最后一个目标时，旧包装留在原位运行 `hf aop check ./modules/catalog`。确认并移走旧包装，执行 `hf generate .`、`hf aop check` 和 `hf go test ./modules/catalog`。
+- 预期 首次检查报告 `orphan` 并保留旧文件。复查列出编译期绑定。迁移前后内部调用仍经过保护，拒绝路径有审计，底层业务零次。
 - 失败与清理 检查是否改成调用私有原体，恢复原声明并重新装配。
 
 ## 场景二 · 重复委托

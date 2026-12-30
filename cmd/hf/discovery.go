@@ -105,13 +105,17 @@ func discoverApplication(args []string, syntax string) (appHelp, error) {
 // synchronous CLI query so neither follows a parent workspace or fetches code.
 func checkDiscovery(root string) (*compiler.Plan, error) {
 	var plan *compiler.Plan
-	offline := [][2]string{{"GOPROXY", "off"}, {"GONOPROXY", "none"}, {"GOSUMDB", "off"}}
-	err := withQueryGo(root, offline, func() error {
+	err := withOfflineQueryGo(root, func() error {
 		var err error
 		plan, err = compiler.Generate(root, true)
 		return err
 	})
 	return plan, err
+}
+
+func withOfflineQueryGo(root string, fn func() error) error {
+	offline := [][2]string{{"GOPROXY", "off"}, {"GONOPROXY", "none"}, {"GOSUMDB", "off"}}
+	return withQueryGo(root, offline, fn)
 }
 
 // Installation previews need access to the user's module proxy. They still

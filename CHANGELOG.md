@@ -4,6 +4,7 @@
 
 以下功能需要使用当前主线源码，未包含在 `v0.1.0-beta.1` 候选包内。
 
+- [`hf aop check`](https://github.com/hyperf/hf-docs/blob/main/core/aop.md#检查切面与包装文件) 同时检查生成的方法包装和编译期切面，定位缺失、过期或残留的包装文件。默认提示未受 `aop.Require` 保护的绑定，`--strict` 将这些提示升级为错误。支持 `--json`，不改写项目文件。完整模块提供 `weaving.Inspect` 供工具读取包装状态与匹配顺序。修复了单独使用 `aop.Tag` 时分析器越界的问题。HF Skills 1.2.22 更新了切面检查与迁移示例。
 - 选择数据库组件的离线项目随附 [事务 Outbox](https://github.com/hyperf/hf-docs/blob/main/services/queue.md#用事务-outbox-补发通知) 包和 MySQL 建表语句。应用通过迁移建表，按需运行中继和消费者。HF Skills 1.2.21 同步更新事务、队列和故障恢复指引。
 - [关联统计](https://github.com/hyperf/hf-docs/blob/main/data/orm.md#按分类统计商品) 新增 `orm.WithCount` 和 `orm.WithExists`。按外键批量查询关联数量或是否存在，沿用模型的软删除设置。HF Skills 1.2.20 更新 ORM 与数据库指引。
 - [按主键分批处理](https://github.com/hyperf/hf-docs/blob/main/data/database.md#按主键分批处理) 新增 `Repository.ChunkByID`。回调前保存末行主键，处理时可删除已处理的行，支持提前结束与取消。HF Skills 1.2.19 更新数据库指引。

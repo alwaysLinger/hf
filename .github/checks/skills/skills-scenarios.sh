@@ -92,10 +92,12 @@ PY
   mkdir modules/catalog
   cp "$guide/reader.go" "$guide/reader_test.go" modules/catalog/
   "$hf" generate .
+  "$hf" aop check --strict ./modules/catalog | grep -F 'Reader.ReadOne 10 self.guard'
   run_case ./modules/catalog TestReadThrough go
   mv modules/catalog/zz_hyperf_weave.gen.go "$work/"
   cp "$guide/after.go" modules/catalog/reader.go
   "$hf" generate .
+  "$hf" aop check ./modules/catalog | grep -F 'warning [optional_binding]'
   "$hf" aop explain ./modules/catalog Reader.ReadOne
   run_case ./modules/catalog TestReadThrough "$hf" go
 )

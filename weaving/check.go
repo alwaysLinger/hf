@@ -66,7 +66,7 @@ func (u *unit) dependencies(dir string) (types.Importer, error) {
 	}), nil
 }
 
-func (u *unit) generate(dir string) ([]byte, error) {
+func (u *unit) generate(dir string, report *Inspection) ([]byte, error) {
 	deps, err := u.dependencies(dir)
 	if err != nil {
 		return nil, err
@@ -92,6 +92,10 @@ func (u *unit) generate(dir string) ([]byte, error) {
 		}
 		if err := w.wrapper(t, fn.Signature(), ctx.Scope().Lookup("Context").Type()); err != nil {
 			return nil, fmt.Errorf("%s: %w", u.fset.Position(t.method.Name.Pos()), err)
+		}
+		if report != nil {
+			name := localReceiver(fn.Signature()).Obj().Name()
+			report.add(t, name, u.fset.PositionFor(t.method.Pos(), false))
 		}
 	}
 	src, err := w.render()
@@ -187,6 +191,15 @@ func (w *writer) typeName(t types.Type) string {
 	})
 }
 
+func localReceiver(sig *types.Signature) *types.Named {
+	base := types.Unalias(sig.Recv().Type())
+	if ptr, ok := base.(*types.Pointer); ok {
+		base = types.Unalias(ptr.Elem())
+	}
+	named, _ := base.(*types.Named)
+	return named
+}
+
 func (w *writer) wrapper(t target, sig *types.Signature, contextType types.Type) error {
 	in, out := sig.Params(), sig.Results()
 	if sig.Recv() == nil || sig.RecvTypeParams().Len() != 0 || sig.Variadic() || in.Len() != 2 || out.Len() != 2 ||
@@ -195,11 +208,7 @@ func (w *writer) wrapper(t target, sig *types.Signature, contextType types.Type)
 	}
 	// A missing receiver is represented by an invalid type during pass one.
 	// Diagnose the declaration here instead of formatting "invalid type".
-	base := types.Unalias(sig.Recv().Type())
-	if ptr, ok := base.(*types.Pointer); ok {
-		base = types.Unalias(ptr.Elem())
-	}
-	if named, ok := base.(*types.Named); !ok || named.Obj().Pkg() != w.pkg {
+	if named := localReceiver(sig); named == nil || named.Obj().Pkg() != w.pkg {
 		return fmt.Errorf("missing or invalid local receiver for %s", t.method.Name)
 	}
 	fmt.Fprintf(&w.body, "\nfunc (%s %s) %s(%s %s, %s %s) (%s, error) {\n",

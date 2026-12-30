@@ -16,6 +16,9 @@ import (
 )
 
 func runAOPInspect(args []string) error {
+	if len(args) > 0 && args[0] == "check" {
+		return runAOPCheck(os.Stdout, args[1:])
+	}
 	if len(args) > 0 && (args[0] == "sync" || args[0] == "clean") {
 		mode := args[0]
 		args = args[1:]

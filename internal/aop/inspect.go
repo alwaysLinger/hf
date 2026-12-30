@@ -131,6 +131,71 @@ func Check(dir string, flags []string, patterns ...string) error {
 	return err
 }
 
+// Binding describes one resolved advice at its binding site. Required refers
+// only to this declaration, even when another binding in the package uses Require.
+type Binding struct {
+	Package, Target, Advice, Kind, Source, File string
+	Line, Priority                              int
+	Required                                    bool
+}
+
+// Use physical locations for ordinary Go files, ignoring user //line markers.
+// cmd/cgo puts generated input in GOCACHE. Only follow its position mapping
+// back to an active CgoFile in this package.
+func (p plan) bindingPosition(at token.Pos) (token.Position, error) {
+	pkg := p.deps.listed[p.pkg.Path()]
+	raw := p.fset.PositionFor(at, false)
+	if filepath.Dir(raw.Filename) == pkg.Dir && slices.Contains(pkg.GoFiles, filepath.Base(raw.Filename)) {
+		return raw, nil
+	}
+	adj := p.fset.PositionFor(at, true)
+	if filepath.Dir(adj.Filename) == pkg.Dir && slices.Contains(pkg.CgoFiles, filepath.Base(adj.Filename)) {
+		for _, f := range p.files {
+			if f.path == raw.Filename && ast.IsGenerated(f.syntax) && p.fset.Position(f.syntax.Package).Filename == adj.Filename {
+				return adj, nil
+			}
+		}
+	}
+	return token.Position{}, fmt.Errorf("cannot map AOP binding in %s to an active source file", pkg.ImportPath)
+}
+
+// Bindings reports the validated advice chain of each target in entry order.
+// Plain metadata tags have no advice. This does not inspect a compiled binary.
+func Bindings(dir string, flags []string, patterns ...string) ([]Binding, error) {
+	if len(patterns) == 0 {
+		patterns = []string{"./..."}
+	}
+	plans, err := inspectPlans(dir, flags, patterns...)
+	if err != nil {
+		return nil, err
+	}
+	var rows []Binding
+	for _, p := range plans {
+		for _, t := range p.targets {
+			for _, h := range t.hooks {
+				pos, err := p.bindingPosition(h.pos)
+				if err != nil {
+					return nil, err
+				}
+				b := Binding{
+					Package: p.pkg.Path(), Target: t.name(), Advice: h.name, Kind: h.kind,
+					File: pos.Filename, Line: pos.Line, Priority: h.priority,
+				}
+				switch {
+				case h.ann != nil:
+					b.Source, b.Required = "annotation", h.ann.required
+				case h.spec != nil:
+					b.Source, b.Required = "bind", p.required[h.spec] != nil
+				default:
+					b.Source = "directive"
+				}
+				rows = append(rows, b)
+			}
+		}
+	}
+	return rows, nil
+}
+
 func (t target) name() string {
 	name := t.decl.Name.Name
 	if recv := t.sig.Recv(); recv != nil {
@@ -297,6 +362,11 @@ func InspectDir(dir, command, pattern, query string) (string, error) {
 	var index int
 	uses := map[string][]string{}
 	for _, p := range plans {
+		// Keep usages of standalone metadata visible, but match the compiler's
+		// target set and helper numbering when showing actual wrapper code.
+		if command != "usages" {
+			p.targets = slices.DeleteFunc(p.targets, func(t target) bool { return len(t.hooks) == 0 })
+		}
 		for i, t := range p.targets {
 			full := p.pkg.Path() + "." + t.name()
 			if command != "usages" {

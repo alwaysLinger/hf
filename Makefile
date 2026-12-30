@@ -125,6 +125,11 @@ stability-live:
 soak:
 	M18_SECONDS=10 M18_ROUNDS=10 bash .github/checks/core/soak.sh
 
+.PHONY: test-aop
+test-aop:
+	GOWORK=off GOTOOLCHAIN=local go test -race -count=1 -mod=readonly ./weaving ./internal/aop
+	GOWORK=off GOTOOLCHAIN=local go test -race -count=1 -mod=readonly -run '^(TestAOP|TestToolHelp|TestListToolCommands)' ./cmd/hf
+
 .PHONY: annotations annotations-redis
 annotations:
 	python3 -B .github/checks/application/check-annotations.py --current

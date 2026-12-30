@@ -20,6 +20,7 @@ type target struct {
 }
 
 type hook struct {
+	spec           *ast.ValueSpec // direct Bind or BindWithContext declaration
 	ann            *annotation
 	reads          []types.Type
 	kind           string
@@ -124,11 +125,17 @@ func (u *unit) plan() ([]target, error) {
 		if err := u.expand(t); err != nil {
 			return nil, err
 		}
-		if len(t.hooks) == 0 && len(t.annotations) == 0 {
+		var bound token.Pos
+		switch {
+		case len(t.hooks) > 0:
+			bound = t.hooks[0].pos
+		case len(t.annotations) > 0:
+			// Tag-only metadata is visible to usages but adds no advice.
+			bound = t.annotations[0].pos
+		default:
 			continue
 		}
 		fn, sig := t.decl, t.sig
-		bound := t.hooks[0].pos
 		if fn.Body == nil || fn.Name.Name == "_" || (fn.Name.Name == "init" && fn.Recv == nil) {
 			return nil, u.errorf(bound, "unsupported target %s at %s", t.name(), u.at(fn.Pos()))
 		}

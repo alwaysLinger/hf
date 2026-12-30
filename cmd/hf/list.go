@@ -16,9 +16,11 @@ type toolCommand struct {
 
 // Keep help and the machine-readable list on the same inventory. Variations
 // of a command share one entry, even when their arguments differ.
+const aopCheckUsage = "hf aop check [--strict] [--json] [PACKAGE]"
 const genUsage = "hf aop gen [--kind before|guard|around|point] [--name NAME] [--dry-run] [PACKAGE] TARGET"
 
 var toolCommands = []toolCommand{
+	{"aop check", aopCheckUsage},
 	{"aop clean", "hf aop clean [PACKAGE]"},
 	{"aop explain", "hf aop explain [PACKAGE] <Type.method|function>"},
 	{"aop gen", genUsage},
@@ -134,6 +136,8 @@ func writeHelp(w io.Writer, args []string) error {
 			text += "\n" + appListUsage
 		case "update":
 			text += "\n" + updateHelp
+		case "aop check":
+			text += "\n\nInspect generated wrappers and compile-time advice in the current module (default ./...). No files are repaired. Missing, stale and orphan wrappers fail the check. --strict also rejects compile-time advice without aop.Require. Verify the built executable separately."
 		case "build":
 			text += "\n\nCheck the assembly and build dist/app and dist/SHA256SUMS. Use --force or -f to replace an existing dist/ only if it contains just app and its matching SHA256SUMS. Set HF_APP_VERSION and HF_APP_COMMIT to stamp public release identifiers."
 		case "dev":

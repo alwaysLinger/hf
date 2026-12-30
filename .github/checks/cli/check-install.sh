@@ -2,6 +2,7 @@
 # Rehearse installation from a local module proxy. Nothing is published.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
+guide="$PWD/internal/acceptance/testdata/guide"
 work=$(mktemp -d)
 cleanup() {
     chmod -R u+w "$work"
@@ -113,6 +114,31 @@ go test -mod=readonly -race -count=1 ./...
 go build -mod=readonly -trimpath -o "$work/consumer" .
 [[ "$("$work/consumer" notify 42)" == "handled notify:42" ]]
 echo "installed from local proxy; version pin, hftest, factory, fake, PATCH, optional GraphQL and clean consumer passed"
+# Resolve the pinned consumer's own dependency, with no bundled framework.
+mkdir policy
+cp "$guide/after.go" policy/reader.go
+cp "$guide/reader_test.go" policy/
+"$hf" aop check --json ./policy > "$work/optional.json"
+if "$hf" aop check --strict --json ./policy > "$work/strict.json"; then
+    echo "optional binding accepted by strict mode" >&2
+    exit 1
+fi
+python3 - "$work" <<'PY'
+import json, sys
+from pathlib import Path
+for mode, ok in (("optional", True), ("strict", False)):
+    r = json.loads((Path(sys.argv[1]) / (mode + ".json")).read_bytes())
+    hooks = [(b["target"], b["advice"], b["required"]) for b in r["compile"]]
+    if r["ok"] != ok or hooks != [("Reader.ReadOne", "audit", False), ("Reader.ReadOne", "guard", True),
+                                  ("Reader.ReadThrough", "audit", False)]:
+        raise SystemExit(f"unexpected pinned bindings: {r}")
+    if [d["code"] for d in r["diagnostics"]] != ["optional_binding"]:
+        raise SystemExit(f"unexpected pinned diagnostics: {r}")
+PY
+sed -i 's/^var _ = aop.Bind(\(.*\))$/var _ = aop.Require(aop.Bind(\1))/' policy/reader.go
+"$hf" aop check --strict ./policy
+"$hf" go test -mod=readonly -count=1 -v ./policy | grep -F -- '--- PASS: TestReadThrough '
+echo "pinned AOP check rejected optional advice and accepted required bindings"
 previous=${HF_UPGRADE_SOURCE:-${HF_M6_SOURCE:-}}
 if [[ -n $previous ]]; then
     # The archived releases still have their CLI and templates under src/.

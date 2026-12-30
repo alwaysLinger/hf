@@ -29,7 +29,7 @@ def read(path):
 
 def inventory(matrix, manual):
     commands = re.findall(r'^\s*\{"([^"]+)",', read(ROOT / "cmd/hf/list.go"), re.M)
-    # The installer and its page are additions to the original 48 commands / 35 manual topics.
+    # Track the installer and its page separately from the commands routed to skill topics.
     additions = {"skills", "skills install", "skills update", "skills uninstall"}
     coverage = json.loads(read(DATA / "coverage.json"))
     status = coverage["components"]
@@ -38,7 +38,7 @@ def inventory(matrix, manual):
         return [value for item in matrix.values() for value in item[key]]
 
     mapped = values("commands")
-    require(len(set(mapped)) == len(mapped) == 48 and
+    require(len(set(mapped)) == len(mapped) == 49 and
             set(mapped).isdisjoint(additions) and Counter(commands) == Counter(mapped + sorted(additions)),
             "CLI coverage")
     topics = set(values("topics"))
@@ -215,8 +215,9 @@ def main():
     for name, item in matrix.items():
         check(name, item, matrix, status, scenarios)
     manifest(paths | {ENTRY}, args.write, entry)
+    command_count = sum(len(item["commands"]) for item in matrix.values())
     print(f"{NAME}: {len(entry.encode())} entry bytes, {len(matrix)} topics, "
-          f"{len(scenarios)} scenarios, {len(EXAMPLES)} examples, 48 commands, 35 manual topics, "
+          f"{len(scenarios)} scenarios, {len(EXAMPLES)} examples, {command_count} commands, 35 manual topics, "
           f"{len(status)} components. Static coverage only.")
 
 

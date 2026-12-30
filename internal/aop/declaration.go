@@ -110,6 +110,7 @@ func (u *unit) declarations(all []*target, targets map[types.Object]*target) err
 							opt.prov.spec = spec
 						}
 					}
+					h.spec = spec
 					h.requireContext = requireCtx
 					for _, s := range selected {
 						entry := h

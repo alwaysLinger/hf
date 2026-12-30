@@ -613,6 +613,7 @@
     "en": "Generate, explain and test HF compile-time AOP bindings and Match exclusions",
     "exclude": "迁移旧的公开包装方法选 hf-weaving",
     "commands": [
+      "aop check",
       "aop gen",
       "aop explain",
       "aop preview",

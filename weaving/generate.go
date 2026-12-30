@@ -66,7 +66,7 @@ func Generate(dir string, check bool) error {
 	if err != nil {
 		return err
 	}
-	src, err := u.generate(dir)
+	src, err := u.generate(dir, nil)
 	if err != nil {
 		return err
 	}
@@ -144,16 +144,11 @@ func scan(dir string) (*unit, error) {
 // CheckComponent verifies wrappers in a dependency without writing its files.
 // The host supplies its active Go files and resolves imports in its own module.
 func CheckComponent(root, dir string, files []string) error {
-	for _, name := range files {
-		if filepath.Base(name) != name || !strings.HasSuffix(name, ".go") {
-			return fmt.Errorf("invalid component source %q", name)
-		}
-	}
-	u, err := scanFiles(dir, slices.Clone(files))
+	u, err := scanFiles(dir, files)
 	if err != nil {
 		return err
 	}
-	expected, err := u.generate(root)
+	expected, err := u.generate(root, nil)
 	if err != nil {
 		return err
 	}
@@ -168,9 +163,22 @@ func CheckComponent(root, dir string, files []string) error {
 }
 
 func scanFiles(dir string, files []string) (*unit, error) {
-	slices.Sort(files)
+	u, err := collectFiles(dir, files)
+	if err != nil {
+		return nil, err
+	}
+	if len(u.targets) == 0 {
+		return nil, fmt.Errorf("no %s targets in %s", marker, dir)
+	}
+	return u, nil
+}
+
+func collectFiles(dir string, files []string) (*unit, error) {
 	u := &unit{fset: token.NewFileSet()}
-	for _, name := range files {
+	for _, name := range slices.Sorted(slices.Values(files)) {
+		if filepath.Base(name) != name || !strings.HasSuffix(name, ".go") {
+			return nil, fmt.Errorf("invalid component source %q", name)
+		}
 		if name == filename {
 			continue
 		}
@@ -186,9 +194,6 @@ func scanFiles(dir string, files []string) (*unit, error) {
 		if err = u.collect(f); err != nil {
 			return nil, err
 		}
-	}
-	if len(u.targets) == 0 {
-		return nil, fmt.Errorf("no %s targets in %s", marker, dir)
 	}
 	return u, nil
 }

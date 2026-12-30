@@ -36,6 +36,6 @@
 在 `*_test.go` 中可用 `hftest.New(t, wired.Build)` 复用应用并自动清理，见[应用测试](https://github.com/hyperf/hf-docs/blob/main/quick-start/testing.md)。原生 `httptest` 测试仍可使用。需要测试数据时先确认项目依赖包含 `github.com/hyperf/hf/hftest/factory`，再用显式起始编号和独立的引用字段构造每行。使用 `hftest/fake` 时只在测试中显式传入替身，普通应用不注册测试服务。
 [[end]]
 1. 先补回归测试。格式化改动的 Go 源文件。更改声明或依赖关系后运行 `hf generate .`，检查生成的代码和清单差异。
-2. 运行 `hf check .`，再用 `go test -mod=readonly ./...` 测试。使用编译期切面时改用 `hf go test ./...`，涉及并发或资源释放时加 `-race`。
+2. 运行 `hf check .`。涉及切面时，用 [`hf aop check`](https://github.com/hyperf/hf-docs/blob/main/core/aop.md#检查切面与包装文件) 核对包装文件和绑定。通常用 `go test -mod=readonly ./...` 测试。使用编译期切面时改用 `hf go test ./...`，涉及并发或资源释放时加 `-race`。
 3. 用 `hf describe routes` 核对声明。可用 `hf serve 127.0.0.1:9501` 启动，在另一终端执行 `curl -fsS http://127.0.0.1:9501/`，默认应返回 `{"method":"GET","message":"Hi, HF."}`。验证后停止服务。
 4. 新增、修改或移除功能时，同步更新受影响的开发文档、项目维护的 Skills 和关联说明。说明实际验证结果和未测范围。
