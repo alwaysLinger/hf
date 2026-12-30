@@ -54,6 +54,7 @@ func (c *Client) Call(ctx context.Context, call Call) (reply Reply, err error) {
 
 // CallWithPool selects and reports a node for each attempt instead of using
 // Client.Next. A nil backoff retains the fixed delay configured in Policy.
+// SetPreferDifferentNodeOnRetry on the pool can steer retries to another URL.
 func (c *Client) CallWithPool(ctx context.Context, call Call, pool *discovery.Pool, backoff func(int) time.Duration) (Reply, error) {
 	if pool == nil {
 		return Reply{}, discovery.ErrInvalid
@@ -93,18 +94,20 @@ func (c *Client) invoke(ctx context.Context, call Call, validate func(json.RawMe
 	if policy.CountsFailure == nil {
 		policy.CountsFailure = dependencyFailure
 	}
+	var previousURL string // local to this call, even when client and pool are shared
 	err = policy.DoWithBackoff(ctx, call.Idempotent, transient, backoff, func(ctx context.Context, attempt int) (e error) {
 		var endpoint string
 		outcome := context.Canceled
 		if pool == nil {
 			endpoint, e = c.Next()
 		} else {
-			node, report, err := pool.Acquire()
+			node, report, err := pool.AcquireForRetry(previousURL)
 			if err != nil {
 				return err
 			}
 			defer func() { report(outcome) }()
 			endpoint = node.URL
+			previousURL = endpoint
 		}
 		if e != nil {
 			return e

@@ -22,14 +22,16 @@ import (
 )
 
 func TestHyperfTyped(t *testing.T) {
-	testHyperfTyped(t, false)
+	testHyperfTyped(t, 0)
 }
 
 func TestHyperfTypedPool(t *testing.T) {
-	testHyperfTyped(t, true)
+	t.Run("eject on first failure", func(t *testing.T) { testHyperfTyped(t, 1) })
+	t.Run("prefer another node before ejection", func(t *testing.T) { testHyperfTyped(t, 2) })
 }
 
-func testHyperfTyped(t *testing.T, pooled bool) {
+// A zero threshold exercises the direct client without a pool.
+func testHyperfTyped(t *testing.T, threshold int) {
 	t.Helper()
 	if os.Getenv("M13_PHP") != "1" {
 		t.Skip("requires isolated Hyperf runtime")
@@ -60,8 +62,15 @@ func testHyperfTyped(t *testing.T, pooled bool) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	var rejected atomic.Int32
 	mux := http.NewServeMux()
-	mux.Handle("POST /rpc", server)
+	mux.HandleFunc("POST /rpc", func(w http.ResponseWriter, r *http.Request) {
+		response := &drainResponse{ResponseWriter: w}
+		server.ServeHTTP(response, r)
+		if response.status == http.StatusServiceUnavailable {
+			rejected.Add(1)
+		}
+	})
 	host := httptest.NewServer(mux)
 	defer host.Close()
 	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
@@ -104,20 +113,18 @@ func testHyperfTyped(t *testing.T, pooled bool) {
 		return Invoke[price, price](ctx, client, method, price{id, sample.Amount}, true)
 	}
 	var pool *discovery.Pool
-	var rejected atomic.Int32
-	if pooled {
-		// The first HTTP endpoint is local. All three typed replies must
-		// come from the real PHP formatter, including its malformed result.
-		busy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-			rejected.Add(1)
-			w.WriteHeader(http.StatusServiceUnavailable)
-		}))
-		defer busy.Close()
-		pool, err = discovery.NewResilient(1, time.Minute)
+	if threshold > 0 {
+		// Reuse the Go provider as A. It now rejects new calls without
+		// entering the handler. All three typed replies must come from PHP B.
+		server.BeginHTTPDrain()
+		pool, err = discovery.NewResilient(threshold, time.Minute)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := pool.Replace([]discovery.Node{{URL: busy.URL, Weight: 5}, {URL: endpoint}}); err != nil {
+		if threshold == 2 {
+			pool.SetPreferDifferentNodeOnRetry(true)
+		}
+		if err := pool.Replace([]discovery.Node{{URL: host.URL + "/rpc", Weight: 5}, {URL: endpoint, Weight: 1}}); err != nil {
 			t.Fatal(err)
 		}
 		client.Next = nil
@@ -129,18 +136,33 @@ func testHyperfTyped(t *testing.T, pooled bool) {
 	if got, err := invoke(sample.ID); err != nil || got != sample {
 		t.Fatalf("quoted amount: %+v %v", got, err)
 	}
+	if pool != nil && rejected.Load() != 1 {
+		t.Fatalf("expected one 503 before the PHP quote, got %d", rejected.Load())
+	}
 	var failure *Error
 	if got, err := invoke("404"); got != (price{}) || !errors.As(err, &failure) || failure.Code != 404 || failure.Message != "Order missing" || string(failure.Data) != reason {
 		t.Fatalf("business error: %+v %v", got, err)
 	}
+	if rejected.Load() != int32(threshold) {
+		t.Fatalf("expected %d rejections before the PHP business error, got %d", threshold, rejected.Load())
+	}
 	if got, err := invoke("malformed"); got != (price{}) || !errors.Is(err, ErrProtocol) {
 		t.Fatalf("mistyped reply: %+v %v", got, err)
 	}
-	if pooled {
-		if _, next := pool.Next(); next != discovery.ErrNoNodes || rejected.Load() != 1 {
-			t.Fatal("expected exactly one 503 and both failing nodes ejected", next, rejected.Load())
+	if calls.Load() != 3 || rejected.Load() != int32(threshold) {
+		t.Fatalf("unexpected Go traffic: business calls=%d, rejections=%d", calls.Load(), rejected.Load())
+	}
+	switch threshold {
+	case 1:
+		if _, err := pool.Next(); err != discovery.ErrNoNodes {
+			t.Fatal("expected both failing nodes ejected", err)
 		}
 		t.Log("one local 503, then PHP success and business error before malformed result ejects PHP endpoint")
+	case 2:
+		if node, err := pool.Next(); err != nil || node.URL != endpoint {
+			t.Fatal("expected PHP endpoint to remain eligible after one malformed result", node, err)
+		}
+		t.Log("5:1, threshold 2: A 503 -> PHP quote, A 503 -> PHP 404, PHP malformed result, no new Go business calls")
 	}
 	if scanner.Scan() || scanner.Err() != nil {
 		t.Fatalf("unexpected PHP output: %s %v", scanner.Text(), scanner.Err())

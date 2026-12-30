@@ -167,6 +167,7 @@ func Invoke[In, Out any](ctx context.Context, client *Client, method string, inp
 // InvokeWithPool validates the same contract as Invoke and uses pool instead
 // of client.Next on every attempt. The caller owns the non-nil pool. A nil
 // backoff uses client.Policy.Backoff. Protocol errors are never retried.
+// The pool's retry routing preference applies as in Client.CallWithPool.
 func InvokeWithPool[In, Out any](ctx context.Context, client *Client, method string, input In, idempotent bool, pool *discovery.Pool, backoff func(int) time.Duration) (Out, error) {
 	if pool == nil {
 		var zero Out
