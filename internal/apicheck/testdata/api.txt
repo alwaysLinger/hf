@@ -428,6 +428,7 @@ database	func (Repository[T]).Diff(original T, current T) (map[string]any, error
 database	func (Repository[T]).Find(ctx context.Context, db Executor, id any) (T, error)
 database	func (Repository[T]).FindForUpdate(ctx context.Context, db Executor, id any) (T, error)
 database	func (Repository[T]).Insert(ctx context.Context, db Executor, id any, v T) error
+database	func (Repository[T]).InsertAffected(ctx context.Context, db Executor, id any, v T) (int64, error)
 database	func (Repository[T]).List(ctx context.Context, db Executor, q Query) (items []T, err error)
 database	func (Repository[T]).Paginate(ctx context.Context, db Executor, q Query) ([]T, int64, error)
 database	func (Repository[T]).SelectSQL(q Query) (string, []any, error)
@@ -763,6 +764,7 @@ memory	func NewShared(client github.com/redis/go-redis/v9.Cmdable, key string) (
 memory	type Counter interface{Add(context.Context, int64) (int64, error); Load(context.Context) (int64, error)}
 memory	type Local struct
 memory	type Shared struct
+modelcache	func (*Invalidations).CacheKeyIndexMigration(version uint64, schema string) (database.Migration, error)
 modelcache	func (*Invalidations).Enqueue(ctx context.Context, tx *data.Scope, key string) error
 modelcache	func (*Invalidations).Migration(version uint64) database.Migration
 modelcache	func (*Invalidations).Replay(ctx context.Context, limit int) (int, error)

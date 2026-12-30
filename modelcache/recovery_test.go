@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -41,8 +42,14 @@ func TestM37InvalidationRecovery(t *testing.T) {
 	defer store.Delete(context.Background(), key)
 	good, err := NewInvalidations(db, events, store.Delete)
 	must(err)
-	_, err = db.ExecContext(ctx, good.Migration(1).Up)
+	migrator, err := database.New(db)
 	must(err)
+	index, err := good.CacheKeyIndexMigration(2, "")
+	must(err)
+	plan := []database.Migration{good.Migration(1), index}
+	history := "m37_history_" + suffix
+	must(migrator.MigrateFor(ctx, database.MySQL, history, plan[:1]))
+	defer db.ExecContext(context.Background(), "DROP TABLE "+history)
 	defer db.ExecContext(context.Background(), "DROP TABLE "+events)
 	_, err = db.ExecContext(ctx, "CREATE TABLE "+values+" (id INT PRIMARY KEY, revision INT) ENGINE=InnoDB")
 	must(err)
@@ -98,12 +105,18 @@ func TestM37InvalidationRecovery(t *testing.T) {
 			t.Fatalf("expected delivery error after commit: %+v", out)
 		}
 	}
+	// Upgrade an already populated outbox with duplicate pending keys.
+	must(migrator.MigrateFor(ctx, database.MySQL, history, plan))
 	read(memo, "0")
 	read(guarded, "2")
 	if n, err := failed.Replay(ctx, 1); err == nil || n != 0 {
 		t.Fatal("failed replay acknowledged", n, err)
 	}
-	for _, want := range []int{1, 1, 0} {
+	for i, want := range []int{1, 1, 0} {
+		if i == 1 {
+			// Revert only the index while one event is still pending.
+			must(migrator.RollbackFor(ctx, database.MySQL, history, plan))
+		}
 		n, err := good.Replay(ctx, 1)
 		if err != nil || n != want {
 			t.Fatal("replay", n, err)
@@ -138,6 +151,40 @@ func TestM37InvalidationRecovery(t *testing.T) {
 	if writes != 3 {
 		t.Fatal("unexpected mutations", writes)
 	}
+	t.Run("sparse lookups", func(t *testing.T) {
+		ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+		defer cancel()
+		exec := func(stmt string) {
+			t.Helper()
+			if _, err := db.ExecContext(ctx, stmt); err != nil {
+				t.Fatal(err)
+			}
+		}
+		exec("INSERT INTO " + events + ` (event_id, cache_key)
+WITH RECURSIVE numbers(n) AS (SELECT 0 UNION ALL SELECT n+1 FROM numbers WHERE n<99)
+SELECT CONCAT('e',100*a.n+b.n), CONCAT('k',100*a.n+b.n) FROM numbers a CROSS JOIN numbers b`)
+		if err := migrator.MigrateFor(ctx, database.MySQL, history, plan); err != nil {
+			t.Fatal(err)
+		}
+		exec("ANALYZE TABLE " + events)
+		var n int
+		if err := db.QueryRowContext(ctx, "SELECT COUNT(*) FROM "+events).Scan(&n); err != nil || n != 10000 {
+			t.Fatal(n, err)
+		}
+		for _, key := range []string{"k9999", "absent"} {
+			found, err := good.hasPending(ctx, key)
+			if err != nil || found != (key == "k9999") {
+				t.Fatal(key, found, err)
+			}
+			var tree string
+			if err := db.QueryRowContext(ctx, "EXPLAIN ANALYZE SELECT EXISTS (SELECT 1 FROM "+good.table+" WHERE cache_key=?)", []byte(key)).Scan(&tree); err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(tree, events) || !strings.Contains(tree, "hf_cache_key") || !strings.Contains(strings.ToLower(tree), "index lookup") {
+				t.Fatalf("unexpected lookup for %s: %s", key, tree)
+			}
+		}
+	})
 	_, err = db.ExecContext(ctx, "RENAME TABLE "+events+" TO "+events+"_offline")
 	must(err)
 	defer db.ExecContext(context.Background(), "DROP TABLE "+events+"_offline")

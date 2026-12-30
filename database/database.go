@@ -5,14 +5,13 @@ package database
 import (
 	"context"
 	"database/sql"
-	"database/sql/driver"
 	"errors"
 	"fmt"
-	"reflect"
 	"regexp"
 	"strings"
 
 	"github.com/hyperf/hf/data"
+	"github.com/hyperf/hf/internal/sqlparam"
 )
 
 // Database borrows the caller's pool. The caller retains responsibility for Close.
@@ -100,42 +99,8 @@ func NewRepositoryFor[T any](dialect Dialect, m Model[T]) (Repository[T], error)
 	return r, nil
 }
 
-// Resolve nullable key and predicate parameters before choosing SQL. Bind
-// the resolved value so the driver cannot evaluate a stateful Valuer again.
-// MySQL also accepts unsigned 64-bit values above math.MaxInt64.
 func parameter(v any) (any, error) {
-	seen := map[any]bool{}
-	for v != nil {
-		rv := reflect.ValueOf(v)
-		if rv.Kind() == reflect.Pointer && rv.IsNil() {
-			return nil, nil
-		}
-		if valuer, ok := v.(driver.Valuer); ok {
-			result, err := valuer.Value()
-			if err != nil {
-				return nil, fmt.Errorf("database: value conversion: %w", err)
-			}
-			if _, unsigned := result.(uint64); !unsigned && !driver.IsValue(result) {
-				return nil, fmt.Errorf("database: invalid driver value %T", result)
-			}
-			if b, ok := result.([]byte); ok && b == nil {
-				return nil, nil
-			}
-			return result, nil
-		}
-		if rv.Kind() != reflect.Pointer {
-			if rv.Kind() == reflect.Slice && rv.Type().Elem().Kind() == reflect.Uint8 && rv.IsNil() {
-				return nil, nil
-			}
-			break
-		}
-		if seen[v] {
-			return nil, errors.New("database: cyclic parameter")
-		}
-		seen[v] = true
-		v = rv.Elem().Interface()
-	}
-	return v, nil
+	return sqlparam.Resolve(v)
 }
 
 func primaryKey(id any) (any, error) {
@@ -163,12 +128,22 @@ func (r Repository[T]) args(id any, value T, insert bool) ([]any, error) {
 }
 
 func (r Repository[T]) Insert(ctx context.Context, db Executor, id any, v T) error {
+	_, err := r.execInsert(ctx, db, id, v)
+	return err
+}
+
+// InsertAffected reports the number of rows inserted. A conflict policy
+// can silently ignore a statement, returning zero and no driver error.
+func (r Repository[T]) InsertAffected(ctx context.Context, db Executor, id any, v T) (int64, error) {
+	return affected(r.execInsert(ctx, db, id, v))
+}
+
+func (r Repository[T]) execInsert(ctx context.Context, db Executor, id any, v T) (sql.Result, error) {
 	args, err := r.args(id, v, true)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	_, err = db.ExecContext(ctx, r.insert, args...)
-	return err
+	return db.ExecContext(ctx, r.insert, args...)
 }
 
 func (r Repository[T]) scan(read func(...any) error) (T, error) {

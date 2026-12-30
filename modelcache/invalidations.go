@@ -3,8 +3,10 @@ package modelcache
 import (
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"database/sql"
 	"errors"
+	"fmt"
 	"regexp"
 	"strconv"
 
@@ -75,6 +77,37 @@ func (q *Invalidations) Migration(version uint64) database.Migration {
         retry_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
         INDEX retry_order (retry_at, event_id)
     ) ENGINE=InnoDB`}
+}
+
+// CacheKeyIndexMigration adds the non-unique lookup index for WithInvalidations.
+// Append it after Migration, using a new version so existing histories stay valid.
+// Pass the outbox's actual schema on PostgreSQL and an empty string on MySQL.
+// Schedule this change for a maintenance window. PostgreSQL transactional
+// CREATE INDEX blocks writes, and a failed MySQL DDL may leave dirty history.
+func (q *Invalidations) CacheKeyIndexMigration(version uint64, schema string) (database.Migration, error) {
+	if q.dialect == database.PostgreSQL {
+		if !tableName.MatchString(schema) || len(schema) > 63 {
+			return database.Migration{}, errors.New("modelcache: expected an explicit PostgreSQL schema identifier of up to 63 bytes")
+		}
+		// Index names share a schema namespace. Hash the complete quoted name
+		// so tables with long common prefixes still get distinct short names.
+		sum := sha256.Sum256([]byte(q.table))
+		name := fmt.Sprintf(`"hf_cache_key_%x"`, sum[:16])
+		prefix := `"` + schema + `".`
+		return database.Migration{
+			Version: version,
+			Up:      "CREATE INDEX " + name + " ON " + prefix + q.table + " (cache_key)",
+			Down:    "DROP INDEX " + prefix + name,
+		}, nil
+	}
+	if schema != "" {
+		return database.Migration{}, errors.New("modelcache: expected an empty schema for MySQL")
+	}
+	return database.Migration{
+		Version: version,
+		Up:      "CREATE INDEX hf_cache_key ON " + q.table + " (cache_key)",
+		Down:    "DROP INDEX hf_cache_key ON " + q.table,
+	}, nil
 }
 
 func (q *Invalidations) hasPending(ctx context.Context, key string) (bool, error) {
