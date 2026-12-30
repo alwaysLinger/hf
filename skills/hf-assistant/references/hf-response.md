@@ -9,6 +9,8 @@ Map HF HTTP exceptions and handle committed responses or short writes.
 1. 返回 `(web.Response, error)`。`web.JSON(201, dto)` 编码成功再写 `Headers.Set("Location", path)`，重定向用 302 或 303 与可信站内地址。204 不写正文。异常链先匹配业务错误，最后 `web.JSONExceptions(nil)`，避免泄露底层消息。
 2. Handled 在写出前，Terminated 在写出后、请求作用域释放前。状态提交后禁止追加错误正文。检查 `web.RequestEvent` 的 Err，区分原业务错误、短写和断开。成功写入也不能证明客户端收到。
 
+严格 HTTP 入口对 Handled、Terminated 各自建立响应快照。内置总线没有相应监听器时省去复制。验证监听失败、修改正文、写出失败与第三方总线的行为。
+
 ## 核验
 
 在目标版本运行 `go doc github.com/hyperf/hf/web.RequestEvent`，确认终止时可以检查哪些写入错误。

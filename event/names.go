@@ -73,3 +73,8 @@ func (d *NamedDispatcher) On(name string, priority int, listener Listener) error
 func (d *NamedDispatcher) Dispatch(ctx context.Context, name string, payload any) error {
 	return d.base.Dispatch(ctx, name, payload)
 }
+
+// DispatchLazy follows the exact-name dispatcher's snapshot and payload rules.
+func (d *NamedDispatcher) DispatchLazy(ctx context.Context, name string, build func() any) error {
+	return d.base.DispatchLazy(ctx, name, build)
+}
