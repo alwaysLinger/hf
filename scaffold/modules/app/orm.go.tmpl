@@ -8,33 +8,12 @@ import(
  "net/url"
  "time"
 
- [[if .Legacy]]"github.com/go-sql-driver/mysql"[[end]]
  [[if .Cache]]"github.com/hyperf/hf/cache"[[end]]
- [[if .Legacy]]"github.com/hyperf/hf/config"[[end]]
  "github.com/hyperf/hf/starter/catalog"
  "github.com/hyperf/hf/telemetry"
  "github.com/hyperf/hf/web"
 )
 
-[[if .Legacy]]
-//hyperf:provide
-func Database(c *config.Repository)(*sql.DB,func()error,error){
- dsn,_:=c.Get("database.dsn",nil).(string)
- cfg,err:=mysql.ParseDSN(dsn)
- if err!=nil||cfg.DBName==""{return nil,nil,errors.New("invalid database.dsn")}
- cfg.Timeout=2*time.Second
- cfg.ReadTimeout=5*time.Second
- cfg.WriteTimeout=5*time.Second
- connector,err:=mysql.NewConnector(cfg)
- if err!=nil{return nil,nil,errors.New("invalid database connector")}
- db:=sql.OpenDB(connector)
- db.SetMaxOpenConns(16)
- db.SetMaxIdleConns(4)
- db.SetConnMaxLifetime(3*time.Minute)
- return db,db.Close,nil
-}
-
-[[end]]
 //hyperf:provide
 func Catalog(db *sql.DB,rec *telemetry.Recorder[[if .Cache]],store *cache.Store[[end]])(*catalog.Catalog,error){
  return catalog.New(db,[[if .Cache]]store[[else]]nil[[end]],rec)

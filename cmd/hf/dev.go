@@ -68,7 +68,7 @@ func compileDev(root, output string, args []string) error {
 		return err
 	}
 	if plan.UsesProfile() {
-		values, err := config.LoadProfileWithComponents(nil, devConfigDir(root), os.Getenv("HF_ENV"), os.LookupEnv, plan.ComponentMounts()...)
+		values, _, err := loadProjectProfile(root, plan.ComponentMounts()...)
 		if err != nil {
 			return err
 		}

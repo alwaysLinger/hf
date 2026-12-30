@@ -10,19 +10,6 @@ import (
 	"strings"
 )
 
-func devConfigDir(root string) string {
-	dir := os.Getenv("HF_CONFIG_DIR")
-	if dir == "" {
-		dir = "config"
-	}
-	if filepath.IsAbs(dir) {
-		return dir
-	}
-	// Applications always run from their root, not the caller's subdirectory
-	// or the private compiler's working directory.
-	return filepath.Join(root, dir)
-}
-
 func devSource(name string) bool {
 	switch name {
 	case "zz_hyperf.gen.go", "zz_hyperf_weave.gen.go":
@@ -41,13 +28,15 @@ func devSource(name string) bool {
 // edits have the same semantics. Scan only the selected profile tree for JSON.
 func devInputs(root string) (map[string][32]byte, error) {
 	out := map[string][32]byte{}
-	config := devConfigDir(root)
-	if path, err := filepath.EvalSymlinks(config); err == nil {
-		config = path
-	} else if !errors.Is(err, fs.ErrNotExist) {
+	dirs, err := projectRuntimeDirs(root)
+	if err != nil {
 		return nil, err
 	}
-	for index, base := range []string{root, config} {
+	profile, err := runtimeTarget(dirs.profile)
+	if err != nil {
+		return nil, err
+	}
+	for index, base := range []string{root, profile} {
 		profiles := index == 1
 		err := filepath.WalkDir(base, func(path string, d fs.DirEntry, err error) error {
 			if err != nil {

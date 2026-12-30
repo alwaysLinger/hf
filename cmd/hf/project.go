@@ -7,6 +7,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"go/build"
 	"go/format"
 	"go/token"
 	"io"
@@ -101,16 +102,13 @@ func (o *projectOutput) doctor(dir string) error {
 		fmt.Fprintln(o.text, "aop OK")
 	}
 	var values map[string]any
+	var source string
 	if plan.UsesProfile() {
-		path := os.Getenv("HF_CONFIG_DIR")
-		if path == "" {
-			path = filepath.Join(dir, "config")
-		}
-		values, err = config.LoadProfileWithComponents(nil, path, os.Getenv("HF_ENV"), os.LookupEnv, plan.ComponentMounts()...)
+		values, source, err = loadProjectProfile(dir, plan.ComponentMounts()...)
 		if err != nil {
-			return diagnostic("invalid_configuration", "Profile validation failed.", "Check HF_ENV, HF_CONFIG_DIR and the selected JSON files.", err)
+			return diagnostic("invalid_configuration", "Profile validation failed.", "Check HF_ENV, HF_CONFIG_DIR, HF_SECRETS_DIR and the selected JSON files.", err)
 		}
-		fmt.Fprintln(o.text, "profile files OK")
+		fmt.Fprintf(o.text, "profile files OK (source %s)\n", source)
 	}
 	if _, err = config.LoadRuntime(config.New(values), os.LookupEnv); err != nil {
 		return diagnostic("invalid_configuration", "Runtime configuration is invalid.", "Check the HTTP and shutdown settings and their environment overrides.", err)
@@ -120,7 +118,8 @@ func (o *projectOutput) doctor(dir string) error {
 		HFVersion      string `json:"hf_version"`
 		Framework      string `json:"framework"`
 		ProfileChecked bool   `json:"profile_checked"`
-	}{assemblyResult{dir, len(plan.Entries), len(plan.Construction)}, cliVersion(), mode, plan.UsesProfile()}
+		ProfileSource  string `json:"profile_source,omitempty"`
+	}{assemblyResult{dir, len(plan.Entries), len(plan.Construction)}, cliVersion(), mode, plan.UsesProfile(), source}
 	fmt.Fprintln(o.text, "runtime environment OK")
 	_, err = fmt.Fprintf(o.text, "assembly OK (%d declarations, %d constructors)\n", len(plan.Entries), len(plan.Construction))
 	return err
@@ -188,12 +187,19 @@ func (o *projectOutput) newProject(args []string) error {
 	if err = hf.CreateProject(root, name, opts); err != nil {
 		return diagnostic("invalid_project", "Could not create the project.", "Check the module name, preset, optional packages and exact framework version.", err)
 	}
+	hasComponents := opts.Preset == "service" || len(opts.With) > 0
 	if opts.Version != "" {
-		if _, err = goOutput(root, "mod", "download", hf.Framework); err != nil {
-			return dependencyFailure(err)
+		data, err := goOutput(root, "mod", "download", "-json", hf.Framework)
+		if err != nil {
+			return dependencyFailure(fmt.Errorf("download %s@%s: %w", hf.Framework, opts.Version, err))
+		}
+		if hasComponents {
+			if err := checkStarterComponents(root, data); err != nil {
+				return err
+			}
 		}
 	}
-	if opts.Preset == "service" || len(opts.With) > 0 {
+	if hasComponents {
 		// Resolve only the selected dependencies. The generated wired package
 		// does not exist yet, so do not load the application main package here.
 		if opts.Version == "" {
@@ -233,6 +239,36 @@ func (o *projectOutput) newProject(args []string) error {
 		return err
 	}
 	return o.assembly(args[0], plan)
+}
+
+// Check the generated imports against the exact download before go list
+// can resolve a missing component from a different release. Multiple HF
+// revisions have used the same release label.
+func checkStarterComponents(root string, data []byte) error {
+	var mod struct{ Dir, Version string }
+	if json.Unmarshal(data, &mod) != nil || !filepath.IsAbs(mod.Dir) {
+		return dependencyFailure(errors.New("cannot locate the downloaded HF module"))
+	}
+	app, err := build.ImportDir(filepath.Join(root, "modules", "app"), 0)
+	if err != nil {
+		return err
+	}
+	for _, pkg := range app.Imports {
+		if !strings.HasPrefix(pkg, hf.Framework+"/components/") {
+			continue
+		}
+		dir := filepath.Join(mod.Dir, filepath.FromSlash(strings.TrimPrefix(pkg, hf.Framework+"/")))
+		info, err := os.Stat(dir)
+		if err != nil && !os.IsNotExist(err) {
+			return dependencyFailure(err)
+		}
+		if err != nil || !info.IsDir() {
+			const hint = "Choose a compatible version or omit --require to use the bundled runtime."
+			return diagnostic("framework_incompatible", "The pinned framework lacks a required starter component.", hint,
+				fmt.Errorf("pinned framework %s does not provide %s. %s", mod.Version, pkg, hint))
+		}
+	}
+	return nil
 }
 
 //go:embed service.go.tmpl

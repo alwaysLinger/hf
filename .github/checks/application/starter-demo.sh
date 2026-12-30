@@ -98,8 +98,9 @@ echo "five component selections built; invalid projects leave no destination"
 # Only synthetic versions of this module bypass public checksum lookup.
 export GOPROXY="file://$work/proxy,file://$(go env GOMODCACHE)/cache/download"
 export GONOSUMDB="$module" GOMODCACHE="$work/pin-cache"
-if ./hf new --require v0.0.1 --preset service old-service >fail 2>&1; then exit 1; fi
+if ./hf new --json --require v0.0.1 --preset service old-service >fail.json 2>fail; then exit 1; fi
 [[ ! -e old-service ]]
+python3 -c 'import json,sys; error=json.load(sys.stdin)["error"]; assert error["code"]=="framework_incompatible" and "--require" in error["hint"]' <fail.json
 ./hf new --preset service --require "$version" pinned example.org/pinned
 cd pinned
 [[ ! -e framework ]]
@@ -117,3 +118,28 @@ cmp "$work/built.json" "$work/run.json"
 go test -mod=readonly -race -count=1 ./...
 [[ $(go run -mod=readonly . app info) == "name=app-local env=local features=http,rpc,orm,cache,queue,schedule,metrics" ]]
 echo "pinned service without replace, absent framework packages cannot silently upgrade"
+
+# Probe the application's injected clients. Opening these pools must stay lazy.
+cat > modules/app/client_check.go <<'GO'
+package app
+
+import (
+    "context"
+    "database/sql"
+    "errors"
+
+    "github.com/redis/go-redis/v9"
+)
+
+//hyperf:command clients check
+func CheckClients(_ context.Context, _ []string, client *redis.Client, db *sql.DB) (string, error) {
+    o := client.Options()
+    if o.DB != 4 || o.Username != "probe" || o.MaxRetries != 0 || o.PoolSize != 17 || db.Stats().MaxOpenConnections != 6 {
+        return "", errors.New("injected clients do not honor project settings")
+    }
+    return "configured", nil
+}
+GO
+../hf generate .
+[[ $(HF_CFG__REDIS__DB=4 HF_CFG__REDIS__USERNAME=probe HF_CFG__REDIS__MAX_RETRIES=-1 \
+    HF_CFG__REDIS__POOL_SIZE=17 HF_CFG__DATABASE__MAX_OPEN=6 go run -mod=readonly . clients check) == configured ]]

@@ -1,5 +1,5 @@
 {
-  "digest": "99f7044f90b9855e6170155fe96741553ced9d33299a290bc69234c637a77096",
+  "digest": "5f64b38724ef1097dc0687f133d86feaf94a08aa159ab619cc75f707f03a52f7",
   "files": {
     "hf-assistant/SKILL.md": "126e0494a921b4e5a76ebb960565644221c46971fc4390343946f31aa774f9a7",
     "hf-assistant/references/example-database.md": "2660bc5efe53440d5e30bf4046f18d876bc4a5d508843487c5e6bd9325f0ab79",
@@ -12,11 +12,11 @@
     "hf-assistant/references/hf-brokers.md": "5c4fded302124080d54f14a9d3285402cb73e620953cb627072f6e66c0efbe50",
     "hf-assistant/references/hf-cache.md": "2928a46ca09745bda4de60b81f8eca6aa4caa89622de3582daab3882a851110b",
     "hf-assistant/references/hf-ci.md": "b0988f55bcd8aa250b67c841d6498b7985380e6ccafc8651b46babfaf89d244d",
-    "hf-assistant/references/hf-cli.md": "458b2017bb10b96ea6234f31be45b51628efa7df1ce1afb2361f95da059262c1",
+    "hf-assistant/references/hf-cli.md": "c8c6c1df35de9572871a82ad70042aae77a197c21bd5ed9478666f1bdccaebfb",
     "hf-assistant/references/hf-commands.md": "be803ba2ddfa749577d3a5be2f6d9938c50179f79bcd90af52986a53064c23e7",
     "hf-assistant/references/hf-components.md": "18d038946da1d2aab64085212f42ddc715688c493cdc4b73d4c6570d4738ece1",
     "hf-assistant/references/hf-config-center.md": "047faab63212e7668b7e8654670132e55711c6211f1053fdbaf4d75650987f47",
-    "hf-assistant/references/hf-config.md": "67f47f5b8118b79a5c4b8f279eb2621b5a9a07ec86a8177116069fbed93f9026",
+    "hf-assistant/references/hf-config.md": "0f4360e61fd9f70ee3e7bb211b05e4fec2f4671cb8af6cefdec7503957745890",
     "hf-assistant/references/hf-context.md": "f759d9f0c2ec88cfd48a1294692d516b48d29177c057c25400735748910d2700",
     "hf-assistant/references/hf-data-recovery.md": "f8242069728100db0c39cc73c3d47476e2e6bc9a337e15f32c11eb2965850096",
     "hf-assistant/references/hf-database.md": "24c61276e0250e04bb4712bb34b7bcfae1a7f7a90e7743ed85df012c2a202661",
@@ -56,5 +56,5 @@
     "hf-assistant/references/hf-view.md": "ada8e8ba4579f5fd4febfb6b896a43269d828835073decc5c608304951093717",
     "hf-assistant/references/hf-weaving.md": "7fe92154b23d3acd48708f21525a2176e3da7ae79ed92e15897e0827a3e77b8a"
   },
-  "version": "1.2.30"
+  "version": "1.2.31"
 }

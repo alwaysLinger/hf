@@ -18,7 +18,7 @@ type ProjectOptions struct {
 type starter struct {
 	Module, Version                                   string
 	Orders, RPC, ORM, Cache, Queue, Schedule, Metrics bool
-	Database, RedisOnly, Sentry, Rabbit, Legacy       bool
+	Database, RedisOnly, Sentry, Rabbit               bool
 }
 
 func selectStarter(name string, opts ProjectOptions) (starter, error) {
@@ -71,9 +71,6 @@ func selectStarter(name string, opts ProjectOptions) (starter, error) {
 			return s, fmt.Errorf("unknown component %q", feature)
 		}
 	}
-	// Pinned projects using only the original switches must also work with
-	// framework versions predating the built-in component packages.
-	s.Legacy = opts.Version != "" && !s.Database && !s.RedisOnly && !s.Sentry
 	return s, nil
 }
 
@@ -109,7 +106,7 @@ func (s starter) includes(path string) bool {
 		}
 		switch strings.TrimPrefix(path, "scaffold/modules/app/") {
 		case "components.go.tmpl":
-			return !s.Legacy && (s.DB() || s.Queue || s.Sentry)
+			return s.DB() || s.Queue || s.Sentry
 		case "orm.go.tmpl":
 			return s.ORM
 		case "redis.go.tmpl":
