@@ -34,7 +34,7 @@ func (n *Nacos) params(name string) url.Values {
 	}
 	return q
 }
-func (n *Nacos) instance(v Instance) (url.Values, error) {
+func (n *Nacos) instance(ctx context.Context, v Instance) (url.Values, error) {
 	a, e := parseInstance(v)
 	if e != nil || net.ParseIP(a.Host) == nil || a.Weight > 10000 {
 		return nil, ErrInvalid
@@ -44,11 +44,11 @@ func (n *Nacos) instance(v Instance) (url.Values, error) {
 	q.Set("port", strconv.Itoa(a.Port))
 	q.Set("ephemeral", "true")
 	q.Set("weight", strconv.Itoa(a.Weight))
-	q.Set("metadata", string(marshal(n.metadata(map[string]string{"id": v.ID, "protocol": n.config.Protocol, "scheme": a.Scheme, "path": a.Path}))))
+	q.Set("metadata", string(marshal(registrationMetadata(ctx, map[string]string{"id": v.ID, "protocol": n.config.Protocol, "scheme": a.Scheme, "path": a.Path}))))
 	return q, nil
 }
 func (n *Nacos) change(ctx context.Context, method string, v Instance) error {
-	q, e := n.instance(v)
+	q, e := n.instance(ctx, v)
 	if e != nil {
 		return e
 	}
@@ -64,7 +64,7 @@ func (n *Nacos) change(ctx context.Context, method string, v Instance) error {
 func (n *Nacos) Register(ctx context.Context, v Instance) error   { return n.change(ctx, "POST", v) }
 func (n *Nacos) Deregister(ctx context.Context, v Instance) error { return n.change(ctx, "DELETE", v) }
 func (n *Nacos) Heartbeat(ctx context.Context, v Instance) error {
-	q, e := n.instance(v)
+	q, e := n.instance(ctx, v)
 	if e != nil {
 		return e
 	}
@@ -90,10 +90,10 @@ const (
 	catalogPageSize = 1000
 )
 
-// The resolution list hides disabled addresses even with healthyOnly=false.
-// Inspect the catalog instead and reject partial pages. Nacos v1 returns 500
-// for an unknown service on the instances endpoint, so check existence first.
-func (n *Nacos) owner(ctx context.Context, v Instance) (string, bool, error) {
+// RegistrationOwner checks the catalog because resolution hides disabled
+// addresses. Reject partial pages and check for an unknown service first.
+// The Nacos v1 instances endpoint returns 500 for an unknown service.
+func (n *Nacos) RegistrationOwner(ctx context.Context, v Instance) (string, bool, error) {
 	a, err := parseInstance(v)
 	ip := net.ParseIP(a.Host)
 	if err != nil || ip == nil || a.Weight > 10000 {

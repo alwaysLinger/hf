@@ -488,6 +488,8 @@ di	var ErrNoScope error
 di	var ErrResourceScope error
 di	var ErrScopeClosed error
 di	var ErrScopeCycle error
+discovery	const AcknowledgedOnly RegistrationPolicy = 0
+discovery	const VerifyOwnership RegistrationPolicy = 1
 discovery	field Config.Client *net/http.Client
 discovery	field Config.Endpoint string
 discovery	field Config.Group string
@@ -503,11 +505,13 @@ discovery	func (*Consul).Deregister(ctx context.Context, v Instance) error
 discovery	func (*Consul).GetKV(ctx context.Context, key string) ([]byte, error)
 discovery	func (*Consul).PutKV(ctx context.Context, key string, value []byte) error
 discovery	func (*Consul).Register(ctx context.Context, v Instance) error
+discovery	func (*Consul).RegistrationOwner(ctx context.Context, v Instance) (string, bool, error)
 discovery	func (*Consul).Resolve(ctx context.Context, name string) ([]Node, error)
 discovery	func (*Consul).Watch(ctx context.Context, service string, pool *Pool, wait time.Duration, onError func(error)) error
 discovery	func (*Nacos).Deregister(ctx context.Context, v Instance) error
 discovery	func (*Nacos).Heartbeat(ctx context.Context, v Instance) error
 discovery	func (*Nacos).Register(ctx context.Context, v Instance) error
+discovery	func (*Nacos).RegistrationOwner(ctx context.Context, v Instance) (string, bool, error)
 discovery	func (*Nacos).Resolve(ctx context.Context, name string) ([]Node, error)
 discovery	func (*Nacos).Watch(ctx context.Context, service string, pool *Pool, interval time.Duration, onError func(error)) error
 discovery	func (*Pool).Acquire() (Node, func(error), error)
@@ -524,6 +528,11 @@ discovery	func (*Pool).UseWeightedRandom(seed uint64)
 discovery	func (*Pool).Watch(ctx context.Context, r Resolver, service string, interval time.Duration) error
 discovery	func (*Registration).Close() error
 discovery	func (*Registration).Done() <-chan struct{}
+discovery	func (*RegistrationCleanupError).Error() string
+discovery	func (*RegistrationCleanupError).Retry(ctx context.Context) error
+discovery	func (*RegistrationCleanupError).Unwrap() error
+discovery	func (RegistrationPolicy).RegisterGroup(ctx context.Context, r Registry, instances []Instance) (*Registration, error)
+discovery	func (RegistrationPolicy).RegisterScoped(ctx context.Context, r Registry, v Instance) (*Registration, error)
 discovery	func New() *Pool
 discovery	func NewConsul(c Config) (*Consul, error)
 discovery	func NewConsulWithHTTPCheck(c Config, path string) (*Consul, error)
@@ -531,14 +540,18 @@ discovery	func NewNacos(c Config) (*Nacos, error)
 discovery	func NewResilient(threshold int, cooldown time.Duration) (*Pool, error)
 discovery	func RegisterGroup(ctx context.Context, r Registry, instances []Instance) (*Registration, error)
 discovery	func RegisterScoped(ctx context.Context, r Registry, v Instance) (*Registration, error)
+discovery	func RegistrationMarker(ctx context.Context) string
 discovery	func Serve(ctx context.Context, r Registry, v Instance) (err error)
 discovery	type Config struct
 discovery	type Consul struct
 discovery	type Instance struct
 discovery	type Nacos struct
 discovery	type Node struct
+discovery	type OwnershipRegistry interface{RegistrationOwner(context.Context, Instance) (marker string, found bool, err error); Registry}
 discovery	type Pool struct
 discovery	type Registration struct
+discovery	type RegistrationCleanupError struct
+discovery	type RegistrationPolicy uint8
 discovery	type Registry interface{Deregister(context.Context, Instance) error; Register(context.Context, Instance) error; Resolver}
 discovery	type Resolver interface{Resolve(context.Context, string) ([]Node, error)}
 discovery	var ErrInvalid error

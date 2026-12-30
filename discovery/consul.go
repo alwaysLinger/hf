@@ -60,7 +60,7 @@ func (c *Consul) Register(ctx context.Context, v Instance) error {
 	}
 	b := marshal(map[string]any{
 		"ID": v.ID, "Name": v.Service, "Address": a.Host, "Port": a.Port,
-		"Meta":    c.metadata(map[string]string{"Protocol": c.config.Protocol, "Scheme": a.Scheme, "Path": a.Path}),
+		"Meta":    registrationMetadata(ctx, map[string]string{"Protocol": c.config.Protocol, "Scheme": a.Scheme, "Path": a.Path}),
 		"Weights": map[string]int{"Passing": a.Weight, "Warning": 1},
 		"Check":   check,
 	})
@@ -75,8 +75,11 @@ func (c *Consul) Deregister(ctx context.Context, v Instance) error {
 	return e
 }
 
-// Consult the local agent by ID, including instances with failing checks.
-func (c *Consul) owner(ctx context.Context, v Instance) (string, bool, error) {
+// RegistrationOwner checks the local agent by ID, including instances with failing checks.
+func (c *Consul) RegistrationOwner(ctx context.Context, v Instance) (string, bool, error) {
+	if !namePattern.MatchString(v.ID) {
+		return "", false, ErrInvalid
+	}
 	raw, err := c.request(ctx, "GET", "/v1/agent/service/"+v.ID, nil, nil)
 	if errors.Is(err, ErrMissing) {
 		return "", false, nil

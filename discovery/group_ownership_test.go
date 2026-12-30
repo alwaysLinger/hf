@@ -175,13 +175,13 @@ func checkNacosCatalog(t *testing.T) {
 	n, err := NewNacos(Config{Endpoint: srv.URL, Group: "test"})
 	require(t, err)
 	v := Instance{"orders999", "mine", Node{"http://127.0.0.1:8999", 1}}
-	if owner, ok, err := n.owner(t.Context(), v); err != nil || !ok || owner != "test-owner" {
+	if owner, ok, err := n.RegistrationOwner(t.Context(), v); err != nil || !ok || owner != "test-owner" {
 		t.Fatalf("last record on full page: owner=%q found=%v err=%v", owner, ok, err)
 	}
 	v.Node.URL = "http://127.0.0.1:9000"
 	for _, service := range []string{"orders999", "orders", "truncated"} {
 		v.Service = service
-		if _, _, err := n.owner(t.Context(), v); !errors.Is(err, ErrResponse) {
+		if _, _, err := n.RegistrationOwner(t.Context(), v); !errors.Is(err, ErrResponse) {
 			t.Errorf("accepted new key on full or truncated page for %s: %v", service, err)
 		}
 	}
