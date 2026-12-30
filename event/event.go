@@ -112,6 +112,23 @@ func (d *Dispatcher) Dispatch(ctx context.Context, name string, payload any) err
 	if err != nil {
 		return err
 	}
+	return dispatch(ctx, entries, payload)
+}
+
+// DispatchLazy freezes the same listener snapshot as Dispatch, then creates
+// one shared payload only if needed. build runs synchronously without a lock.
+func (d *Dispatcher) DispatchLazy(ctx context.Context, name string, build func() any) error {
+	if name == "" || build == nil {
+		return errors.New("event: expected name and payload builder")
+	}
+	entries, err := d.snapshot(name)
+	if err != nil || len(entries) == 0 {
+		return err
+	}
+	return dispatch(ctx, entries, build())
+}
+
+func dispatch(ctx context.Context, entries []registration, payload any) error {
 	stop, _ := payload.(Stoppable)
 	for _, entry := range entries {
 		if err := entry.listener(ctx, payload); err != nil {

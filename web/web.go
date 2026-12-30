@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/hyperf/hf/event"
 	"github.com/hyperf/hf/invocation"
 	"github.com/hyperf/hf/validation"
 )
@@ -333,16 +334,29 @@ func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				log.Printf("%s: listener panic", name)
 			}
 		}()
-		e := &RequestEvent{Request: r, Response: &res, Err: err}
-		if a.limit > 0 {
-			// In the M2 adapter, observers cannot partially overwrite the
-			// buffered response before returning an error or panicking.
-			snapshot := res
-			snapshot.Headers = res.Headers.Clone()
-			snapshot.Body = slices.Clone(res.Body)
-			e.Response = &snapshot
+		build := func() any {
+			e := &RequestEvent{Request: r, Response: &res, Err: err}
+			if a.limit > 0 {
+				// Isolate each phase from the buffered response.
+				snapshot := res
+				snapshot.Headers = res.Headers.Clone()
+				snapshot.Body = slices.Clone(res.Body)
+				e.Response = &snapshot
+			}
+			return e
 		}
-		if e := a.events.Dispatch(r.Context(), name, e); e != nil {
+		// An adapter embedding a Dispatcher may override Dispatch. Only
+		// the built-in buses can safely skip constructing an unused payload.
+		var dispatchErr error
+		switch d := a.events.(type) {
+		case *event.Dispatcher:
+			dispatchErr = d.DispatchLazy(r.Context(), name, build)
+		case *event.NamedDispatcher:
+			dispatchErr = d.DispatchLazy(r.Context(), name, build)
+		default:
+			dispatchErr = d.Dispatch(r.Context(), name, build())
+		}
+		if dispatchErr != nil {
 			log.Printf("%s: listener failed", name)
 		}
 	}

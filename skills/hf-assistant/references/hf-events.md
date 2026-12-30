@@ -12,6 +12,8 @@ Dispatch an HF event in listener order and stop propagation.
 
 单测可用 `github.com/hyperf/hf/hftest/fake` 的 `fake.NewEvents(name)` 创建独立总线，检查错误后传 `seen.Bus()`。计数监听器优先级为 0。用 `seen.Count(name)` 同时检查次数与登记状态。生成应用要在首次分发前声明测试监听器，并重新生成装配，保留现有总线。
 
+`DispatchLazy` 按冻结后的监听器列表决定是否构造载荷。没有监听器也会冻结注册。构造器同步执行，不能把必需的业务副作用放进去。
+
 ## 核验
 
 在目标版本运行 `go doc github.com/hyperf/hf/kernel.Publish`，核对事件总线类型与 payload 形态。
