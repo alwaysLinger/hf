@@ -8,8 +8,8 @@ unset HF_CONSUL_INTEROP HF_NACOS_INTEROP M38_REGISTRY M5_DISCOVERY_PHP
 case ${1:-} in
     consul)
         export HF_CONSUL_INTEROP=1
-        tests=(TestHyperfConsulClient TestHyperfConsulServer)
-        packages=(./rpc)
+        tests=(TestLiveConsulHTTPCheck TestHyperfConsulClient TestHyperfConsulServer)
+        packages=(./discovery ./rpc)
         ;;
     nacos)
         export HF_NACOS_INTEROP=1 M38_REGISTRY=nacos

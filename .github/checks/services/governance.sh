@@ -9,7 +9,7 @@ case "${1:-core}" in
     tests=(TestBudgetBounds TestSharedAdmission TestRetrySchedule TestWindowBreaker TestRetryInterruption
            TestWeightedRandom TestNodeRecovery TestPoolFailover TestPoolRefreshDuringRetry TestGroupRollback
            TestSnapshotAge TestSnapshotRefreshAge TestWatchSnapshotAge TestPoolSnapshotAge
-           TestPoll TestNacosWatch TestNacosWatchCancellation
+           TestPoll TestConsulHTTPCheck TestNacosWatch TestNacosWatchCancellation
            TestRPCDrain TestHTTPDrain TestTCPDrain TestMultiplexDrain TestMultiplexCancellation TestMultiplexSequentialAtLimit
            TestPoolHalfOpen TestTypedPoolFailover TestTypedPoolProtocol TestTypedPoolAdmission)
     packages=(./cache ./web ./governance ./discovery ./rpc)

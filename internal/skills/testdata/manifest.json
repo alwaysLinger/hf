@@ -1,5 +1,5 @@
 {
-  "digest": "0fa5a59a58c4471648b86676cc5e6535f940bd67cff3b25fde2caeba39d89428",
+  "digest": "d66451a954059ba92de081d41383b8f8ef9e32f8ca0c0b8af98743fd329a7467",
   "files": {
     "hf-assistant/SKILL.md": "e408d5a9ae9b54b9c3fd4d7f00fd08e9a1fb4ddc93c8fb67b934403be43b1fde",
     "hf-assistant/references/example-database.md": "2660bc5efe53440d5e30bf4046f18d876bc4a5d508843487c5e6bd9325f0ab79",
@@ -21,10 +21,10 @@
     "hf-assistant/references/hf-data-recovery.md": "e48b725a089c11895023448e748a197e2f9e5ea49530a1fe251fb552b0ddc06b",
     "hf-assistant/references/hf-database.md": "2f4b58b2892add4f3f3856bec1863fe7a7f895d1a78629c41fb8f3ff9fbfa07f",
     "hf-assistant/references/hf-debug.md": "15219415e32f645c1804a1896df0e0e69883c4a3508286e1c0b49836dfe1a9d9",
-    "hf-assistant/references/hf-deployment.md": "d58ab66a2231d55948cd6b4eb4d8240755780fc379df88796cf4a1206ca0c82c",
+    "hf-assistant/references/hf-deployment.md": "5cfe97310168ebd13e45417f6b0e6b16ed53ff1ce0c72b3fee1fe6a3c0de7e5a",
     "hf-assistant/references/hf-dev.md": "bee03fea5d0a312d62d14ad49d2adbe93b76923b4dffaf4258adc8d201d86171",
     "hf-assistant/references/hf-di.md": "2870cc4e46bc837d60f20bffd36fe83b2721e6a364dd40f029b948a8c084bcef",
-    "hf-assistant/references/hf-discovery.md": "c01a3a4c0653e639e16ced2171b4b569b66828b91f984b43b265430b24b105cb",
+    "hf-assistant/references/hf-discovery.md": "3329bfec42e7f6b7efd507d580baf21d61dd769c2c2582dac582c72810c1cafb",
     "hf-assistant/references/hf-events.md": "10e369bdbcc765b6e6c650ddc3683a05de63d7a0c304a8f97c46efdea0115b79",
     "hf-assistant/references/hf-files.md": "10b31e075aa80d491f66faa1822d86674406ecd1c2eb6fcee07ae2f6b6b8b552",
     "hf-assistant/references/hf-governance.md": "b9b4374877df606e00ec07b29b0962ffdb49d30f2d874d2b907b725962c36ef2",
@@ -56,5 +56,5 @@
     "hf-assistant/references/hf-view.md": "ada8e8ba4579f5fd4febfb6b896a43269d828835073decc5c608304951093717",
     "hf-assistant/references/hf-weaving.md": "eb27bbc09665afb5d69496398b52de18cebd4e561a986c88088e3542582a400b"
   },
-  "version": "1.2.12"
+  "version": "1.2.13"
 }

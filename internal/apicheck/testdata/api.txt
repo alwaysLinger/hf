@@ -512,6 +512,7 @@ discovery	func (*Registration).Close() error
 discovery	func (*Registration).Done() <-chan struct{}
 discovery	func New() *Pool
 discovery	func NewConsul(c Config) (*Consul, error)
+discovery	func NewConsulWithHTTPCheck(c Config, path string) (*Consul, error)
 discovery	func NewNacos(c Config) (*Nacos, error)
 discovery	func NewResilient(threshold int, cooldown time.Duration) (*Pool, error)
 discovery	func RegisterGroup(ctx context.Context, r Registry, instances []Instance) (*Registration, error)
