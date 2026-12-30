@@ -26,6 +26,7 @@ type Config struct {
 type Driver struct {
 	cfg            Config
 	exclusive      bool
+	cleanup        bool
 	active, closed atomic.Bool
 }
 
@@ -54,6 +55,18 @@ func NewExclusive(c Config) (*Driver, error) {
 	return d, nil
 }
 
+// NewExclusiveWithCleanup also retires each consumer on exit if it has no
+// pending deliveries. Requires Redis 7+ and XGROUP DELCONSUMER in addition
+// to NewExclusive permissions. Never reaps another process based on idle time.
+func NewExclusiveWithCleanup(c Config) (*Driver, error) {
+	d, err := NewExclusive(c)
+	if err != nil {
+		return nil, err
+	}
+	d.cleanup = true
+	return d, nil
+}
+
 func (d *Driver) Close() error { d.closed.Store(true); return nil }
 func (d *Driver) Publish(ctx context.Context, m queue.Message) error {
 	if d.closed.Load() {
@@ -75,6 +88,16 @@ if ARGV[4]=='ack' then
     -- Never delete a delivery needed by another group. The normal driver
     -- does not require XINFO or XDEL privileges.
     local remove=ARGV[6]=='1' and #redis.call('XINFO','GROUPS',KEYS[1])==1
+    -- Redis Lua does not undo an XACK on a subsequent ACL error. Check
+    -- inside this script, even if permissions changed during the handler.
+    if remove then
+        if not redis.acl_check_cmd then
+            -- On Redis 6.2, probe the reserved ID that XADD cannot create.
+            redis.call('XDEL',KEYS[1],'0-0')
+        elseif not redis.acl_check_cmd('XDEL',KEYS[1],ARGV[3]) then
+            return redis.error_reply('NOPERM redisstream: XDEL required')
+        end
+    end
     local n=redis.call('XACK',KEYS[1],ARGV[1],ARGV[3])
     if n==1 and remove then redis.call('XDEL',KEYS[1],ARGV[3]) end
     return n
@@ -183,6 +206,25 @@ func (d *Driver) deliver(ctx context.Context, owner string, item redis.XMessage,
 	return d.action(ack, owner, item.ID, "ack")
 }
 
+// Verify the extra permissions before taking ownership. On exit never
+// DELCONSUMER with a nonempty PEL: Redis would drop the pending references.
+var consumer = redis.NewScript(`
+if ARGV[3]=='check' then
+    if not redis.acl_check_cmd then
+        return redis.error_reply('ERR redisstream: consumer cleanup requires Redis 7 or later')
+    end
+    if not redis.acl_check_cmd('XGROUP','DELCONSUMER',KEYS[1],ARGV[1],ARGV[2])
+        or not redis.acl_check_cmd('XINFO','GROUPS',KEYS[1])
+        or not redis.acl_check_cmd('XACK',KEYS[1],ARGV[1],'0-0')
+        or not redis.acl_check_cmd('XDEL',KEYS[1],'0-0') then
+        return redis.error_reply('NOPERM redisstream: XINFO, XACK, XDEL and XGROUP DELCONSUMER required')
+    end
+    return 0
+end
+if #redis.call('XPENDING',KEYS[1],ARGV[1],'-','+',1,ARGV[2])~=0 then return 0 end
+return redis.call('XGROUP','DELCONSUMER',KEYS[1],ARGV[1],ARGV[2])
+`)
+
 func (d *Driver) Consume(ctx context.Context, h queue.Handler) error {
 	if d.closed.Load() {
 		return queue.ErrClosed
@@ -199,7 +241,25 @@ func (d *Driver) Consume(ctx context.Context, h queue.Handler) error {
 	if _, err := rand.Read(nonce[:]); err != nil {
 		return err
 	}
-	owner := "hf-" + hex.EncodeToString(nonce[:])
+	return d.consume(ctx, h, "hf-"+hex.EncodeToString(nonce[:]))
+}
+
+func (d *Driver) consume(ctx context.Context, h queue.Handler, owner string) (err error) {
+	c := d.cfg
+	if d.cleanup {
+		owner = "ephemeral-" + owner
+		keys := []string{c.Stream}
+		if err := consumer.Run(ctx, c.Client, keys, c.Group, owner, "check").Err(); err != nil {
+			return err
+		}
+		defer func() {
+			cleanup, stop := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
+			defer stop()
+			if e := consumer.Run(cleanup, c.Client, keys, c.Group, owner, "retire").Err(); e != nil {
+				err = errors.Join(err, fmt.Errorf("redisstream: retire consumer: %w", e))
+			}
+		}()
+	}
 	cursor := "0-0"
 	for ctx.Err() == nil {
 		if d.closed.Load() {

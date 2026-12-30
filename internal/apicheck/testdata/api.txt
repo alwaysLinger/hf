@@ -1025,6 +1025,7 @@ queue/redisstream	func (*Driver).Consume(ctx context.Context, h queue.Handler) e
 queue/redisstream	func (*Driver).Publish(ctx context.Context, m queue.Message) error
 queue/redisstream	func New(c Config) (*Driver, error)
 queue/redisstream	func NewExclusive(c Config) (*Driver, error)
+queue/redisstream	func NewExclusiveWithCleanup(c Config) (*Driver, error)
 queue/redisstream	type Config struct
 queue/redisstream	type Driver struct
 queue/redisstream	var ErrLost error
@@ -1052,6 +1053,7 @@ queue/reliable	func (*Queue).Dispatch(ctx context.Context, m queue.Message, dela
 queue/reliable	func (*Queue).Handle(ctx context.Context, ticket queue.Message) error
 queue/reliable	func (*Queue).Lookup(ctx context.Context, id string) (Record, error)
 queue/reliable	func (*Queue).Publish(ctx context.Context, m queue.Message) error
+queue/reliable	func (*Queue).PublishIfNoResult(ctx context.Context, m queue.Message, resultKey string) (value string, found bool, err error)
 queue/reliable	func (*Queue).Pump(ctx context.Context, limit int) (int, error)
 queue/reliable	func (*Queue).Replay(ctx context.Context, id string) error
 queue/reliable	func (*Queue).ReplayAfter(ctx context.Context, id string, generation uint64, delay time.Duration) error
@@ -1325,12 +1327,16 @@ starter/catalog	type Store interface{Remember(context.Context, string, time.Dura
 starter/catalog	var ErrConflict error
 starter/catalog	var ErrInvalid error
 starter/catalog	var ErrNotFound error
+starter/tasks	field Retention.Result time.Duration
+starter/tasks	field Retention.Success time.Duration
 starter/tasks	func (*Tasks).Publish(ctx context.Context, id string, value string) error
 starter/tasks	func (*Tasks).Result(ctx context.Context, id string) (string, error)
 starter/tasks	func (*Tasks).Schedule(ctx context.Context, rule string, once bool) error
 starter/tasks	func (*Tasks).ScheduleOnce(ctx context.Context, rule string) (string, error)
 starter/tasks	func (*Tasks).Work(ctx context.Context) error
 starter/tasks	func New(client *github.com/redis/go-redis/v9.Client, prefix string, rec *telemetry.Recorder) (*Tasks, error)
+starter/tasks	func NewExclusive(client *github.com/redis/go-redis/v9.Client, prefix string, rec *telemetry.Recorder, retention Retention) (*Tasks, error)
+starter/tasks	type Retention struct
 starter/tasks	type Tasks struct
 starter/tasks	var ErrConflict error
 starter/tasks	var ErrInvalid error

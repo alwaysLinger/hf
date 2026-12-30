@@ -10,6 +10,8 @@ Reconcile lost XACK replies and stale HF consumer offsets after failover.
 2. Redis 专用单组流看 `redisstream.NewExclusive` 与 `ErrLost`。Kafka 用 `ConsumeRebalancing`，撤销分区后取消旧处理器，核对已提交下一偏移。JetStream 迟到 ACK 仍可能被接收，不能当作所有权证明。
 3. [事务 Outbox](hf-queue.md) 用 MySQL 的 `hf_jobs` 对账。发布结果未知时核对 `sends` 和 `next_at`，未收到回执的任务到期后可再次领取。相同 ID 但内容冲突时隔离 `outbox.ErrMismatch`。核实业务效果后，只对 `dead` 或 `exhausted` 调用 `Store.Replay`，确认代次递增且旧代投递不再生效。外部消息按逻辑订阅者另用 `Store.Inbox` 和 `hf_inbox`。
 
+仅在单组独占、权限齐备的流启用自动回收。停写并核对历史记录后切换。跟踪 `XLEN`、`XPENDING`、`XINFO CONSUMERS` 和结果 TTL。退出清理失败应告警，确认消费者已停且没有待确认项再手工移除。
+
 ## 核验
 
 在目标版本运行 `go doc github.com/hyperf/hf/queue/redisstream.NewExclusive`，核实专用流所有权及消费组限制。

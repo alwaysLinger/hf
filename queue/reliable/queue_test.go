@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -62,6 +63,9 @@ func TestReliableConfig(t *testing.T) {
 		t.Fatal("key collision")
 	}
 	msg, _ := queue.NewMessage("id", "job", 1)
+	if _, _, err := q.PublishIfNoResult(ctx, msg, ""); !errors.Is(err, queue.ErrInvalid) {
+		t.Fatal("empty result key", err)
+	}
 	for _, d := range []time.Duration{-time.Second, time.Nanosecond} {
 		if !errors.Is(q.Dispatch(ctx, msg, d), queue.ErrInvalid) {
 			t.Fatal(d)
@@ -174,5 +178,27 @@ func TestHyperfRetry(t *testing.T) {
 			t.Fatal(ref, actual)
 		}
 		t.Logf("Hyperf maxAttempts=%d -> Go executions=%d, retry seconds=%v", tc.n, q.cfg.Attempts, actual)
+	}
+}
+
+func TestRunReportsConsumerCleanup(t *testing.T) {
+	pump, retire := errors.New("Redis unavailable"), errors.New("consumer not retired")
+	cfg := options()
+	cfg.Redis = redis.NewClient(&redis.Options{MaxRetries: -1,
+		Dialer: func(context.Context, string, string) (net.Conn, error) { return nil, pump }})
+	defer cfg.Redis.Close()
+	cfg.Handler = func(context.Context, queue.Message) error { return nil }
+	cfg.Driver = transport{read: func(ctx context.Context, _ queue.Handler) error {
+		<-ctx.Done()
+		return errors.Join(ctx.Err(), retire)
+	}}
+	q, err := New(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	if err := q.Run(ctx, time.Second, 1); !errors.Is(err, pump) || !errors.Is(err, retire) {
+		t.Fatal("missing pump or consumer cleanup error", err)
 	}
 }

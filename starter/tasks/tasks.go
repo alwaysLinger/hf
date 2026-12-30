@@ -26,30 +26,65 @@ var (
 	tickID = regexp.MustCompile("^tick:[0-9]{1,19}$")
 )
 
-const jobName = "jobs"
+const (
+	jobName        = "jobs"
+	defaultSuccess = 24 * time.Hour
+)
+
+// Retention controls fresh successes in NewExclusive. Zero values select the
+// defaults. Durations must be whole milliseconds. Success must cover the
+// five-second execution lease and Result must be at least as long as Success.
+type Retention struct {
+	Success time.Duration // Successful queue records and schedule slots. Default 24 hours.
+	Result  time.Duration // From first result insertion, without refresh. Default 48 hours.
+}
 
 // Tasks is safe to share. Redis and the optional recorder belong to the caller.
 type Tasks struct {
-	cfg      reliable.Config
-	producer *reliable.Queue
-	rec      *telemetry.Recorder
+	cfg       reliable.Config
+	producer  *reliable.Queue
+	rec       *telemetry.Recorder
+	resultTTL time.Duration // Positive only for the explicitly exclusive mode.
 }
 
 // New prepares the producer without creating streams or starting background work.
 // Give all processes of one application a shared, dedicated prefix.
 func New(client *redis.Client, prefix string, rec *telemetry.Recorder) (*Tasks, error) {
+	return newTasks(client, prefix, rec, Retention{Success: defaultSuccess})
+}
+
+// NewExclusive opts into bounded retention on a dedicated single-group ticket
+// stream. All participants must agree on the prefix and retention policy. Work
+// requires Redis 7+ with XINFO, XDEL and XGROUP DELCONSUMER permissions.
+// Existing results retain their TTL. A stored result still reserves
+// the ID after the queue record expires. Reuse needs both to have expired.
+// Dead jobs are retained for explicit recovery as with New.
+func NewExclusive(client *redis.Client, prefix string, rec *telemetry.Recorder, retention Retention) (*Tasks, error) {
+	if retention.Success == 0 {
+		retention.Success = defaultSuccess
+	}
+	if retention.Result == 0 {
+		retention.Result = 48 * time.Hour
+	}
+	if retention.Result < retention.Success || retention.Result%time.Millisecond != 0 {
+		return nil, ErrInvalid
+	}
+	return newTasks(client, prefix, rec, retention)
+}
+
+func newTasks(client *redis.Client, prefix string, rec *telemetry.Recorder, retention Retention) (*Tasks, error) {
 	if prefix == "" {
 		return nil, ErrInvalid
 	}
 	cfg := reliable.Config{
 		Redis: client, Prefix: prefix + ":tasks", Attempts: 3, Backoff: time.Second,
-		Timeout: 2 * time.Second, Lease: 5 * time.Second, Retention: 24 * time.Hour,
+		Timeout: 2 * time.Second, Lease: 5 * time.Second, Retention: retention.Success,
 	}
 	q, err := reliable.New(cfg)
 	if err != nil {
 		return nil, errors.Join(ErrInvalid, err)
 	}
-	return &Tasks{cfg: cfg, producer: q, rec: rec}, nil
+	return &Tasks{cfg: cfg, producer: q, rec: rec, resultTTL: retention.Result}, nil
 }
 
 func validValue(value string) bool {
@@ -60,7 +95,7 @@ func validID(id string) bool { return userID.MatchString(id) || tickID.MatchStri
 
 func (t *Tasks) resultKey(id string) string { return t.cfg.Prefix + "|result|" + id }
 
-// Result returns ErrNotFound until a worker has committed the result.
+// Result returns ErrNotFound before completion and after result expiry.
 func (t *Tasks) Result(ctx context.Context, id string) (string, error) {
 	if !validID(id) {
 		return "", ErrInvalid
@@ -91,19 +126,31 @@ func (t *Tasks) publish(ctx context.Context, id, value string) error {
 }
 
 func (t *Tasks) enqueue(ctx context.Context, id, value string) error {
-	// Results outlive the queue's successful job retention period.
-	old, err := t.cfg.Redis.Get(ctx, t.resultKey(id)).Result()
-	if err == nil {
-		return compare(old, value)
-	}
-	if !errors.Is(err, redis.Nil) {
-		return err
+	if t.resultTTL == 0 {
+		// Preserve the legacy read-only fast path for permanent results.
+		old, err := t.cfg.Redis.Get(ctx, t.resultKey(id)).Result()
+		if err == nil {
+			return compare(old, value)
+		}
+		if !errors.Is(err, redis.Nil) {
+			return err
+		}
 	}
 	msg, err := telemetry.Job(ctx, id, jobName, value)
 	if err != nil {
 		return err
 	}
-	if err = t.producer.Publish(ctx, msg); !errors.Is(err, reliable.ErrConflict) {
+	if t.resultTTL > 0 {
+		var old string
+		var found bool
+		old, found, err = t.producer.PublishIfNoResult(ctx, msg, t.resultKey(id))
+		if found {
+			return compare(old, value)
+		}
+	} else {
+		err = t.producer.Publish(ctx, msg)
+	}
+	if !errors.Is(err, reliable.ErrConflict) {
 		return err
 	}
 	// A retry may have new trace metadata. Compare only the business value
@@ -146,7 +193,7 @@ func (t *Tasks) handle(ctx context.Context, m queue.Message) error {
 	}
 	_, err = telemetry.Measure(ctx, t.rec, "redis", "jobs.commit", func(ctx context.Context) (bool, error) {
 		key := t.resultKey(m.ID)
-		inserted, err := t.cfg.Redis.SetNX(ctx, key, value, 0).Result()
+		inserted, err := t.cfg.Redis.SetNX(ctx, key, value, t.resultTTL).Result()
 		if err != nil || inserted {
 			return inserted, err
 		}
@@ -164,7 +211,11 @@ func (t *Tasks) handle(ctx context.Context, m queue.Message) error {
 // or failure. It closes only its own stream driver on exit.
 func (t *Tasks) Work(ctx context.Context) error {
 	cfg := t.cfg
-	driver, err := redisstream.New(redisstream.Config{
+	open := redisstream.New
+	if t.resultTTL > 0 {
+		open = redisstream.NewExclusiveWithCleanup
+	}
+	driver, err := open(redisstream.Config{
 		Client: cfg.Redis, Stream: cfg.Prefix + "|stream", Group: jobName,
 	})
 	if err != nil {

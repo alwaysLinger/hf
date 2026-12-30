@@ -96,10 +96,17 @@ func New(cfg Config) (*Queue, error) {
 func (q *Queue) key(id string) string { return q.cfg.Prefix + "|job|" + id }
 
 func (q *Queue) change(ctx context.Context, op, id string, args ...any) ([]string, error) {
+	return q.transition(ctx, op, id, "", args...)
+}
+
+func (q *Queue) transition(ctx context.Context, op, id, resultKey string, args ...any) ([]string, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
 	keys := []string{q.key(id), q.due, q.dead}
+	if resultKey != "" {
+		keys = append(keys, resultKey)
+	}
 	result, err := transition.Run(ctx, q.cfg.Redis, keys, append([]any{op, id}, args...)...).StringSlice()
 	if err != nil {
 		return nil, fmt.Errorf("reliable %s: %w", op, err)
@@ -114,7 +121,7 @@ func (q *Queue) change(ctx context.Context, op, id string, args ...any) ([]strin
 		return nil, ErrNotFound
 	case "lost":
 		return nil, ErrLeaseLost
-	case "ok", "skip", "send", "work":
+	case "ok", "skip", "send", "work", "result":
 		return result, nil
 	default:
 		return nil, errState
@@ -127,15 +134,36 @@ func (q *Queue) Publish(ctx context.Context, m queue.Message) error { return q.D
 // Dispatch accepts a new generation-zero message. Repeating the same encoded
 // body is a no-op, even if the existing job was delayed or already completed.
 func (q *Queue) Dispatch(ctx context.Context, m queue.Message, delay time.Duration) error {
+	_, _, err := q.dispatch(ctx, m, delay, "")
+	return err
+}
+
+// PublishIfNoResult atomically returns an existing Redis string (found=true)
+// or publishes as in Publish. Use a separate result key for this ID, in the
+// same Redis slot as the queue. Neither path changes the result or its TTL.
+func (q *Queue) PublishIfNoResult(ctx context.Context, m queue.Message, resultKey string) (value string, found bool, err error) {
+	if resultKey == "" {
+		return "", false, queue.ErrInvalid
+	}
+	return q.dispatch(ctx, m, 0, resultKey)
+}
+
+func (q *Queue) dispatch(ctx context.Context, m queue.Message, delay time.Duration, resultKey string) (string, bool, error) {
 	if !whole(delay) || m.Generation != 0 {
-		return queue.ErrInvalid
+		return "", false, queue.ErrInvalid
 	}
 	raw, err := queue.Encode(m)
 	if err != nil {
-		return err
+		return "", false, err
 	}
-	_, err = q.change(ctx, "dispatch", m.ID, raw, delay.Milliseconds(), q.cfg.Attempts, q.delays)
-	return err
+	r, err := q.transition(ctx, "dispatch", m.ID, resultKey, raw, delay.Milliseconds(), q.cfg.Attempts, q.delays)
+	if err != nil {
+		return "", false, err
+	}
+	if len(r) == 2 && r[0] == "result" {
+		return r[1], true, nil
+	}
+	return "", false, nil
 }
 
 // Pump takes one bounded snapshot of due IDs. Missing confirmations are

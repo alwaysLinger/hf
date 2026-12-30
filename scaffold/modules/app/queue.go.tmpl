@@ -28,6 +28,7 @@ import (
 //hyperf:provide
 func NewTasks(client *redis.Client, cfg *config.Repository, rec *telemetry.Recorder) (*tasks.Tasks, error) {
 	prefix, _ := cfg.Get("redis.prefix", nil).(string)
+	// See the queue guide before opting into tasks.NewExclusive on a dedicated ticket stream.
 	jobs, err := tasks.New(client, prefix, rec)
 	if err != nil {
 		return nil, errors.New("invalid task configuration")
@@ -116,7 +117,14 @@ func Worker(ctx context.Context, args []string, jobs *tasks.Tasks) (string, erro
 	if len(args) != 0 {
 		return "", errors.New("usage: worker")
 	}
-	return loopResult(ctx, jobs.Work(ctx), "worker failed")
+	// Work returns a bare cancellation for a clean stop. Older runtimes
+	// can wrap it, but a joined error can also contain a cleanup failure.
+	err := jobs.Work(ctx)
+	var joined interface{ Unwrap() []error }
+	if errors.As(err, &joined) {
+		return "", errors.New("worker failed")
+	}
+	return loopResult(ctx, err, "worker failed")
 }
 
 //hyperf:command jobs publish
