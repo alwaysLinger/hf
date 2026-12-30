@@ -7,7 +7,7 @@ Register HF instances, roll back partial failure and refresh discovery pools.
 ## 实施步骤
 
 1. 监听就绪后同一注册中心用 `discovery.RegisterGroup(ctx, registry, instances)`，实例 ID 唯一，URL 含端口。Consul 用 `NewConsul` 与 Watch，Nacos 用 `NewNacos` 和临时实例心跳。etcd 核实 `configcenter.Etcd` 的键值与租约能力，不能假设现成服务注册驱动。
-2. 按服务和协议隔离 `discovery.Pool`。退出等待注册句柄的 `Done()` 或主动 Close，核对注销结果与未确认注册。
+2. 按服务和协议隔离 `discovery.Pool`。退出等待注册句柄的 `Done()` 或主动 Close，核对注销结果与未确认注册。注销后消费者可能仍用旧地址，HTTP 提供方结合 [摘流](hf-lifecycle.md) 阻止新请求。
 3. 消费端用 `n.Watch(ctx, name, pool, interval, report)` 轮询 Nacos HTTP v1。立即首次查询，失败后等待 1、2、4、8 倍间隔，封顶 8 倍，成功重置。错误回调同步执行，尽快返回。每池只运行一个循环，退出时取消并等待返回。要在首次错误时退出用 `pool.Watch`。
 4. 刷新失败默认保留旧地址。用 `pool.SetMaxSnapshotAge(age)` 设置从最近一次成功提交起算的时限，预留轮询或阻塞等待、抖动和网络耗时。相同列表也能续期。设为零会重新允许旧地址，负值报错。
 

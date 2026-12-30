@@ -8,7 +8,7 @@ Build, preflight and roll back an HF binary without a source workspace.
 
 1. 确认 `hf doctor .` 和 `hf check .` 后在无 dist 的构建副本运行 `hf build .`。连同 `SHA256SUMS` 验证制品。容器核对目标架构、CGO 动态库、证书和时区，配置与凭据从只读挂载提供，保留旧制品和相容配置。
 2. 先用 `hf help build` 确认是否支持覆盖。默认构建拒绝已有 `dist/`。仅在确认可替换的构建副本中运行 `hf build --force .`（简写 `-f`）。要求旧目录仅含普通文件 `app` 和匹配的 `SHA256SUMS`，拒绝符号链接与额外文件。编译失败保留旧版，替换失败时核实回滚结果。替换期间目录可能短暂不可用，勿直接覆盖线上目录。
-3. `./dist/app --help --json` 和 `./dist/app version --json` 可离线核对，注意 init 或重名业务命令。仅项目支持时运行 `./dist/app app preflight`，它会装配并检查依赖。摘流后留足在途处理和清理时间，回退前检查数据库兼容性。
+3. `./dist/app --help --json` 和 `./dist/app version --json` 可离线核对，注意 init 或重名业务命令。仅项目支持时运行 `./dist/app app preflight`，它会装配并检查依赖。先让替代实例就绪并撤下旧地址。将 HTTP 入口的 503 与实际业务处理次数分开核对，留足在途处理和清理时间，回退前检查数据库兼容性。
 
 ## 核验
 
