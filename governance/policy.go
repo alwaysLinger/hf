@@ -7,6 +7,8 @@ import (
 	"math"
 	"sync"
 	"time"
+
+	"github.com/hyperf/hf/internal/errutil"
 )
 
 var ErrLimited = errors.New("governance: rate limited")
@@ -170,12 +172,14 @@ type circuitNeutral interface {
 
 // DoWithBackoff calls backoff only between retryable, idempotent attempts.
 // A nil function uses Policy.Backoff. Returning a negative delay stops retries.
+// The context deadline applies to admission and to the result of each attempt,
+// even if cancellation has not reached the caller yet.
 func (p Policy) DoWithBackoff(ctx context.Context, idempotent bool, transient func(error) bool, backoff func(int) time.Duration, fn func(context.Context, int) error) (err error) {
 	if fn == nil || transient == nil || p.Backoff < 0 || p.Attempts < 0 || p.Attempts > 100 {
 		return errors.New("governance: invalid policy")
 	}
-	if ctx.Err() != nil {
-		return ctx.Err()
+	if cause := errutil.ContextErr(ctx); cause != nil {
+		return cause
 	}
 	attempts := max(p.Attempts, 1)
 	if !idempotent {
@@ -191,20 +195,20 @@ func (p Policy) DoWithBackoff(ctx context.Context, idempotent bool, transient fu
 		defer func() { p.Breaker.end(epoch, failed, ignored) }()
 	}
 	for i := 1; i <= attempts; i++ {
-		if ctx.Err() != nil {
-			return ctx.Err()
+		if cause := errutil.ContextErr(ctx); cause != nil {
+			return cause
 		}
 		if p.Bucket != nil && !p.Bucket.Allow() {
 			return ErrLimited
 		}
 		err = fn(ctx, i)
 		neutral, ok := errors.AsType[circuitNeutral](err)
-		if ctx.Err() != nil {
+		if cause := errutil.ContextErr(ctx); cause != nil {
 			// A deadline during a dependency call counts once. Cancellation
 			// and expiry during local admission leave the circuit unchanged.
-			failed = errors.Is(ctx.Err(), context.DeadlineExceeded) && !(ok && neutral.CircuitNeutral())
+			failed = errors.Is(cause, context.DeadlineExceeded) && !(ok && neutral.CircuitNeutral())
 			ignored = !failed
-			return ctx.Err()
+			return cause
 		}
 		retry := err != nil && transient(err)
 		failed = retry
@@ -226,6 +230,9 @@ func (p Policy) DoWithBackoff(ctx context.Context, idempotent bool, transient fu
 		// A retry supersedes this result. Cancellation during backoff
 		// or a local quota rejection must not trip the service breaker.
 		ignored = true
+		if deadline, ok := ctx.Deadline(); ok && delay > 0 {
+			delay = min(delay, time.Until(deadline))
+		}
 		if delay > 0 {
 			select {
 			case <-ctx.Done():

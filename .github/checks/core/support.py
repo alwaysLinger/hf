@@ -34,6 +34,11 @@ SUBTESTS = {
 # Additional offline contracts shared by the general and targeted runs.
 # Keep them separate from the release matrix in support.psv.
 BEHAVIOR = {
+    "governance:TestDeadlineBeforeNotification": "",
+    "governance:TestDeadlineDuringBackoff": "",
+    "rpc:TestRPCDeadlineBeforeTransport": "",
+    "rpc:TestRPCDeadlineInFlight": "OK Service_Unavailable",
+    "rpc:TestRPCDeadlineDuringObservation": "",
     "governance:TestRetryInterruption": "cancel quota",
     "data:TestSavepointFailureStopsScope": "rollback",
     "rpc:TestHalfOpenRPCProbe": "typed-window",
