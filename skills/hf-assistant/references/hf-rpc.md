@@ -11,7 +11,7 @@ Generate HF JSON-RPC methods and verify HTTP, TCP and multiplexed framing.
 3. PHP Hyperf 的 `multiplex.default` 客户端连接独立的 `rpc.NewMultiplexServer`。按路径注册处理器，自行解码 `Data` 并筛选可透传的 `Context`。为 `ServeTCP` 设置连接上限、每连接并发上限及读写期限，处理器须响应取消。只兼容 JSON 分支。
 4. 对成功和公开的 `*rpc.Error` 只在 `MultiplexResult.Context` 中返回允许传播的字段。内部错误或无上下文时应收到 `[]`。旧客户端确实需要时再用 `rpc.NewMultiplexServerWithOptions` 逐项允许缺少 ID、空值上下文、补路径斜线或映射协议错误。
 5. Go 调用 PHP 时先核对 `Hyperf\RpcMultiplex\TcpServer` 的协议和路径。用 `protocol.NewMux` 管理一条连接，通过 `Call` 发送含 `id`、`path`、`data` 的 JSON，按需传入 `extra` 和 `context`。逐次核对响应 ID 及 `result` 或 `error`，大整数业务标识按字符串传递。
-6. 强类型 JSON-RPC 要按节点摘除和探测时，复用服务的 `*discovery.Pool`，用 `rpc.InvokeWithPool[In, Out]`。最后三个参数依次为幂等标记、节点池和退避函数。每次从池中选址，忽略 `Next`，先校验结果再回报节点。仅对可重放操作传 `true`。启用 `pool.SetPreferDifferentNodeOnRetry(true)` 后，`InvokeWithPool` 和 `CallWithPool` 的重试优先换址。不能单凭业务错误码 `-32002` 重放操作。启用快照时限后，退避期间到期且未续期时返回 `discovery.ErrStaleSnapshot`，不发送下一次请求。参见 [hf-governance](hf-governance.md)。
+6. 强类型 JSON-RPC 要按节点摘除和探测时，复用服务的 `*discovery.Pool`，用 `rpc.InvokeWithPool[In, Out]`。最后三个参数依次为幂等标记、节点池和退避函数。每次从池中选址，忽略 `Next`，先校验结果再回报节点。仅对可重放操作传 `true`。`InvokeWithPool` 和 `CallWithPool` 自动为每次调用记录选址历史。用 `pool.SetPreferDifferentNodeOnRetry(true)` 避让上次地址，或用 `pool.SetPreferUntriedNodesOnRetry(true)` 优先选择本次未尝试的完整 URL。不能单凭业务错误码 `-32002` 重放操作。启用快照时限后，退避期间到期且未续期时返回 `discovery.ErrStaleSnapshot`，不发送下一次请求。参见 [hf-governance](hf-governance.md)。
 
 7. 通过 `app.HTTP` 提供 JSON-RPC 时调用 `app.BeginDrain()`。直接挂载 `*rpc.Server` 时另用 `srv.BeginHTTPDrain()`，只影响它的 `ServeHTTP`。摘流后的 POST 收到不可缓存的 503。PHP Hyperf 3.2.9 的默认 `jsonrpc-http` 客户端可能只报告 `RequestException`。按请求 ID 核对 HTTP 状态和业务实收，不能仅凭异常重放写入。
 8. 对独立的 `multiplex.default` 监听器调用 `server.BeginDrain()`。所有连接上后续通过格式校验的调用默认收到 `-32002`，可用 `ProtocolErrors` 映射。心跳继续。重复调用返回同一通道，在所有已接纳调用的响应写完或放弃后关闭。它不保证对端已收到响应，处理器中不要等待自身完成。
@@ -38,6 +38,8 @@ Generate HF JSON-RPC methods and verify HTTP, TCP and multiplexed framing.
 - 操作 运行 `make multiplex-interop`。分别用 PHP 客户端调 Go 和 Go 客户端调 PHP，同一连接上阻塞慢调用，等心跳与快调用先返回，再放行慢调用。
 - 预期 两个方向均实际通过。响应通道、JSON 请求 ID 和上下文各自匹配，业务错误后还能发起新调用。PHP 服务端的未知路径返回 404，Go 默认返回 `-32601`。
 - 失败与清理 按方向记录失败的路径、通道和错误码。确认连接与子进程已退出，禁止把跳过或手写回包计作真实服务端互通。
+
+在框架根目录运行 `go test -race -count=1 -run "^TestPoolRetryRouting$" ./rpc`。权重 5∶1∶1、阈值 2、总次数 3，A 和 B 摘流时，核对仅避让上一次为 A → B → A，优先未尝试节点为 A → B → C。
 
 ## PHP 对照边界
 

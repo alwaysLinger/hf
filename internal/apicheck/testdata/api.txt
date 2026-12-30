@@ -502,12 +502,14 @@ discovery	func (*Nacos).Resolve(ctx context.Context, name string) ([]Node, error
 discovery	func (*Nacos).Watch(ctx context.Context, service string, pool *Pool, interval time.Duration, onError func(error)) error
 discovery	func (*Pool).Acquire() (Node, func(error), error)
 discovery	func (*Pool).AcquireForRetry(previousURL string) (Node, func(error), error)
+discovery	func (*Pool).AcquireWithHistory(attemptedURLs []string) (Node, func(error), error)
 discovery	func (*Pool).Len() int
 discovery	func (*Pool).Next() (Node, error)
 discovery	func (*Pool).Refresh(ctx context.Context, r Resolver, service string) error
 discovery	func (*Pool).Replace(nodes []Node) error
 discovery	func (*Pool).SetMaxSnapshotAge(age time.Duration) error
 discovery	func (*Pool).SetPreferDifferentNodeOnRetry(enabled bool)
+discovery	func (*Pool).SetPreferUntriedNodesOnRetry(enabled bool)
 discovery	func (*Pool).UseWeightedRandom(seed uint64)
 discovery	func (*Pool).Watch(ctx context.Context, r Resolver, service string, interval time.Duration) error
 discovery	func (*Registration).Close() error

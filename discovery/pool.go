@@ -45,6 +45,7 @@ type Pool struct {
 	snapshotAt      time.Time
 	maxSnapshotAge  time.Duration
 	preferDifferent bool
+	preferUntried   bool
 }
 
 func New() *Pool { return &Pool{} }
@@ -137,7 +138,7 @@ func (p *Pool) Len() int {
 func (p *Pool) Next() (Node, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	return p.choose(false, "")
+	return p.choose(false, nil)
 }
 
 type Instance struct {
