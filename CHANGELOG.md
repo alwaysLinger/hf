@@ -4,6 +4,7 @@
 
 以下功能需要使用当前主线源码，未包含在 `v0.1.0-beta.1` 候选包内。
 
+- [关联统计](https://github.com/hyperf/hf-docs/blob/main/data/orm.md#按分类统计商品) 新增 `orm.WithCount` 和 `orm.WithExists`。按外键批量查询关联数量或是否存在，沿用模型的软删除设置。HF Skills 1.2.20 更新 ORM 与数据库指引。
 - [按主键分批处理](https://github.com/hyperf/hf-docs/blob/main/data/database.md#按主键分批处理) 新增 `Repository.ChunkByID`。回调前保存末行主键，处理时可删除已处理的行，支持提前结束与取消。HF Skills 1.2.19 更新数据库指引。
 - [`hf make request --patch NAME [DIR]`](https://github.com/hyperf/hf-docs/blob/main/quick-start/generators.md#生成-patch-请求) 可生成带 `web.Optional` 字段的请求校验函数，区分省略、零值与显式清空。普通请求模板保持不变。HF Skills 1.2.18 同步更新 HTTP 与校验指引。
 - [测试工厂](https://github.com/hyperf/hf-docs/blob/main/data/orm.md#在测试中批量创建商品) 可通过 `errors.As` 取得 `*factory.RowError` 和失败行号。[队列测试](https://github.com/hyperf/hf-docs/blob/main/services/queue.md#测试队列发布) 新增 `fake.Publisher.Verify()`，可检查未用完的预设和超额发布。HF Skills 1.2.17 同步更新示例与测试指引。

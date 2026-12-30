@@ -14,6 +14,7 @@ snippets = {
     "services/discovery#限制旧地址的使用时间": ("snapshot_test.go",),
     "web/request#用 PATCH 区分省略和零值": ("patch.go",),
     "data/database#按主键分批处理": ("chunk.go",),
+    "data/orm#按分类统计商品": ("category_stats.go",),
     "data/database#带条件的局部更新": ("guarded_patch.go",),
     "core/events": ("notice.go",),
     "core/aop": ("reader.go",),

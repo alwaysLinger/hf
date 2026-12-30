@@ -14,6 +14,8 @@ Implement HF repository queries, cursor pagination and connection budgets.
 
 5. 单表遍历先确认运行时提供 `Repository.ChunkByID`，调用 `repo.ChunkByID(ctx, db, q, size, visit)`。主键稳定且 `Dest` 首项指向可绑定的主键。批量大小 1 至 1000，查询仅用 `Where`、`WhereIn` 过滤。方法按主键升序读取，回调前保存末行主键。回调返回 `true, nil` 继续，`false, nil` 提前结束，错误向上传递。需要同一快照时显式传入合适隔离级别的事务。
 
+6. 要统计一页父记录各有多少条关联，选 [ORM 关联统计](hf-orm.md)。核对 SQL 可用 `repo.Source().GroupKeysSQL(q, "category_id", true)`，最后一个参数决定是否返回计数。手动编译时须自行传入键集、租户和软删除条件。ORM 每批最多 500 个不同键，连同过滤条件每条语句最多绑定 999 个参数。
+
 组件创建的 MySQL 读写池使用 `mysql.NopLogger`，握手及后续驱动诊断不写入 stderr。其他池的日志和调用方收到的错误不受影响。记录错误前仍需脱敏。
 
 ## 核验

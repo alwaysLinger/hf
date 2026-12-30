@@ -7,7 +7,8 @@ Track dirty fields, preload relations and soft-delete HF models.
 ## 实施步骤
 
 1. `hf make model Product products id:uint64,category_id:uint64,title:string,deleted_at:nulltime` 与只读 MySQL 反查 `hf make model --from-db Product products` 在不同副本比较。核对主键、空值和转换，`orm.JSON[T]` 的 SQL NULL 与 JSON null 分开。
-2. `orm.New` 配 Key 和完整软删除选项，缺省删除可能物理删行。`Track` 使用独立快照，`Replace` 后按 SQL 列名看 `IsDirty`。事务内保存，On 事件可失败，外部通知放 AfterCommit。关联用 `orm.Batch` 配 `orm.HasMany`。
+2. `orm.New` 配 Key 和完整软删除选项，缺省删除可能物理删行。`Track` 使用独立快照，`Replace` 后按 SQL 列名看 `IsDirty`。事务内保存，On 事件可失败，外部通知放 AfterCommit。加载关联明细用 `orm.Batch` 配 `orm.HasMany`。
+3. 先核对当前依赖是否提供 `orm.WithCount`。分类商品数用 `orm.WithCount(ctx, db, products, q, "category_id", ids)`，只判断有无用 `orm.WithExists`。两者按映射外键分组，沿用模型软删除设置，不触发 `Retrieved`。用 `Where` 或 `WhereIn` 过滤，多租户表显式限定已认证的租户。整数或字符串键在 Go 与数据库中的相等判断须一致。
 
 [仓储](hf-database.md) 的 `UpdateColumnsWhere` 可以在单条 SQL 内检查主键、租户、软删除状态与版本。条件须显式传入。需要模型事件和快照维护时，保留 `UpdateDirty` 并在事务内保护写入条件。
 
@@ -16,6 +17,8 @@ Track dirty fields, preload relations and soft-delete HF models.
 ## 核验
 
 在目标版本运行 `go doc github.com/hyperf/hf/orm.Options`，查清软删除列、判定、赋值及事件回调契约。
+
+在隔离库准备 50 个分类和同一分类下不同租户、软删除及有效的商品。两种统计各查一次，按原始明细核对每个分类，无匹配时保留键并返回 0 或 false。重复键只计一次，空输入不查库，501 个不同键分两次查。取消或报错时不使用部分结果。
 
 ## 场景一 · 零值与部分保存
 

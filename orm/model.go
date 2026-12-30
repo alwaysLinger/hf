@@ -96,12 +96,16 @@ func (m Model[T, K]) Find(ctx context.Context, db database.Executor, id K) (T, e
 	return v, nil
 }
 
-// List filters tombstones before ordering and pagination.
-func (m Model[T, K]) List(ctx context.Context, db database.Executor, q database.Query) ([]T, error) {
+func (m Model[T, K]) visible(q database.Query) database.Query {
 	if !m.includeDeleted && m.opt.DeletedAt != "" {
 		q = q.Where(m.opt.DeletedAt, "=", nil)
 	}
-	items, err := m.repo.List(ctx, db, q)
+	return q
+}
+
+// List filters tombstones before ordering and pagination.
+func (m Model[T, K]) List(ctx context.Context, db database.Executor, q database.Query) ([]T, error) {
+	items, err := m.repo.List(ctx, db, m.visible(q))
 	if err != nil {
 		return nil, err
 	}

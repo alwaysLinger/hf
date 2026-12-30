@@ -18,18 +18,24 @@ type Lister[T any] interface {
 	List(context.Context, database.Executor, database.Query) ([]T, error)
 }
 
+const relationBatchSize = 500
+
+func keyFilter[K comparable](q database.Query, column string, keys []K) database.Query {
+	args := make([]any, len(keys))
+	for i, k := range keys {
+		args[i] = k
+	}
+	return q.WhereIn(column, args...)
+}
+
 // Batch loads in groups of 500 keys. A full 500-row page causes another
 // query. Use a stable transaction snapshot when multiple pages are possible.
 func Batch[K comparable, T any](db database.Executor, source Lister[T], column string) Loader[K, T] {
 	return func(ctx context.Context, keys []K) ([]T, error) {
-		const size = 500
+		const size = relationBatchSize
 		var out []T
 		for chunk := range slices.Chunk(keys, size) {
-			args := make([]any, len(chunk))
-			for i, k := range chunk {
-				args[i] = k
-			}
-			q := database.Query{}.WhereIn(column, args...)
+			q := keyFilter(database.Query{}, column, chunk)
 			for offset := 0; ; offset += size {
 				if err := ctx.Err(); err != nil {
 					return nil, err
@@ -60,14 +66,7 @@ func related[K comparable, T any](ctx context.Context, keys []K, load Loader[K, 
 	if len(keys) == 0 {
 		return nil, nil
 	}
-	seen := make(map[K]bool, len(keys))
-	distinct := make([]K, 0, len(keys))
-	for _, k := range keys {
-		if !seen[k] {
-			distinct = append(distinct, k)
-			seen[k] = true
-		}
-	}
+	distinct, seen := distinctKeys(keys)
 	rows, err := load(ctx, distinct)
 	if err != nil {
 		return nil, err
@@ -78,6 +77,18 @@ func related[K comparable, T any](ctx context.Context, keys []K, load Loader[K, 
 		}
 	}
 	return rows, ctx.Err()
+}
+
+func distinctKeys[K comparable](keys []K) ([]K, map[K]bool) {
+	seen := make(map[K]bool, len(keys))
+	distinct := make([]K, 0, len(keys))
+	for _, k := range keys {
+		if !seen[k] {
+			distinct = append(distinct, k)
+			seen[k] = true
+		}
+	}
+	return distinct, seen
 }
 
 // HasOne omits absent keys and rejects multiple matches for a parent.

@@ -429,6 +429,7 @@ database	func (Repository[T]).Source() Source
 database	func (Repository[T]).Update(ctx context.Context, db Executor, id any, v T) (int64, error)
 database	func (Repository[T]).UpdateColumns(ctx context.Context, db Executor, id any, changes map[string]any) (int64, error)
 database	func (Repository[T]).UpdateColumnsWhere(ctx context.Context, db Executor, id any, where Query, changes map[string]any) (int64, error)
+database	func (Source).GroupKeysSQL(q Query, column string, withCount bool) (string, []any, error)
 database	func (Source).HasColumn(name string) bool
 database	func (Source).PrimaryKey() string
 database	func ConfigurePool(db *database/sql.DB, o PoolOptions) error
@@ -817,12 +818,15 @@ orm	func HasMany[K comparable, T any](ctx context.Context, keys []K, load Loader
 orm	func HasOne[K comparable, T any](ctx context.Context, keys []K, load Loader[K, T], owner func(T) K) (map[K]T, error)
 orm	func ManyToMany[K, F comparable, P, T any](ctx context.Context, keys []K, pivots Loader[K, P], pair func(P) (K, F), targets Loader[F, T], key func(T) F) (map[K][]T, error)
 orm	func New[T any, K comparable](repo database.Repository[T], opt Options[T, K]) (Model[T, K], error)
+orm	func WithCount[K RelationKey, T any, ID comparable](ctx context.Context, db database.Executor, m Model[T, ID], q database.Query, column string, keys []K) (map[K]int64, error)
+orm	func WithExists[K RelationKey, T any, ID comparable](ctx context.Context, db database.Executor, m Model[T, ID], q database.Query, column string, keys []K) (map[K]bool, error)
 orm	type Event string
 orm	type JSON[T any] struct
 orm	type Lister[T any] interface{List(context.Context, database.Executor, database.Query) ([]T, error)}
 orm	type Loader[K comparable, T any] func(context.Context, []K) ([]T, error)
 orm	type Model[T any, K comparable] struct
 orm	type Options[T any, K comparable] struct
+orm	type RelationKey interface{~string | ~int | ~int8 | ~int16 | ~int32 | ~int64 | ~uint | ~uint8 | ~uint16 | ~uint32 | ~uint64}
 orm	type Tracked[T any] struct
 orm	var ErrCardinality error
 pipeline	func (*Pipeline[T]).Finally(fn func(T) error) *Pipeline[T]

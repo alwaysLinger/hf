@@ -307,6 +307,29 @@ func (d Dialect) countFunction() string {
 	return "COUNT"
 }
 
+// GroupKeysSQL selects one row per distinct value of a mapped column,
+// optionally followed by the number of matching rows. Only Where and WhereIn
+// filters are accepted. No ordering, pagination or default limit is applied.
+func (s Source) GroupKeysSQL(q Query, column string, withCount bool) (string, []any, error) {
+	if !q.filtersOnly() {
+		return "", nil, errors.New("database: grouping accepts only Where and WhereIn")
+	}
+	c := compiler{dialect: s.dialect}
+	from, sources, err := c.from(s, q, 0)
+	if err != nil {
+		return "", nil, err
+	}
+	key, err := sources.column(column)
+	if err != nil {
+		return "", nil, err
+	}
+	projection := key
+	if withCount {
+		projection += ", " + s.dialect.countFunction() + "(*)"
+	}
+	return "SELECT " + projection + from + " GROUP BY " + key, c.args, nil
+}
+
 // Aggregate reduces all matching rows before ordering and paging. dest follows
 // sql.Row.Scan; use a nullable destination for empty SUM/MIN/MAX/AVG results.
 func (r Repository[T]) Aggregate(ctx context.Context, db Executor, q Query, op, column string, dest any) error {
