@@ -11,6 +11,8 @@ Trace dotenv and HF_CFG__ overrides or debug typed options.
 
 3. 受管 HTTP 服务在 Boot 后读取 `http.read_timeout`、`http.write_timeout`、`http.idle_timeout`，默认各为 30s、60s、90s。用时长字符串，设为 `"0s"` 关闭单项。要用 `HF_CFG__HTTP__READ_TIMEOUT`，先在配置树定义字符串键。
 
+从父目录运行 `hf doctor --json APP` 时，`HF_CONFIG_DIR` 相对于项目根，按 `profile_source` 检查来源。直接启动应用时请核对进程工作目录。`HF_SECRETS_DIR` 须用绝对路径。不要把这些目录的运行时文件放进构建资源。
+
 ## 核验
 
 在目标版本运行 `go doc github.com/hyperf/hf/config.LoadRuntime`，对照内核专用环境变量，另查应用是否启用 profile。

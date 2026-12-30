@@ -62,25 +62,20 @@ func withPlanTemp(root string, run func(context.Context, string) error) (err err
 // Retain arbitrary build assets (including go:embed inputs) outside the
 // application runtime directories. Do not guess from filename extensions.
 func privateInputs(root string) (map[string]bool, error) {
-	skip := map[string]bool{"config": true, "secrets": true}
-	for _, key := range []string{"HF_CONFIG_DIR", "HF_SECRETS_DIR"} {
-		path := os.Getenv(key)
-		if path == "" {
-			continue
+	dirs, err := privateRuntimeDirs(root)
+	if err != nil {
+		return nil, diagnostic("unsafe_config", "Cannot check runtime directories.", "Check HF_CONFIG_DIR and the absolute HF_SECRETS_DIR path.", err)
+	}
+	skip := map[string]bool{}
+	for _, dir := range dirs {
+		if containsPath(dir.target, root) {
+			return nil, diagnostic("unsafe_config", "Runtime files overlap the project root.", "Use a separate configuration and secrets directory.", nil)
 		}
-		if !filepath.IsAbs(path) {
-			path = filepath.Join(root, path)
-		}
-		if resolved, err := filepath.EvalSymlinks(path); err == nil {
-			path = resolved
-		} else if !errors.Is(err, fs.ErrNotExist) {
-			return nil, err
-		}
-		if rel, err := filepath.Rel(root, path); err == nil && filepath.IsLocal(rel) {
-			if rel == "." {
-				return nil, diagnostic("unsafe_config", "Runtime files overlap the project root.", "Use a separate configuration and secrets directory.", nil)
+		// Skip the configured link itself as well as its in-project target.
+		for _, path := range []string{dir.path, dir.target} {
+			if rel, err := filepath.Rel(root, path); err == nil && filepath.IsLocal(rel) {
+				skip[rel] = true
 			}
-			skip[rel] = true
 		}
 	}
 	return skip, nil

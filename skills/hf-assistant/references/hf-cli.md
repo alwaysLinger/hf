@@ -14,6 +14,8 @@ Diagnose PATH and update or roll back the HF CLI.
 
 使用 `hf new --with rabbit` 生成带 RabbitMQ 发布器的最小应用，预先准备好 AMQP 模块缓存或可用的模块代理。
 
+用 `--require` 选择运行时时，遇到 `framework_incompatible` 应改用具备所需组件的版本，或省略该选项使用随附运行时。升级已有工程时对照组件导入、Redis 实际写入库和 MySQL 连接池。
+
 ## 核验
 
 用 `hf help update` 确认选项。在独立副本中对比升级前后的 `hf version` 和构建信息，确认备份与原工具逐字节一致。需要回退时，`hf update --rollback` 离线交换当前工具与同入口的可信备份。复核原工具摘要，重跑应用测试。两次操作均应保留源码、模块、随附运行时、生成物、部署文件和已装 Skills。

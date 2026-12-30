@@ -119,31 +119,6 @@ func Worker(ctx context.Context, args []string, jobs *tasks.Tasks) (string, erro
 	return loopResult(ctx, jobs.Work(ctx), "worker failed")
 }
 
-[[if .Legacy]]
-// Generated jobs and services register typed handlers on this shared registry.
-//
-//hyperf:provide
-func JobRegistry() *queue.Registry { return new(queue.Registry) }
-
-// Keep application messages separate from the reliable worker's tickets.
-// The container closes this borrowed-client driver before closing Redis.
-//
-//hyperf:provide
-func RegistryStream(client *redis.Client, cfg *config.Repository) (*redisstream.Driver, func() error, error) {
-	prefix, _ := cfg.Get("redis.prefix", nil).(string)
-	if prefix == "" {
-		return nil, nil, errors.New("missing job stream prefix")
-	}
-	driver, err := redisstream.New(redisstream.Config{
-		Client: client, Stream: prefix + ":registry|stream", Group: "registry",
-	})
-	if err != nil {
-		return nil, nil, errors.New("invalid job stream configuration")
-	}
-	return driver, driver.Close, nil
-}
-
-[[end]]
 //hyperf:command jobs publish
 //hf:summary Publish a JSON message of up to 64 KiB for jobs work.
 //hf:usage jobs publish MESSAGE
