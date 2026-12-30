@@ -1,5 +1,7 @@
 """Check local navigation and retired paths, with no network, Git history or sibling checkout."""
+import json
 import re
+import subprocess
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
@@ -10,14 +12,34 @@ for name in ("docs", "plans", "scripts", "src"):
         errors.append(f"{name}/ has moved out of the framework")
 
 manual = "https://github.com/hyperf/hf-docs/blob/main/"
-for page in [root / "README.md", root / "CHANGELOG.md", root / "AGENTS.md",
+for page in [root / "README.md", root / "README.zh-TW.md", root / "README.en.md",
+             root / "CHANGELOG.md", root / "AGENTS.md",
              root / "scaffold/AGENTS.md.tmpl", *root.glob(".github/checks/release/*.md")]:
-    fenced = False
-    for i, line in enumerate(page.read_text(encoding="utf-8").splitlines(), 1):
-        if line.lstrip().startswith(("~~~", "```")):
-            fenced = not fenced
+    if page.is_symlink() or not page.is_file():
+        errors.append(f"{page.relative_to(root)}: expected a regular file")
+        continue
+    content = page.read_text(encoding="utf-8")
+    lines = content.splitlines()
+    fence = None
+    for i, line in enumerate(lines, 1):
+        if fence:
+            if line.strip() == fence:
+                # Parse examples without running commands supplied by a PR.
+                source = "\n".join(lines[start:i-1]) + "\n"
+                if language in {"sh", "bash"}:
+                    if subprocess.run(["bash", "-n"], input=source, text=True).returncode:
+                        errors.append(f"{page.name}:{start}: invalid shell example")
+                elif language == "json":
+                    try:
+                        json.loads(source)
+                    except json.JSONDecodeError as exc:
+                        errors.append(f"{page.name}:{start}: {exc}")
+                fence = None
             continue
-        if fenced:
+        if match := re.match(r"^\s*(~{3,}|`{3,})(.*)$", line):
+            fence, language = match.groups()
+            language = language.strip()
+            start = i
             continue
         for link in re.findall(r"\]\(([^()\s]+)\)", re.sub(r"`[^`]*`", "", line)):
             url = urlsplit(link)
@@ -26,7 +48,9 @@ for page in [root / "README.md", root / "CHANGELOG.md", root / "AGENTS.md",
             target = (page.parent / unquote(url.path)).resolve()
             if not target.is_relative_to(root) or not target.exists():
                 errors.append(f"{page.relative_to(root)}:{i}: {link}")
-    if page.parent == root and manual not in page.read_text():
+    if fence:
+        errors.append(f"{page.name}:{start}: unclosed code block")
+    if page.parent == root and manual not in content:
         errors.append(f"{page.name}: missing handbook link")
 
 for p in root.rglob("*"):

@@ -23,12 +23,18 @@
 ## 编码和测试
 
 - 新增、修改或移除功能时，必须在同一任务中更新 `hyperf/hf-docs` 的对应章节和索引，同步更新受影响的 HF 技能主题（`skills/hf-assistant/references/`）、模板、README、CHANGELOG 与相关说明。核对命令、配置、示例、预期输出和限制。技能变更先升级 `skills/catalog.version`。入口约定写在 `internal/skills/SKILL.md.tmpl`，主题对应关系在 `internal/skills/testdata/routing.json`。按旧主题名维护参考页和验收场景，在 `example-*.md` 维护可运行示例。执行 `python3 .github/checks/skills/skills-catalog.py --write` 生成唯一的 `skills/hf-assistant/SKILL.md` 和清单，复核索引与摘要。无参数运行该命令只检查差异。以根目录 `skills/` 为唯一来源，保留 `hf skills` 离线安装和 `npx skills` 发现能力。两种工具须在独立目录验证。
-- 先核对两仓身份、分支和本地改动。手册在目标仓提交并回读后，更新 CI 的手册固定提交，用 `make handbook HF_DOCS=/path/to/hf-docs HF_DOCS_SHA=<已审阅的完整提交号>` 检查链接、示例和 Skills。只执行可信提交中的验证代码。交付说明列出两仓提交、各自的验证和回退方式。如果权限受限，保留已有内容与可用入口，在 Issue 中列出未同步章节、原因和补做步骤。
+- 同步手册前，核对两仓身份、分支和本地改动。手册在目标仓提交并回读后，更新 `.github/workflows/ci.yml` 中的 `HF_DOCS_SHA`，用 `make handbook HF_DOCS=/path/to/hf-docs HF_DOCS_SHA=<已审阅的完整提交号>` 检查链接、示例和 Skills。只执行可信提交中的验证代码。交付说明列出两仓提交、各自的验证和回退方式。如果权限受限，保留已有内容与可用入口，在 Issue 中列出未同步章节、原因和补做步骤。
 - 使用 `context.Context` 传递取消信号和调用范围。明确请求、子任务及应用资源的所有者。并发与资源改动要覆盖失败、取消、逆序释放及重复关闭。同步回调内部用 `RequestShutdown`，避免阻塞等待自身。
 - 修改声明、模板或生成器后，用 `make generate` 更新主应用需要变动的生成物。不要手改 `zz_hyperf*.go` 和装配清单。运行 `GOWORK=off go run ./cmd/hf check .`，在临时目录生成独立应用验证升级或新功能。
-- 先 `gofmt` 本次修改的 Go 文件，再执行 `GOWORK=off go test -race -count=1 ./<包>`。修改 Go 模块时检查 `go mod tidy -diff`，公开接口变化与`internal/apicheck/testdata/api.txt` 比较，复核新依赖及许可。文档至少执行 `python3 .github/checks/core/check-layout.py` 并验证可运行示例。
-- 阶段交付前用两个目标 Go 版本分别执行 `bash .github/checks/core/check.sh`，有针对性复跑真实依赖。`make verify` 检查当前静态契约，不能代替实测。上游 PHP 对照使用固定来源和隔离目录。不得将跳过、旧记录、模拟或已知行为差异记成实测等价。
+- 先 `gofmt` 本次修改的 Go 文件，再执行 `GOWORK=off go test -race -count=1 ./<包>`。修改 Go 模块时检查 `go mod tidy -diff`，公开接口变化与 `internal/apicheck/testdata/api.txt` 比较，复核新依赖及许可。
+- 除下述纯文档变更外，阶段交付前用两个目标 Go 版本分别执行 `bash .github/checks/core/check.sh`，有针对性复跑真实依赖。`make verify` 检查当前静态契约，不能代替实测。上游 PHP 对照使用固定来源和隔离目录。不得将跳过、旧记录、模拟或已知行为差异记成实测等价。
 - 仅使用合成数据和明确授权的隔离服务。遵守软件许可的授权范围。不要提交令牌、凭据、数据库内容、私有配置、缓存、二进制和临时工作目录。迁移验收聚焦框架行为。
+
+## 纯文档变更
+
+仅修改根目录的 `README.md`、`README.zh-TW.md`、`README.en.md`、`AGENTS.md` 或 `CHANGELOG.md` 时，运行 `bash .github/checks/core/check.sh docs`，检查本地链接、代码围栏、Shell 和 JSON 示例语法及版本信息。新增或改动可运行示例时，另行验证对应命令和输出。无需为纯文档改动运行 Go 核心、竞态或服务集成测试。
+
+CI 比较整次主线推送前后的文件，或比较 PR 的目标提交与合并结果。重命名同时检查新旧路径。差异非空且只涉及上述文档时，CI 仅运行文档检查，包括用固定版本的 `hf-docs` 核对手册链接。涉及 Skills、模板、工作流等其他文件，或差异为空、基线缺失、无法判定时，沿用常规回归。手动触发的专项不受分流影响。
 
 ## Go API 参考手册同步
 
@@ -59,7 +65,7 @@ python3 "$HF_DOCS/scripts/check-links.py" --framework .
 - 在新建的独占 MySQL 8.4 实例（回环地址 `127.0.0.1:13306`，使用 CI 数据服务的测试配置）串行执行 `make skills-orders` 和 `make test-refunds`。前者检查退款回滚和支付重放，后者生成独立应用，检查事务提交前后的通知、工厂批次失败及 PATCH 的实际写入列。均会创建并清理测试表，禁止对业务库运行。
 - 在空的独占 MySQL 8.4（`127.0.0.1:13306`）与 Redis 8（`127.0.0.1:16379`）上先运行 `make test-outbox`。使用 CI 测试配置，提前完成 `GOWORK=off GOTOOLCHAIN=local go mod download`。离线和固定模块应用都会显式建表，模拟提交及消费后进程退出，检查重投、重放和清理。已有表时停止，禁止连接业务库。
 - 综合验收用同样的全新隔离服务运行 `make test-order-flow`，已包含 `make test-outbox` 场景。在临时生成的离线应用内逐个注入并恢复五处错误，再对离线和固定模块应用执行退款、账本对账与跨进程恢复。仅按约定断言失败才算检测出错误。
-- 先执行 `GOWORK=off GOTOOLCHAIN=local go mod download` 预热依赖。设置 `HF_BASE=$(mktemp -d)`，用 `git worktree add --detach "$HF_BASE" 10de0a0dfe7514deb86b77adf61aee9f32fefea8` 检出引进前的提交。运行 `make test-app-compat HF_BASE="$HF_BASE"` 检查三种离线骨架和两个独立本地模块代理，确认生产入口不依赖测试包。完成后用 `git worktree remove "$HF_BASE"` 清理。此检查不发布模块。主线推送和 PR 在影响应用时由 Go 1.27.0 自动执行，变更基线不可用时也执行。仅修改根目录 README、CHANGELOG、AGENTS 或 archive、labs、历史检查目录时跳过。手动 data/all 专项保留三版工具链。
+- 先执行 `GOWORK=off GOTOOLCHAIN=local go mod download` 预热依赖。设置 `HF_BASE=$(mktemp -d)`，用 `git worktree add --detach "$HF_BASE" 10de0a0dfe7514deb86b77adf61aee9f32fefea8` 检出引进前的提交。运行 `make test-app-compat HF_BASE="$HF_BASE"` 检查三种离线骨架和两个独立本地模块代理，确认生产入口不依赖测试包。完成后用 `git worktree remove "$HF_BASE"` 清理。此检查不发布模块。主线推送和 PR 在影响应用时由 Go 1.27.0 自动执行，变更基线不可用时也执行。纯文档变更跳过此项。其余变更按 `.github/checks/cli/app-compat-paths.sh` 判断，保留对归档、实验模块和历史检查的豁免。手动 data/all 专项保留三版工具链。
 - 用 `make consul-interop` 和 `make nacos-interop` 分别验证 PHP Hyperf 与 Go 经真实注册中心发现后双向调用 JSON-RPC。Nacos 1.4.7 HTTP v1 使用 JDK 21，另测权重、命名空间、分组、心跳恢复和常驻客户端在查询失败、有效空表及回补时的实际去向。通过 `archive/m2/verify/php-runtime/setup.sh` 准备独立的 `HYPERF_PHP_HOME`。检查会在临时目录安装额外的锁定依赖，在回环地址启动对应的单机服务，核对健康状态、实际接收端和退出清理。
 - 用 `make orders-interop` 验证独立 Go 消费模块、两个 PHP 报价进程与 Nacos 策略回退、Redis 共享限流和链路实收。需要相同的 PHP 环境、JDK 21、`redis-server` 和 `redis-cli`，回环端口 16379 必须空闲。脚本只操作本次启动的 Redis，另跑共享配额与遥测专项。
 - 用 `make multiplex-interop` 单独验证 PHP Hyperf 与 Go 互为多路复用 RPC 客户端和服务端。按[双向互通说明](https://github.com/hyperf/hf-docs/blob/main/services/rpc.md#在本机验证双向互通)准备隔离的 `HYPERF_PHP_HOME`。两个方向都要实际执行，`php/m5.php` 的手工回包仅验证编解码。
@@ -90,7 +96,7 @@ python3 "$HF_DOCS/scripts/check-links.py" --framework .
 
 ## 验收判据
 
-- 校验范围由实际改动决定。每期跑静态契约、文档和 CI 中双版本的工作区、核心、适配器、生成应用回归。记录当前矩阵版本。代码变更增加直接受影响的专项、竞态和错误路径；依赖服务变更用隔离实例验证成功、故障和恢复。CLI、模板和模块变更验证独立消费项目、固定版本和失败后文件状态。纯审计校验输入来源、逐行证据、分类与汇总，可复用未改动的 API 快照。
+- 纯文档变更按上文验收。其余变更运行静态契约、文档和 CI 矩阵中的工作区、核心、适配器、生成应用回归，记录当前矩阵版本。代码变更增加直接受影响的专项、竞态和错误路径。依赖服务变更用隔离实例验证成功、故障和恢复。CLI、模板和模块变更验证独立消费项目、固定版本和失败后文件状态。纯审计校验输入来源、逐行证据、分类与汇总，可复用未改动的 API 快照。
 - 固定 PHP 参照版本及归档标识，列出对照输入、可观察结果和已知不同。矩阵使用完整迁移、部分迁移、Go 原生替代、无需迁移、尚未实现五类。完整迁移须有明确的上游职责范围和可复核行为对照。原生替代给出 Go 路径、验证及限制。无需迁移说明消失的运行时前提。证据不足时保留缺口，不能据文件数或测试通过率推导迁移比例。
 - 逐项区分本轮实测、历史实测、静态核对、模拟和未验证。对照预期测试清单核实实际执行，跳过、取消、缺项均不得计入通过数。按最终提交核对工作流结论和各必需任务。修复后复跑并跟到结束，不跨提交拼接结果。若仅剩外部阻塞，列出失败步骤、已完成项与可恢复入口。
 - 主线阶段验收与版本发行独立。常规开发不触发写入型发行操作，不改可见性。打标签、发布预览版或正式版须另有明确授权，按独立发行流程核对获准版本、固定提交及产物。阶段通过不代表已经发布或达到稳定版标准。
