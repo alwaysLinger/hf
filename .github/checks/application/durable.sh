@@ -33,8 +33,8 @@ exercise() (
     if [[ $suite == orders ]]; then
         "$work/hf" make request --patch refund .
         cp "$fixtures"/orders.go modules/app/
-        cp "$fixtures"/{flow,reconcile}_test.go .
-        required+=(TestOrderFlow)
+        cp "$fixtures"/{flow,reconcile,deadlock}_test.go .
+        required+=(TestOrderFlow TestDeadlockRollback)
     fi
     if [[ $mode == pinned ]]; then
         [[ ! -e framework ]]

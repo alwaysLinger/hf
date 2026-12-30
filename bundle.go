@@ -21,7 +21,7 @@ import (
 //go:embed queue/outbox/*.go queue/outbox/schema.sql queue/outbox/inbox.sql
 //go:embed collection/*.go snowflake/*.go
 //go:embed hftest/*.go hftest/factory/*.go hftest/fake/*.go
-//go:embed watcher/*.go carbon/*.go constants/*.go rpn/*.go translation/*.go view/*.go viewengine/*.go swagger/*.go filesystem/*.go elasticsearch/*.go scout/*.go data/tx.go
+//go:embed watcher/*.go carbon/*.go constants/*.go rpn/*.go translation/*.go view/*.go viewengine/*.go swagger/*.go filesystem/*.go elasticsearch/*.go scout/*.go data/tx.go data/tx_mysql.go
 //go:embed database/*.go orm/*.go logger/*.go macroable/*.go serializer/*.go stringable/*.go validation/*.go resource/*.go
 //go:embed all:scaffold starter/catalog/*.go starter/tasks/*.go cache/*.go queue/redisstream/*.go queue/reliable/*.go queue/reliable/transition.lua schedule/*.go
 //go:embed components/*/*.go sentry/*.go

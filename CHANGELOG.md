@@ -4,6 +4,7 @@
 
 以下功能需要使用当前主线源码，未包含在 `v0.1.0-beta.1` 候选包内。
 
+- 修复[事务失效后仍能写入](https://github.com/hyperf/hf-docs/blob/main/data/database.md#区分局部回滚与事务失效)的问题。保存点管理失败或检测到数据库已回滚整笔事务时，`data.Scope` 会拒绝后续读写和嵌套操作，避免写入被自动提交。局部回滚成功后仍可处理预期冲突。HF Skills 1.2.24 同步更新事务、模型和 Outbox 指引。
 - 新增[可运行的组件示例](https://github.com/hyperf/hf-docs/blob/main/quick-start/testing.md#运行组件示例)，对照缓存调用与切面，验证队列投递、事务回执、路由与 RPC 治理、跨时区调度及 OpenAPI 文档。
 - [`hf aop check`](https://github.com/hyperf/hf-docs/blob/main/core/aop.md#检查切面与包装文件) 同时检查生成的方法包装和编译期切面，定位缺失、过期或残留的包装文件。默认提示未受 `aop.Require` 保护的绑定，`--strict` 将这些提示升级为错误。支持 `--json`，不改写项目文件。完整模块提供 `weaving.Inspect` 供工具读取包装状态与匹配顺序。修复了单独使用 `aop.Tag` 时分析器越界的问题。HF Skills 1.2.22 更新了切面检查与迁移示例。
 - 选择数据库组件的离线项目随附 [事务 Outbox](https://github.com/hyperf/hf-docs/blob/main/services/queue.md#用事务-outbox-补发通知) 包和 MySQL 建表语句。应用通过迁移建表，按需运行中继和消费者。HF Skills 1.2.21 同步更新事务、队列和故障恢复指引。

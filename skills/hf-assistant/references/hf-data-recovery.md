@@ -9,9 +9,13 @@ Reconcile unknown HF commits and verify MySQL GTID read routing.
 1. 以业务唯一 ID 和金额等不可变字段约束写入。`data.Within` 返回 NotStarted、RolledBack、Committed 或 Unknown。确认提交且回调失败只补偿后续动作。未知时禁止自动重写或换键，找包含该次提交的权威主库逐项核实，无法证明则保持待确认。
 2. `database.NewRouter` 的连接池各绑定单实例。确认提交后 `router.MySQLPosition(ctx)`，同进程同路由创建 `router.SessionAfterMySQL(ctx, pos)`。切换先隔离旧主，验证新主后重建路由并重新采样，探测与业务 SQL 之间仍有窗口。
 
+保存点建立、回滚或释放失败时，停止使用原事务。新版完整模块和带数据库组件的离线运行时还会识别 `go-sql-driver/mysql` 执行语句时返回的死锁错误 1213。离线项目先核对 `framework/data/tx_mysql.go`。使用 `mattn/go-sqlite3` 时，可通过同一连接的自动提交状态识别整笔回滚。其他驱动和读取结果时才出现的错误需逐项核实。保留首次错误，后续 `QueryRowContext` 的 `Scan` 返回 `sql.ErrTxDone` 只说明事务已结束。
+
 ## 核验
 
 在目标版本运行 `go doc github.com/hyperf/hf/database.Router.SessionAfterMySQL`，检查位置读取接口与会话有效范围。
+
+在隔离库对照局部回滚和整笔回滚。MySQL 1062 或 SQLite `INSERT OR ABORT` 经保存点成功恢复后，外层写入可提交。MySQL 死锁 1213 或 SQLite `INSERT OR ROLLBACK` 使原事务失效后，用独立连接核对没有新增订单和待发消息，提交回调为零。回滚本身返回错误时预期 `data.Unknown`，不得自动重放。
 
 ## 场景一 · 提交成功后丢回执
 

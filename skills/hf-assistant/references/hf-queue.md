@@ -17,7 +17,7 @@ Dispatch HF jobs, handle retries and reconcile dead letters.
 
 在目标版本运行 `go doc github.com/hyperf/hf/queue.NewPartitions`，核对进程内分区并发限制，另查实际消费命令。
 
-在隔离 MySQL 和 Redis 上验证事务 Outbox。写入后回滚应无待发记录。另一次提交后、发布前退出，重启中继应补发。模拟确认丢失和重投，逐笔核对本库业务效果和 `hf_jobs` 的 `done` 状态。
+在隔离 MySQL 和 Redis 上验证事务 Outbox。写入后回滚应无待发记录。模拟保存点失效，验证同一 `tx` 上的 `outbox.Enqueue` 被拒绝，用独立连接核对业务表和 `hf_jobs` 均无新增记录。另一次提交后、发布前退出，重启中继应补发。模拟确认丢失和重投，逐笔核对本库业务效果和 `hf_jobs` 的 `done` 状态。
 
 按手册“核对投递和消费”在发布后、调用 `Worker.Handle` 前确认业务状态未变。同一业务键和内容重复送达只生效一次，内容冲突返回永久错误。让处理器误投自身任务，核对发布次数不增加。进程内去重在重启后失效，跨进程复验使用事务 Outbox。
 
