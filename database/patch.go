@@ -87,13 +87,8 @@ func (r Repository[T]) UpdateColumns(ctx context.Context, db Executor, id any, c
 // using optimistic concurrency. As with UpdateColumns, no ORM events run and
 // the driver may report zero affected rows for a matched but unchanged row.
 func (r Repository[T]) UpdateColumnsWhere(ctx context.Context, db Executor, id any, where Query, changes map[string]any) (int64, error) {
-	if len(where.filters) == 0 || len(where.joins) != 0 || where.ordered || where.paged {
-		return 0, errors.New("database: conditional update requires single-table filters without ordering or paging")
-	}
-	for _, p := range where.filters {
-		if p.sub != nil {
-			return 0, errors.New("database: conditional update does not support subqueries")
-		}
+	if len(where.filters) == 0 || !where.filtersOnly() {
+		return 0, errors.New("database: conditional update requires nonempty Where or WhereIn filters")
 	}
 	return r.updateColumns(ctx, db, id, where, changes)
 }

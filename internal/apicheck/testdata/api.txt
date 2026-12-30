@@ -413,6 +413,7 @@ database	func (Query).Where(column string, operator string, value any) Query
 database	func (Query).WhereIn(column string, values ...any) Query
 database	func (Query).WhereInQuery(column string, other Source, selected string, sub Query) Query
 database	func (Repository[T]).Aggregate(ctx context.Context, db Executor, q Query, op string, column string, dest any) error
+database	func (Repository[T]).ChunkByID(ctx context.Context, db Executor, q Query, size int, visit func([]T) (bool, error)) error
 database	func (Repository[T]).Count(ctx context.Context, db Executor, q Query) (int64, error)
 database	func (Repository[T]).CursorPage(ctx context.Context, db Executor, q Query, boundary *Cursor, before bool, limit int) ([]T, bool, error)
 database	func (Repository[T]).Delete(ctx context.Context, db Executor, id any) (int64, error)

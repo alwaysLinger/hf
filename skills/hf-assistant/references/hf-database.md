@@ -12,11 +12,15 @@ Implement HF repository queries, cursor pagination and connection budgets.
 
 4. 局部更新先核对项目是否提供 `UpdateColumnsWhere`。在 `repo.UpdateColumnsWhere(ctx, tx, id, where, changes)` 里用非空的单表 `Where` 或 `WhereIn` 检查租户、未删除状态和预期版本，不能加连接、排序、分页或子查询。租户取自认证身份。按字段权限收集修改，空集跳过，版本由服务端检查范围后递增。仓储不触发模型事件，命中一行后才登记 `tx.AfterCommit`。
 
+5. 单表遍历先确认运行时提供 `Repository.ChunkByID`，调用 `repo.ChunkByID(ctx, db, q, size, visit)`。主键稳定且 `Dest` 首项指向可绑定的主键。批量大小 1 至 1000，查询仅用 `Where`、`WhereIn` 过滤。方法按主键升序读取，回调前保存末行主键。回调返回 `true, nil` 继续，`false, nil` 提前结束，错误向上传递。需要同一快照时显式传入合适隔离级别的事务。
+
 组件创建的 MySQL 读写池使用 `mysql.NopLogger`，握手及后续驱动诊断不写入 stderr。其他池的日志和调用方收到的错误不受影响。记录错误前仍需脱敏。
 
 ## 核验
 
 在目标版本运行 `go doc github.com/hyperf/hf/database.Cursor`，先对照排序值、主键与数据库列类型。
+
+在隔离库准备 ID 为 2、5、9 的三行，每批两行，回调内删除本批。核对第二批仍能读到 9，且三个编号只处理一次。另测首批停止、取消或报错后没有后续查询。
 
 用两个独立连接提交同一版本的修改，预期只有一次写入和一次提交后通知。让另一连接先转移租户或软删除记录，再提交旧请求，预期零行且无通知。回滚不得触发通知。MySQL 默认同值更新也可能返回零行，`clientFoundRows=true` 报告匹配行数，不能只看零行就判定记录不存在。
 

@@ -25,6 +25,20 @@ type Query struct {
 	limit, offset        int
 }
 
+// filtersOnly excludes operations that could change the row set or order
+// outside a single table. An empty query also satisfies this constraint.
+func (q Query) filtersOnly() bool {
+	if q.ordered || q.paged || len(q.joins) != 0 {
+		return false
+	}
+	for _, p := range q.filters {
+		if p.sub != nil {
+			return false
+		}
+	}
+	return true
+}
+
 func (q Query) with(p predicate) Query {
 	q.filters = append(slices.Clip(q.filters), p)
 	return q
