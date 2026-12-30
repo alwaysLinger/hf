@@ -83,7 +83,7 @@ func ConfigProvider() map[string]any {
 	if strings.Count(code, "config.LoadProfile(") != 1 || !bytes.Contains(read("manifest.json"), []byte(`"profile": true`)) {
 		t.Fatal("expected exactly one startup load and the profile declaration")
 	}
-	for _, term := range []string{"provider.Assemble(", secondary, primary, "config.LoadProfile(", "kernel.Build("} {
+	for _, term := range []string{"provider.Assemble(", secondary, primary, "config.LoadProfile(", "kernel.BuildContext(ctx,"} {
 		var found bool
 		_, code, found = strings.Cut(code, term)
 		if !found {
@@ -94,6 +94,8 @@ func ConfigProvider() map[string]any {
 	write("deploy/staging.json", `{"m16":{"label":"from-staging"}}`)
 	write("wired/assembly_test.go", `package wired
 import (
+    "context"
+    "errors"
     "testing"
     "strings"
 )
@@ -112,6 +114,15 @@ func TestAssembly(t *testing.T) {
         t.Fatal("profile did not reach kernel")
     }
     t.Setenv("HF_ENV", "missing")
+    // Cancellation must win before reading a missing profile.
+    ctx, cancel := context.WithCancel(t.Context())
+    cancel()
+    if bad, err := BuildContext(ctx); bad != nil || !errors.Is(err, context.Canceled) {
+        t.Fatal("cancellation lost", err)
+    }
+    if bad, err := BuildContext(nil); bad != nil || err == nil {
+        t.Fatal("missing context accepted")
+    }
     if bad, err := Build(); bad != nil || err == nil || !strings.Contains(err.Error(), "missing.json") {
         t.Fatal("missing profile must fail before kernel startup")
     }

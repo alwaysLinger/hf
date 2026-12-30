@@ -1,15 +1,50 @@
 package main
 
-import(
- "fmt"
- "os"
- "github.com/hyperf/hf/kernel"
- "{{module}}/wired"
+import (
+	"context"
+	"fmt"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/hyperf/hf/kernel"
+	"{{module}}/wired"
 )
 
 //go:generate hf generate .
-func main(){
- app,err:=wired.Build()
- if err==nil{err=kernel.Run(app,os.Args[1:])}
- if err!=nil{fmt.Fprintln(os.Stderr,err);os.Exit(1)}
+func main() {
+	signals := make(chan os.Signal, 2)
+	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
+	defer signal.Stop(signals)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	built := make(chan struct{})
+	go watchSignals(signals, cancel, built)
+
+	app, err := wired.BuildContext(ctx)
+	close(built)
+	if err == nil {
+		err = kernel.RunContext(ctx, app, os.Args[1:], os.Stdout)
+	}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
+
+// Bound startup rollback only. After BuildContext returns the running app
+// owns graceful shutdown. A second signal forces exit during either phase.
+func watchSignals(signals <-chan os.Signal, cancel context.CancelFunc, built <-chan struct{}) {
+	<-signals
+	time.AfterFunc(10*time.Second, func() {
+		select {
+		case <-built:
+		default:
+			os.Exit(124)
+		}
+	})
+	cancel()
+	sig := <-signals
+	os.Exit(128 + int(sig.(syscall.Signal)))
 }

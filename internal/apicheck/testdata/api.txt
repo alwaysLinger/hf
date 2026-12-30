@@ -72,8 +72,13 @@ aop	var ErrMissingResult error
 aop	var ErrNextCalled error
 aop	var ErrNoContext error
 aop	var ErrStarted error
+application	field HTTPTimeouts.Idle time.Duration
+application	field HTTPTimeouts.Read time.Duration
+application	field HTTPTimeouts.Write time.Duration
 application	func Serve(ctx context.Context, ln net.Listener, handler net/http.Handler, closeApp func() error, grace time.Duration) (err error)
+application	func ServeWithTimeouts(ctx context.Context, ln net.Listener, handler net/http.Handler, closeApp func() error, grace time.Duration, timeouts HTTPTimeouts) (err error)
 application	type Drainer interface{Drain(context.Context) error}
+application	type HTTPTimeouts struct
 aspect	field Rule.Advice Around[In, Out]
 aspect	field Rule.Methods []string
 aspect	field Rule.Priority int
@@ -229,6 +234,7 @@ config	func (*OptionsError).GoString() string
 config	func (*OptionsError).Is(target error) bool
 config	func (*Repository).DrainDelay(grace time.Duration) (time.Duration, error)
 config	func (*Repository).Get(key string, fallback any) any
+config	func (*Repository).HTTPTimeouts() (read time.Duration, write time.Duration, idle time.Duration, err error)
 config	func (*Repository).Has(key string) bool
 config	func (*Repository).Set(key string, value any)
 config	func CheckMounts(mounts ...string) error

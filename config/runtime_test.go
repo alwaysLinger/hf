@@ -73,3 +73,42 @@ func TestRuntimeInvalidInputs(t *testing.T) {
 		}
 	}
 }
+
+func TestHTTPTimeouts(t *testing.T) {
+	r := config.New(nil)
+	read, write, idle, err := r.HTTPTimeouts()
+	if err != nil || read != 30*time.Second || write != 60*time.Second || idle != 90*time.Second {
+		t.Fatal(read, write, idle, err)
+	}
+	dir := t.TempDir()
+	putProfile(t, dir, "app", `{"http":{"read_timeout":"1s","write_timeout":"0s","idle_timeout":0}}`)
+	putProfile(t, dir, "local", "{}")
+	values, err := config.LoadProfile(nil, dir, "", func(k string) (string, bool) { return "350ms", k == "HF_CFG__HTTP__READ_TIMEOUT" })
+	if err != nil {
+		t.Fatal(err)
+	}
+	r = config.New(values)
+	read, write, idle, err = r.HTTPTimeouts()
+	if err != nil || read != 350*time.Millisecond || write != 0 || idle != 0 {
+		t.Fatal(read, write, idle, err)
+	}
+	r.Set("http.read_timeout", time.Duration(0))
+	r.Set("http.write_timeout", 2*time.Second)
+	r.Set("http.idle_timeout", "0")
+	read, write, idle, err = r.HTTPTimeouts()
+	if err != nil || read != 0 || write != 2*time.Second || idle != 0 {
+		t.Fatal(read, write, idle, err)
+	}
+	for _, key := range []string{"http.read_timeout", "http.write_timeout", "http.idle_timeout"} {
+		if _, err := config.LoadRuntime(config.New(map[string]any{key: "1s"}), nil); err == nil {
+			t.Error("accepted literal dotted key", key)
+		}
+		for _, v := range []any{nil, "", "private-value", "-1ms", -time.Second, 1, true} {
+			invalid := config.New(nil)
+			invalid.Set(key, v)
+			if _, err := config.LoadRuntime(invalid, nil); err == nil || !strings.Contains(err.Error(), key) || strings.Contains(err.Error(), "private-value") {
+				t.Errorf("key=%s value=%T err=%v", key, v, err)
+			}
+		}
+	}
+}

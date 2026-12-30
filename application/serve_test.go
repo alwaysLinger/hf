@@ -202,3 +202,46 @@ func TestEarlyExit(t *testing.T) {
 		}
 	}
 }
+
+func TestHTTPTimeouts(t *testing.T) {
+	for _, limits := range []application.HTTPTimeouts{{Read: -1}, {Write: -1}, {Idle: -1}} {
+		l := listen(t)
+		released := 0
+		err := application.ServeWithTimeouts(t.Context(), l, http.NotFoundHandler(), func() error { released++; return nil }, time.Second, limits)
+		wait(t, l.closed)
+		if err == nil || released != 1 {
+			t.Fatalf("timeouts=%v err=%v released=%d", limits, err, released)
+		}
+	}
+}
+
+func TestStreamWithoutWriteTimeout(t *testing.T) {
+	l := listen(t)
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	h := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		io.WriteString(w, "first\n")
+		w.(http.Flusher).Flush()
+		time.Sleep(350 * time.Millisecond)
+		io.WriteString(w, "last\n")
+	})
+	done := make(chan error, 1)
+	go func() {
+		limits := application.HTTPTimeouts{Read: 200 * time.Millisecond, Write: 0}
+		done <- application.ServeWithTimeouts(ctx, l, h, nil, time.Second, limits)
+	}()
+	c := request(t, l, "\r\n")
+	res, err := http.ReadResponse(bufio.NewReader(c), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, err := io.ReadAll(res.Body)
+	res.Body.Close()
+	if err != nil || string(body) != "first\nlast\n" {
+		t.Fatalf("stream=%q err=%v", body, err)
+	}
+	cancel()
+	if err := wait(t, done); err != nil {
+		t.Fatal(err)
+	}
+}

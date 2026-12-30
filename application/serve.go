@@ -21,7 +21,21 @@ type Drainer interface {
 // synchronous handler returns. Canceling ctx starts a graceful shutdown. After
 // grace, Serve closes connections and cancels all request contexts. A handler
 // that still refuses to return must be dealt with by the process supervisor.
+// Serve keeps the five-second header timeout and no other I/O deadlines.
 func Serve(ctx context.Context, ln net.Listener, handler http.Handler, closeApp func() error, grace time.Duration) (err error) {
+	return ServeWithTimeouts(ctx, ln, handler, closeApp, grace, HTTPTimeouts{})
+}
+
+// HTTPTimeouts sets network deadlines. Read includes the request headers,
+// Write starts after reading the headers, and Idle limits keep-alive waits.
+// Zero disables that deadline. These limits cannot interrupt a busy handler.
+type HTTPTimeouts struct {
+	Read, Write, Idle time.Duration
+}
+
+// ServeWithTimeouts has the ownership and shutdown behavior of Serve with
+// additional read, write and idle limits. The header timeout remains five seconds.
+func ServeWithTimeouts(ctx context.Context, ln net.Listener, handler http.Handler, closeApp func() error, grace time.Duration, timeouts HTTPTimeouts) (err error) {
 	if closeApp != nil {
 		defer func() { err = errors.Join(err, closeApp()) }()
 	}
@@ -39,6 +53,13 @@ func Serve(ctx context.Context, ln net.Listener, handler http.Handler, closeApp 
 	if ctx == nil || handler == nil || grace <= 0 {
 		return errors.New("application: require context, handler and positive shutdown grace")
 	}
+	if timeouts.Read < 0 || timeouts.Write < 0 || timeouts.Idle < 0 {
+		return errors.New("application: HTTP timeouts must be nonnegative")
+	}
+	if timeouts.Idle == 0 {
+		// net/http interprets zero as a fallback to ReadTimeout.
+		timeouts.Idle = -1
+	}
 	if ctx.Err() != nil {
 		return nil
 	}
@@ -51,6 +72,9 @@ func Serve(ctx context.Context, ln net.Listener, handler http.Handler, closeApp 
 	draining := false
 	srv := &http.Server{
 		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       timeouts.Read,
+		WriteTimeout:      timeouts.Write,
+		IdleTimeout:       timeouts.Idle,
 		BaseContext:       func(net.Listener) context.Context { return requests },
 		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			admission.Lock()

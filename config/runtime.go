@@ -77,7 +77,53 @@ func LoadRuntime(r *Repository, lookup func(string) (string, bool)) (Runtime, er
 	if _, err := r.DrainDelay(grace); err != nil {
 		return Runtime{}, err
 	}
+	if _, _, _, err := r.HTTPTimeouts(); err != nil {
+		return Runtime{}, err
+	}
 	return Runtime{HTTPAddr: addr, MaxJSONBytes: limit, ShutdownGrace: grace}, nil
+}
+
+// HTTPTimeouts reads the managed server's http.read_timeout, write_timeout
+// and idle_timeout. Values are durations. An explicit zero disables a limit.
+func (r *Repository) HTTPTimeouts() (read, write, idle time.Duration, err error) {
+	if r == nil {
+		return 0, 0, 0, errors.New("config: missing repository")
+	}
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	raw, exists := r.root["http"]
+	values, ok := raw.(map[string]any)
+	if exists && !ok {
+		return 0, 0, 0, errors.New("config: http must be an object")
+	}
+	read, write, idle = 30*time.Second, 60*time.Second, 90*time.Second
+	for _, field := range []struct {
+		key string
+		dst *time.Duration
+	}{
+		{"read_timeout", &read}, {"write_timeout", &write}, {"idle_timeout", &idle},
+	} {
+		if _, dotted := r.root["http."+field.key]; dotted {
+			return 0, 0, 0, fmt.Errorf("config: http.%s requires a nested map", field.key)
+		}
+		v, present := values[field.key]
+		if !present {
+			continue
+		}
+		d, valid := v.(time.Duration)
+		switch value := v.(type) {
+		case string:
+			d, err = time.ParseDuration(value)
+			valid = err == nil
+		case int:
+			valid = value == 0
+		}
+		if !valid || d < 0 {
+			return 0, 0, 0, fmt.Errorf("config: http.%s requires a nonnegative duration", field.key)
+		}
+		*field.dst = d
+	}
+	return read, write, idle, nil
 }
 
 // ValidateHTTPAddr checks host and numeric port syntax without a DNS lookup.
