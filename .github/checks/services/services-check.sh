@@ -27,8 +27,8 @@ case ${1:-core} in
     "$HYPERF_PHP_HOME/bin/php" -r 'printf("PHP %s / Swoole %s\n",PHP_VERSION,SWOOLE_VERSION);'
     log=$(mktemp)
     trap 'rm -f "$log"' EXIT
-    M13_PHP=1 go test -race -mod=readonly -count=1 -timeout=60s -v ./rpc -run '^TestHyperfTyped(Pool)?$' | tee "$log"
-    require_passes TestHyperfTyped TestHyperfTypedPool
+    M13_PHP=1 go test -race -mod=readonly -count=1 -timeout=60s -v ./rpc -run '^TestHyperf(Typed(Pool)?|TCPDrain)$' | tee "$log"
+    require_passes TestHyperfTyped TestHyperfTypedPool TestHyperfTCPDrain
     timeout 10s "$HYPERF_PHP_HOME/bin/php" .github/checks/services/retry-budget.php
     ;;
   nacos|consul)

@@ -48,6 +48,7 @@ type Handler func(context.Context, json.RawMessage) (any, error)
 type Server struct {
 	mu       sync.RWMutex
 	routes   map[string]Handler
+	tcpDrain callDrain
 	timeout  time.Duration
 	recorder *telemetry.Recorder
 }
@@ -153,7 +154,13 @@ func invoke(ctx context.Context, call func() (any, error)) (out json.RawMessage,
 	}
 	return buf, nil, false
 }
+
 func (s *Server) Dispatch(parent context.Context, body []byte) (res Reply) {
+	return s.dispatch(parent, body, nil)
+}
+
+// Preserve validation, correlation and telemetry even for a refused TCP call.
+func (s *Server) dispatch(parent context.Context, body []byte, refusal *Error) (res Reply) {
 	res.Version = "2.0"
 	fail := func(code int, msg string) Reply { res.Failure = &Error{Code: code, Message: msg}; return res }
 	if len(body) > MaxBytes {
@@ -234,6 +241,10 @@ func (s *Server) Dispatch(parent context.Context, body []byte) (res Reply) {
 	if len(p) == 0 || p[0] != '[' && p[0] != '{' {
 		return fail(InvalidParams, "Invalid params")
 	}
+	if refusal != nil {
+		res.Failure = refusal
+		return res
+	}
 	ctx, scope := invocation.Begin(ctx, invocation.RPC, method)
 	// Keep the invocation alive through result encoding. Close before the
 	// telemetry defer determines the final outcome. Never expose cleanup errors.
@@ -254,8 +265,12 @@ func (s *Server) Dispatch(parent context.Context, body []byte) (res Reply) {
 	}
 	return res
 }
+
 func (s *Server) Respond(ctx context.Context, body []byte) []byte {
-	reply := s.Dispatch(ctx, body)
+	return encodeReply(s.Dispatch(ctx, body))
+}
+
+func encodeReply(reply Reply) []byte {
 	b, e := json.Marshal(reply)
 	if e == nil && len(b) <= MaxBytes {
 		return b
