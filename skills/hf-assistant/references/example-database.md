@@ -12,7 +12,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/hyperf/hf/data"
+	"github.com/hyperf/hf/data/transaction"
 )
 
 func TestReserve(t *testing.T) {
@@ -21,8 +21,8 @@ func TestReserve(t *testing.T) {
 	defer db.Close()
 	noStock := errors.New("out of stock")
 	sent := 0
-	reserve := func() data.Outcome {
-		return data.Within(ctx, db, func(tx *data.Scope) error {
+	reserve := func() transaction.Outcome {
+		return transaction.Within(ctx, db, func(tx *transaction.Scope) error {
 			result, err := tx.ExecContext(ctx,
 				"UPDATE items SET stock = stock - 1 WHERE id = ? AND stock > 0", 7)
 			if err != nil {
@@ -43,11 +43,11 @@ func TestReserve(t *testing.T) {
 		})
 	}
 	first := reserve()
-	if first.State != data.RolledBack || !errors.Is(first.Err, noStock) || sent != 0 {
+	if first.State != transaction.RolledBack || !errors.Is(first.Err, noStock) || sent != 0 {
 		t.Fatal(first, sent)
 	}
 	second := reserve()
-	if second.State != data.Committed || second.Err != nil || sent != 1 {
+	if second.State != transaction.Committed || second.Err != nil || sent != 1 {
 		t.Fatal(second, sent)
 	}
 }
@@ -73,4 +73,4 @@ func (s *stockStub) ExecContext(context.Context, string, []driver.NamedValue) (d
 go test -count=1 -v -run '^TestReserve$' .
 ```
 
-`TestReserve` 应通过。这里验证事务状态与钩子调用，SQL 语法、锁和持久化仍需用实际[数据库](hf-database.md)验证。回调内只用传入的 `tx`。提交后钩子报错仍可能已提交，遇到 `data.Unknown` 要先[核对写入结果](hf-data-recovery.md)，不要直接重试。
+`TestReserve` 应通过。这里验证事务状态与钩子调用，SQL 语法、锁和持久化仍需用实际[数据库](hf-database.md)验证。回调内只用传入的 `tx`。提交后钩子报错仍可能已提交，遇到 `transaction.Unknown` 要先[核对写入结果](hf-data-recovery.md)，不要直接重试。

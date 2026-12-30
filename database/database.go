@@ -10,7 +10,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/hyperf/hf/data"
+	"github.com/hyperf/hf/data/transaction"
 	"github.com/hyperf/hf/internal/sqlparam"
 )
 
@@ -25,11 +25,11 @@ func New(db *sql.DB) (*Database, error) {
 }
 
 // Within reuses the kernel's savepoint and after-commit semantics.
-func (d *Database) Within(ctx context.Context, fn func(*data.Scope) error) data.Outcome {
-	return data.Within(ctx, d.DB, fn)
+func (d *Database) Within(ctx context.Context, fn func(*transaction.Scope) error) transaction.Outcome {
+	return transaction.Within(ctx, d.DB, fn)
 }
 
-// Executor is implemented by *sql.DB, *sql.Tx, *sql.Conn and *data.Scope.
+// Executor is implemented by *sql.DB, *sql.Tx, *sql.Conn and *transaction.Scope.
 type Executor interface {
 	ExecContext(context.Context, string, ...any) (sql.Result, error)
 	QueryContext(context.Context, string, ...any) (*sql.Rows, error)

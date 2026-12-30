@@ -13,7 +13,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/go-sql-driver/mysql"
-	"github.com/hyperf/hf/data"
+	"github.com/hyperf/hf/data/transaction"
 	"github.com/hyperf/hf/database"
 	"github.com/hyperf/hf/orm"
 	"github.com/hyperf/hf/telemetry"
@@ -102,16 +102,16 @@ func (c *Catalog) Put(ctx context.Context, item Item) (bool, error) {
 		return false, ErrInvalid
 	}
 	return telemetry.Measure(ctx, c.rec, "sql", "catalog.put", func(ctx context.Context) (bool, error) {
-		outcome := data.Within(ctx, c.db, func(s *data.Scope) error {
+		outcome := transaction.Within(ctx, c.db, func(s *transaction.Scope) error {
 			return c.model.Create(ctx, s, row{id, item.Name})
 		})
-		if outcome.State == data.Committed {
+		if outcome.State == transaction.Committed {
 			return true, outcome.Err
 		}
 		// Only a confirmed rollback after MySQL duplicate key permits a
 		// replay check. Always compare with the authoritative row.
 		var dup *mysql.MySQLError
-		if outcome.State != data.RolledBack || !errors.As(outcome.Err, &dup) || dup.Number != 1062 {
+		if outcome.State != transaction.RolledBack || !errors.As(outcome.Err, &dup) || dup.Number != 1062 {
 			return false, outcome.Err
 		}
 		prev, err := c.model.Find(ctx, c.db, id)

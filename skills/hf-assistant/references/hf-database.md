@@ -8,7 +8,7 @@ Implement HF repository queries, cursor pagination and connection budgets.
 
 1. 应用注册实际驱动。`database.NewRepository` 默认 MySQL，PostgreSQL、SQLite、SQL Server 用 `database.NewRepositoryFor` 配方言，核实列范围。按所有副本、读写池与部署重叠期分配连接，`database.ConfigurePool` 后观察 `db.Stats()`。
 2. MySQL 组件的 `database.read_addrs` 用逗号分读池，池内用 `|` 分隔共享连接额度的候选。副本可互换时，用 `round_robin(a:3306|b:3306)` 按新建物理连接轮换首选端点。复用连接不轮换，未启用轮换的读池和写池仍按序回退。GTID 定位要求每池固定一个实例。
-3. `q = q.Where("tenant_id", "=", tenant)` 用映射列与参数。`data.Within` 内只用传入的 tx，勿再向池借连接。检查 `Scan` 与 `Rows.Err()` 并返回意外错误，驱动可能到读取结果时才报告失败。`Paginate` 的总数和列表分两次查询，严格一致需同一快照。
+3. `q = q.Where("tenant_id", "=", tenant)` 用映射列与参数。`transaction.Within` 内只用传入的 tx，勿再向池借连接。检查 `Scan` 与 `Rows.Err()` 并返回意外错误，驱动可能到读取结果时才报告失败。`Paginate` 的总数和列表分两次查询，严格一致需同一快照。
 
 4. 局部更新先核对项目是否提供 `UpdateColumnsWhere`。在 `repo.UpdateColumnsWhere(ctx, tx, id, where, changes)` 里用非空的单表 `Where` 或 `WhereIn` 检查租户、未删除状态和预期版本，不能加连接、排序、分页或子查询。租户取自认证身份。按字段权限收集修改，空集跳过，版本由服务端检查范围后递增。仓储不触发模型事件，命中一行后才登记 `tx.AfterCommit`。进程退出后仍须补发的消息改用[事务 Outbox](hf-queue.md)，在同一个 MySQL 事务内调用 `outbox.Enqueue(ctx, tx, msg)`，将错误返回给事务。
 
@@ -19,6 +19,8 @@ Implement HF repository queries, cursor pagination and connection budgets.
 组件创建的 MySQL 读写池使用 `mysql.NopLogger`，握手及后续驱动诊断不写入 stderr。其他池的日志和调用方收到的错误不受影响。记录错误前仍需脱敏。
 
 需要单独撤销一批写入时，用 `tx.Nested(ctx, fn)`，SQL Server 用 `tx.NestedSQLServer(ctx, fn)`。让内层返回错误，局部回滚和保存点清理均成功后，外层才可处理预期冲突。保存点失效或检测到整笔回滚时，立即把错误返回给外层，按[事务结果对账](hf-data-recovery.md)。不要换用连接池补写。
+
+只需通用事务时使用 `github.com/hyperf/hf/data/transaction`。该包不注册驱动，按需显式导入，核对 `sql.Drivers()` 和 `go list -deps .`。完整模块的旧 `data` 入口仍会引入 MySQL 和 Redis。原类型别名可继续使用，反射的声明包路径已变化。
 
 ## 核验
 

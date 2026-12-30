@@ -9,7 +9,7 @@ import (
 	"math"
 	"slices"
 
-	"github.com/hyperf/hf/data"
+	"github.com/hyperf/hf/data/transaction"
 )
 
 // Factory is an immutable recipe. Its callbacks must be safe for the way the
@@ -56,8 +56,8 @@ func (f Factory[T]) MakeMany(first uint64, n int) ([]T, error) {
 	return rows, nil
 }
 
-// Savepoint is a bound data.Scope.Nested or data.Scope.NestedSQLServer method.
-type Savepoint func(context.Context, func(*data.Scope) error) error
+// Savepoint is a bound transaction.Scope.Nested or transaction.Scope.NestedSQLServer method.
+type Savepoint func(context.Context, func(*transaction.Scope) error) error
 
 // RowError identifies the one-based batch position where CreateMany stopped.
 // Err is the writer's error or cancellation detected before writing that row.
@@ -74,7 +74,7 @@ func (e *RowError) Unwrap() error { return e.Err }
 // the row loop have no row number. The caller owns the outer transaction and
 // must inspect its outcome. No writes are retried.
 func CreateMany[T any](ctx context.Context, save Savepoint, rows []T,
-	create func(context.Context, *data.Scope, T) error) error {
+	create func(context.Context, *transaction.Scope, T) error) error {
 	if len(rows) == 0 {
 		return nil
 	}
@@ -84,7 +84,7 @@ func CreateMany[T any](ctx context.Context, save Savepoint, rows []T,
 	if save == nil || create == nil {
 		return errors.New("factory: savepoint and writer required")
 	}
-	return save(ctx, func(tx *data.Scope) error {
+	return save(ctx, func(tx *transaction.Scope) error {
 		for i, row := range rows {
 			err := ctx.Err()
 			if err == nil {

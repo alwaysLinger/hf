@@ -10,7 +10,7 @@ import (
 	"regexp"
 	"strconv"
 
-	"github.com/hyperf/hf/data"
+	"github.com/hyperf/hf/data/transaction"
 	"github.com/hyperf/hf/database"
 )
 
@@ -123,7 +123,7 @@ type pending struct{ id, key string }
 
 // Enqueue must be called inside the mutation's Scope. Propagate errors to
 // abort that transaction. Cache deletion is attempted only after commit.
-func (q *Invalidations) Enqueue(ctx context.Context, tx *data.Scope, key string) error {
+func (q *Invalidations) Enqueue(ctx context.Context, tx *transaction.Scope, key string) error {
 	if tx == nil || key == "" || len(key) > 512 {
 		return errors.New("modelcache: expected transaction and 1-512 byte key")
 	}

@@ -45,9 +45,12 @@ func public(u unit, prefix string) bool {
 	return true
 }
 
-func signatures(pkg *types.Package, prefix string) []string {
+func signatures(pkg *types.Package, prefix string, homes map[*types.Package]*types.Package) []string {
 	var lines []string
 	qual := func(p *types.Package) string {
+		if home := homes[p]; home != nil {
+			p = home
+		}
 		if p == pkg {
 			return ""
 		}
@@ -64,8 +67,8 @@ func signatures(pkg *types.Package, prefix string) []string {
 		case *types.Const:
 			text += " = " + x.Val().ExactString()
 		case *types.TypeName:
-			if !x.IsAlias() {
-				t := x.Type().(*types.Named)
+			t, named := types.Unalias(x.Type()).(*types.Named)
+			if !x.IsAlias() || (named && t.Obj().Name() == name && homes[t.Obj().Pkg()] == pkg) {
 				var params []string
 				for i := 0; i < t.TypeParams().Len(); i++ {
 					param := t.TypeParams().At(i)

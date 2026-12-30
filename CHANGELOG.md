@@ -4,6 +4,7 @@
 
 以下功能需要使用当前主线源码，未包含在 `v0.1.0-beta.1` 候选包内。
 
+- 事务、保存点和提交回调可直接使用 [data/transaction](https://github.com/hyperf/hf-docs/blob/main/data/database.md#选择事务包与驱动)，由应用选择驱动。旧 data 调用继续兼容，依赖反射类型名的应用需核对声明路径。 HF Skills 1.2.39 同步更新。
 - 内置事件分发器支持[按需构造事件](https://github.com/hyperf/hf-docs/blob/main/core/events.md#按需构造事件)。没有响应监听器时跳过正文副本，保留各阶段的快照隔离、首次分发冻结和第三方总线行为。 HF Skills 1.2.38 同步更新。
 - HTTP 异常处理完成后，按最终响应和原始原因分别[核对告警与操作失败](https://github.com/hyperf/hf-docs/blob/main/services/observability.md#核对-http-告警与失败数)。普通业务 4xx 不再作为服务端故障上报，超时单列，响应监听失败日志不再输出原始错误。 HF Skills 1.2.37 同步更新。
 - 单实例和组注册可显式选择相同的[回执丢失处理策略](https://github.com/hyperf/hf-docs/blob/main/services/discovery.md#核对丢失的注册回执)。按归属回收时只清理匹配的标记，回读失败可重试。心跳停止时保留与取消同时出现的错误。 HF Skills 1.2.36 同步更新。
