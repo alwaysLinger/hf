@@ -147,9 +147,16 @@ func run(args []string) error {
 		e.SetIndent("", "  ")
 		return e.Encode(p)
 	}
+	warnBindings(p)
 	fmt.Printf("%s: %d declarations, %d constructors\n", dir, len(p.Entries), len(p.Construction))
 	return nil
 }
+func warnBindings(plan *compiler.Plan) {
+	for _, warning := range plan.Warnings {
+		fmt.Fprintln(os.Stderr, "warning:", warning)
+	}
+}
+
 func main() {
 	var err error
 	if len(os.Args) >= 2 && os.Args[0] == compilerArg0 {

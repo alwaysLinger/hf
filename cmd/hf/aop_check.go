@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	internalaop "github.com/hyperf/hf/internal/aop"
+	"github.com/hyperf/hf/internal/compiler"
 	"github.com/hyperf/hf/weaving"
 )
 
@@ -104,20 +105,24 @@ func (r *aopCheckReport) inspect() error {
 	}
 	// Do not request export data until the wrappers are checked. Missing or
 	// obsolete methods can prevent compilation of the entire application.
-	out, err := goOutput(".", "list", "-e", "-json=Dir,ImportPath,Module,GoFiles,CgoFiles,Error", "--", r.Pattern)
+	out, err := goOutput(".", "list", "-e", "-deps", "-json=Dir,ImportPath,Module,GoFiles,CgoFiles,DepOnly,Error", "--", r.Pattern)
 	if err != nil {
 		return err
 	}
+	var units []compiler.SourcePackage
 	dec := json.NewDecoder(bytes.NewReader(out))
 	for dec.More() {
 		var pkg struct {
-			Dir, ImportPath   string
-			Module            *struct{ Main bool }
-			GoFiles, CgoFiles []string
-			Error             *struct{ Pos, Err string }
+			compiler.SourcePackage
+			DepOnly bool
+			Error   *struct{ Pos, Err string }
 		}
 		if err := dec.Decode(&pkg); err != nil {
 			return err
+		}
+		units = append(units, pkg.SourcePackage)
+		if pkg.DepOnly {
+			continue
 		}
 		if pkg.Error != nil {
 			// A renamed package or damaged generated header can itself cause
@@ -140,7 +145,7 @@ func (r *aopCheckReport) inspect() error {
 			return err
 		}
 		// Include cgo input when looking for unsupported weave declarations.
-		info, err := weaving.Inspect(pkg.Dir, append(pkg.GoFiles, pkg.CgoFiles...))
+		info, err := weaving.Inspect(pkg.Dir, pkg.Files())
 		if err != nil {
 			r.problem("weave_error", fmt.Sprintf("%s: %v", pkg.ImportPath, err))
 			continue
@@ -169,6 +174,17 @@ func (r *aopCheckReport) inspect() error {
 	}
 	if !r.OK {
 		return nil
+	}
+	unwoven, err := compiler.ComponentBindings(cwd, units)
+	if err != nil {
+		return err
+	}
+	for _, b := range unwoven {
+		if b.Required || r.Strict {
+			r.problem("dependency_binding", b.Message)
+		} else {
+			r.Diagnostics = append(r.Diagnostics, aopDiagnostic{"warning", "dependency_binding", b.Message})
+		}
 	}
 	hooks, err := internalaop.Bindings(cwd, nil, r.Pattern)
 	if err != nil {
@@ -211,7 +227,7 @@ func (r *aopCheckReport) text() string {
 	}
 	if !r.CompileChecked {
 		fmt.Fprintln(&out, "Compile-time analysis incomplete. Resolve the errors and rerun hf aop check.")
-	} else if len(r.Compile) == 0 && len(r.Weave) == 0 {
+	} else if len(r.Compile) == 0 && len(r.Weave) == 0 && len(r.Diagnostics) == 0 {
 		fmt.Fprintln(&out, "No AOP bindings in the selected source files.")
 	}
 	for _, b := range r.Compile {

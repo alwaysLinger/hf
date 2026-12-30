@@ -349,7 +349,7 @@ func (u *unit) checkBody(fn *ast.FuncDecl) error {
 func (u *unit) directives(group *ast.CommentGroup, t *target) ([]hook, error) {
 	var hooks []hook
 	for _, comment := range group.List {
-		text, ok := strings.CutPrefix(comment.Text, "//hyperf:")
+		text, ok := strings.CutPrefix(comment.Text, aopcomments.Prefix)
 		if !ok {
 			continue
 		}

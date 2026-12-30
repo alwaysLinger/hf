@@ -324,6 +324,23 @@ func moduleRoot(t *testing.T, src string) string {
 	return root
 }
 
+func TestWorkspaceOwnership(t *testing.T) {
+	parent := moduleRoot(t, filepath.Join(t.TempDir(), "input.go"))
+	child := filepath.Join(parent, "app")
+	sub := filepath.Join(child, "modules")
+	if err := os.MkdirAll(sub, 0700); err != nil {
+		t.Fatal(err)
+	}
+	moduleRoot(t, filepath.Join(child, "input.go"))
+	if OwnsDir(parent, sub) || OwnsDir(child, parent) || !OwnsDir(child, sub) {
+		t.Fatal("workspace modules must own only their own targets")
+	}
+}
+
+func TestMalformedSnapshot(t *testing.T) {
+	badSource(t, "", "package sample\n//hyperf:aop:generated:begin\n", "malformed AOP snapshot")
+}
+
 func TestBeforeNeedsNoRuntime(t *testing.T) {
 	const data = `package rename
 type service struct{}

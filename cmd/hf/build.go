@@ -54,6 +54,9 @@ func (o *projectOutput) build(args []string) error {
 	if err != nil {
 		return err
 	}
+	if o.text != io.Discard {
+		warnBindings(plan)
+	}
 	stage, err := os.MkdirTemp(root, ".hf-build-*")
 	if err != nil {
 		return err

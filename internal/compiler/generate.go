@@ -5,10 +5,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/hyperf/hf/weaving"
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/hyperf/hf/internal/aopcomments"
+	"github.com/hyperf/hf/weaving"
 )
 
 // ErrStaleAssembly lets callers suggest regeneration without parsing file names.
@@ -139,13 +141,14 @@ func Generate(root string, check bool) (plan *Plan, err error) {
 	for _, u := range units {
 		path := filepath.Join(u.Dir, "zz_hyperf_weave.gen.go")
 		active := false
-		for _, file := range u.GoFiles {
+		for _, file := range u.Files() {
 			b, e := os.ReadFile(filepath.Join(u.Dir, file))
 			if e != nil {
 				return nil, e
 			}
-			if bytes.Contains(b, []byte("//hyperf:weave")) {
+			if aopcomments.HasDirective(b, "weave") {
 				active = true
+				break
 			}
 		}
 		orig, readErr := os.ReadFile(path)

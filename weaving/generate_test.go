@@ -70,6 +70,7 @@ func TestOutputOwnership(t *testing.T) {
 		t.Fatal(err)
 	}
 	orig := output(t, dir)
+	write(t, dir, "service.go", strings.Replace(valid, "//hyperf:weave", "//hyperf: weave", 1))
 	if err := Generate(dir, false); err != nil || output(t, dir) != orig {
 		t.Fatalf("unstable output: %v", err)
 	}

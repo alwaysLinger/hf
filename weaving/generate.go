@@ -15,6 +15,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/hyperf/hf/internal/aopcomments"
 )
 
 const (
@@ -205,18 +207,25 @@ func (u *unit) collect(f *ast.File) error {
 			attached[fn.Doc] = fn
 		}
 	}
+	ignored, err := aopcomments.Filter(f)
+	if err != nil {
+		return err
+	}
 	for _, group := range f.Comments {
+		if ignored[group.List[0]] {
+			continue
+		}
 		fn := attached[group]
 		for _, c := range group.List {
-			if !strings.HasPrefix(c.Text, marker) {
+			fields := aopcomments.Fields(c.Text)
+			if len(fields) == 0 || fields[0] != "weave" {
 				continue
 			}
 			pos := u.fset.Position(c.Pos())
 			if fn == nil || fn.Recv == nil || fn.Body == nil || fn.Name.IsExported() || fn.Name.Name == "_" {
 				return fmt.Errorf("%s: %s needs one private method body", pos, marker)
 			}
-			fields := strings.Fields(c.Text)
-			if len(fields) > 1 && fields[0] == marker && fields[1] == "rule" {
+			if len(fields) > 1 && fields[1] == "rule" {
 				rule, err := parseRule(fn, fields[2:])
 				if err != nil {
 					return fmt.Errorf("%s: %w", pos, err)
@@ -237,7 +246,7 @@ func (u *unit) collect(f *ast.File) error {
 }
 
 func parseTarget(fn *ast.FuncDecl, fields []string) (target, error) {
-	if len(fields) < 3 || fields[0] != marker || !token.IsIdentifier(fields[1]) || !token.IsExported(fields[1]) {
+	if len(fields) < 3 || !token.IsIdentifier(fields[1]) || !token.IsExported(fields[1]) {
 		return target{}, fmt.Errorf("expected %s PublicMethod rules or PublicMethod [once] [self.]advice:priority [...]", marker)
 	}
 	t := target{method: fn, public: fields[1]}

@@ -17,11 +17,16 @@ import (
 	"text/tabwriter"
 )
 
+type listedModule struct {
+	Dir  string
+	Main bool
+}
+
 type listedPackage struct {
 	Dir, ImportPath, Export                     string
 	GoFiles, CgoFiles, CompiledGoFiles, Imports []string
 	DepOnly                                     bool
-	Module                                      *struct{ Main bool }
+	Module                                      *listedModule
 }
 
 // Query the active build, respecting file suffixes, build constraints and
@@ -86,11 +91,19 @@ func inspectPlans(dir string, flags []string, patterns ...string) ([]plan, error
 	return plansFor(dir, flags, pkgs)
 }
 func plansFor(dir string, flags []string, pkgs []listedPackage) ([]plan, error) {
+	return selectedPlans(dir, flags, pkgs, func(p listedPackage) bool {
+		// Keep explicit workspace inspections. A dependency of the selected
+		// package is woven only when owned by the launching module.
+		return p.Module != nil && p.Module.Main && (!p.DepOnly || OwnsDir(p.Module.Dir, dir))
+	})
+}
+
+func selectedPlans(dir string, flags []string, pkgs []listedPackage, selected func(listedPackage) bool) ([]plan, error) {
 	index := newDependencies(token.NewFileSet(), make(map[string]string), nil)
 	index.add(pkgs)
 	var plans []plan
 	for _, pkg := range pkgs {
-		if pkg.Module == nil || !pkg.Module.Main {
+		if !selected(pkg) {
 			continue
 		}
 		files, err := pkg.sources()
@@ -169,6 +182,27 @@ func Bindings(dir string, flags []string, patterns ...string) ([]Binding, error)
 	if err != nil {
 		return nil, err
 	}
+	return bindings(plans)
+}
+
+// ComponentBindings resolves the named components as targets for diagnostics.
+// Dependencies still supply types and advice without becoming targets themselves.
+func ComponentBindings(dir string, names []string) ([]Binding, error) {
+	if len(names) == 0 {
+		return nil, nil
+	}
+	pkgs, err := listPackages(dir, nil, names...)
+	if err != nil {
+		return nil, err
+	}
+	plans, err := selectedPlans(dir, nil, pkgs, func(p listedPackage) bool { return !p.DepOnly })
+	if err != nil {
+		return nil, err
+	}
+	return bindings(plans)
+}
+
+func bindings(plans []plan) ([]Binding, error) {
 	var rows []Binding
 	for _, p := range plans {
 		for _, t := range p.targets {
