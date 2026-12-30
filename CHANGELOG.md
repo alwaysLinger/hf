@@ -4,6 +4,7 @@
 
 以下功能需要使用当前主线源码，未包含在 `v0.1.0-beta.1` 候选包内。
 
+- 框架源码的[竞态检查](https://github.com/hyperf/hf-docs/blob/main/core/support.md#核对框架源码的竞态检查结果)分别核对顶层用例和必跑子例的真实执行结果，缺失、跳过、构建失败与业务失败分开记录。离线检查也会对照当前源码中的注解装配位置。 HF Skills 1.2.40 同步更新。
 - 事务、保存点和提交回调可直接使用 [data/transaction](https://github.com/hyperf/hf-docs/blob/main/data/database.md#选择事务包与驱动)，由应用选择驱动。旧 data 调用继续兼容，依赖反射类型名的应用需核对声明路径。 HF Skills 1.2.39 同步更新。
 - 内置事件分发器支持[按需构造事件](https://github.com/hyperf/hf-docs/blob/main/core/events.md#按需构造事件)。没有响应监听器时跳过正文副本，保留各阶段的快照隔离、首次分发冻结和第三方总线行为。 HF Skills 1.2.38 同步更新。
 - HTTP 异常处理完成后，按最终响应和原始原因分别[核对告警与操作失败](https://github.com/hyperf/hf-docs/blob/main/services/observability.md#核对-http-告警与失败数)。普通业务 4xx 不再作为服务端故障上报，超时单列，响应监听失败日志不再输出原始错误。 HF Skills 1.2.37 同步更新。

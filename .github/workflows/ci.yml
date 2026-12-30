@@ -18,7 +18,7 @@ permissions:
   contents: read
 
 env:
-  HF_DOCS_SHA: 4689ad50ec170a676e95ffd5e89474a1a809e465
+  HF_DOCS_SHA: ef9b54197d369d1306b16950d5461a4480395997
 
 concurrency:
   # A later docs-only push must not replace a pending code run for main.

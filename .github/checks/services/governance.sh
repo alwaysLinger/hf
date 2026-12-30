@@ -21,11 +21,6 @@ case "${1:-core}" in
     ;;
   *) echo 'usage: governance.sh core|live' >&2; exit 2 ;;
 esac
-log=$(mktemp)
-trap 'rm -f "$log"' EXIT
 pattern=$(IFS='|'; echo "${tests[*]}")
-go test -mod=readonly -race -count=1 -timeout=90s -v -run "^($pattern)$" "${packages[@]}" | tee "$log"
-if grep -Eq "^[[:space:]]*--- SKIP:" "$log"; then echo "skipped governance check" >&2; exit 1; fi
-for name in "${tests[@]}"; do
-  grep -qF -- "--- PASS: $name (" "$log" || { echo "missing pass: $name" >&2; exit 1; }
-done
+go test -mod=readonly -race -count=1 -timeout=90s -json -run "^($pattern)$" "${packages[@]}" | \
+  python3 -B .github/checks/core/support.py --verify-selected "${tests[@]}"
