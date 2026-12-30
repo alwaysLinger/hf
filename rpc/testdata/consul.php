@@ -62,7 +62,20 @@ function consume(Container $container, string $name): void
         } catch (RequestException $e) {
             check($e->getCode() === 404 && $e->getMessage() === 'Order missing', 'unexpected business error');
         }
-        report(['node' => $node, 'port' => $nodes[0]->port, 'ids' => $ids->values]);
+        $report = ['node' => $node, 'port' => $nodes[0]->port];
+        if ($node === 'A') {
+            // The parent keeps A registered until we report this last call.
+            $context->setData(['request_id' => 'php-A-drain']);
+            try {
+                $client->quote(ORDER_ID, AMOUNT);
+                throw new RuntimeException('draining A accepted a new quote');
+            } catch (RequestException $e) {
+                check($e->getCode() === 0 && $e->getMessage() === 'Invalid response.', 'unexpected HTTP drain error');
+                $report['drainError'] = $e::class;
+                $report['drainCode'] = $e->getCode();
+            }
+        }
+        report($report + ['ids' => $ids->values]);
     }
 }
 
