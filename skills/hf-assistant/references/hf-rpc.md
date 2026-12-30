@@ -17,6 +17,8 @@ Generate HF JSON-RPC methods and verify HTTP, TCP and multiplexed framing.
 8. 对独立的 `multiplex.default` 监听器调用 `server.BeginDrain()`。所有连接上后续通过格式校验的调用默认收到 `-32002`，可用 `ProtocolErrors` 映射。心跳继续。重复调用返回同一通道，在所有已接纳调用的响应写完或放弃后关闭。它不保证对端已收到响应，处理器中不要等待自身完成。
 9. 顺序 TCP 的 PHP 客户端用 `jsonrpc-tcp-length-check`，按手册配置四字节大端长度前缀。对 `*rpc.Server` 调用 `BeginTCPDrain()`，只影响该实例的 `ServeTCP`。每帧读完才决定是否接纳。空闲连接和半帧不阻塞完成信号，已接纳帧的写入完成或放弃后再关闭通道。
 
+HTTP JSON-RPC 发出请求前的本地错误不表示服务恢复，选址失败即使返回 `rpc.HTTPError(503)` 也不自动重试。区分调用方主动取消与传输中的超时，按 [hf-governance](hf-governance.md) 核对半开探测。
+
 ## 核验
 
 在目标版本运行 `go doc github.com/hyperf/hf/rpc.Invoke`，核对请求与响应类型参数及幂等标记。需要节点反馈时另查 `go doc github.com/hyperf/hf/rpc.InvokeWithPool`，旧版随附框架可能没有此入口。
