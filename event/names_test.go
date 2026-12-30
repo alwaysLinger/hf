@@ -3,6 +3,7 @@ package event_test
 import (
 	"context"
 	"errors"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -68,6 +69,58 @@ func TestNamedIndependentSnapshots(t *testing.T) {
 	}
 	if err := d.Dispatch(ctx, "draft", nil); err != failure {
 		t.Fatalf("got %v, want original error", err)
+	}
+}
+
+func TestNamedBinding(t *testing.T) {
+	ctx := t.Context()
+	d := named(t, map[string][]string{"paid": {"order"}, "draft": {"order"}})
+	if err := d.Dispatch(ctx, "paid", nil); err != nil {
+		t.Fatal(err)
+	}
+	finish, err := d.BeginBinding()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := d.BeginBinding(); err == nil {
+		t.Fatal("overlapping bindings accepted")
+	}
+	unexpected := func(context.Context, any) error { return errors.New("partial registration") }
+	for _, name := range []string{"paid", "order"} {
+		err := d.On(name, 0, unexpected)
+		if err == nil || !strings.Contains(err.Error(), name) || !strings.Contains(err.Error(), "paid") {
+			t.Fatalf("missing registration or frozen target %q: %v", name, err)
+		}
+	}
+	if err := d.Dispatch(ctx, "draft", nil); err == nil {
+		t.Fatal("dispatch succeeded during binding")
+	}
+	calls := 0
+	registerName(t, d, "draft", 0, func(context.Context, any) error { calls++; return nil })
+	finish()
+
+	// A deferred cleanup from the first assembly cannot unlock another one.
+	next, err := d.BeginBinding()
+	if err != nil {
+		t.Fatal(err)
+	}
+	finish()
+	if err := d.Dispatch(ctx, "draft", nil); err == nil {
+		t.Fatal("previous finish released a different binding")
+	}
+	next()
+	for _, name := range []string{"paid", "draft", "order"} {
+		if err := d.Dispatch(ctx, name, nil); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+	}
+	if calls != 1 {
+		t.Fatalf("draft listener ran %d times", calls)
+	}
+	// Late registration outside binding keeps the standalone cache contract.
+	registerName(t, d, "order", 0, unexpected)
+	if err := d.Dispatch(ctx, "draft", nil); err != nil || calls != 2 {
+		t.Fatal(err, calls)
 	}
 }
 

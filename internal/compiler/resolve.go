@@ -24,7 +24,7 @@ func (e *MissingBindingError) Error() string {
 
 func wrapped(t types.Type, name string) (types.Type, bool) {
 	if ptr, ok := types.Unalias(t).(*types.Pointer); ok {
-		if n, ok := ptr.Elem().(*types.Named); ok && n.Obj().Pkg() != nil && n.Obj().Pkg().Path() == core+"di" && n.Obj().Name() == name && n.TypeArgs().Len() == 1 {
+		if n, ok := types.Unalias(ptr.Elem()).(*types.Named); ok && n.Obj().Pkg() != nil && n.Obj().Pkg().Path() == core+"di" && n.Obj().Name() == name && n.TypeArgs().Len() == 1 {
 			return n.TypeArgs().At(0), true
 		}
 	}
@@ -232,19 +232,27 @@ func (p *Plan) addDependency(a *item, typ types.Type, field string) error {
 	}
 	dep, err := p.selectService(typ, loc)
 	inScope := false
-	// An exact scoped service may only be unwrapped while handling a
-	// request, command, RPC or job. Singletons can explicitly inject *di.Scoped[T].
-	if _, missing := err.(*MissingBindingError); missing {
+	// At call sites, an exact scoped match competes with a shared service
+	// even if one has higher priority. Startup never unwraps a scoped service.
+	call := a.Kind == "command" || a.Kind == "route" || a.Kind == "job" || a.Kind == "rpc"
+	if _, missing := err.(*MissingBindingError); missing || (call && err == nil) {
 		for _, candidate := range p.providers {
 			if !candidate.Scoped || !types.Identical(typ, candidate.typ) {
 				continue
 			}
-			switch a.Kind {
-			case "command", "route", "job", "rpc":
-				dep, err, inScope = candidate, nil, true
-			default:
+			if !call {
 				return fmt.Errorf("%s: cannot capture scoped %s at startup, inject *di.Scoped[T]", loc, key(typ))
 			}
+			if !missing {
+				_, scoped := wrapped(typ, "Scoped")
+				_, lazy := wrapped(typ, "Lazy")
+				if scoped || lazy {
+					break // An explicitly requested wrapper already resolved.
+				}
+				return fmt.Errorf("%s: %s: ambiguous lifetime for %s: shared %s (%s) and scoped %s (%s); inject *di.Scoped[T] or use a distinct shared type",
+					loc, a.Symbol, label, dep.Symbol, dep.Source, candidate.Symbol, candidate.Source)
+			}
+			dep, err, inScope = candidate, nil, true
 			break
 		}
 	}

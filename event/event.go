@@ -5,6 +5,7 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"sync"
 )
@@ -31,8 +32,9 @@ type queue struct {
 // Dispatcher is safe for concurrent use. Its zero value is ready to use.
 // Listeners and their payloads must handle any concurrent access themselves.
 type Dispatcher struct {
-	mu     sync.Mutex
-	queues map[string]*queue
+	mu      sync.Mutex
+	queues  map[string]*queue
+	binding bool
 }
 
 // New returns an empty dispatcher.
@@ -53,7 +55,12 @@ func (d *Dispatcher) queueFor(name string) *queue {
 // order. As with Hyperf's cache for named classes, registering after the first
 // Dispatch for this name succeeds but does not change that name's queue.
 func (d *Dispatcher) On(name string, priority int, listener Listener) error {
-	if name == "" {
+	return d.on([]string{name}, priority, listener)
+}
+
+// names starts with the registered name, followed by its concrete matches.
+func (d *Dispatcher) on(names []string, priority int, listener Listener) error {
+	if names[0] == "" {
 		return errors.New("event: empty name")
 	}
 	if listener == nil {
@@ -61,16 +68,30 @@ func (d *Dispatcher) On(name string, priority int, listener Listener) error {
 	}
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	q := d.queueFor(name)
-	if !q.frozen {
-		q.entries = append(q.entries, registration{priority, listener})
+	if d.binding {
+		// A bus supplied by the caller may already have immutable snapshots.
+		// Validate every target before changing any of the matching queues.
+		for _, name := range names {
+			if q := d.queues[name]; q != nil && q.frozen {
+				return fmt.Errorf("event: cannot bind %q: %q was already dispatched", names[0], name)
+			}
+		}
+	}
+	for _, name := range names {
+		q := d.queueFor(name)
+		if !q.frozen {
+			q.entries = append(q.entries, registration{priority, listener})
+		}
 	}
 	return nil
 }
 
-func (d *Dispatcher) snapshot(name string) []registration {
+func (d *Dispatcher) snapshot(name string) ([]registration, error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
+	if d.binding {
+		return nil, fmt.Errorf("event: cannot dispatch %q before listener binding completes", name)
+	}
 	q := d.queueFor(name)
 	if !q.frozen {
 		slices.SortStableFunc(q.entries, func(a, b registration) int {
@@ -78,7 +99,7 @@ func (d *Dispatcher) snapshot(name string) []registration {
 		})
 		q.frozen = true
 	}
-	return q.entries
+	return q.entries, nil
 }
 
 // Dispatch calls each listener synchronously without holding the registry lock.
@@ -87,8 +108,12 @@ func (d *Dispatcher) Dispatch(ctx context.Context, name string, payload any) err
 	if name == "" {
 		return errors.New("event: empty name")
 	}
+	entries, err := d.snapshot(name)
+	if err != nil {
+		return err
+	}
 	stop, _ := payload.(Stoppable)
-	for _, entry := range d.snapshot(name) {
+	for _, entry := range entries {
 		if err := entry.listener(ctx, payload); err != nil {
 			return err
 		}

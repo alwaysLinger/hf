@@ -64,6 +64,8 @@ func Build(cfg *config.Repository, bus *event.NamedDispatcher, services []di.Pro
 
 // BuildContext validates configuration before acquiring dependencies, binds
 // routes and listeners, dispatches Boot, then starts registered components.
+// Constructors and bind may register listeners but cannot dispatch on bus.
+// Publish from Boot or a Start hook once the listeners are ready.
 // The startup context does not control the lifetime of a successful App.
 func BuildContext(ctx context.Context, cfg *config.Repository, bus *event.NamedDispatcher, services []di.Provider, bind func(*App) error) (out *App, err error) {
 	if ctx == nil || cfg == nil || bus == nil || bind == nil {
@@ -92,6 +94,11 @@ func BuildContext(ctx context.Context, cfg *config.Repository, bus *event.NamedD
 		cfg.Set("shutdown.grace", r.ShutdownGrace)
 	}
 	apply(runtime)
+	finishBinding, err := bus.BeginBinding()
+	if err != nil {
+		return nil, err
+	}
+	defer finishBinding() // Also release the caller's bus on startup failure.
 	lc := &Lifecycle{}
 	defaults := []di.Provider{
 		func(r *di.Registry) error {
@@ -142,6 +149,7 @@ func BuildContext(ctx context.Context, cfg *config.Repository, bus *event.NamedD
 	if err = bind(a); err != nil {
 		return nil, err
 	}
+	finishBinding()
 	if err = ctx.Err(); err != nil {
 		return nil, err
 	}

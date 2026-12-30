@@ -8,6 +8,7 @@ Resolve ambiguous HF dependency injection and scope factories.
 
 1. 导出 `NewLocal() *Local` 或显式 `//hyperf:provide`，在工厂标 `//hyperf:bind Store` 指定实现。默认接口和具体类型共享实例，`separate` 分别缓存。无绑定时最高优先级并列会歧义。
 2. 资源工厂用 `(*T, func() error, error)`，非空清理由容器接管。调用级服务用 `//hyperf:provide scoped` 与 `*di.Scoped[*T]`，仅在调用内 `Get(ctx)`。避免共享实例保存请求状态。
+3. 命令、HTTP、RPC 或任务入口直接接收 `T` 时，若共享与按次工厂同时匹配，按 `ambiguous lifetime` 列出的两个位置核对用途。按次实例改用 `*di.Scoped[T]`，共享值可用独立具名类型。提高优先级或改用 Go 别名不能消除冲突。
 
 ## 核验
 

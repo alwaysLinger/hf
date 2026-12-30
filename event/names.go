@@ -3,6 +3,7 @@ package event
 import (
 	"context"
 	"errors"
+	"sync"
 )
 
 // NamedDispatcher extends exact-name dispatch with explicit parent/interface
@@ -31,33 +32,41 @@ func NewNamed(matches map[string][]string) (*NamedDispatcher, error) {
 				continue
 			}
 			seen[alias] = true
+			if d.targets[alias] == nil {
+				d.targets[alias] = []string{alias}
+			}
 			d.targets[alias] = append(d.targets[alias], concrete)
 		}
 	}
 	return d, nil
 }
 
-// On registers the listener in each matching queue as one atomic operation.
-// A frozen queue ignores a late registration, but other queues still accept it.
-func (d *NamedDispatcher) On(name string, priority int, listener Listener) error {
-	if len(d.targets[name]) == 0 || listener == nil {
-		return d.base.On(name, priority, listener)
-	}
-	// Use the same lock as Dispatcher.snapshot. Appending in registration
-	// order preserves ties even when concrete and interface listeners alternate.
+// BeginBinding protects application assembly from premature dispatch. Until
+// finish is called, Dispatch fails without freezing a queue and On rejects a
+// registration if any matching queue is already frozen. Existing snapshots
+// remain intact. Only one binding can be active. Calling finish again is safe.
+func (d *NamedDispatcher) BeginBinding() (finish func(), err error) {
 	d.base.mu.Lock()
 	defer d.base.mu.Unlock()
-	register := func(target string) {
-		q := d.base.queueFor(target)
-		if !q.frozen {
-			q.entries = append(q.entries, registration{priority, listener})
-		}
+	if d.base.binding {
+		return nil, errors.New("event: listener binding already in progress")
 	}
-	register(name)
-	for _, target := range d.targets[name] {
-		register(target)
+	d.base.binding = true
+	return sync.OnceFunc(func() {
+		d.base.mu.Lock()
+		d.base.binding = false
+		d.base.mu.Unlock()
+	}), nil
+}
+
+// On registers the listener in each matching queue as one atomic operation.
+// Outside BeginBinding a frozen queue ignores late registration while other
+// queues still accept it.
+func (d *NamedDispatcher) On(name string, priority int, listener Listener) error {
+	if targets := d.targets[name]; len(targets) != 0 {
+		return d.base.on(targets, priority, listener)
 	}
-	return nil
+	return d.base.On(name, priority, listener)
 }
 
 // Dispatch uses the exact-name dispatcher's priority, stop and error semantics.

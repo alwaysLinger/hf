@@ -85,6 +85,15 @@ if [[ $suite == all || $suite == core ]];then
   go build -o "$tmp/hf" ./cmd/hf
   "$tmp/hf" new "$tmp/demo" example.org/demo
   (cd "$tmp/demo" && go test -race -count=1 ./... && cd framework && go test -count=1 ./...)
+  # Exercise the generated handlers in a single, already verified offline app.
+  cp -R .github/checks/application/testdata/callscopes/. "$tmp/demo/"
+  (
+    cd "$tmp/demo"
+    ../hf generate .
+    ../hf check .
+    go test -mod=readonly -race -count=1 -v -run '^TestCallScopes$' . | tee "$tmp/scopes.log"
+    grep -q '^--- PASS: TestCallScopes (' "$tmp/scopes.log"
+  )
   bash .github/checks/cli/check-consumer.sh
   (
    go run ./internal/apicheck -check internal/apicheck/testdata/api.txt
