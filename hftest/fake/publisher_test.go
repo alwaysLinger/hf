@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"reflect"
+	"strings"
 	"sync"
 	"testing"
 
@@ -81,6 +82,45 @@ func TestPublisherValidation(t *testing.T) {
 	if len(other.Published()) != 2 || len(p.Published()) != 1 {
 		t.Fatal("duplicate IDs or independent publishers shared state")
 	}
+	if err := other.Verify(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestPublisherVerify(t *testing.T) {
+	ctx := t.Context()
+	canceled, cancel := context.WithCancel(ctx)
+	cancel()
+	m := queue.Message{ID: "private-id", Name: "job", Payload: []byte(`"private-body"`)}
+	p := fake.NewPublisher(fake.ErrUnexpectedCall, nil)
+	if err := p.Publish(ctx, m); err != fake.ErrUnexpectedCall {
+		t.Fatal(err)
+	}
+	for range 2 {
+		err := p.Verify()
+		if err == nil || errors.Is(err, fake.ErrUnexpectedCall) || strings.Contains(err.Error(), "private") {
+			t.Fatal("expected one unused result", err)
+		}
+	}
+	if err := p.Publish(ctx, m); err != nil {
+		t.Fatal(err)
+	}
+	// Invalid or canceled attempts do not exhaust the sequence, even at its end.
+	_ = p.Publish(canceled, m)
+	_ = p.Publish(ctx, queue.Message{})
+	if err := p.Verify(); err != nil {
+		t.Fatal(err)
+	}
+	_ = p.Publish(ctx, m) // The caller swallowed the excess call.
+	before := p.Attempts()
+	for range 2 {
+		if err := p.Verify(); !errors.Is(err, fake.ErrUnexpectedCall) || strings.Contains(err.Error(), "private") {
+			t.Fatal("expected excess call", err)
+		}
+	}
+	if !reflect.DeepEqual(before, p.Attempts()) || len(p.Published()) != 1 {
+		t.Fatal("Verify changed publisher state")
+	}
 }
 
 func TestPublisherConcurrent(t *testing.T) {
@@ -96,6 +136,7 @@ func TestPublisherConcurrent(t *testing.T) {
 		group.Go(func() {
 			m := queue.Message{ID: "x", Name: "job", Generation: uint64(i), Payload: []byte("1")}
 			_ = p.Publish(t.Context(), m)
+			_ = p.Verify()
 			p.Attempts()[0].Message.Payload[0] = '2'
 			if sent := p.Published(); len(sent) != 0 {
 				sent[0].Payload[0] = '3'
@@ -103,6 +144,9 @@ func TestPublisherConcurrent(t *testing.T) {
 		})
 	}
 	group.Wait()
+	if err := p.Verify(); err != nil {
+		t.Fatal(err)
+	}
 	got := p.Attempts()
 	if len(got) != len(results) {
 		t.Fatal("attempt count", len(got))

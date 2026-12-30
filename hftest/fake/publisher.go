@@ -2,6 +2,7 @@ package fake
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"sync"
 
@@ -20,6 +21,7 @@ type Publisher struct {
 	mu       sync.Mutex
 	results  []error
 	next     int
+	excess   int
 	attempts []PublishAttempt
 }
 
@@ -43,6 +45,7 @@ func (p *Publisher) Publish(ctx context.Context, m queue.Message) error {
 	defer p.mu.Unlock()
 	if err == nil && len(p.results) > 0 {
 		if p.next == len(p.results) {
+			p.excess++
 			err = ErrUnexpectedCall
 		} else {
 			err = p.results[p.next]
@@ -51,6 +54,21 @@ func (p *Publisher) Publish(ctx context.Context, m queue.Message) error {
 	}
 	p.attempts = append(p.attempts, PublishAttempt{Message: m, Err: err})
 	return err
+}
+
+// Verify reports unused preset results or valid calls beyond the sequence.
+// Excess calls wrap ErrUnexpectedCall. Canceled and invalid attempts do not
+// count. With no presets Verify always succeeds. It does not reset any state.
+func (p *Publisher) Verify() error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.excess > 0 {
+		return fmt.Errorf("%w: %d excess publish calls", ErrUnexpectedCall, p.excess)
+	}
+	if remaining := len(p.results) - p.next; remaining > 0 {
+		return fmt.Errorf("fake: %d unused publish results", remaining)
+	}
+	return nil
 }
 
 // Attempts returns a snapshot of all calls in the order they were recorded.

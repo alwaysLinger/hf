@@ -191,6 +191,12 @@ func TestRefund(t *testing.T) {
 				s.books(t, 10000, 0, 0, 0)
 				return
 			}
+			if err := s.jobs.Verify(); err != nil {
+				if errors.Is(err, fake.ErrUnexpectedCall) {
+					t.Fatal("EXCESS_NOTIFICATION: unexpected publish after commit")
+				}
+				t.Fatal(err)
+			}
 			s.books(t, 7500, 1, tc.attempts, tc.published)
 			result, err := hftest.DecodeJSON[struct{ Refunded, Notified *bool }](rec)
 			must(t, err)
@@ -249,8 +255,7 @@ func TestBatch(t *testing.T) {
 	if batchErr == nil {
 		t.Fatal("SWALLOWED_BATCH: missing row-three conflict")
 	}
-	var conflict *mysql.MySQLError
-	if !errors.As(batchErr, &conflict) || conflict.Number != 1062 || !strings.Contains(batchErr.Error(), "row 3:") {
+	if !app.DuplicateAt(batchErr, 3) || app.DuplicateAt(batchErr, 30) {
 		t.Fatalf("expected duplicate on third row, got %v", batchErr)
 	}
 }

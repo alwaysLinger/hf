@@ -57,4 +57,4 @@ func TestRetry(t *testing.T) {
 go test -count=1 -v -run '^TestRetry$' .
 ```
 
-`TestRetry` 应通过，只发布一次，同一消息 ID 处理两次。这里只验证进程内重试，不涉及代理确认或死信存储。实际[任务处理](hf-queue.md)要按消息 ID 和业务内容去重。若一直失败且未设置死信处理器，保留错误并查[失败恢复](hf-queue-recovery.md)，重放前先核对外部操作是否已成功。
+`TestRetry` 应通过，只发布一次，同一消息 ID 处理两次。若当前运行时提供 `Publisher.Verify`，可在读取 `Published()` 前加上 `if err := publisher.Verify(); err != nil { t.Fatal(err) }`。它检查发布器的预设次数，消费者的两次处理仍要单独核对。这里只验证进程内重试，不涉及代理确认或死信存储。实际[任务处理](hf-queue.md)要按消息 ID 和业务内容去重。若一直失败且未设置死信处理器，保留错误并查[失败恢复](hf-queue-recovery.md)，重放前先核对外部操作是否已成功。

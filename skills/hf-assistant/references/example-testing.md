@@ -52,4 +52,4 @@ func TestOrderFactory(t *testing.T) {
 go test -count=1 -v -run '^TestOrderFactory$' .
 ```
 
-应看到 `--- PASS: TestOrderFactory`。三笔已支付订单编号为 101、102、103，同一编号用基础工厂生成时仍未支付。若要写入隔离库，在 `data.Within` 中返回 `factory.CreateMany(ctx, tx.Nested, rows, orders.Create)`，其中 `orders` 为映射该行类型的[模型](hf-orm.md)。提交后用独立连接复核。
+应看到 `--- PASS: TestOrderFactory`。三笔已支付订单编号为 101、102、103，同一编号用基础工厂生成时仍未支付。若要写入隔离库，在 `data.Within` 中返回 `factory.CreateMany(ctx, tx.Nested, rows, orders.Create)`，其中 `orders` 为映射该行类型的[模型](hf-orm.md)。提交后用独立连接复核。若编号 103 写入失败，声明 `var row *factory.RowError`，验证 `errors.As(err, &row) && row.Row == 3`，再核对原错误和批次回滚结果。

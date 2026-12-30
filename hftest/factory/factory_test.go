@@ -3,6 +3,7 @@ package factory_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"math"
 	"reflect"
 	"slices"
@@ -106,9 +107,35 @@ func TestCreateMany(t *testing.T) {
 		t.Fatal("expected incomplete callbacks to fail before opening a savepoint")
 	}
 	err := factory.CreateMany(ctx, save, []int{101, 102, 103, 104}, write)
-	if !errors.Is(err, rejected) || !strings.Contains(err.Error(), "row 3") ||
+	var row *factory.RowError
+	if !errors.As(err, &row) || row.Row != 3 || !errors.Is(err, rejected) ||
 		saves != 1 || !slices.Equal(seen, []int{101, 102, 103}) {
 		t.Fatal(saves, seen, err)
+	}
+}
+
+func TestCreateManyRowError(t *testing.T) {
+	save := func(_ context.Context, fn func(*data.Scope) error) error {
+		return fn(new(data.Scope))
+	}
+	cause := errors.New("duplicate")
+	for _, reject := range []int{3, 30} {
+		calls := 0
+		err := factory.CreateMany(t.Context(), save, make([]int, 31), func(context.Context, *data.Scope, int) error {
+			calls++
+			if calls == reject {
+				return cause
+			}
+			return nil
+		})
+		wrapped := fmt.Errorf("import: %w", err)
+		var row *factory.RowError
+		if calls != reject || !errors.As(wrapped, &row) || row.Row != reject || row.Err != cause || !errors.Is(wrapped, cause) {
+			t.Fatalf("expected row %d after %d calls, got %v", reject, calls, wrapped)
+		}
+		if err.Error() != fmt.Sprintf("factory: row %d: duplicate", reject) {
+			t.Fatal("changed error text", err)
+		}
 	}
 }
 
@@ -133,6 +160,11 @@ func TestCreateManyCancellation(t *testing.T) {
 		cancel()
 		if !errors.Is(err, context.Canceled) || writes != stop || saves != min(1, stop) {
 			t.Fatalf("cancel after %d: saves=%d writes=%d err=%v", stop, saves, writes, err)
+		}
+		// Only cancellation observed between two writes identifies a next row.
+		var row *factory.RowError
+		if errors.As(err, &row) != (stop == 1) || (row != nil && row.Row != 2) {
+			t.Fatalf("cancel after %d: unexpected row attribution %v", stop, err)
 		}
 	}
 }

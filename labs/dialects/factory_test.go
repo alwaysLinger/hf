@@ -6,7 +6,6 @@ import (
 	"errors"
 	"path/filepath"
 	"slices"
-	"strings"
 	"testing"
 
 	"github.com/hyperf/hf/data"
@@ -85,7 +84,8 @@ func TestFactorySQLite(t *testing.T) {
 				if !tc.veto {
 					return err
 				}
-				if !errors.Is(err, veto) || !strings.Contains(err.Error(), "row 3") {
+				var row *factory.RowError
+				if !errors.As(err, &row) || row.Row != 3 || !errors.Is(err, veto) {
 					t.Fatal("expected row 3 observer failure", err)
 				}
 				return nil // Commit the earlier write despite the rejected batch.
@@ -124,7 +124,8 @@ func TestFactoryCompositeKeySQLite(t *testing.T) {
 			return err
 		}
 		err := factory.CreateMany(ctx, tx.Nested, rows, create)
-		if insertErr == nil || !errors.Is(err, insertErr) || !strings.Contains(err.Error(), "row 3") {
+		var row *factory.RowError
+		if insertErr == nil || !errors.As(err, &row) || row.Row != 3 || !errors.Is(err, insertErr) {
 			t.Fatal("expected duplicate on row 3", err)
 		}
 		return nil

@@ -59,9 +59,20 @@ func (f Factory[T]) MakeMany(first uint64, n int) ([]T, error) {
 // Savepoint is a bound data.Scope.Nested or data.Scope.NestedSQLServer method.
 type Savepoint func(context.Context, func(*data.Scope) error) error
 
-// CreateMany writes rows in order under a single batch savepoint. A row error
-// carries its one-based position and wraps the original cause. The caller owns
-// the outer transaction and must inspect its outcome. No writes are retried.
+// RowError identifies the one-based batch position where CreateMany stopped.
+// Err is the writer's error or cancellation detected before writing that row.
+type RowError struct {
+	Row int
+	Err error
+}
+
+func (e *RowError) Error() string { return fmt.Sprintf("factory: row %d: %v", e.Row, e.Err) }
+func (e *RowError) Unwrap() error { return e.Err }
+
+// CreateMany writes rows in order under a single batch savepoint. Use errors.As
+// with *RowError for row failures. Savepoint errors and cancellation outside
+// the row loop have no row number. The caller owns the outer transaction and
+// must inspect its outcome. No writes are retried.
 func CreateMany[T any](ctx context.Context, save Savepoint, rows []T,
 	create func(context.Context, *data.Scope, T) error) error {
 	if len(rows) == 0 {
@@ -75,11 +86,12 @@ func CreateMany[T any](ctx context.Context, save Savepoint, rows []T,
 	}
 	return save(ctx, func(tx *data.Scope) error {
 		for i, row := range rows {
-			if err := ctx.Err(); err != nil {
-				return fmt.Errorf("factory: row %d: %w", i+1, err)
+			err := ctx.Err()
+			if err == nil {
+				err = create(ctx, tx, row)
 			}
-			if err := create(ctx, tx, row); err != nil {
-				return fmt.Errorf("factory: row %d: %w", i+1, err)
+			if err != nil {
+				return &RowError{Row: i + 1, Err: err}
 			}
 		}
 		return ctx.Err()

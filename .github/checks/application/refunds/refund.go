@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 
+	"github.com/go-sql-driver/mysql"
 	"github.com/hyperf/hf/data"
 	"github.com/hyperf/hf/database"
 	"github.com/hyperf/hf/hftest/factory"
@@ -150,6 +151,14 @@ func Import(ctx context.Context, tx *data.Scope, rows []Order, after data.Hook) 
 		return fmt.Errorf("import orders: %w", err)
 	}
 	return nil
+}
+
+// DuplicateAt checks both the batch position and the underlying MySQL failure.
+func DuplicateAt(err error, position int) bool {
+	var row *factory.RowError
+	var conflict *mysql.MySQLError
+	return errors.As(err, &row) && row.Row == position &&
+		errors.As(row, &conflict) && conflict.Number == 1062
 }
 
 // Record the SQL actually sent to the disposable MySQL instance.

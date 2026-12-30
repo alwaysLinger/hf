@@ -12,8 +12,11 @@ FIXTURES = Path(__file__).resolve().with_suffix("")
 FAULTS = [
     ("TestRefund/success", "tx.AfterCommit(notify)", "if err := notify(ctx); err != nil { return err }",
      "EARLY_NOTIFICATION: attempts before commit=1"),
+    ("TestRefund/success", "return jobs.Publish(ctx, msg)",
+     "if err := jobs.Publish(ctx, msg); err != nil {return err}; _ = jobs.Publish(ctx, msg); return nil",
+     "EXCESS_NOTIFICATION: unexpected publish after commit"),
     ("TestBatch", 'return fmt.Errorf("import orders: %w", err)',
-     'fmt.Println("ignored import:", err); return nil', "SWALLOWED_BATCH: missing row-three conflict"),
+     'if DuplicateAt(err, 3) {return nil}; return err', "SWALLOWED_BATCH: missing row-three conflict"),
     ("TestPatch", "if v, ok := input.Enabled.Get(); ok {", "if v, ok := input.Enabled.Get(); ok && v {",
      "LOST_FALSE: enabled remained true"),
 ]
@@ -48,8 +51,6 @@ def check(shop, hf, env):
             expected = list(dict.fromkeys([failure.split("/")[0], failure]))
             if result.returncode != 1 or failures != expected or log.count(marker) != 1:
                 raise SystemExit(f"expected only {failure} to detect {marker}")
-            if failure == "TestBatch" and "ignored import: factory: row 3: Error 1062" not in log:
-                raise SystemExit("expected the real MySQL conflict on the third row")
         else:
             result.check_returncode()
             passed = re.findall(r"^\s*--- PASS: (\S+) ", log, re.M)
@@ -66,7 +67,7 @@ def check(shop, hf, env):
         exercise("-run", f"^{name.replace('/', '$/^')}$", ".", failure=name, marker=marker)
     module.write_text(source)
     exercise("./...")
-    print("Independent application passed: three faults detected, five refund outcomes, batch, PATCH and guarded writes")
+    print("Independent application passed: four faults detected, five refund outcomes, batch, PATCH and guarded writes")
 
 
 def main():

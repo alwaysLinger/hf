@@ -644,12 +644,17 @@ hftest	func AssertStatus(t testing.TB, r *net/http/httptest.ResponseRecorder, wa
 hftest	func DecodeJSON[T any](r *net/http/httptest.ResponseRecorder) (T, error)
 hftest	func New(t testing.TB, build func() (*kernel.App, error)) *Client
 hftest	type Client struct
+hftest/factory	field RowError.Err error
+hftest/factory	field RowError.Row int
+hftest/factory	func (*RowError).Error() string
+hftest/factory	func (*RowError).Unwrap() error
 hftest/factory	func (Factory[T]).Make(seq uint64) T
 hftest/factory	func (Factory[T]).MakeMany(first uint64, n int) ([]T, error)
 hftest/factory	func (Factory[T]).State(change func(*T)) Factory[T]
 hftest/factory	func CreateMany[T any](ctx context.Context, save Savepoint, rows []T, create func(context.Context, *data.Scope, T) error) error
 hftest/factory	func New[T any](build func(seq uint64) T) Factory[T]
 hftest/factory	type Factory[T any] struct
+hftest/factory	type RowError struct
 hftest/factory	type Savepoint func(context.Context, func(*data.Scope) error) error
 hftest/fake	field HTTPCall.Body []byte
 hftest/fake	field HTTPCall.Err error
@@ -668,6 +673,7 @@ hftest/fake	func (*Events).Count(name string) (int, bool)
 hftest/fake	func (*Publisher).Attempts() []PublishAttempt
 hftest/fake	func (*Publisher).Publish(ctx context.Context, m queue.Message) error
 hftest/fake	func (*Publisher).Published() []queue.Message
+hftest/fake	func (*Publisher).Verify() error
 hftest/fake	func (*Transport).Calls() []HTTPCall
 hftest/fake	func (*Transport).Expect(method string, target string, replies ...Reply) error
 hftest/fake	func (*Transport).RoundTrip(r *net/http.Request) (*net/http.Response, error)

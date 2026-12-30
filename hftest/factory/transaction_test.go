@@ -7,7 +7,6 @@ import (
 	"database/sql/driver"
 	"errors"
 	"slices"
-	"strings"
 	"testing"
 
 	"github.com/hyperf/hf/data"
@@ -49,16 +48,22 @@ func TestCreateManySavepointFailure(t *testing.T) {
 			db := sql.OpenDB(p)
 			defer db.Close()
 			ctx := t.Context()
+			rejected := errors.New("rejected row")
+			rollback := fail == "ROLLBACK TO SAVEPOINT hf_1"
 			out := data.Within(ctx, db, func(tx *data.Scope) error {
 				tx.AfterCommit(func(context.Context) error { t.Error("unexpected commit hook"); return nil })
 				err := factory.CreateMany(ctx, tx.Nested, []int{1}, func(context.Context, *data.Scope, int) error {
-					if fail == "ROLLBACK TO SAVEPOINT hf_1" {
-						return errors.New("rejected row")
+					if rollback {
+						return rejected
 					}
 					return nil
 				})
 				if !errors.Is(err, p.cause) {
 					t.Fatalf("lost savepoint error: %v", err)
+				}
+				var row *factory.RowError
+				if errors.As(err, &row) != rollback || (rollback && (row.Row != 1 || !errors.Is(err, rejected))) {
+					t.Fatalf("unexpected row attribution: %v", err)
 				}
 				return nil // The caller cannot swallow a failed savepoint operation.
 			})
@@ -87,7 +92,8 @@ func TestCreateManySQLServer(t *testing.T) {
 	}
 	out := data.Within(ctx, db, func(tx *data.Scope) error {
 		err := factory.CreateMany(ctx, tx.NestedSQLServer, []int{101, 102, 103, 104}, create)
-		if !errors.Is(err, rejected) || !strings.Contains(err.Error(), "row 3") {
+		var row *factory.RowError
+		if !errors.As(err, &row) || row.Row != 3 || !errors.Is(err, rejected) {
 			t.Fatalf("expected third row error, got %v", err)
 		}
 		return factory.CreateMany(ctx, tx.NestedSQLServer, []int{201}, create)

@@ -9,7 +9,7 @@ Dispatch HF jobs, handle retries and reconcile dead letters.
 1. `hf make job welcome` 和 `hf make consumer inbox` 分别看任务声明及消费入口，`hf list --app` 核对项目命令。普通 `jobs publish` 配 `jobs work`，需持久化尝试次数及死信时用 `jobs dispatch` 配 `jobs run`。接受入队与处理完成分开报告。
 2. 业务提交后才返回 nil，永久错误用 `queue.Permanent(err)`。同一 ID 加业务内容校验去重，重放前核实外部结果。同步等待任务时可共享 `queue.NewPartitions(8)` 限制同键并发，只在进程内互斥，碰撞不保证顺序。
 
-构造函数接收 `queue.Publisher` 时可在测试里传 `fake.NewPublisher(errBusy, nil)`，验证第一次失败、第二次成功和第三次超额。用 `Attempts()` 核对尝试，用 `Published()` 核对被接受的消息。需要测试消费时，把消息交给真实 `Worker.Handle`，见[重试示例](example-queue.md)。持久化和确认另用隔离代理验证。
+构造函数接收 `queue.Publisher` 时可在测试里传 `fake.NewPublisher(errBusy, nil)`，验证第一次失败、第二次成功和第三次超额。待并发调用完成，调用 `Verify()` 检查预设是否恰好用完。业务吞掉超发错误时仍可用 `errors.Is(err, fake.ErrUnexpectedCall)` 判断。取消、无效消息不消耗预设，无预设时不限次。用 `Attempts()` 核对每次尝试与错误，用 `Published()` 核对被接受的消息。需要测试消费时，把消息交给真实 `Worker.Handle`，见[重试示例](example-queue.md)。持久化和确认另用隔离代理验证。
 
 ## 核验
 

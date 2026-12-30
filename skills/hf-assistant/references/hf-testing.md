@@ -9,9 +9,9 @@ Write HF regression tests for HTTP, commands, cancellation and real services.
 1. 先写能失败的用例。纯业务直接测。用 `go list github.com/hyperf/hf/hftest` 核对项目依赖，若可用，在测试文件中用 `c := hftest.New(t, wired.Build)` 为每个测试构建和清理应用。旧应用可沿用 `wired.Build()`、`app.Call`、`app.HTTP.ServeHTTP`，用 `t.Cleanup` 检查 Close 错误。`t.Setenv` 与并行测试分开。网络断连、协议和真实依赖需单独环境。
 2. 检查 `hf check .`，按是否有编译期切面选 `go test -race -count=1 ./...` 或 `hf go test -race -count=1 ./...`。逐项列实际运行、失败、跳过、模拟、未测。缺平台或外部依赖需报告。
 
-需要可复现的数据时，在测试文件中使用 `hftest/factory`。用 `New` 定义每行，按顺序用 `State` 派生，传入固定时钟和起始编号。每次构造都要独立分配 map、切片和指针。见[订单示例](example-testing.md)。
+需要可复现的数据时，在测试文件中使用 `hftest/factory`。用 `New` 定义每行，按顺序用 `State` 派生，传入固定时钟和起始编号。每次构造都要独立分配 map、切片和指针。写入失败时用 `errors.As` 提取 `*factory.RowError` 区分批内行号和业务 ID。见[订单示例](example-testing.md)。
 
-用 `go list github.com/hyperf/hf/hftest/fake` 核实依赖。在测试中显式传入[队列发布器](hf-queue.md)、[HTTP 传输层](hf-http-client.md)或[独立事件总线](hf-events.md)。验证生成的装配时仅在隔离项目声明测试 provider，运行 `hf generate .`、`hf check .` 后再构建，测试绑定仅供该项目使用。
+用 `go list github.com/hyperf/hf/hftest/fake` 核实依赖。在测试中显式传入[队列发布器](hf-queue.md)、[HTTP 传输层](hf-http-client.md)或[独立事件总线](hf-events.md)。给队列发布器设定结果后，用 `Verify()` 检查少发或超发，另核对每次错误和消息内容。验证生成的装配时仅在隔离项目声明测试 provider，运行 `hf generate .`、`hf check .` 后再构建，测试绑定仅供该项目使用。
 
 对 [PATCH 接口](example-http.md) 分别传 `{}`、`{"enabled":false,"quota":0}`、`{"remark":null}` 和空串。用独立连接检查实际更改的列、值和提交后的通知次数。保留一个丢弃 `false` 的反例，确认测试能识别错误写入。
 
