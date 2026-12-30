@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/hyperf/hf/data"
+	"github.com/hyperf/hf/di"
 	"github.com/hyperf/hf/queue"
 	"github.com/hyperf/hf/queue/outbox"
 	amqp "github.com/rabbitmq/amqp091-go"
@@ -60,6 +61,30 @@ func TestLiveNativeDeadLetter(t *testing.T) {
 	if err := d.Consume(ctx, func(context.Context, queue.Message) error { return temporary }); !errors.Is(err, temporary) {
 		t.Fatal(err)
 	}
+	// The broker must requeue a temporary business error even when the
+	// worker's scope also reports a permanent cleanup error.
+	closed := 0
+	service := di.NewScoped(func(context.Context) (int, func() error, error) {
+		return 0, func() error { closed++; return queue.ErrPermanent }, nil
+	})
+	var registry queue.Registry
+	check(registry.Handle("charge", func(ctx context.Context, _ queue.Message) error {
+		if _, err := service.Get(ctx); err != nil {
+			return err
+		}
+		return temporary
+	}))
+	worker, err := queue.NewWorker(&registry, queue.Policy{})
+	check(err)
+	attempt, stopAttempt := context.WithTimeout(ctx, 3*time.Second)
+	err = d.Consume(attempt, worker.Handle)
+	stopAttempt()
+	if !errors.Is(err, temporary) || !errors.Is(err, queue.ErrPermanent) || closed != 1 {
+		state, inspectErr := ch.QueueInspect(dead)
+		check(inspectErr)
+		t.Fatalf("expected requeue: returned %v, released %d, dead %d", err, closed, state.Messages)
+	}
+
 	once := func(id string) {
 		t.Helper()
 		run, stop := context.WithCancel(ctx)

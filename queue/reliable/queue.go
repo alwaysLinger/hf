@@ -28,7 +28,8 @@ var (
 
 // Config borrows Redis and Driver. The application owns their lifetime.
 // Omit both Driver and Handler on a producer that never consumes or pumps.
-// Handler should perform one attempt, e.g. Worker.Handle with default policy.
+// Handler should perform one attempt. Worker.Handle uses the queue's scope,
+// deadline and retry policy for this delivery, including its dead-letter limit.
 // Attempts counts the initial execution. RetryDelays overrides Backoff and
 // repeats the final delay. Both settings are snapshotted at first dispatch.
 type Config struct {

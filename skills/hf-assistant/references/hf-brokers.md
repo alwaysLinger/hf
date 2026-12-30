@@ -20,7 +20,7 @@ Select RabbitMQ, Kafka, NATS JetStream or NSQ for HF consumers.
 ## 场景一 · 确认与持久接管
 
 - 前置 获准的独立 RabbitMQ 死信队列、Kafka 分区、复制的 JetStream 流，逐一实测。
-- 操作 Rabbit 处理器返回 `queue.Permanent(err)` 查死信。Kafka 和 NATS 各投 A、B，确认 A 后切主，恢复原订阅。
+- 操作 Rabbit 处理器返回 `queue.Permanent(err)` 查死信。另测暂时失败叠加释放 `queue.ErrPermanent` 应重新投递，原生死信队列不应增加。Kafka 和 NATS 各投 A、B，确认 A 后切主，恢复原订阅。
 - 预期 逐代理记录确认、持久位置和 B 的接收 ID，区分重复与丢失。缺环境单列未测。
 - 失败与清理 先核对选主与复制，停止消费、恢复拓扑，仅清理测试主题。
 

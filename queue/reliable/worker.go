@@ -4,11 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"log"
 	"strconv"
 	"time"
 
-	"github.com/hyperf/hf/invocation"
 	"github.com/hyperf/hf/queue"
 )
 
@@ -24,20 +22,19 @@ func one(ctx context.Context, fn queue.Handler, m queue.Message) (reason string,
 			reason = "panic"
 		}
 	}()
-	ctx, scope := invocation.Begin(ctx, invocation.Job, m.Name)
-	defer func() {
-		// A successful side effect stays successful, even if release fails.
-		if scope.Close() != nil {
-			log.Print("reliable: job scope cleanup failed")
-		}
-	}()
-	err := fn(ctx, m)
+	var timedOut bool
+	err := queue.RunAttempt(ctx, m, func(call context.Context, msg queue.Message) error {
+		err := fn(call, msg)
+		// Closing a slow resource may consume the rest of the deadline.
+		timedOut = call.Err() == context.DeadlineExceeded
+		return err
+	})
 	switch {
 	case err == nil:
 		return "done", 0
-	case errors.Is(err, queue.ErrPermanent):
+	case queue.IsPermanent(err):
 		return "permanent", 0
-	case errors.Is(ctx.Err(), context.DeadlineExceeded) || errors.Is(err, context.DeadlineExceeded):
+	case timedOut || errors.Is(err, context.DeadlineExceeded):
 		return "timeout", 0
 	default:
 		var hint *deferredRetry

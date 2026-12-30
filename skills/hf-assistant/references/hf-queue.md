@@ -11,6 +11,8 @@ Dispatch HF jobs, handle retries and reconcile dead letters.
 3. 需要在业务提交后跨进程补发时，用 `go doc github.com/hyperf/hf/queue/outbox.Store.Relay` 核对运行时。新版离线应用选 `database`、`orm`、`cache` 或 `service` 预设可获得 `queue/outbox`。联用 Redis Streams 选 `--with database,queue`。通过版本化迁移在业务库执行 `outbox.Schema`，启动应用不会自动建表。
 4. 给任务稳定的业务 ID。用 `outbox.Enqueue(ctx, tx, msg)` 和业务写入一起提交或回滚。独立进程定期调用 `Store.Relay`，同时核对返回数量和错误。单一逻辑订阅者用 `Store.Wrap`，只在回调收到的 SQL 事务内完成业务效果。跨库和外部操作仍需独立幂等。
 
+可靠队列嵌套 `Worker.Handle` 时，尝试次数、时限、重试间隔和死信以外层为准。确保中间件传递上下文及原任务 ID、名称和代次。清理失败单独记录，自定义驱动使用 `queue.IsPermanent` 判断永久失败。核对暂错叠加释放 `ErrPermanent` 仍可重试，业务提交后释放出错不重做。
+
 构造函数接收 `queue.Publisher` 时可在测试里传 `fake.NewPublisher(errBusy, nil)`，验证第一次失败、第二次成功和第三次超额。待并发调用完成，调用 `Verify()` 检查预设是否恰好用完。业务吞掉超发错误时仍可用 `errors.Is(err, fake.ErrUnexpectedCall)` 判断。取消、无效消息不消耗预设，无预设时不限次。用 `Attempts()` 核对每次尝试与错误，用 `Published()` 核对被接受的消息。需要测试消费时，把消息交给真实 `Worker.Handle`，见[重试示例](example-queue.md)。持久化和确认另用隔离代理验证。
 
 ## 核验
