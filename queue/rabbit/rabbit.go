@@ -26,7 +26,13 @@ type Config struct {
 // ErrUnroutable means the broker returned the mandatory publication.
 var ErrUnroutable = errors.New("rabbit: unroutable message")
 
+// Driver is a comparable handle. Copies share the connections and all
+// synchronization state. The zero value behaves like a closed driver.
 type Driver struct {
+	*driverState
+}
+
+type driverState struct {
 	conn          *amqp.Connection
 	socket        net.Conn
 	name, key     string
@@ -99,13 +105,13 @@ func open(cfg Config, deadQueue string) (*Driver, error) {
 		cfg.RoutingKey = cfg.Queue
 	}
 	lifetime, stop := context.WithCancel(context.Background())
-	return &Driver{
+	return &Driver{&driverState{
 		conn: conn, socket: socket, name: cfg.Queue, key: cfg.RoutingKey, deadLetter: deadQueue != "",
 		turn: make(chan struct{}, 1), lifetime: lifetime, stop: stop,
 		openPublisher: func(ctx context.Context) (*Publisher, error) {
 			return NewPublisher(ctx, PublisherConfig{URL: cfg.URL, Exchange: cfg.Exchange, Mandatory: true, Confirm: true})
 		},
-	}, nil
+	}}, nil
 }
 
 // Publish serializes writes and confirms within ctx. Cancellation during a
@@ -115,7 +121,7 @@ func (d *Driver) Publish(ctx context.Context, msg queue.Message) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if d.conn.IsClosed() {
+	if d == nil || d.driverState == nil || d.conn.IsClosed() {
 		return queue.ErrClosed
 	}
 	body, err := queue.Encode(msg)
@@ -159,7 +165,7 @@ func (d *Driver) Consume(ctx context.Context, h queue.Handler) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if d.conn.IsClosed() {
+	if d == nil || d.driverState == nil || d.conn.IsClosed() {
 		return queue.ErrClosed
 	}
 	if h == nil {
@@ -220,6 +226,9 @@ func (d *Driver) Consume(ctx context.Context, h queue.Handler) error {
 // both connections. Cancel and join Consume first to finish the active
 // handler's ACK. Close is idempotent.
 func (d *Driver) Close() error {
+	if d == nil || d.driverState == nil {
+		return nil
+	}
 	d.once.Do(func() {
 		deadline := time.Now().Add(5 * time.Second)
 		interrupt := time.AfterFunc(time.Until(deadline), func() { _ = d.socket.Close() })
