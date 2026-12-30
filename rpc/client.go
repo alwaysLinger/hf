@@ -12,6 +12,7 @@ import (
 
 	"github.com/hyperf/hf/discovery"
 	"github.com/hyperf/hf/governance"
+	"github.com/hyperf/hf/internal/errutil"
 	"github.com/hyperf/hf/telemetry"
 )
 
@@ -68,6 +69,8 @@ func (c *Client) Call(ctx context.Context, call Call) (reply Reply, err error) {
 // CallWithPool selects and reports a node for each attempt instead of using
 // Client.Next. A nil backoff retains the fixed delay configured in Policy.
 // Pool retry settings can prefer an untried URL or avoid the last one.
+// A reply received after the shared deadline cannot restore a node or close
+// the circuit. A timeout does not establish whether the peer executed the call.
 func (c *Client) CallWithPool(ctx context.Context, call Call, pool *discovery.Pool, backoff func(int) time.Duration) (Reply, error) {
 	if pool == nil {
 		return Reply{}, discovery.ErrInvalid
@@ -151,16 +154,24 @@ func (c *Client) invoke(ctx context.Context, call Call, validate func(json.RawMe
 		if e == nil && validate != nil {
 			e = validate(reply.Result)
 		}
-		if pool != nil && ctx.Err() != context.Canceled {
+		// Use the same deadline for the node and the attempt. The pool
+		// treats explicit cancellation as neutral.
+		if cause := errutil.ContextErr(ctx); cause != nil {
+			outcome = cause
+			return cause
+		}
+		if pool != nil {
 			outcome = nil
-			if ctx.Err() == context.DeadlineExceeded {
-				outcome = context.DeadlineExceeded
-			} else if dependencyFailure(e) {
+			if dependencyFailure(e) {
 				outcome = e
 			}
 		}
 		return e
 	})
+	// The budget can also expire during synchronous attempt observers.
+	if err == context.DeadlineExceeded || err == context.Canceled {
+		return Reply{}, err
+	}
 	return reply, originalError(err)
 }
 func (c *Client) post(ctx context.Context, endpoint string, body []byte, md telemetry.Meta) (Reply, error) {
@@ -180,19 +191,17 @@ func (c *Client) post(ctx context.Context, endpoint string, body []byte, md tele
 	if transport == nil {
 		transport = http.DefaultTransport
 	}
-	if err := ctx.Err(); err != nil {
+	if err := errutil.ContextErr(ctx); err != nil {
 		return Reply{}, unsentError{err}
-	}
-	// The deadline can pass while selecting a node, before cancellation
-	// reaches this child context. Do not start a probe with no time left.
-	if deadline, ok := ctx.Deadline(); ok && !time.Now().Before(deadline) {
-		return Reply{}, unsentError{context.DeadlineExceeded}
 	}
 	res, e := transport.RoundTrip(req)
 	if e != nil {
 		return Reply{}, transportError{e}
 	}
 	defer res.Body.Close()
+	if cause := errutil.ContextErr(ctx); cause != nil {
+		return Reply{}, cause
+	}
 	raw, e := io.ReadAll(io.LimitReader(res.Body, MaxBytes+1))
 	if e != nil {
 		return Reply{}, transportError{e}

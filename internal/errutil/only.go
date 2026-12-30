@@ -1,4 +1,4 @@
-// Package errutil checks errors returned by cooperating background workers.
+// Package errutil checks cancellation and deadline errors.
 package errutil
 
 import "errors"

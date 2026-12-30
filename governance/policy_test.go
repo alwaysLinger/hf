@@ -79,3 +79,63 @@ func TestDeadlineOpensCircuit(t *testing.T) {
 		}
 	})
 }
+
+// A parent deadline is observable before its cancellation reaches every child.
+type delayedNotice struct {
+	context.Context
+	at time.Time
+}
+
+func (ctx delayedNotice) Deadline() (time.Time, bool) { return ctx.at, true }
+
+func TestDeadlineBeforeNotification(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		retry := func(error) bool { return true }
+		run := func(p Policy, ctx context.Context, fn func(context.Context, int) error) error {
+			return p.Do(ctx, true, retry, fn)
+		}
+		ctx := delayedNotice{t.Context(), time.Now().Add(time.Second)}
+		b, _ := NewBreaker(1, time.Second)
+		p := Policy{Attempts: 2, Breaker: b}
+		calls := 0
+		err := run(p, ctx, func(context.Context, int) error {
+			calls++
+			time.Sleep(time.Second)
+			return nil
+		})
+		if err != context.DeadlineExceeded || calls != 1 {
+			t.Fatalf("late result: got %v, calls %d", err, calls)
+		}
+		unexpected := func(context.Context, int) error { t.Fatal("unexpected call"); return nil }
+		if err := run(p, t.Context(), unexpected); err != ErrOpen {
+			t.Fatal("in-flight deadline did not trip circuit", err)
+		}
+		time.Sleep(time.Second)
+		if err := run(p, ctx, unexpected); err != context.DeadlineExceeded {
+			t.Fatal("already expired", err)
+		}
+		if err := run(p, t.Context(), func(context.Context, int) error { return nil }); err != nil {
+			t.Fatal("expiry before admission blocked the probe", err)
+		}
+	})
+}
+
+func TestDeadlineDuringBackoff(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		b, _ := NewBreaker(1, time.Second)
+		p := Policy{Attempts: 2, Breaker: b, Backoff: time.Second}
+		ctx := delayedNotice{t.Context(), time.Now().Add(20 * time.Millisecond)}
+		retry := func(error) bool { return true }
+		calls := 0
+		err := p.Do(ctx, true, retry, func(context.Context, int) error {
+			calls++
+			return errors.New("unavailable")
+		})
+		if err != context.DeadlineExceeded || calls != 1 || !time.Now().Equal(ctx.at) {
+			t.Fatalf("backoff exceeded budget: %v, calls %d, late by %v", err, calls, time.Since(ctx.at))
+		}
+		if err := p.Do(t.Context(), false, retry, func(context.Context, int) error { return nil }); err != nil {
+			t.Fatal("local wait tripped circuit", err)
+		}
+	})
+}
