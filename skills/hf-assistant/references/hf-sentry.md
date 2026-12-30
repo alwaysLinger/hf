@@ -9,6 +9,8 @@ Measure HF Sentry delivery, overload drops and shutdown flushing.
 1. `hf new --with sentry demo` 生成的 HTTP 接入与手动 `sentry.Provider` 不重复注册。区分已采样根事务、异常、显式日志、指标和签到。用路由模板，检查 Envelope 的字段，禁发参数、令牌和原始错误。
 2. 首次上报前 `client.SetSendConcurrency(4)`，按接收吞吐调整。队列满时普通事件丢弃，最后一席留给异常也不保证必达。停止生产后 `client.Shutdown(ctx)`，以 `client.Stats()` 和 `client.DropStats()` 对照接收端，主动未采样另计。
 
+在可能改写状态或提前返回的中间件外层安装一次观测。异常映射后复核 403、422、超时和直接返回 5xx 的记录。重复安装会重复计算事务与操作。检查上报内容与标准日志是否脱敏。
+
 ## 核验
 
 在目标版本运行 `go doc github.com/hyperf/hf/sentry.DropStats`，按本版本实际字段建立丢弃原因统计。

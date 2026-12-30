@@ -2,7 +2,6 @@ package web
 
 import (
 	"bytes"
-	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -20,13 +19,11 @@ type Input struct {
 	body  any
 }
 
-type inputKey struct{}
-
 // Inputs returns the view prepared by NewServer. Legacy requests have only
 // query parameters. JSON numbers are json.Number, including zero.
 func Inputs(r *http.Request) Input {
-	if in, ok := r.Context().Value(inputKey{}).(Input); ok {
-		return in
+	if state, ok := r.Context().Value(requestKey{}).(*requestState); ok && state.input.query != nil {
+		return state.input
 	}
 	return Input{query: r.URL.Query()}
 }
@@ -77,9 +74,9 @@ func (i Input) Get(key string) (any, bool) {
 	return i.Post(key)
 }
 
-func prepareInput(r *http.Request, limit int64) (*http.Request, error) {
+func prepareInput(r *http.Request, limit int64) (Input, error) {
 	if err := r.Context().Err(); err != nil {
-		return r, err
+		return Input{}, err
 	}
 	in := Input{query: r.URL.Query()}
 	media, _, _ := strings.Cut(r.Header.Get("Content-Type"), ";")
@@ -88,26 +85,26 @@ func prepareInput(r *http.Request, limit int64) (*http.Request, error) {
 		data, err := io.ReadAll(http.MaxBytesReader(nil, r.Body, limit))
 		if err != nil {
 			if cause := r.Context().Err(); cause != nil {
-				return r, cause
+				return Input{}, cause
 			}
 			var oversized *http.MaxBytesError
 			if errors.As(err, &oversized) {
-				return r, &HTTPError{413, "JSON body too large"}
+				return Input{}, &HTTPError{413, "JSON body too large"}
 			}
-			return r, &HTTPError{400, "Cannot read request body"}
+			return Input{}, &HTTPError{400, "Cannot read request body"}
 		}
 		r.Body = io.NopCloser(bytes.NewReader(data))
 		if len(data) != 0 {
 			const message = "Invalid JSON data in request body: "
 			if !utf8.Valid(data) {
-				return r, &HTTPError{400, message + "Malformed UTF-8 characters, possibly incorrectly encoded"}
+				return Input{}, &HTTPError{400, message + "Malformed UTF-8 characters, possibly incorrectly encoded"}
 			}
 			d := json.NewDecoder(bytes.NewReader(data))
 			d.UseNumber()
 			if d.Decode(&in.body) != nil || d.Decode(new(any)) != io.EOF {
-				return r, &HTTPError{400, message + "Syntax error"}
+				return Input{}, &HTTPError{400, message + "Syntax error"}
 			}
 		}
 	}
-	return r.WithContext(context.WithValue(r.Context(), inputKey{}, in)), nil
+	return in, nil
 }

@@ -56,7 +56,7 @@ func Observe(rec *telemetry.Recorder[[if .Sentry]],i *sentry.Integration,opts *c
  outcome:="error"
  defer func(){finish(outcome)}()
  res,err:=next(r.WithContext(child))
- if err==nil&&res.Status<400{outcome="ok"}
+ if err==nil&&res.Status>=200&&res.Status<400{outcome="ok"}
  return res,err
  [[end]]
  }
