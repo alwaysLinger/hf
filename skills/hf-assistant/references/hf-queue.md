@@ -13,6 +13,8 @@ Dispatch HF jobs, handle retries and reconcile dead letters.
 
 可靠队列嵌套 `Worker.Handle` 时，尝试次数、时限、重试间隔和死信以外层为准。确保中间件传递上下文及原任务 ID、名称和代次。清理失败单独记录，自定义驱动使用 `queue.IsPermanent` 判断永久失败。核对暂错叠加释放 `ErrPermanent` 仍可重试，业务提交后释放出错不重做。
 
+RabbitMQ 与 NSQ 发布若匹配 `queue.ErrPublishUnknown`，复用原业务 ID 对账，分开记录明确拒收与确认丢失。传输超时不会自动重发。
+
 构造函数接收 `queue.Publisher` 时可在测试里传 `fake.NewPublisher(errBusy, nil)`，验证第一次失败、第二次成功和第三次超额。待并发调用完成，调用 `Verify()` 检查预设是否恰好用完。业务吞掉超发错误时仍可用 `errors.Is(err, fake.ErrUnexpectedCall)` 判断。取消、无效消息不消耗预设，无预设时不限次。用 `Attempts()` 核对每次尝试与错误，用 `Published()` 核对被接受的消息。需要测试消费时，把消息交给真实 `Worker.Handle`，见[重试示例](example-queue.md)。持久化和确认另用隔离代理验证。
 
 ## 核验

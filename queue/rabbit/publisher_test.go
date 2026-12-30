@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
-	"encoding/binary"
 	"errors"
 	"io"
 	"math"
@@ -249,7 +248,7 @@ func TestLivePublisher(t *testing.T) {
 		}
 		select {
 		case err := <-done:
-			if !errors.Is(err, want) {
+			if !errors.Is(err, want) || !errors.Is(err, queue.ErrPublishUnknown) {
 				t.Fatal("in-flight caller", err)
 			}
 		case <-ctx.Done():
@@ -270,57 +269,13 @@ func TestLivePublisher(t *testing.T) {
 // Withhold a broker method and any subsequent replies, including EOF.
 func dropPublisherReply(t *testing.T, ctx context.Context, cfg PublisherConfig, opts PublisherOptions, class, method byte) (*Publisher, <-chan struct{}) {
 	t.Helper()
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer ln.Close()
-	const address = "127.0.0.1:15672"
-	broker, err := net.Dial("tcp", address)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = broker.Close() })
-	seen := make(chan struct{})
-	go func() {
-		client, err := ln.Accept()
-		if err != nil {
-			return
-		}
-		defer client.Close()
-		done := make(chan struct{})
-		go func() { defer close(done); _, _ = io.Copy(broker, client); _ = broker.Close() }()
-		var header [7]byte
-		for {
-			if _, err := io.ReadFull(broker, header[:]); err != nil {
-				return
-			}
-			n := binary.BigEndian.Uint32(header[3:])
-			if n > 1<<20 {
-				return
-			}
-			frame := make([]byte, n+1) // includes frame end
-			if _, err := io.ReadFull(broker, frame); err != nil {
-				return
-			}
-			if header[0] == 1 && n >= 4 && bytes.Equal(frame[:4], []byte{0, class, 0, method}) {
-				close(seen)
-				select {
-				case <-done:
-				case <-ctx.Done():
-				}
-				return
-			}
-			if _, err := client.Write(append(header[:], frame...)); err != nil {
-				return
-			}
-		}
-	}()
-	cfg.URL = strings.Replace(cfg.URL, address, ln.Addr().String(), 1)
+	proxy := newBrokerProxy(t)
+	cfg.URL = proxy.url
+	blocked := proxy.block(class, method, false)
 	p, err := NewPublisherWithOptions(ctx, cfg, opts)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = p.Close() })
-	return p, seen
+	return p, blocked.seen
 }

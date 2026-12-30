@@ -11,6 +11,8 @@ Select RabbitMQ, Kafka, NATS JetStream or NSQ for HF consumers.
 3. 向已有 RabbitMQ 交换机写入原始消息时用 `rabbit.NewPublisher`，逐条传路由键和 `amqp.Publishing`，无需声明队列。`Confirm` 等待发布确认，启用 `Mandatory` 时必须同时启用确认。发送途中取消会中断连接，后续另建发布器，结果未知时先对账。
 4. 需要持久化 topic 交换机时用 `rabbit.NewPublisherWithOptions` 并显式选 `DeclareDurableTopic`，先核对配置权限和已有交换机类型。仅在 `Confirm` 和 `Mandatory` 都关闭时选 `ReuseChannel`，观察异步错误。用 `CloseTimeout` 限制空闲连接的关闭等待。
 
+RabbitMQ 任务驱动收发各用一条连接，发送被取消后下次显式发布会重新建立发布连接。NSQ 发布串行，含排队在内最长 6 秒，拨号和单次写入另限 1 秒。中途失去确认时先检查 `errors.Is(err, queue.ErrPublishUnknown)`，核对代理和业务回执，不能仅根据超时就重发。
+
 ## 核验
 
 在目标版本运行 `go doc github.com/hyperf/hf/queue/nsq.NewWithLookupd`，区分传给发现端与发布端的地址。

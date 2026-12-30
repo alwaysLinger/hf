@@ -933,6 +933,7 @@ queue	type Worker struct
 queue	var ErrClosed error
 queue	var ErrInvalid error
 queue	var ErrPermanent error
+queue	var ErrPublishUnknown error
 queue/kafka	field Config.Brokers []string
 queue/kafka	field Config.Group string
 queue/kafka	field Config.Key func(queue.Message) string

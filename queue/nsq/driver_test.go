@@ -27,6 +27,9 @@ type counts struct {
 	Active   int `json:"in_flight_count"`
 	Requeued int `json:"requeue_count"`
 	Messages int `json:"message_count"`
+	Clients  []struct {
+		Address string `json:"remote_address"`
+	} `json:"clients"`
 }
 
 func channelStats(t *testing.T, url string) counts {
