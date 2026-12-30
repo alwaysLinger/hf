@@ -1,0 +1,18 @@
+--- a/scripts/m51_observer.py
++++ b/scripts/m51_observer.py
+@@ -1,0 +2 @@
++from array import array
+@@ -73,0 +75,6 @@
++# Only the single-threaded observer calls this function. Copy each
++# integer before the next ioctl overwrites the same native-width cell.
++_cell = array("i", [0])
++check(_cell.itemsize == 4, "unsupported Linux int size")
++
++
+@@ -75,2 +82,4 @@
+-    tx = struct.unpack("=i", fcntl.ioctl(fd, termios.TIOCOUTQ, bytes(4)))[0]
+-    rx = struct.unpack("=i", fcntl.ioctl(fd, termios.FIONREAD, bytes(4)))[0]
++    fcntl.ioctl(fd, termios.TIOCOUTQ, _cell, True)
++    tx = _cell[0]
++    fcntl.ioctl(fd, termios.FIONREAD, _cell, True)
++    rx = _cell[0]

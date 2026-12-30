@@ -1,0 +1,13 @@
+--- a/scripts/m46-run.py
++++ b/scripts/m46-run.py
+@@ -37 +37,3 @@
+-        return pair[::-1] if (tick+self.number+reverse) % 2 else pair
++        # One key per two ticks. Alternate the first sender by key so
++        # every probe profile sees equal numbers of 0.5 and 1.5 s gaps.
++        return pair[::-1] if (tick + tick//2 + reverse) % 2 else pair
+--- a/scripts/m47-report.py
++++ b/scripts/m47-report.py
+@@ -51 +51,2 @@
+-    first = (n+tick+int(version == "go1.27.0")) % 2
++    # Independently check the four-tick schedule in the raw burst order.
++    first = (0, 1, 1, 0)[tick % 4] ^ int(version == "go1.27.0")

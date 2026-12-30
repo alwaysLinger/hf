@@ -21,9 +21,25 @@ if [[ $1 == calibration ]]; then
   trap 'rm -rf -- "$work"' EXIT
   python3 -B .github/checks/history/prepare-calibration.py --build "$work/source"
   (
+    checks=$PWD/.github/checks/history/calibration
     cd "$work/source"
     export GOTOOLCHAIN=local PYTHONDONTWRITEBYTECODE=1 GOFLAGS=-race GORACE=atexit_sleep_ms=0
     bash scripts/m53-soak.sh smoke "$out/calibration"
+    # The pinned input set remains unchanged. Check the two independent
+    # analyses against it and only run short, probe-disabled pairs in CI.
+    export PYTHONPATH="$PWD/scripts"
+    python3 -B "$checks/sustained-test.py"
+    python3 -B "$checks/sustained-report-test.py"
+    python3 -B "$checks/sampler-test.py"
+    python3 -B "$checks/sampling-gate-test.py"
+    python3 -B "$checks/matched.py" "$PWD" "$work/unbuffered"
+    PYTHONPATH="$work/unbuffered/scripts" python3 -B "$checks/matched-test.py"
+    python3 -B "$checks/matched.py" "$PWD" "$work/matched" --buffered
+    PYTHONPATH="$work/matched/scripts" python3 -B "$checks/matched-test.py"
+    python3 -B "$checks/counter-test.py" "$work/matched/scripts/m51_observer.py"
+    bash scripts/m53-build.sh "$work/quiet"
+    python3 -B "$checks/sustained.py" pair "$out/quiet" --smoke --dist "$work/quiet"
+    python3 -B "$checks/sustained.py" replay "$out/quiet" --smoke
   )
   exit 0
 fi
