@@ -46,11 +46,12 @@ type Reply struct {
 }
 type Handler func(context.Context, json.RawMessage) (any, error)
 type Server struct {
-	mu       sync.RWMutex
-	routes   map[string]Handler
-	tcpDrain callDrain
-	timeout  time.Duration
-	recorder *telemetry.Recorder
+	mu        sync.RWMutex
+	routes    map[string]Handler
+	tcpDrain  callDrain
+	httpDrain callDrain
+	timeout   time.Duration
+	recorder  *telemetry.Recorder
 }
 
 func NewServer(timeout time.Duration, r *telemetry.Recorder) (*Server, error) {
@@ -287,10 +288,31 @@ type headerKey struct{}
 func (s *Server) RespondHTTP(r *http.Request, body []byte) []byte {
 	return s.Respond(context.WithValue(r.Context(), headerKey{}, r.Header), body)
 }
+
+// BeginHTTPDrain permanently rejects new POSTs to ServeHTTP with HTTP 503.
+// It does not affect ServeTCP, Dispatch, Respond or RespondHTTP.
+// Admission occurs after reading the request body. Repeated calls return the
+// same channel, closed when all admitted responses have finished writing or
+// been abandoned. This does not wait for uploads, rejections or peer receipt.
+//
+// Wait with a deadline outside handlers, then shut down the HTTP server.
+func (s *Server) BeginHTTPDrain() <-chan struct{} {
+	return s.httpDrain.begin()
+}
+
+func rejectHTTPDrain(w http.ResponseWriter) {
+	w.Header().Set("Cache-Control", "no-store")
+	http.Error(w, "shutting down", http.StatusServiceUnavailable)
+}
+
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		w.Header().Set("Allow", "POST")
 		w.WriteHeader(405)
+		return
+	}
+	if s.httpDrain.draining() {
+		rejectHTTPDrain(w)
 		return
 	}
 	body, e := io.ReadAll(http.MaxBytesReader(w, r.Body, MaxBytes))
@@ -303,6 +325,11 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
+	if s.httpDrain.admit(nil) != nil {
+		rejectHTTPDrain(w)
+		return
+	}
+	defer s.httpDrain.finish()
 	w.Header().Set("Content-Type", "application/json")
 	_, _ = w.Write(s.RespondHTTP(r, body))
 }

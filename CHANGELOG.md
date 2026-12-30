@@ -4,6 +4,7 @@
 
 以下功能需要使用当前主线源码，未包含在 `v0.1.0-beta.1` 候选包内。
 
+- [独立 HTTP 服务摘流](https://github.com/hyperf/hf-docs/blob/main/services/rpc.md#独立-http-服务摘流) 新增 `rpc.Server.BeginHTTPDrain()`。直接挂载的 `ServeHTTP` 停止接纳新 POST 并返回不可缓存的 503，已接纳的响应可以写完。顺序 TCP 和进程内调用保持可用。HF Skills 1.2.12 更新了 RPC 与部署指引。
 - [顺序 TCP 服务摘流](https://github.com/hyperf/hf-docs/blob/main/services/rpc.md#顺序-tcp-服务摘流) 新增 `rpc.Server.BeginTCPDrain()`。已接纳的请求可继续写回响应，之后的合法调用收到 `-32002`。同一服务器的 HTTP 和进程内调用保持可用。HF Skills 1.2.11 更新了 RPC 与部署指引。
 - [多路复用服务摘流](https://github.com/hyperf/hf-docs/blob/main/services/rpc.md#多路复用服务摘流) 新增 `rpc.MultiplexServer.BeginDrain()`。已接纳的调用可继续写回响应，后续调用默认收到 `-32002`，心跳仍可用。HF Skills 1.2.10 更新了 RPC 与部署指引。
 - 增加 [PHP Hyperf 与 Go 的 RPC 服务摘流验证](https://github.com/hyperf/hf-docs/blob/main/services/rpc.md#rpc-服务摘流)。用真实 Nacos 和常驻 PHP 客户端核对已进入的调用、旧地址上的 HTTP 503 和业务处理次数。HF Skills 1.2.9 同步更新下线指引。

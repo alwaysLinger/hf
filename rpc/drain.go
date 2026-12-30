@@ -4,7 +4,7 @@ import "sync"
 
 const serverDraining = -32002
 
-// Each TCP server owns its admission state. The lock never spans a handler
+// Each transport owns its admission state. The lock never spans a handler
 // or network operation. A non-nil done channel permanently seals admission.
 type callDrain struct {
 	mu     sync.Mutex
@@ -22,6 +22,14 @@ func (d *callDrain) begin() <-chan struct{} {
 		}
 	}
 	return d.done
+}
+
+// A fast refusal before reading an HTTP body is only a preliminary check.
+// admit must still arbitrate with begin once the complete body is available.
+func (d *callDrain) draining() bool {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.done != nil
 }
 
 // Only multiplexed connections need a slot. Reserve it atomically with
@@ -43,7 +51,7 @@ func (d *callDrain) admit(slots chan struct{}) *Error {
 	return nil
 }
 
-// Multiplex slots are released before writing. Both protocols keep counting
+// Multiplex slots are released before writing. All transports keep counting
 // the admitted call until the write has finished or been abandoned.
 func (d *callDrain) finish() {
 	d.mu.Lock()
