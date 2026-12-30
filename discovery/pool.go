@@ -44,11 +44,12 @@ type Pool struct {
 	issued, applied uint64
 	snapshotAt      time.Time
 	maxSnapshotAge  time.Duration
+	preferDifferent bool
 }
 
 func New() *Pool { return &Pool{} }
 
-// SetMaxSnapshotAge limits how long Next and Acquire may use a snapshot
+// SetMaxSnapshotAge limits how long selections may use a snapshot
 // since its last successful commit, even if the list did not change.
 // Changing the limit does not renew the snapshot or revoke in-flight calls.
 // Zero disables the limit (the default). Negative values are invalid.
@@ -136,7 +137,7 @@ func (p *Pool) Len() int {
 func (p *Pool) Next() (Node, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	return p.choose(false)
+	return p.choose(false, "")
 }
 
 type Instance struct {
