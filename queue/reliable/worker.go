@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/hyperf/hf/internal/errutil"
 	"github.com/hyperf/hf/queue"
 )
 
@@ -145,8 +146,12 @@ func (q *Queue) Run(ctx context.Context, interval time.Duration, limit int) erro
 	first := <-result
 	cancel()
 	second := <-result
-	if second != nil && !errors.Is(second, context.Canceled) {
+	// A driver can return cancellation joined with a cleanup failure.
+	if second != nil && !errutil.Only(second, context.Canceled) {
 		return errors.Join(first, second)
+	}
+	if errutil.Only(first, context.Canceled) {
+		return context.Canceled
 	}
 	return first
 }

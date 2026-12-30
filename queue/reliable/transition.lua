@@ -2,6 +2,12 @@
 -- The client never has to compare a remote timestamp with its own clock.
 local job, due, dead = KEYS[1], KEYS[2], KEYS[3]
 local op, id = ARGV[1], ARGV[2]
+-- A result may outlive a successful job. A producer that paused before
+-- dispatch must not schedule the same ID while its result still exists.
+if op == 'dispatch' and KEYS[4] then
+    local value = redis.call('GET', KEYS[4])
+    if value then return {'result', value} end
+end
 local clock = redis.call('TIME')
 local now = tonumber(clock[1]) * 1000 + math.floor(tonumber(clock[2]) / 1000)
 local state = redis.call('HGET', job, 'state')

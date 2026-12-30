@@ -19,6 +19,8 @@ RabbitMQ 与 NSQ 发布若匹配 `queue.ErrPublishUnknown`，复用原业务 ID 
 
 通过 `queue.Register` 绑定普通任务时只传业务值。追踪任务用独立目的地，消费端在持久层核对原始信封后，通过 `JobHandler` 交给 Worker。格式错配要查真实业务字段、死信及 ACK，不能只看处理函数的返回值。
 
+`starter/tasks.NewExclusive` 只用于 Redis 7 及以上的独占票据流。结果保留期须覆盖成功记录保留期。任一记录还在时，同值重投不重做，异值冲突。两者都过期后才能复用 ID。旧 `tasks.New` 的结果永久保留。
+
 ## 核验
 
 在目标版本运行 `go doc github.com/hyperf/hf/queue.NewPartitions`，核对进程内分区并发限制，另查实际消费命令。

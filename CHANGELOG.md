@@ -4,6 +4,7 @@
 
 以下功能需要使用当前主线源码，未包含在 `v0.1.0-beta.1` 候选包内。
 
+- 字符串任务可在独占的 Redis 7 以上票据流启用[结果保留和票据回收](https://github.com/hyperf/hf-docs/blob/main/services/queue.md#字符串任务的可选保留策略)。投递与结果检查可在一条脚本内完成，退出时保留消费者清理错误。旧入口沿用原保留策略。 HF Skills 1.2.35 同步更新。
 - ORM 在一次写入中只解析一次主键，确认插入一行后才发出创建事件，启用回调的创建和全量更新按库中实际值生成[事件快照](https://github.com/hyperf/hf-docs/blob/main/data/orm.md#区分已写入和已提交)。已有模型缓存补偿表可单独[追加和回退补偿键索引](https://github.com/hyperf/hf-docs/blob/main/data/cache.md#为补偿键增加索引)。 HF Skills 1.2.34 同步更新。
 - HTTP、命令、RPC 和任务入口共用已解析的装配信息。可以在[组件预览](https://github.com/hyperf/hf-docs/blob/main/core/components.md#预览组件变更)和[入口解释](https://github.com/hyperf/hf-docs/blob/main/core/di.md#核对入口依赖)核对工厂、生命周期、模块来源与类型别名。目标队列保留的任务名称在生成前报错。 HF Skills 1.2.33 同步更新。
 - 追踪任务使用保留前缀 `hf.trace.v1.`。强类型任务拒绝误投的追踪信封，避免写入空业务字段。按[任务追踪升级与回退](https://github.com/hyperf/hf-docs/blob/main/services/observability.md#升级和回退任务追踪)核对历史积压、保留的 JSON 形状及键长，先升消费者。 HF Skills 1.2.32 同步更新。
