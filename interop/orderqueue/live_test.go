@@ -1,8 +1,8 @@
-package async
+package orderqueue
 
 import (
 	"context"
-	"github.com/hyperf/hf/data"
+	"github.com/hyperf/hf/interop/orderstore"
 	"github.com/redis/go-redis/v9"
 	"os"
 	"testing"
@@ -14,12 +14,12 @@ func TestLiveDuplicateDelivery(t *testing.T) {
 	if os.Getenv("M4_LIVE") != "1" {
 		t.Skip("requires an isolated MySQL/Redis lab")
 	}
-	db, closeDB, err := data.Open()
+	db, closeDB, err := orderstore.Open()
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer closeDB()
-	r, closeRedis, err := data.Cache()
+	r, closeRedis, err := orderstore.Cache()
 	if err != nil {
 		t.Fatal(err)
 	}

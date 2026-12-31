@@ -13,7 +13,7 @@ import (
 	"time"
 
 	_ "github.com/go-sql-driver/mysql"
-	"github.com/hyperf/hf/data"
+	"github.com/hyperf/hf/database/transaction"
 	"github.com/hyperf/hf/queue"
 	"github.com/hyperf/hf/queue/outbox"
 	"github.com/hyperf/hf/queue/redisstream"
@@ -80,8 +80,8 @@ func fixtureDB(t *testing.T) *sql.DB {
 
 var abortRefund = errors.New("abort refund")
 
-func postRefund(ctx context.Context, db *sql.DB, abort bool) data.Outcome {
-	return data.Within(ctx, db, func(tx *data.Scope) error {
+func postRefund(ctx context.Context, db *sql.DB, abort bool) transaction.Outcome {
+	return transaction.Within(ctx, db, func(tx *transaction.Scope) error {
 		if _, err := tx.ExecContext(ctx, "INSERT INTO refunds VALUES ('refund-1',25)"); err != nil {
 			return err
 		}
@@ -132,7 +132,7 @@ func deliveryWorker(t *testing.T, phase string) {
 	defer cancel()
 	db := connect(t)
 	if phase == "commit" {
-		if out := postRefund(ctx, db, false); out.State != data.Committed || out.Err != nil {
+		if out := postRefund(ctx, db, false); out.State != transaction.Committed || out.Err != nil {
 			t.Fatal(out)
 		}
 		os.Exit(73)
@@ -225,7 +225,7 @@ func TestOutboxRestart(t *testing.T) {
 	}
 	db := fixtureDB(t)
 	fixtureTable(t, db, "refunds", "CREATE TABLE refunds(id VARBINARY(255) PRIMARY KEY, amount BIGINT NOT NULL) ENGINE=InnoDB")
-	if out := postRefund(t.Context(), db, true); out.State != data.RolledBack || !errors.Is(out.Err, abortRefund) {
+	if out := postRefund(t.Context(), db, true); out.State != transaction.RolledBack || !errors.Is(out.Err, abortRefund) {
 		t.Fatal(out)
 	}
 	checkNumber(t, db, "SELECT COUNT(*) FROM refunds", 0)

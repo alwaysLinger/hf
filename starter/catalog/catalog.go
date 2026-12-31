@@ -13,8 +13,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/go-sql-driver/mysql"
-	"github.com/hyperf/hf/data/transaction"
 	"github.com/hyperf/hf/database"
+	"github.com/hyperf/hf/database/transaction"
 	"github.com/hyperf/hf/orm"
 	"github.com/hyperf/hf/telemetry"
 )

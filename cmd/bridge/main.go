@@ -7,7 +7,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/hyperf/hf/data"
+	"github.com/hyperf/hf/database/transaction"
+	"github.com/hyperf/hf/interop/orderstore"
 	"github.com/hyperf/hf/queue/outbox"
 	"github.com/redis/go-redis/v9"
 	"os"
@@ -33,7 +34,7 @@ func main() {
 		cache(c)
 		return
 	}
-	db, close, e := data.Open()
+	db, close, e := orderstore.Open()
 	must(e)
 	defer close()
 	switch op {
@@ -50,16 +51,16 @@ func main() {
 		must(db.QueryRowContext(c, "SELECT VERSION()").Scan(&v))
 		send(M{"server": v, "go": runtime.Version()})
 	case "write":
-		var r data.Record
+		var r orderstore.Record
 		input(&r)
-		must(data.Insert(c, db, r))
-		row, err := data.Read(c, db, r.ID)
+		must(orderstore.Insert(c, db, r))
+		row, err := orderstore.Read(c, db, r.ID)
 		must(err)
 		send(row)
 	case "read", "status":
 		var a struct{ ID string }
 		input(&a)
-		row, err := data.Read(c, db, a.ID)
+		row, err := orderstore.Read(c, db, a.ID)
 		must(err)
 		if op == "read" {
 			send(row)
@@ -77,9 +78,9 @@ func main() {
 		}
 		send(len(a))
 	case "query":
-		var f data.Filter
+		var f orderstore.Filter
 		input(&f)
-		p, err := data.List(c, db, f)
+		p, err := orderstore.List(c, db, f)
 		must(err)
 		send(p)
 	case "tx":
@@ -98,7 +99,7 @@ func cache(c context.Context) {
 	if !strings.HasPrefix(a.Key, "m3:") || a.TTL < 0 {
 		panic("bad key or ttl")
 	}
-	rc, close, e := data.Cache()
+	rc, close, e := orderstore.Cache()
 	must(e)
 	defer close()
 	switch a.Op {
@@ -127,7 +128,7 @@ func cache(c context.Context) {
 func tx(c context.Context, db *sql.DB) {
 	var a struct {
 		Mode   string
-		Record data.Record
+		Record orderstore.Record
 	}
 	input(&a)
 	trace := []string{}
@@ -135,9 +136,9 @@ func tx(c context.Context, db *sql.DB) {
 	add := func(v string) { trace = append(trace, v) }
 	stop := errors.New("controlled rollback")
 	post := errors.New("post-commit fault")
-	outcome := data.Within(c, db, func(t *data.Scope) error {
+	outcome := transaction.Within(c, db, func(t *transaction.Scope) error {
 		add("begin")
-		if err := data.Insert(c, t, a.Record); err != nil {
+		if err := orderstore.Insert(c, t, a.Record); err != nil {
 			return err
 		}
 		add("insert")
@@ -154,7 +155,7 @@ func tx(c context.Context, db *sql.DB) {
 		case "rollback":
 			return stop
 		case "inner_rollback", "outer_rollback", "nested_commit":
-			e := t.Nested(c, func(n *data.Scope) error {
+			e := t.Nested(c, func(n *transaction.Scope) error {
 				add("begin_inner")
 				if _, err := n.ExecContext(c, "UPDATE m3_orders SET version=2 WHERE id=?", a.Record.ID); err != nil {
 					return err
@@ -182,12 +183,12 @@ func tx(c context.Context, db *sql.DB) {
 		}
 		return nil
 	})
-	if outcome.State == data.RolledBack && errors.Is(outcome.Err, stop) {
+	if outcome.State == transaction.RolledBack && errors.Is(outcome.Err, stop) {
 		add("rollback")
 	} else if outcome.Err != nil && !errors.Is(outcome.Err, post) {
 		panic(outcome.Err)
 	}
-	r, err := data.Read(c, db, a.Record.ID)
+	r, err := orderstore.Read(c, db, a.Record.ID)
 	must(err)
 	send(M{"trace": trace, "row": r, "hooks": hooks, "state": outcome.State})
 }

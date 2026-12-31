@@ -11,8 +11,9 @@ import (
 	"time"
 
 	"github.com/hyperf/hf/cache"
-	"github.com/hyperf/hf/data"
 	"github.com/hyperf/hf/database"
+	"github.com/hyperf/hf/database/transaction"
+	"github.com/hyperf/hf/interop/orderstore"
 )
 
 func TestM37InvalidationRecovery(t *testing.T) {
@@ -27,11 +28,11 @@ func TestM37InvalidationRecovery(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	db, closeDB, err := data.Open()
+	db, closeDB, err := orderstore.Open()
 	must(err)
 	defer closeDB()
 	db.SetMaxOpenConns(1)
-	rc, closeRedis, err := data.Cache()
+	rc, closeRedis, err := orderstore.Cache()
 	must(err)
 	defer closeRedis()
 	suffix := fmt.Sprint(time.Now().UnixNano())
@@ -82,7 +83,7 @@ func TestM37InvalidationRecovery(t *testing.T) {
 		t.Fatal("clean cache missed", calls)
 	}
 	// The writer's Redis connection fails. Readers can still reach the old value.
-	dead, disconnect, err := data.Cache()
+	dead, disconnect, err := orderstore.Cache()
 	must(err)
 	offline, err := cache.New(dead, "m37_"+suffix)
 	must(err)
@@ -90,8 +91,8 @@ func TestM37InvalidationRecovery(t *testing.T) {
 	failed, err := NewInvalidations(db, events, offline.Delete)
 	must(err)
 	writes := 0
-	update := func(q *Invalidations) data.Outcome {
-		return router.Session().Within(ctx, func(tx *data.Scope) error {
+	update := func(q *Invalidations) transaction.Outcome {
+		return router.Session().Within(ctx, func(tx *transaction.Scope) error {
 			writes++
 			if _, err := tx.ExecContext(ctx, "UPDATE "+values+" SET revision=revision+1 WHERE id=42"); err != nil {
 				return err
@@ -101,7 +102,7 @@ func TestM37InvalidationRecovery(t *testing.T) {
 	}
 	for range 2 {
 		out := update(failed)
-		if out.State != data.Committed || out.Err == nil {
+		if out.State != transaction.Committed || out.Err == nil {
 			t.Fatalf("expected delivery error after commit: %+v", out)
 		}
 	}
@@ -136,7 +137,7 @@ func TestM37InvalidationRecovery(t *testing.T) {
 			t.Fatal(v)
 		}
 		out := update(failed)
-		if out.State != data.Committed || out.Err == nil {
+		if out.State != transaction.Committed || out.Err == nil {
 			t.Fatal(out)
 		}
 		if n, e := good.Replay(ctx, 1); e != nil || n != 1 {

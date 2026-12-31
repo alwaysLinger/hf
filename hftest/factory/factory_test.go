@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hyperf/hf/data"
+	"github.com/hyperf/hf/database/transaction"
 	"github.com/hyperf/hf/hftest/factory"
 )
 
@@ -78,9 +78,9 @@ func TestFactoryRange(t *testing.T) {
 
 func TestCreateMany(t *testing.T) {
 	ctx := t.Context()
-	scope := new(data.Scope)
+	scope := new(transaction.Scope)
 	saves := 0
-	save := func(c context.Context, fn func(*data.Scope) error) error {
+	save := func(c context.Context, fn func(*transaction.Scope) error) error {
 		saves++
 		if c != ctx {
 			t.Fatal("savepoint lost context")
@@ -89,7 +89,7 @@ func TestCreateMany(t *testing.T) {
 	}
 	rejected := errors.New("rejected")
 	var seen []int
-	write := func(c context.Context, tx *data.Scope, n int) error {
+	write := func(c context.Context, tx *transaction.Scope, n int) error {
 		if c != ctx || tx != scope {
 			t.Fatal("writer received a different context or scope")
 		}
@@ -115,13 +115,13 @@ func TestCreateMany(t *testing.T) {
 }
 
 func TestCreateManyRowError(t *testing.T) {
-	save := func(_ context.Context, fn func(*data.Scope) error) error {
-		return fn(new(data.Scope))
+	save := func(_ context.Context, fn func(*transaction.Scope) error) error {
+		return fn(new(transaction.Scope))
 	}
 	cause := errors.New("duplicate")
 	for _, reject := range []int{3, 30} {
 		calls := 0
-		err := factory.CreateMany(t.Context(), save, make([]int, 31), func(context.Context, *data.Scope, int) error {
+		err := factory.CreateMany(t.Context(), save, make([]int, 31), func(context.Context, *transaction.Scope, int) error {
 			calls++
 			if calls == reject {
 				return cause
@@ -146,11 +146,11 @@ func TestCreateManyCancellation(t *testing.T) {
 			cancel()
 		}
 		saves, writes := 0, 0
-		save := func(_ context.Context, fn func(*data.Scope) error) error {
+		save := func(_ context.Context, fn func(*transaction.Scope) error) error {
 			saves++
-			return fn(new(data.Scope))
+			return fn(new(transaction.Scope))
 		}
-		err := factory.CreateMany(ctx, save, []int{1, 2}, func(context.Context, *data.Scope, int) error {
+		err := factory.CreateMany(ctx, save, []int{1, 2}, func(context.Context, *transaction.Scope, int) error {
 			writes++
 			if writes == stop {
 				cancel()

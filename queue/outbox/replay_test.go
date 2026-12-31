@@ -10,7 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperf/hf/data"
+	_ "github.com/go-sql-driver/mysql"
+	"github.com/hyperf/hf/interop/orderstore"
 	"github.com/hyperf/hf/queue"
 	"github.com/hyperf/hf/queue/outbox"
 )
@@ -50,7 +51,7 @@ func TestOutboxReplayAt(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	db, closeDB, err := data.Open()
+	db, closeDB, err := orderstore.Open()
 	check(err)
 	defer closeDB()
 	s := outbox.Store{DB: db}
@@ -210,7 +211,7 @@ func TestOutboxReplayAtUnsigned(t *testing.T) {
 	if os.Getenv("M4B_LIVE") != "1" {
 		t.Skip("requires isolated MySQL")
 	}
-	db, closeDB, err := data.Open()
+	db, closeDB, err := orderstore.Open()
 	if err != nil {
 		t.Fatal(err)
 	}

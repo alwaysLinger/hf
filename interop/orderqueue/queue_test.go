@@ -1,4 +1,4 @@
-package async
+package orderqueue
 
 import (
 	"encoding/json"

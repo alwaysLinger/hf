@@ -9,9 +9,9 @@ Reconcile unknown HF commits and verify MySQL GTID read routing.
 1. 以业务唯一 ID 和金额等不可变字段约束写入。`transaction.Within` 返回 NotStarted、RolledBack、Committed 或 Unknown。确认提交且回调失败只补偿后续动作。未知时禁止自动重写或换键，找包含该次提交的权威主库逐项核实，无法证明则保持待确认。
 2. `database.NewRouter` 的连接池各绑定单实例。确认提交后 `router.MySQLPosition(ctx)`，同进程同路由创建 `router.SessionAfterMySQL(ctx, pos)`。切换先隔离旧主，验证新主后重建路由并重新采样，探测与业务 SQL 之间仍有窗口。
 
-保存点建立、回滚或释放失败时，停止使用原事务。新版完整模块和新版随附运行时还会识别 `go-sql-driver/mysql` 执行语句时返回的死锁错误 1213。离线项目先核对 `framework/data/transaction/mysql.go`，包装错误要保留驱动错误链。使用 `mattn/go-sqlite3` 时，可通过同一连接的自动提交状态识别整笔回滚。其他驱动和读取结果时才出现的错误需逐项核实。保留首次错误，后续 `QueryRowContext` 的 `Scan` 返回 `sql.ErrTxDone` 只说明事务已结束。
+保存点建立、回滚或释放失败时，停止使用原事务。新版完整模块和新版随附运行时还会识别 `go-sql-driver/mysql` 执行语句时返回的死锁错误 1213。离线项目先核对 `framework/database/transaction/mysql.go`，包装错误要保留驱动错误链。使用 `mattn/go-sqlite3` 时，可通过同一连接的自动提交状态识别整笔回滚。其他驱动和读取结果时才出现的错误需逐项核实。保留首次错误，后续 `QueryRowContext` 的 `Scan` 返回 `sql.ErrTxDone` 只说明事务已结束。
 
-先在应用内运行 `go doc github.com/hyperf/hf/data/transaction.Within`。旧版继续用原事务入口，回退前先恢复导入。只安装新版 CLI 不会替换随附运行时。
+先在应用内运行 `go doc github.com/hyperf/hf/database/transaction.Within`。升级或回退时配套切换导入和运行时。只安装新版 CLI 不会替换随附运行时。
 
 ## 核验
 

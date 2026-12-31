@@ -14,8 +14,8 @@ import (
 
 	"github.com/go-sql-driver/mysql"
 	dbcomponent "github.com/hyperf/hf/components/database"
-	"github.com/hyperf/hf/data"
 	"github.com/hyperf/hf/database"
+	"github.com/hyperf/hf/database/transaction"
 )
 
 // Count application queries independently of the router's GTID probes.
@@ -152,7 +152,7 @@ func TestCatalogNameKeepsSessionRouting(t *testing.T) {
 	check(catalogRouter(t, writer, nil).Session(), writer)
 	router := catalogRouter(t, writer, reader)
 	s := router.Session()
-	out := s.Within(ctx, func(*data.Scope) error { check(s, writer); return nil })
+	out := s.Within(ctx, func(*transaction.Scope) error { check(s, writer); return nil })
 	if out.Err != nil {
 		t.Fatal(out.Err)
 	}

@@ -1,4 +1,4 @@
-package data_test
+package database_test
 
 import (
 	"context"
@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hyperf/hf/data"
+	"github.com/hyperf/hf/database/transaction"
 )
 
 // Fail one savepoint operation, then accept writes again, as a connection
@@ -36,7 +36,7 @@ func (d *savepointDriver) QueryContext(_ context.Context, q string, _ []driver.N
 	return nil, errors.New("unexpected read reached driver")
 }
 
-func checkScopeBlocked(t *testing.T, tx *data.Scope, d *savepointDriver) {
+func checkScopeBlocked(t *testing.T, tx *transaction.Scope, d *savepointDriver) {
 	t.Helper()
 	ctx := t.Context()
 	before := len(d.statements)
@@ -54,7 +54,7 @@ func checkScopeBlocked(t *testing.T, tx *data.Scope, d *savepointDriver) {
 	if err := tx.QueryRowContext(ctx, "SELECT 2").Scan(&n); err == nil {
 		t.Error("QueryRowContext.Scan succeeded after savepoint failure")
 	}
-	unreachable := func(*data.Scope) error {
+	unreachable := func(*transaction.Scope) error {
 		t.Error("nested callback executed after savepoint failure")
 		return nil
 	}
@@ -93,13 +93,13 @@ func TestSavepointFailureStopsScope(t *testing.T) {
 			d.rollbackErr = tc.rollbackErr
 			db := sql.OpenDB(d)
 			defer db.Close()
-			nest := (*data.Scope).Nested
+			nest := (*transaction.Scope).Nested
 			if tc.sqlServer {
-				nest = (*data.Scope).NestedSQLServer
+				nest = (*transaction.Scope).NestedSQLServer
 			}
 			calls, hooks := 0, 0
 			hook := func(context.Context) error { hooks++; return nil }
-			body := func(child *data.Scope) error {
+			body := func(child *transaction.Scope) error {
 				if strings.HasPrefix(tc.operation, "SAVE") {
 					t.Error("child callback executed despite failed savepoint creation")
 				}
@@ -109,17 +109,17 @@ func TestSavepointFailureStopsScope(t *testing.T) {
 				}
 				return tc.bodyErr
 			}
-			runChild := func(parent *data.Scope) (err error, caught any) {
+			runChild := func(parent *transaction.Scope) (err error, caught any) {
 				defer func() { caught = recover() }()
 				d.failPrefix = tc.operation
 				return nest(parent, ctx, body), nil
 			}
-			out := data.Within(ctx, db, func(root *data.Scope) error {
+			out := transaction.Within(ctx, db, func(root *transaction.Scope) error {
 				calls++
 				root.AfterCommit(hook)
 				// Both callers deliberately swallow errors. Neither may regain
 				// the ability to issue SQL by unwinding one more level.
-				_ = nest(root, ctx, func(parent *data.Scope) error {
+				_ = nest(root, ctx, func(parent *transaction.Scope) error {
 					innerErr, caught := runChild(parent)
 					if tc.panics {
 						if caught != rejected {
@@ -134,9 +134,9 @@ func TestSavepointFailureStopsScope(t *testing.T) {
 				checkScopeBlocked(t, root, d)
 				return nil
 			})
-			want := data.RolledBack
+			want := transaction.RolledBack
 			if tc.rollbackErr != nil {
-				want = data.Unknown
+				want = transaction.Unknown
 			}
 			if out.State != want || calls != 1 || d.commits != 0 || d.rollbacks != 1 || hooks != 0 {
 				t.Errorf("outcome=%+v calls=%d commits=%d rollbacks=%d hooks=%d", out, calls, d.commits, d.rollbacks, hooks)
@@ -176,12 +176,12 @@ func TestBeginBadConnection(t *testing.T) {
 	for _, tc := range []struct {
 		name       string
 		alwaysFail bool
-		state      data.State
+		state      transaction.State
 		wantErr    error
 		calls      int
 	}{
-		{"first begin fails", false, data.Committed, nil, 1},
-		{"every begin fails", true, data.NotStarted, driver.ErrBadConn, 0},
+		{"first begin fails", false, transaction.Committed, nil, 1},
+		{"every begin fails", true, transaction.NotStarted, driver.ErrBadConn, 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			d := &beginFailureDriver{alwaysFail: tc.alwaysFail}
@@ -189,7 +189,7 @@ func TestBeginBadConnection(t *testing.T) {
 			defer db.Close()
 			db.SetMaxOpenConns(1)
 			calls, hooks := 0, 0
-			out := data.Within(t.Context(), db, func(tx *data.Scope) error {
+			out := transaction.Within(t.Context(), db, func(tx *transaction.Scope) error {
 				calls++
 				tx.AfterCommit(func(ctx context.Context) error {
 					conn, err := db.Conn(ctx)

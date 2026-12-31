@@ -8,8 +8,8 @@ import (
 	"strconv"
 
 	"example.org/shop/modules/request_refund"
-	"github.com/hyperf/hf/data"
 	"github.com/hyperf/hf/database"
+	"github.com/hyperf/hf/database/transaction"
 	"github.com/hyperf/hf/queue"
 	"github.com/hyperf/hf/queue/outbox"
 	"github.com/hyperf/hf/validation"
@@ -63,7 +63,7 @@ func Refund(r *http.Request, db *sql.DB, probe *RefundProbe) (web.Response, erro
 	}
 	status := 201
 	repo := OrderRepo()
-	out := data.Within(ctx, db, func(tx *data.Scope) error {
+	out := transaction.Within(ctx, db, func(tx *transaction.Scope) error {
 		// Serialize retries for this order before inspecting its ledger.
 		order, err := repo.FindForUpdate(ctx, tx, id)
 		if errors.Is(err, sql.ErrNoRows) {
@@ -115,8 +115,8 @@ func Refund(r *http.Request, db *sql.DB, probe *RefundProbe) (web.Response, erro
 		}
 		return nil
 	})
-	probe.RolledBack = out.State == data.RolledBack && errors.Is(out.Err, afterEnqueue)
-	if out.State == data.RolledBack && errors.Is(out.Err, conflict) {
+	probe.RolledBack = out.State == transaction.RolledBack && errors.Is(out.Err, afterEnqueue)
+	if out.State == transaction.RolledBack && errors.Is(out.Err, conflict) {
 		return web.Response{}, &web.HTTPError{Status: 409}
 	}
 	if out.Err != nil {

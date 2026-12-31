@@ -1,4 +1,7 @@
-package data
+// Package orderstore supplies the MySQL tables and Redis client used by the
+// order interoperability example. Importing it registers the MySQL driver.
+// For transactions on an application pool, use [github.com/hyperf/hf/database/transaction].
+package orderstore
 
 import (
 	"context"

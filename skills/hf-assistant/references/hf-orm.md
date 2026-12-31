@@ -18,7 +18,7 @@ Track dirty fields, preload relations and soft-delete HF models.
 
 `Create` 必须插入一行。启用回调后，创建和全量更新会在保存点内回读映射列。`On` 的写后参数只在调用期借用，只读使用。外部动作等待 `AfterCommit`，核对回滚、忽略冲突、主键转换与复用输入切片后的事件内容。
 
-示例中的 `transaction` 指 `github.com/hyperf/hf/data/transaction`。检查项目的运行时已包含该包。旧版项目可沿用原 `data` 入口和回调签名。
+示例中的 `transaction` 指 `github.com/hyperf/hf/database/transaction`。检查项目的运行时已包含该包。从旧版升级时同步修改导入、回调类型和运行时，重新生成装配。
 
 ## 核验
 

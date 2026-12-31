@@ -20,7 +20,7 @@ Implement HF repository queries, cursor pagination and connection budgets.
 
 需要单独撤销一批写入时，用 `tx.Nested(ctx, fn)`，SQL Server 用 `tx.NestedSQLServer(ctx, fn)`。让内层返回错误，局部回滚和保存点清理均成功后，外层才可处理预期冲突。保存点失效或检测到整笔回滚时，立即把错误返回给外层，按[事务结果对账](hf-data-recovery.md)。不要换用连接池补写。
 
-只需通用事务时使用 `github.com/hyperf/hf/data/transaction`。该包不注册驱动，按需显式导入，核对 `sql.Drivers()` 和 `go list -deps .`。完整模块的旧 `data` 入口仍会引入 MySQL 和 Redis。原类型别名可继续使用，反射的声明包路径已变化。
+只需通用事务时使用 `github.com/hyperf/hf/database/transaction`。该包不注册驱动，按需显式导入，核对 `sql.Drivers()` 和 `go list -deps .`。从旧版升级时把事务回调改为 `*transaction.Scope`，并核对反射类型路径。只有本地订单互通示例使用完整模块的 `interop/orderstore`，它会注册 MySQL 并引入 Redis。
 
 MySQL 连接只需临时设置 `@tenant` 时，先核对 `go doc github.com/hyperf/hf/poolguard/mysqlsession.WithTenant`，由应用显式选择驱动并传入连接池。回调内关闭结果集，不保留会话。设置变量不能替代权限检查。
 

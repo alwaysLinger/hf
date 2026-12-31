@@ -24,7 +24,7 @@ import (
     "testing"
     "time"
     _ "github.com/go-sql-driver/mysql"
-    "github.com/hyperf/hf/data"
+    "github.com/hyperf/hf/database/transaction"
     "github.com/hyperf/hf/database"
     "github.com/hyperf/hf/orm"
     "example.org/store/migrations"
@@ -47,8 +47,8 @@ func TestGeneratedORM(t *testing.T){
     model,err:=orm.New(repo,orm.Options[models.Product,int64]{Key:func(p models.Product)int64{return p.ID}})
     if err!=nil{t.Fatal(err)}
     p:=models.Product{ID:9007199254740993,Title:"高州 O'Neil",Enabled:true}
-    result:=db.Within(ctx,func(tx *data.Scope)error{return model.Create(ctx,tx,p)})
-    if result.State!=data.Committed||result.Err!=nil{t.Fatal(result)}
+    result:=db.Within(ctx,func(tx *transaction.Scope)error{return model.Create(ctx,tx,p)})
+    if result.State!=transaction.Committed||result.Err!=nil{t.Fatal(result)}
     v,err:=model.Find(ctx,db,p.ID)
     if err!=nil||v!=p{t.Fatal(v,err)}
     if err=db.Rollback(ctx,history,plan);err!=nil{t.Fatal(err)}

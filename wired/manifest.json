@@ -114,17 +114,17 @@
     {
       "kind": "provide",
       "symbol": "github.com/hyperf/hf/modules/checkout.Database",
-      "source": "modules/checkout/orders.go:22"
+      "source": "modules/checkout/orders.go:23"
     },
     {
       "kind": "provide",
       "symbol": "github.com/hyperf/hf/modules/checkout.Cache",
-      "source": "modules/checkout/orders.go:25"
+      "source": "modules/checkout/orders.go:26"
     },
     {
       "kind": "bind",
       "symbol": "github.com/hyperf/hf/modules/checkout.NewService",
-      "source": "modules/checkout/orders.go:37",
+      "source": "modules/checkout/orders.go:38",
       "binding": "github.com/hyperf/hf/modules/checkout.OrderWriter",
       "arguments": [
         "OrderWriter"
@@ -137,7 +137,7 @@
     {
       "kind": "provide",
       "symbol": "github.com/hyperf/hf/modules/checkout.NewRequest",
-      "source": "modules/checkout/orders.go:46",
+      "source": "modules/checkout/orders.go:47",
       "scoped": true,
       "arguments": [
         "scoped"
@@ -146,12 +146,12 @@
     {
       "kind": "event",
       "symbol": "github.com/hyperf/hf/modules/checkout.Committed",
-      "source": "modules/checkout/orders.go:56"
+      "source": "modules/checkout/orders.go:57"
     },
     {
       "kind": "listen",
       "symbol": "github.com/hyperf/hf/modules/checkout.Invalidate",
-      "source": "modules/checkout/orders.go:62",
+      "source": "modules/checkout/orders.go:63",
       "priority": 20,
       "arguments": [
         "20"
@@ -166,7 +166,7 @@
     {
       "kind": "weave",
       "symbol": "github.com/hyperf/hf/modules/checkout.submit",
-      "source": "modules/checkout/orders.go:116",
+      "source": "modules/checkout/orders.go:117",
       "arguments": [
         "Submit",
         "once",
@@ -177,7 +177,7 @@
     {
       "kind": "route",
       "symbol": "github.com/hyperf/hf/modules/checkout.Post",
-      "source": "modules/checkout/orders.go:181",
+      "source": "modules/checkout/orders.go:182",
       "arguments": [
         "POST",
         "/orders"
@@ -190,7 +190,7 @@
     {
       "kind": "command",
       "symbol": "github.com/hyperf/hf/modules/checkout.Drain",
-      "source": "modules/checkout/orders.go:201",
+      "source": "modules/checkout/orders.go:202",
       "arguments": [
         "drain"
       ],
@@ -246,7 +246,7 @@
         "relay"
       ],
       "inputs": [
-        "*github.com/hyperf/hf/async.Queue \u003c- github.com/hyperf/hf/modules/checkout.OrderQueue"
+        "*github.com/hyperf/hf/interop/orderqueue.Queue \u003c- github.com/hyperf/hf/modules/checkout.OrderQueue"
       ]
     },
     {
@@ -257,7 +257,7 @@
         "consume"
       ],
       "inputs": [
-        "*github.com/hyperf/hf/async.Queue \u003c- github.com/hyperf/hf/modules/checkout.OrderQueue"
+        "*github.com/hyperf/hf/interop/orderqueue.Queue \u003c- github.com/hyperf/hf/modules/checkout.OrderQueue"
       ]
     },
     {

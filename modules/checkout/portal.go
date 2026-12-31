@@ -13,9 +13,9 @@ import (
 
 	gql "github.com/graphql-go/graphql"
 	"github.com/hyperf/hf/constants"
-	"github.com/hyperf/hf/data"
 	"github.com/hyperf/hf/filesystem"
 	"github.com/hyperf/hf/graphql"
+	"github.com/hyperf/hf/interop/orderstore"
 	"github.com/hyperf/hf/translation"
 	"github.com/hyperf/hf/view"
 	"github.com/hyperf/hf/web"
@@ -113,7 +113,7 @@ func Receipt(ctx context.Context, args []string, p *Portal) (string, error) {
 	if len(args) != 3 || p.tenant == "" || !canonicalID(args[0]) {
 		return "", errors.New("set HF_PORTAL_TENANT and use shop receipt ID LOCALE DIRECTORY")
 	}
-	row, err := data.Read(ctx, p.db, args[0])
+	row, err := orderstore.Read(ctx, p.db, args[0])
 	if err != nil {
 		return "", err
 	}

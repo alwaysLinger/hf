@@ -23,7 +23,7 @@ case "${1:-core}" in
 esac
 pattern=$(IFS='|'; echo "${tests[*]}")
 go test -race -count="$count" -mod=readonly -timeout=2m -v -run "^($pattern)$" \
-  ./data ./database ./modelcache | tee "$tmp/go"
+  ./database ./modelcache | tee "$tmp/go"
 if [[ ${1:-core} == live ]]; then
   (cd labs/dialects && go test -race -count=1 -mod=readonly -timeout=2m -v \
     -run '^Test(M37InvalidationsPostgreSQL|InvalidationsPostgreSQL)$' .) | tee -a "$tmp/go"

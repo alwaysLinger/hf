@@ -11,7 +11,7 @@ import (
 	"fmt"
 	"unicode/utf8"
 
-	"github.com/hyperf/hf/data/transaction"
+	"github.com/hyperf/hf/database/transaction"
 	es "github.com/hyperf/hf/elasticsearch"
 )
 

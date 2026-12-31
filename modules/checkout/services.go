@@ -11,10 +11,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hyperf/hf/data"
 	"github.com/hyperf/hf/discovery"
 	"github.com/hyperf/hf/governance"
 	"github.com/hyperf/hf/httpserver"
+	"github.com/hyperf/hf/interop/orderstore"
 	"github.com/hyperf/hf/rpc"
 	"github.com/hyperf/hf/telemetry"
 )
@@ -36,7 +36,7 @@ func registerSummary(server *rpc.Server, db *sql.DB, rec *telemetry.Recorder) er
 		if err != nil {
 			return summary{}, err
 		}
-		row, err := telemetry.Measure(ctx, rec, "sql", "order.read", func(ctx context.Context) (*data.Record, error) { return data.Read(ctx, db, id) })
+		row, err := telemetry.Measure(ctx, rec, "sql", "order.read", func(ctx context.Context) (*orderstore.Record, error) { return orderstore.Read(ctx, db, id) })
 		if err != nil {
 			return summary{}, err
 		}

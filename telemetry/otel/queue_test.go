@@ -15,8 +15,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperf/hf/data"
 	"github.com/hyperf/hf/discovery"
+	"github.com/hyperf/hf/interop/orderstore"
 	"github.com/hyperf/hf/queue"
 	"github.com/hyperf/hf/queue/redisstream"
 	"github.com/hyperf/hf/rpc"
@@ -38,10 +38,10 @@ func TestLiveQueueTrace(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(t.Context(), 25*time.Second)
 	defer cancel()
-	db, closeDB, err := data.Open()
+	db, closeDB, err := orderstore.Open()
 	check(err)
 	defer closeDB()
-	cache, closeCache, err := data.Cache()
+	cache, closeCache, err := orderstore.Cache()
 	check(err)
 	defer closeCache()
 	name := "traces-" + rand.Text()

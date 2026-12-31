@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperf/hf/data"
 	"github.com/hyperf/hf/database"
+	"github.com/hyperf/hf/interop/orderstore"
 )
 
 const pgLab = "host=127.0.0.1 port=15432 dbname=postgres user=labadmin sslmode=disable connect_timeout=4"
@@ -27,7 +27,7 @@ func TestCursorMySQL(t *testing.T) {
 	if os.Getenv("M27_LIVE") != "1" {
 		t.Skip("requires disposable MySQL")
 	}
-	db, closeDB, err := data.Open()
+	db, closeDB, err := orderstore.Open()
 	check(t, err)
 	defer closeDB()
 	exerciseCursor(t, db, database.MySQL)

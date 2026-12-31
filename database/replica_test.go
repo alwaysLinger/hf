@@ -7,11 +7,12 @@ import (
 	"testing"
 	"time"
 
+	_ "github.com/go-sql-driver/mysql"
 	"github.com/redis/go-redis/v9"
 
 	"github.com/hyperf/hf/cache"
-	"github.com/hyperf/hf/data"
 	"github.com/hyperf/hf/database"
+	"github.com/hyperf/hf/database/transaction"
 	"github.com/hyperf/hf/modelcache"
 )
 
@@ -84,11 +85,11 @@ func TestLiveReplica(t *testing.T) {
 		}
 	}()
 	current := route.Session()
-	result := current.Within(ctx, func(tx *data.Scope) error {
+	result := current.Within(ctx, func(tx *transaction.Scope) error {
 		_, err := tx.ExecContext(ctx, "UPDATE replica_probe SET title='new' WHERE id=1")
 		return err
 	})
-	if result.State != data.Committed || result.Err != nil {
+	if result.State != transaction.Committed || result.Err != nil {
 		t.Fatal(result)
 	}
 	read(current, "new")
@@ -199,19 +200,19 @@ func TestLiveReplica(t *testing.T) {
 				}
 			}
 			calls := 0
-			out := old.Within(ctx, func(*data.Scope) error { calls++; return nil })
-			if out.State != data.RolledBack || out.Err == nil || calls != 0 {
+			out := old.Within(ctx, func(*transaction.Scope) error { calls++; return nil })
+			if out.State != transaction.RolledBack || out.Err == nil || calls != 0 {
 				t.Errorf("stale transaction: calls=%d outcome=%v", calls, out)
 			}
 		}
 		calls, hooks := 0, 0
-		out := positioned.Within(ctx, func(tx *data.Scope) error {
+		out := positioned.Within(ctx, func(tx *transaction.Scope) error {
 			calls++
 			tx.AfterCommit(func(context.Context) error { hooks++; return nil })
 			_, err := tx.ExecContext(ctx, "UPDATE replica_probe SET title=CONCAT(title, '!') WHERE id=1")
 			return err
 		})
-		if out.State != data.Committed || out.Err != nil || calls != 1 || hooks != 1 {
+		if out.State != transaction.Committed || out.Err != nil || calls != 1 || hooks != 1 {
 			t.Fatalf("recovery: calls=%d hooks=%d outcome=%v", calls, hooks, out)
 		}
 		var title string

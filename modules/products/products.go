@@ -17,8 +17,8 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	"github.com/hyperf/hf/cache"
-	"github.com/hyperf/hf/data/transaction"
 	"github.com/hyperf/hf/database"
+	"github.com/hyperf/hf/database/transaction"
 	"github.com/hyperf/hf/logger"
 	"github.com/hyperf/hf/modelcache"
 	"github.com/hyperf/hf/orm"

@@ -13,8 +13,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperf/hf/data"
 	"github.com/hyperf/hf/database"
+	"github.com/hyperf/hf/database/transaction"
+	"github.com/hyperf/hf/interop/orderstore"
 	"github.com/hyperf/hf/orm"
 )
 
@@ -50,7 +51,7 @@ func options() orm.Options[entry, int] {
 
 func fixture(t *testing.T, opt orm.Options[entry, int]) (*sql.DB, orm.Model[entry, int]) {
 	t.Helper()
-	db, closeDB, err := data.Open()
+	db, closeDB, err := orderstore.Open()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -106,7 +107,7 @@ func TestHyperfModel(t *testing.T) {
 	opt.On = func(_ context.Context, e orm.Event, _ *entry) error { events = append(events, e); return nil }
 	db, m := fixture(t, opt)
 	var hidden, visible bool
-	out := data.Within(ctx, db, func(tx *data.Scope) error {
+	out := transaction.Within(ctx, db, func(tx *transaction.Scope) error {
 		if err := m.Create(ctx, tx, entry{ID: 1, Title: "original"}); err != nil {
 			return err
 		}
@@ -123,7 +124,7 @@ func TestHyperfModel(t *testing.T) {
 		hidden = len(rows) == 0
 		return m.Restore(ctx, tx, 1)
 	})
-	if out.Err != nil || out.State != data.Committed {
+	if out.Err != nil || out.State != transaction.Committed {
 		t.Fatal(out)
 	}
 	if len(events) != 16 || !slices.Equal(events, ref.Log) {
@@ -173,16 +174,16 @@ func TestLiveORM(t *testing.T) {
 	}
 	db, m := fixture(t, opt)
 	first := entry{ID: 1, Parent: 10, Attr: orm.JSON[[]int]{Data: []int{1, 2}, Valid: true}}
-	out := data.Within(ctx, db, func(tx *data.Scope) error {
+	out := transaction.Within(ctx, db, func(tx *transaction.Scope) error {
 		if err := m.Create(ctx, tx, first); err != nil {
 			return err
 		}
 		return refused
 	})
-	if !errors.Is(out.Err, refused) || out.State != data.RolledBack || len(committed) != 0 {
+	if !errors.Is(out.Err, refused) || out.State != transaction.RolledBack || len(committed) != 0 {
 		t.Fatal(out, committed)
 	}
-	out = data.Within(ctx, db, func(tx *data.Scope) error {
+	out = transaction.Within(ctx, db, func(tx *transaction.Scope) error {
 		for _, id := range []int{7, 8} {
 			if err := m.Create(ctx, tx, entry{ID: id}); !errors.Is(err, refused) {
 				return fmt.Errorf("veto result: %v", err)
@@ -216,7 +217,7 @@ func TestLiveORM(t *testing.T) {
 	if err != nil || len(rows) != 4 {
 		t.Fatal("veto leaked", rows, err)
 	}
-	out = data.Within(ctx, db, func(tx *data.Scope) error {
+	out = transaction.Within(ctx, db, func(tx *transaction.Scope) error {
 		if err := m.Update(ctx, tx, first); !errors.Is(err, sql.ErrNoRows) {
 			return fmt.Errorf("updated deleted row: %v", err)
 		}
@@ -241,7 +242,7 @@ func TestLiveORM(t *testing.T) {
 	}
 	// Owners 10 and 11 share target 2. The tombstone for target 4
 	// is filtered by the target model, not by the pivot loader.
-	out = data.Within(ctx, db, func(tx *data.Scope) error { return m.Delete(ctx, tx, 4) })
+	out = transaction.Within(ctx, db, func(tx *transaction.Scope) error { return m.Delete(ctx, tx, 4) })
 	if out.Err != nil {
 		t.Fatal(out)
 	}
@@ -273,8 +274,8 @@ func TestLiveORM(t *testing.T) {
 		t.Fatal(c.n, tags, err)
 	}
 	t.Log("association queries: hasOne=1 hasMany=1 manyToMany=2 for multiple owners")
-	out = data.Within(ctx, db, func(tx *data.Scope) error { return m.Create(ctx, tx, entry{ID: 9}) })
-	if out.State != data.Committed || !errors.Is(out.Err, refused) {
+	out = transaction.Within(ctx, db, func(tx *transaction.Scope) error { return m.Create(ctx, tx, entry{ID: 9}) })
+	if out.State != transaction.Committed || !errors.Is(out.Err, refused) {
 		t.Fatal(out)
 	}
 	if _, err = m.Find(ctx, db, 9); err != nil {

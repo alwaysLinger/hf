@@ -8,8 +8,9 @@ import (
 	"fmt"
 	"github.com/go-sql-driver/mysql"
 	"github.com/hyperf/hf/aspect"
-	"github.com/hyperf/hf/data"
+	"github.com/hyperf/hf/database/transaction"
 	"github.com/hyperf/hf/event"
+	"github.com/hyperf/hf/interop/orderstore"
 	"github.com/hyperf/hf/kernel"
 	"github.com/hyperf/hf/web"
 	"github.com/redis/go-redis/v9"
@@ -19,10 +20,10 @@ import (
 )
 
 //hyperf:provide
-func Database() (*sql.DB, func() error, error) { return data.Open() }
+func Database() (*sql.DB, func() error, error) { return orderstore.Open() }
 
 //hyperf:provide
-func Cache() (*redis.Client, func() error, error) { return data.Cache() }
+func Cache() (*redis.Client, func() error, error) { return orderstore.Cache() }
 
 type Service struct {
 	db  *sql.DB
@@ -37,7 +38,7 @@ type OrderWriter interface {
 func NewService(db *sql.DB, b *event.NamedDispatcher) *Service { return &Service{db, b} }
 
 type Request struct {
-	Record data.Record
+	Record orderstore.Record
 	Fault  string
 	Steps  []string
 }
@@ -61,14 +62,14 @@ type Committed struct {
 //hyperf:listen 20
 func Invalidate(c context.Context, e *Committed, rc *redis.Client) error {
 	*e.Steps = append(*e.Steps, "event", "cache.del")
-	return rc.Del(c, data.CacheKey(e.Tenant, e.ID)).Err()
+	return rc.Del(c, orderstore.CacheKey(e.Tenant, e.ID)).Err()
 }
 
 // Pending work survives a crash. The receiver (DEL) is idempotent.
 // Concurrent relays serialize on the outbox row. A crash between DEL and
 // its acknowledgement can repeat DEL; no exactly-once delivery is assumed.
 func (s *Service) deliver(c context.Context, id string, steps *[]string) error {
-	o := data.Within(c, s.db, func(q *data.Scope) error {
+	o := transaction.Within(c, s.db, func(q *transaction.Scope) error {
 		var tenant string
 		var sent int
 		if e := q.QueryRowContext(c, "SELECT tenant,sent FROM m3_outbox WHERE order_id=? FOR UPDATE", id).Scan(&tenant, &sent); e != nil {
@@ -118,9 +119,9 @@ func (s *Service) submit(c context.Context, in *Request) (*Result, error) {
 	end := func(state string, status int) (*Result, error) { return &Result{r.ID, state, status, in.Steps}, nil }
 	step := func(v string) { in.Steps = append(in.Steps, v) }
 	dup := false
-	o := data.Within(c, s.db, func(t *data.Scope) error {
+	o := transaction.Within(c, s.db, func(t *transaction.Scope) error {
 		step("begin")
-		if err := data.Insert(c, t, r); err != nil {
+		if err := orderstore.Insert(c, t, r); err != nil {
 			var m *mysql.MySQLError
 			dup = errors.As(err, &m) && m.Number == 1062
 			return err
@@ -150,18 +151,18 @@ func (s *Service) submit(c context.Context, in *Request) (*Result, error) {
 		})
 		return nil
 	})
-	if o.State == data.Committed {
+	if o.State == transaction.Committed {
 		if o.Err != nil {
 			return end("pending", 202)
 		}
 		return end("committed", 201)
 	}
-	if o.State == data.RolledBack && errors.Is(o.Err, before) {
+	if o.State == transaction.RolledBack && errors.Is(o.Err, before) {
 		step("rollback")
 		return end("rolled_back", 409)
 	}
-	if dup && (o.State == data.RolledBack || o.State == data.Unknown) {
-		old, e := data.Read(c, s.db, r.ID)
+	if dup && (o.State == transaction.RolledBack || o.State == transaction.Unknown) {
+		old, e := orderstore.Read(c, s.db, r.ID)
 		if e != nil || old == nil {
 			return end("unknown", 503)
 		}

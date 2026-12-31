@@ -9,7 +9,7 @@ import (
 	"math"
 	"slices"
 
-	"github.com/hyperf/hf/data/transaction"
+	"github.com/hyperf/hf/database/transaction"
 )
 
 // Factory is an immutable recipe. Its callbacks must be safe for the way the

@@ -9,7 +9,7 @@ import (
 
 	"example.org/shop/modules/app"
 	"github.com/go-sql-driver/mysql"
-	"github.com/hyperf/hf/data"
+	"github.com/hyperf/hf/database/transaction"
 	"github.com/hyperf/hf/orm"
 	"github.com/hyperf/hf/queue"
 	"github.com/hyperf/hf/queue/outbox"
@@ -30,7 +30,7 @@ func TestDeadlockRollback(t *testing.T) {
 			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 			defer cancel()
 			hooks := 0
-			result := data.Within(ctx, db, func(tx *data.Scope) error {
+			result := transaction.Within(ctx, db, func(tx *transaction.Scope) error {
 				tx.AfterCommit(func(context.Context) error { hooks++; return nil })
 				_, err := tx.ExecContext(ctx, "UPDATE app_orders SET balance=0 WHERE id=1")
 				requireOK(t, err)
@@ -79,7 +79,7 @@ func TestDeadlockRollback(t *testing.T) {
 				scan := tx.QueryRowContext(ctx, "SELECT 1").Scan(&amount)
 				insert := repo.Insert(ctx, tx, 99, app.Order{ID: 99})
 				enqueue := outbox.Enqueue(ctx, tx, job)
-				nested := tx.Nested(ctx, func(*data.Scope) error { t.Error("entered another savepoint"); return nil })
+				nested := tx.Nested(ctx, func(*transaction.Scope) error { t.Error("entered another savepoint"); return nil })
 				if write == nil || query == nil || scan == nil || insert == nil || enqueue == nil || nested == nil {
 					t.Errorf("after deadlock: write=%v query=%v scan=%v insert=%v enqueue=%v nested=%v", write, query, scan, insert, enqueue, nested)
 				}
@@ -88,7 +88,7 @@ func TestDeadlockRollback(t *testing.T) {
 			checkNumber(t, reader, "SELECT COUNT(*) FROM refund_effects", 0)
 			checkNumber(t, reader, "SELECT COUNT(*) FROM app_orders WHERE id=99 OR balance<>100", 0)
 			checkNumber(t, reader, "SELECT COUNT(*) FROM hf_jobs", 0)
-			if result.State != data.RolledBack || !errors.Is(result.Err, abortRefund) ||
+			if result.State != transaction.RolledBack || !errors.Is(result.Err, abortRefund) ||
 				!errors.Is(result.Err, &mysql.MySQLError{Number: 1213}) || hooks != 0 {
 				t.Fatalf("outcome=%+v hooks=%d", result, hooks)
 			}

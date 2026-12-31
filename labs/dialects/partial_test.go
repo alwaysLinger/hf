@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperf/hf/data"
 	"github.com/hyperf/hf/database"
+	"github.com/hyperf/hf/database/transaction"
 	"github.com/hyperf/hf/orm"
 )
 
@@ -79,13 +79,13 @@ func exercisePartial(t *testing.T, d database.Dialect, driver, dsn string) {
 		},
 	})
 	check(t, err)
-	commit := func(fn func(*data.Scope) error) {
+	commit := func(fn func(*transaction.Scope) error) {
 		t.Helper()
-		if out := db.Within(ctx, fn); out.State != data.Committed || out.Err != nil {
+		if out := db.Within(ctx, fn); out.State != transaction.Committed || out.Err != nil {
 			t.Fatal(out)
 		}
 	}
-	commit(func(tx *data.Scope) error { return model.Create(ctx, tx, item{ID: 1, TeamID: 7, Units: 5}) })
+	commit(func(tx *transaction.Scope) error { return model.Create(ctx, tx, item{ID: 1, TeamID: 7, Units: 5}) })
 
 	// Pin the other writer so the snapshot and dirty write run on a different
 	// connection. The peer commits between those operations, even on SQLite.
@@ -102,7 +102,7 @@ func exercisePartial(t *testing.T, d database.Dialect, driver, dsn string) {
 	}
 	_, err = peer.ExecContext(ctx, "UPDATE "+table+" SET team_id=84 WHERE id=1")
 	check(t, err)
-	commit(func(tx *data.Scope) error { return model.UpdateDirty(ctx, tx, before, edited) })
+	commit(func(tx *transaction.Scope) error { return model.UpdateDirty(ctx, tx, before, edited) })
 	want := item{ID: 1, TeamID: 84, Units: 0}
 	merged, err := model.Find(ctx, db, 1)
 	if err != nil || merged != want || !slices.Equal(updates, []item{want}) {
@@ -116,8 +116,8 @@ func exercisePartial(t *testing.T, d database.Dialect, driver, dsn string) {
 	if _, err := model.Dirty(merged, forged); err == nil {
 		t.Fatal("accepted forged deletion marker")
 	}
-	out := db.Within(ctx, func(tx *data.Scope) error { return model.UpdateDirty(ctx, tx, merged, forged) })
-	if out.State != data.RolledBack || out.Err == nil {
+	out := db.Within(ctx, func(tx *transaction.Scope) error { return model.UpdateDirty(ctx, tx, merged, forged) })
+	if out.State != transaction.RolledBack || out.Err == nil {
 		t.Fatal("forged deletion", out)
 	}
 	row, err := model.Find(ctx, db, 1)
@@ -125,7 +125,7 @@ func exercisePartial(t *testing.T, d database.Dialect, driver, dsn string) {
 		t.Fatal("forged update changed row", row, err)
 	}
 
-	commit(func(tx *data.Scope) error { return model.Delete(ctx, tx, 1) })
+	commit(func(tx *transaction.Scope) error { return model.Delete(ctx, tx, 1) })
 	tombstone, err := model.WithDeleted().Find(ctx, db, 1)
 	check(t, err)
 	if !tombstone.Deleted.Valid {
@@ -133,8 +133,8 @@ func exercisePartial(t *testing.T, d database.Dialect, driver, dsn string) {
 	}
 	edited = merged
 	edited.Units = 99
-	out = db.Within(ctx, func(tx *data.Scope) error { return model.WithDeleted().UpdateDirty(ctx, tx, merged, edited) })
-	if out.State != data.RolledBack || !errors.Is(out.Err, sql.ErrNoRows) {
+	out = db.Within(ctx, func(tx *transaction.Scope) error { return model.WithDeleted().UpdateDirty(ctx, tx, merged, edited) })
+	if out.State != transaction.RolledBack || !errors.Is(out.Err, sql.ErrNoRows) {
 		t.Fatal("stale update", out)
 	}
 	row, err = model.WithDeleted().Find(ctx, db, 1)

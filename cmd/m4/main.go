@@ -4,8 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/hyperf/hf/async"
-	"github.com/hyperf/hf/data"
+	"github.com/hyperf/hf/interop/orderqueue"
+	"github.com/hyperf/hf/interop/orderstore"
 	"os"
 	"os/signal"
 	"syscall"
@@ -25,13 +25,13 @@ func arg(n int) string {
 	return os.Args[n]
 }
 func main() {
-	db, close, e := data.Open()
+	db, close, e := orderstore.Open()
 	check(e)
 	defer close()
-	r, done, e := data.Cache()
+	r, done, e := orderstore.Cache()
 	check(e)
 	defer done()
-	q := async.Queue{DB: db, R: r}
+	q := orderqueue.Queue{DB: db, R: r}
 	c, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 	checkpoint := func(step string) {
@@ -48,7 +48,7 @@ func main() {
 	case "apply":
 		var raw json.RawMessage
 		check(json.NewDecoder(os.Stdin).Decode(&raw))
-		v, e := async.Decode(string(raw))
+		v, e := orderqueue.Decode(string(raw))
 		check(e)
 		result, e := q.Apply(c, v, checkpoint)
 		check(e)
@@ -97,7 +97,7 @@ func main() {
 		var raw string
 		check(json.NewDecoder(os.Stdin).Decode(&raw))
 		e = q.Ack(c, raw)
-		if e == async.ErrLease {
+		if e == orderqueue.ErrLease {
 			send("rejected")
 		} else {
 			check(e)

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hyperf/hf/data"
+	"github.com/hyperf/hf/database/transaction"
 )
 
 // The fake counts application statements separately from GTID probes.
@@ -106,8 +106,8 @@ func TestM37PositionGuard(t *testing.T) {
 		t.Error("demoted writer accepted")
 	}
 	calls := 0
-	out := s.Within(ctx, func(*data.Scope) error { calls++; return nil })
-	if calls != 0 || out.Err == nil || out.State != data.RolledBack {
+	out := s.Within(ctx, func(*transaction.Scope) error { calls++; return nil })
+	if calls != 0 || out.Err == nil || out.State != transaction.RolledBack {
 		t.Errorf("demoted transaction calls=%d outcome=%v", calls, out)
 	}
 	if writer.reads != 0 || reader.reads != 1 || writer.writes != 0 || w.Stats().InUse != 0 || r.Stats().InUse != 0 {

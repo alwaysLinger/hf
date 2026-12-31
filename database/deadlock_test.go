@@ -1,4 +1,4 @@
-package data_test
+package database_test
 
 import (
 	"context"
@@ -8,8 +8,8 @@ import (
 	"testing"
 
 	"github.com/go-sql-driver/mysql"
-	"github.com/hyperf/hf/data"
 	"github.com/hyperf/hf/database"
+	"github.com/hyperf/hf/database/transaction"
 )
 
 // This is not the driver type even though its name, code and text match.
@@ -44,7 +44,7 @@ func TestMySQLDeadlockInvalidation(t *testing.T) {
 				t.Fatal(err)
 			}
 			hooks := 0
-			out := db.Within(t.Context(), func(s *data.Scope) error {
+			out := db.Within(t.Context(), func(s *transaction.Scope) error {
 				s.AfterCommit(func(context.Context) error { hooks++; return nil })
 				if _, err := s.ExecContext(t.Context(), "UPDATE"); err != tc.err {
 					t.Fatal("statement error lost", err)
@@ -57,10 +57,10 @@ func TestMySQLDeadlockInvalidation(t *testing.T) {
 				return err
 			})
 			if tc.abort {
-				if out.State != data.RolledBack || !errors.Is(out.Err, deadlock) || d.commits != 0 || d.rollbacks != 1 || hooks != 0 {
+				if out.State != transaction.RolledBack || !errors.Is(out.Err, deadlock) || d.commits != 0 || d.rollbacks != 1 || hooks != 0 {
 					t.Fatalf("expected one rollback, got %+v hooks=%d", out, hooks)
 				}
-			} else if out.State != data.Committed || out.Err != nil || d.commits != 1 || d.rollbacks != 0 || hooks != 1 {
+			} else if out.State != transaction.Committed || out.Err != nil || d.commits != 1 || d.rollbacks != 0 || hooks != 1 {
 				t.Fatalf("unexpected abort: %+v hooks=%d", out, hooks)
 			}
 		})

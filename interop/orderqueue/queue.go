@@ -1,11 +1,11 @@
-// Package async implements the order.changed v1 interoperability example
+// Package orderqueue implements the order.changed v1 interoperability example
 // with PHP Hyperf. It uses the example's MySQL tables and a fixed Redis
-// keyspace. Importing async also registers the example's MySQL driver.
+// keyspace. The caller supplies the SQL driver and both clients.
 // Keep serialized PHP jobs on their own channel.
 //
 // For application jobs use [github.com/hyperf/hf/queue]. For delayed jobs
 // with Redis-backed state see [github.com/hyperf/hf/queue/redisjob].
-package async
+package orderqueue
 
 import (
 	"bytes"
@@ -16,7 +16,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/hyperf/hf/data"
+	"github.com/hyperf/hf/database/transaction"
 	"github.com/redis/go-redis/v9"
 	"io"
 	"strconv"
@@ -82,14 +82,14 @@ type Queue struct {
 	R  *redis.Client
 }
 
-func eventRow(c context.Context, t *data.Scope, id string) (Event, int, error) {
+func eventRow(c context.Context, t *transaction.Scope, id string) (Event, int, error) {
 	v := Event{V: 1, Type: "order.changed", ID: id}
 	var count int
 	err := t.QueryRowContext(c, "SELECT order_id,tenant,version,amount,note,published FROM m4_outbox WHERE event_id=? FOR UPDATE", id).Scan(&v.Order, &v.Tenant, &v.Version, &v.Amount, &v.Note, &count)
 	return v, count, err
 }
 func (q Queue) Relay(c context.Context, id string, repair bool, checkpoint func(string)) (out string, err error) {
-	o := data.Within(c, q.DB, func(t *data.Scope) error {
+	o := transaction.Within(c, q.DB, func(t *transaction.Scope) error {
 		v, count, e := eventRow(c, t, id)
 		if e != nil {
 			return e
@@ -128,7 +128,7 @@ func (q Queue) Relay(c context.Context, id string, repair bool, checkpoint func(
 // overwriting newer state. This rule would not be safe for incremental charges.
 func (q Queue) Apply(c context.Context, v Event, checkpoint func(string)) (string, error) {
 	status := "applied"
-	o := data.Within(c, q.DB, func(t *data.Scope) error {
+	o := transaction.Within(c, q.DB, func(t *transaction.Scope) error {
 		actual, _, e := eventRow(c, t, v.ID)
 		if e != nil {
 			return e

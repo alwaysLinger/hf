@@ -25,6 +25,8 @@ RabbitMQ 与 NSQ 发布若匹配 `queue.ErrPublishUnknown`，复用原业务 ID 
 
 `async` 只用于 `order.changed` v1 的订单互操作。进程内工作选 `task`，跨进程按 `queue.Driver` 选择传输，用 `queue/redisjob` 保存 Redis 作业状态和重试计划。票据仍由 `queue.Driver` 投递。使用 `--require` 时，所选版本也需要提供 `queue/redisjob`。
 
+完整模块的订单互通示例使用 `interop/orderqueue`，只处理 `order.changed` v1 和约定的 Redis 键。单独导入队列不会注册 MySQL，应用应显式选择驱动。
+
 ## 核验
 
 在目标版本运行 `go doc github.com/hyperf/hf/queue.NewPartitions`，核对进程内分区并发限制，另查实际消费命令。

@@ -10,7 +10,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[3]
 SUPPORT = ROOT / "internal/acceptance/testdata/support.psv"
 LIVE = {
-    "cache:TestLiveCacheLeaseAndFill", "data:TestM37CommitReplyMySQL",
+    "cache:TestLiveCacheLeaseAndFill", "database:TestM37CommitReplyMySQL",
     "modelcache:TestM37InvalidationRecovery", "orm:TestM22SaveMySQL",
     "queue/redisstream:TestLiveExclusiveAck", "queue/redisjob:TestLiveJobCrash",
     "queue/redisjob:TestM49ExternalEffect",
@@ -20,7 +20,7 @@ SEPARATE = {
     "queue/redisstream:TestM37SentinelFailover", "queue/redisstream:TestM41LostXACK",
 }
 SUBTESTS = {
-    "data:TestM37CommitOutcomes": "commit_lost rejected rollback_lost observer_failed",
+    "database:TestM37CommitOutcomes": "commit_lost rejected rollback_lost observer_failed",
     "kernel:TestM36ShutdownHTTP": "drain timeout",
     "queue/redisjob:TestLiveJobCrash": "recover exhausted",
     "queue/redisjob:TestM49ExternalEffect": "keyed unprotected",
@@ -40,7 +40,7 @@ BEHAVIOR = {
     "rpc:TestRPCDeadlineInFlight": "OK Service_Unavailable",
     "rpc:TestRPCDeadlineDuringObservation": "",
     "governance:TestRetryInterruption": "cancel quota",
-    "data:TestSavepointFailureStopsScope": "rollback",
+    "database:TestSavepointFailureStopsScope": "rollback",
     "rpc:TestHalfOpenRPCProbe": "typed-window",
 }
 

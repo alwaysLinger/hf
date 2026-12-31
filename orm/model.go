@@ -10,8 +10,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/hyperf/hf/data/transaction"
 	"github.com/hyperf/hf/database"
+	"github.com/hyperf/hf/database/transaction"
 	"github.com/hyperf/hf/internal/sqlparam"
 )
 

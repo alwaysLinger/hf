@@ -1,4 +1,4 @@
-package data_test
+package database_test
 
 import (
 	"context"
@@ -14,8 +14,8 @@ import (
 	"time"
 
 	"github.com/go-sql-driver/mysql"
-	"github.com/hyperf/hf/data"
 	"github.com/hyperf/hf/database"
+	"github.com/hyperf/hf/database/transaction"
 )
 
 // This driver exercises database/sql's bad-connection handling without a
@@ -40,13 +40,13 @@ func TestM37CommitOutcomes(t *testing.T) {
 	for _, tc := range []struct {
 		name                       string
 		fn, commit, rollback, hook error
-		state                      data.State
+		state                      transaction.State
 		commits, rollbacks, hooks  int
 	}{
-		{"commit lost", nil, driver.ErrBadConn, nil, nil, data.Unknown, 1, 0, 0},
-		{"rejected", rejected, nil, nil, nil, data.RolledBack, 0, 1, 0},
-		{"rollback lost", rejected, nil, driver.ErrBadConn, nil, data.Unknown, 0, 1, 0},
-		{"observer failed", nil, nil, nil, post, data.Committed, 1, 0, 1},
+		{"commit lost", nil, driver.ErrBadConn, nil, nil, transaction.Unknown, 1, 0, 0},
+		{"rejected", rejected, nil, nil, nil, transaction.RolledBack, 0, 1, 0},
+		{"rollback lost", rejected, nil, driver.ErrBadConn, nil, transaction.Unknown, 0, 1, 0},
+		{"observer failed", nil, nil, nil, post, transaction.Committed, 1, 0, 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			d := &outcomeDriver{commitErr: tc.commit, rollbackErr: tc.rollback}
@@ -59,7 +59,7 @@ func TestM37CommitOutcomes(t *testing.T) {
 			}
 			s := router.Session()
 			calls, hooks := 0, 0
-			out := s.Within(t.Context(), func(tx *data.Scope) error {
+			out := s.Within(t.Context(), func(tx *transaction.Scope) error {
 				calls++
 				tx.AfterCommit(func(context.Context) error { hooks++; return tc.hook })
 				return tc.fn
@@ -72,7 +72,7 @@ func TestM37CommitOutcomes(t *testing.T) {
 					t.Fatalf("missing %v in %v", cause, out.Err)
 				}
 			}
-			sticky := tc.state != data.RolledBack
+			sticky := tc.state != transaction.RolledBack
 			want := reader
 			if sticky {
 				want = writer
@@ -149,16 +149,16 @@ func TestM37CommitReplyMySQL(t *testing.T) {
 	var first uint64
 	for _, tc := range []struct {
 		order         int
-		state         data.State
+		state         transaction.State
 		amount, hooks int
 	}{
-		{1, data.Unknown, 7, 0},
-		{2, data.RolledBack, 0, 0},
-		{3, data.Committed, 7, 1},
+		{1, transaction.Unknown, 7, 0},
+		{2, transaction.RolledBack, 0, 0},
+		{3, transaction.Committed, 7, 1},
 	} {
 		calls, hooks := 0, 0
 		var session uint64
-		out := data.Within(ctx, writer, func(tx *data.Scope) error {
+		out := transaction.Within(ctx, writer, func(tx *transaction.Scope) error {
 			calls++
 			if err := tx.QueryRowContext(ctx, "SELECT CONNECTION_ID()").Scan(&session); err != nil {
 				return err
@@ -170,10 +170,10 @@ func TestM37CommitReplyMySQL(t *testing.T) {
 			}
 			tx.AfterCommit(func(context.Context) error { hooks++; return nil })
 			switch tc.state {
-			case data.Unknown:
+			case transaction.Unknown:
 				first = session
 				armed.Store(true)
-			case data.RolledBack:
+			case transaction.RolledBack:
 				return reject
 			}
 			return nil
@@ -181,17 +181,17 @@ func TestM37CommitReplyMySQL(t *testing.T) {
 		if out.State != tc.state || calls != 1 || hooks != tc.hooks || writer.Stats().InUse != 0 {
 			t.Fatalf("order=%d outcome=%+v calls=%d hooks=%d pool=%+v", tc.order, out, calls, hooks, writer.Stats())
 		}
-		if tc.state != data.Unknown && session == first {
+		if tc.state != transaction.Unknown && session == first {
 			t.Fatalf("failed session %d reused", first)
 		}
 		var wantErr, readErr error
 		switch tc.state {
-		case data.Unknown:
+		case transaction.Unknown:
 			if !lost.Load() {
 				t.Fatal("COMMIT OK not intercepted")
 			}
 			wantErr = mysql.ErrInvalidConn
-		case data.RolledBack:
+		case transaction.RolledBack:
 			wantErr, readErr = reject, sql.ErrNoRows
 		}
 		if !errors.Is(out.Err, wantErr) {

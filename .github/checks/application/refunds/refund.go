@@ -10,8 +10,8 @@ import (
 	"os"
 
 	"github.com/go-sql-driver/mysql"
-	"github.com/hyperf/hf/data"
 	"github.com/hyperf/hf/database"
+	"github.com/hyperf/hf/database/transaction"
 	"github.com/hyperf/hf/hftest/factory"
 	"github.com/hyperf/hf/hftest/fake"
 	"github.com/hyperf/hf/queue"
@@ -29,13 +29,13 @@ type Probe struct {
 	Allow        bool
 	AfterWrite   error
 	BeforeCommit func(context.Context) error
-	Outcome      data.Outcome
+	Outcome      transaction.Outcome
 	Writes       []string
 }
 
 //hyperf:provide
 func NewProbe() *Probe {
-	return &Probe{Allow: true, Outcome: data.Outcome{State: data.NotStarted}}
+	return &Probe{Allow: true, Outcome: transaction.Outcome{State: transaction.NotStarted}}
 }
 
 //hyperf:provide
@@ -65,7 +65,7 @@ func Refund(r *http.Request, db *sql.DB, jobs queue.Publisher, p *Probe) (web.Re
 		return web.Response{}, err
 	}
 	ctx := r.Context()
-	p.Outcome = data.Within(ctx, db, func(tx *data.Scope) error {
+	p.Outcome = transaction.Within(ctx, db, func(tx *transaction.Scope) error {
 		result, err := tx.ExecContext(ctx, "UPDATE trial_order SET balance=balance-? WHERE id=1 AND balance>=?", input.Amount, input.Amount)
 		if err != nil {
 			return err
@@ -90,7 +90,7 @@ func Refund(r *http.Request, db *sql.DB, jobs queue.Publisher, p *Probe) (web.Re
 		}
 		return nil
 	})
-	if p.Outcome.State != data.Committed {
+	if p.Outcome.State != transaction.Committed {
 		return web.Response{}, p.Outcome.Err
 	}
 	// A failed notification cannot undo the debit. Never replay the refund.
@@ -130,7 +130,7 @@ func Orders() (database.Repository[Order], error) {
 	})
 }
 
-func Insert(ctx context.Context, tx *data.Scope, o Order) error {
+func Insert(ctx context.Context, tx *transaction.Scope, o Order) error {
 	repo, err := Orders()
 	if err != nil {
 		return err
@@ -139,8 +139,8 @@ func Insert(ctx context.Context, tx *data.Scope, o Order) error {
 }
 
 // Import keeps the caller's transaction usable after a rejected batch.
-func Import(ctx context.Context, tx *data.Scope, rows []Order, after data.Hook) error {
-	err := factory.CreateMany(ctx, tx.Nested, rows, func(ctx context.Context, tx *data.Scope, row Order) error {
+func Import(ctx context.Context, tx *transaction.Scope, rows []Order, after transaction.Hook) error {
+	err := factory.CreateMany(ctx, tx.Nested, rows, func(ctx context.Context, tx *transaction.Scope, row Order) error {
 		if err := Insert(ctx, tx, row); err != nil {
 			return err
 		}

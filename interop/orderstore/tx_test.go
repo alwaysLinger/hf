@@ -1,4 +1,4 @@
-package data
+package orderstore
 
 import (
 	"context"
@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"github.com/go-sql-driver/mysql"
+	"github.com/hyperf/hf/database/transaction"
 	"os"
 	"testing"
 )
@@ -106,7 +107,7 @@ func TestLostCommitReply(t *testing.T) {
 	defer db.Close()
 	row := sample("780")
 	called := false
-	o := Within(c, db, func(tx *Scope) error {
+	o := transaction.Within(c, db, func(tx *transaction.Scope) error {
 		tx.AfterCommit(func(context.Context) error { called = true; return nil })
 		if e := Insert(c, tx, row); e != nil {
 			return e
@@ -114,7 +115,7 @@ func TestLostCommitReply(t *testing.T) {
 		_, e := tx.ExecContext(c, "INSERT INTO m3_outbox(order_id,tenant) VALUES(?,?)", row.ID, row.Tenant)
 		return e
 	})
-	if o.State != Unknown || !errors.Is(o.Err, lost) || called {
+	if o.State != transaction.Unknown || !errors.Is(o.Err, lost) || called {
 		t.Fatal(o.State, o.Err, called)
 	}
 	actual, e := Read(c, reader, row.ID)
@@ -135,7 +136,7 @@ func TestPanicAndCancellation(t *testing.T) {
 				t.Fatal("missing panic")
 			}
 		}()
-		Within(c, db, func(s *Scope) error {
+		transaction.Within(c, db, func(s *transaction.Scope) error {
 			if e := Insert(c, s, sample("781")); e != nil {
 				t.Fatal(e)
 			}
@@ -145,11 +146,11 @@ func TestPanicAndCancellation(t *testing.T) {
 	if got, e := Read(c, db, "781"); e != nil || got != nil {
 		t.Fatal(got, e)
 	}
-	o := Within(c, db, func(s *Scope) error {
+	o := transaction.Within(c, db, func(s *transaction.Scope) error {
 		s.AfterCommit(func(context.Context) error { panic("after") })
 		return Insert(c, s, sample("782"))
 	})
-	if o.State != Committed || o.Err == nil {
+	if o.State != transaction.Committed || o.Err == nil {
 		t.Fatal(o)
 	}
 	if got, e := Read(c, db, "782"); e != nil || got == nil {
@@ -157,14 +158,14 @@ func TestPanicAndCancellation(t *testing.T) {
 	}
 	already, cancel := context.WithCancel(c)
 	cancel()
-	if o := Within(already, db, func(s *Scope) error { t.Fatal("canceled transaction ran"); return nil }); o.State != NotStarted {
+	if o := transaction.Within(already, db, func(s *transaction.Scope) error { t.Fatal("canceled transaction ran"); return nil }); o.State != transaction.NotStarted {
 		t.Fatal(o)
 	}
 }
 func TestNestedPanic(t *testing.T) {
 	c, db := live(t)
 	calls := 0
-	o := Within(c, db, func(s *Scope) error {
+	o := transaction.Within(c, db, func(s *transaction.Scope) error {
 		if e := Insert(c, s, sample("783")); e != nil {
 			return e
 		}
@@ -174,7 +175,7 @@ func TestNestedPanic(t *testing.T) {
 					t.Fatal("missing inner panic")
 				}
 			}()
-			_ = s.Nested(c, func(n *Scope) error {
+			_ = s.Nested(c, func(n *transaction.Scope) error {
 				n.AfterCommit(func(context.Context) error { calls++; return nil })
 				if e := Insert(c, n, sample("784")); e != nil {
 					t.Fatal(e)
@@ -184,7 +185,7 @@ func TestNestedPanic(t *testing.T) {
 		}()
 		return nil
 	})
-	if o.State != Committed || o.Err != nil || calls != 0 {
+	if o.State != transaction.Committed || o.Err != nil || calls != 0 {
 		t.Fatal(o, calls)
 	}
 	for _, id := range []string{"783", "784"} {

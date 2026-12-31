@@ -82,38 +82,6 @@ aspect	type Around[In any, Out any] func(name string, next Method[In, Out]) Meth
 aspect	type Method[In any, Out any] func(context.Context, In) (Out, error)
 aspect	type Rule[In any, Out any] struct
 aspect	var ErrNextCalled error
-async	const Delayed untyped string = "m4:{orders}:delayed"
-async	const Failed untyped string = "m4:{orders}:failed"
-async	const Prefix untyped string = "m4:{orders}:"
-async	const Reserved untyped string = "m4:{orders}:reserved"
-async	const Timeout untyped string = "m4:{orders}:timeout"
-async	const Waiting untyped string = "m4:{orders}:waiting"
-async	field Event.Amount string json:"amount"
-async	field Event.Attempts int json:"attempts"
-async	field Event.Delivery string json:"delivery"
-async	field Event.ID string json:"event_id"
-async	field Event.Note *string json:"note"
-async	field Event.Order string json:"order_id"
-async	field Event.Tenant string json:"tenant"
-async	field Event.Type string json:"type"
-async	field Event.V int json:"v"
-async	field Event.Version int json:"version"
-async	field Queue.DB *database/sql.DB
-async	field Queue.R *github.com/redis/go-redis/v9.Client
-async	func (Queue).Ack(c context.Context, raw string) error
-async	func (Queue).Apply(c context.Context, v Event, checkpoint func(string)) (string, error)
-async	func (Queue).Consume(c context.Context, inject bool, checkpoint func(string)) (string, error)
-async	func (Queue).Handle(c context.Context, raw string, inject bool, checkpoint func(string)) (string, error)
-async	func (Queue).Reject(c context.Context, raw string, v Event, poison bool) (string, error)
-async	func (Queue).Relay(c context.Context, id string, repair bool, checkpoint func(string)) (out string, err error)
-async	func (Queue).Reload(c context.Context, from string) (int, error)
-async	func (Queue).Reserve(c context.Context, lease int) (string, error)
-async	func (Queue).Tick(c context.Context) (map[string]int, error)
-async	func Decode(buf string) (Event, error)
-async	func Token() string
-async	type Event struct
-async	type Queue struct
-async	var ErrLease error
 cache	func (*Local).Delete(key string)
 cache	func (*Local).Get(key string) ([]byte, bool)
 cache	func (*Local).Set(key string, value []byte)
@@ -332,65 +300,6 @@ dag	func New(limit int, nodes ...Node) (*Graph, error)
 dag	type Graph struct
 dag	type Node struct
 dag	type PanicError struct
-data	const Clock untyped string = "2006-01-02 15:04:05.000000"
-data	const Committed data/transaction.State = "committed"
-data	const NotStarted data/transaction.State = "not_started"
-data	const RolledBack data/transaction.State = "rolled_back"
-data	const Unknown data/transaction.State = "unknown"
-data	field Filter.Limit int json:"limit"
-data	field Filter.Offset int json:"offset"
-data	field Filter.Tenant string json:"tenant"
-data	field Item.ID string json:"id"
-data	field Item.Skus []string json:"skus"
-data	field Item.Version int json:"version"
-data	field Page.Bindings []string json:"bindings"
-data	field Page.Items []Item json:"items"
-data	field Page.SQL string json:"sql"
-data	field Page.Total int json:"total"
-data	field Record.Amount string json:"amount"
-data	field Record.ID string json:"id"
-data	field Record.Note *string json:"note"
-data	field Record.Payload encoding/json.RawMessage json:"payload"
-data	field Record.PlacedAt string json:"placed_at"
-data	field Record.Tenant string json:"tenant"
-data	field Record.Version int json:"version"
-data	func (Filter).Build() (string, []string, error)
-data	func (Record).Same(b Record) bool
-data	func (Record).Valid() bool
-data	func Cache() (*github.com/redis/go-redis/v9.Client, func() error, error)
-data	func CacheKey(tenant string, id string) string
-data	func Insert(c context.Context, q Writer, r Record) error
-data	func List(c context.Context, db *database/sql.DB, f Filter) (Page, error)
-data	func Open() (*database/sql.DB, func() error, error)
-data	func Read(c context.Context, q Reader, id string) (*Record, error)
-data	func Within(c context.Context, db *database/sql.DB, fn func(*Scope) error) Outcome
-data	type Filter struct
-data	type Hook = data/transaction.Hook
-data	type Item struct
-data	type Outcome = data/transaction.Outcome
-data	type Page struct
-data	type Reader interface{QueryRowContext(context.Context, string, ...any) *database/sql.Row}
-data	type Record struct
-data	type Scope = data/transaction.Scope
-data	type State = data/transaction.State
-data	type Writer interface{ExecContext(context.Context, string, ...any) (database/sql.Result, error)}
-data/transaction	const Committed State = "committed"
-data/transaction	const NotStarted State = "not_started"
-data/transaction	const RolledBack State = "rolled_back"
-data/transaction	const Unknown State = "unknown"
-data/transaction	field Outcome.Err error json:"-"
-data/transaction	field Outcome.State State json:"state"
-data/transaction	func (*Scope).AfterCommit(f Hook)
-data/transaction	func (*Scope).ExecContext(c context.Context, q string, a ...any) (database/sql.Result, error)
-data/transaction	func (*Scope).Nested(c context.Context, fn func(*Scope) error) (err error)
-data/transaction	func (*Scope).NestedSQLServer(c context.Context, fn func(*Scope) error) error
-data/transaction	func (*Scope).QueryContext(c context.Context, q string, a ...any) (*database/sql.Rows, error)
-data/transaction	func (*Scope).QueryRowContext(c context.Context, q string, a ...any) *database/sql.Row
-data/transaction	func Within(c context.Context, db *database/sql.DB, fn func(*Scope) error) Outcome
-data/transaction	type Hook func(context.Context) error
-data/transaction	type Outcome struct
-data/transaction	type Scope struct
-data/transaction	type State string
 database	const MySQL Dialect = "mysql"
 database	const PostgreSQL Dialect = "postgres"
 database	const SQLServer Dialect = "sqlserver"
@@ -415,14 +324,14 @@ database	func (*Database).MigrateFor(ctx context.Context, dialect Dialect, histo
 database	func (*Database).MigrationCommand(ctx context.Context, dialect Dialect, history string, plan []Migration, command string, args []string) (string, error)
 database	func (*Database).Rollback(ctx context.Context, history string, plan []Migration) error
 database	func (*Database).RollbackFor(ctx context.Context, dialect Dialect, history string, plan []Migration) error
-database	func (*Database).Within(ctx context.Context, fn func(*data/transaction.Scope) error) data/transaction.Outcome
+database	func (*Database).Within(ctx context.Context, fn func(*database/transaction.Scope) error) database/transaction.Outcome
 database	func (*Router).MySQLPosition(ctx context.Context) (MySQLPosition, error)
 database	func (*Router).Session() *Session
 database	func (*Router).SessionAfterMySQL(ctx context.Context, pos MySQLPosition) (*Session, error)
 database	func (*Session).BypassCache() bool
 database	func (*Session).Primary() Executor
 database	func (*Session).Reader() Executor
-database	func (*Session).Within(ctx context.Context, fn func(*data/transaction.Scope) error) data/transaction.Outcome
+database	func (*Session).Within(ctx context.Context, fn func(*database/transaction.Scope) error) database/transaction.Outcome
 database	func (Query).Join(other Source, left string, right string) Query
 database	func (Query).LeftJoin(other Source, left string, right string) Query
 database	func (Query).OrderBy(column string, descending bool) Query
@@ -473,6 +382,23 @@ database	var ErrDirty error
 database	var ErrDrift error
 database	var ErrIrreversible error
 database	var ErrMigrationBusy error
+database/transaction	const Committed State = "committed"
+database/transaction	const NotStarted State = "not_started"
+database/transaction	const RolledBack State = "rolled_back"
+database/transaction	const Unknown State = "unknown"
+database/transaction	field Outcome.Err error json:"-"
+database/transaction	field Outcome.State State json:"state"
+database/transaction	func (*Scope).AfterCommit(f Hook)
+database/transaction	func (*Scope).ExecContext(c context.Context, q string, a ...any) (database/sql.Result, error)
+database/transaction	func (*Scope).Nested(c context.Context, fn func(*Scope) error) (err error)
+database/transaction	func (*Scope).NestedSQLServer(c context.Context, fn func(*Scope) error) error
+database/transaction	func (*Scope).QueryContext(c context.Context, q string, a ...any) (*database/sql.Rows, error)
+database/transaction	func (*Scope).QueryRowContext(c context.Context, q string, a ...any) *database/sql.Row
+database/transaction	func Within(c context.Context, db *database/sql.DB, fn func(*Scope) error) Outcome
+database/transaction	type Hook func(context.Context) error
+database/transaction	type Outcome struct
+database/transaction	type Scope struct
+database/transaction	type State string
 di	func (*Container).Close() error
 di	func (*Container).Own(release func() error) error
 di	func (*Lazy[T]).Close() error
@@ -688,11 +614,11 @@ hftest/factory	func (*RowError).Unwrap() error
 hftest/factory	func (Factory[T]).Make(seq uint64) T
 hftest/factory	func (Factory[T]).MakeMany(first uint64, n int) ([]T, error)
 hftest/factory	func (Factory[T]).State(change func(*T)) Factory[T]
-hftest/factory	func CreateMany[T any](ctx context.Context, save Savepoint, rows []T, create func(context.Context, *data/transaction.Scope, T) error) error
+hftest/factory	func CreateMany[T any](ctx context.Context, save Savepoint, rows []T, create func(context.Context, *database/transaction.Scope, T) error) error
 hftest/factory	func New[T any](build func(seq uint64) T) Factory[T]
 hftest/factory	type Factory[T any] struct
 hftest/factory	type RowError struct
-hftest/factory	type Savepoint func(context.Context, func(*data/transaction.Scope) error) error
+hftest/factory	type Savepoint func(context.Context, func(*database/transaction.Scope) error) error
 hftest/fake	field HTTPCall.Body []byte
 hftest/fake	field HTTPCall.Err error
 hftest/fake	field HTTPCall.Header net/http.Header
@@ -737,6 +663,71 @@ httpserver	func Serve(ctx context.Context, ln net.Listener, handler net/http.Han
 httpserver	func ServeWithTimeouts(ctx context.Context, ln net.Listener, handler net/http.Handler, closeApp func() error, grace time.Duration, timeouts HTTPTimeouts) (err error)
 httpserver	type Drainer interface{Drain(context.Context) error}
 httpserver	type HTTPTimeouts struct
+interop/orderqueue	const Delayed untyped string = "m4:{orders}:delayed"
+interop/orderqueue	const Failed untyped string = "m4:{orders}:failed"
+interop/orderqueue	const Prefix untyped string = "m4:{orders}:"
+interop/orderqueue	const Reserved untyped string = "m4:{orders}:reserved"
+interop/orderqueue	const Timeout untyped string = "m4:{orders}:timeout"
+interop/orderqueue	const Waiting untyped string = "m4:{orders}:waiting"
+interop/orderqueue	field Event.Amount string json:"amount"
+interop/orderqueue	field Event.Attempts int json:"attempts"
+interop/orderqueue	field Event.Delivery string json:"delivery"
+interop/orderqueue	field Event.ID string json:"event_id"
+interop/orderqueue	field Event.Note *string json:"note"
+interop/orderqueue	field Event.Order string json:"order_id"
+interop/orderqueue	field Event.Tenant string json:"tenant"
+interop/orderqueue	field Event.Type string json:"type"
+interop/orderqueue	field Event.V int json:"v"
+interop/orderqueue	field Event.Version int json:"version"
+interop/orderqueue	field Queue.DB *database/sql.DB
+interop/orderqueue	field Queue.R *github.com/redis/go-redis/v9.Client
+interop/orderqueue	func (Queue).Ack(c context.Context, raw string) error
+interop/orderqueue	func (Queue).Apply(c context.Context, v Event, checkpoint func(string)) (string, error)
+interop/orderqueue	func (Queue).Consume(c context.Context, inject bool, checkpoint func(string)) (string, error)
+interop/orderqueue	func (Queue).Handle(c context.Context, raw string, inject bool, checkpoint func(string)) (string, error)
+interop/orderqueue	func (Queue).Reject(c context.Context, raw string, v Event, poison bool) (string, error)
+interop/orderqueue	func (Queue).Relay(c context.Context, id string, repair bool, checkpoint func(string)) (out string, err error)
+interop/orderqueue	func (Queue).Reload(c context.Context, from string) (int, error)
+interop/orderqueue	func (Queue).Reserve(c context.Context, lease int) (string, error)
+interop/orderqueue	func (Queue).Tick(c context.Context) (map[string]int, error)
+interop/orderqueue	func Decode(buf string) (Event, error)
+interop/orderqueue	func Token() string
+interop/orderqueue	type Event struct
+interop/orderqueue	type Queue struct
+interop/orderqueue	var ErrLease error
+interop/orderstore	const Clock untyped string = "2006-01-02 15:04:05.000000"
+interop/orderstore	field Filter.Limit int json:"limit"
+interop/orderstore	field Filter.Offset int json:"offset"
+interop/orderstore	field Filter.Tenant string json:"tenant"
+interop/orderstore	field Item.ID string json:"id"
+interop/orderstore	field Item.Skus []string json:"skus"
+interop/orderstore	field Item.Version int json:"version"
+interop/orderstore	field Page.Bindings []string json:"bindings"
+interop/orderstore	field Page.Items []Item json:"items"
+interop/orderstore	field Page.SQL string json:"sql"
+interop/orderstore	field Page.Total int json:"total"
+interop/orderstore	field Record.Amount string json:"amount"
+interop/orderstore	field Record.ID string json:"id"
+interop/orderstore	field Record.Note *string json:"note"
+interop/orderstore	field Record.Payload encoding/json.RawMessage json:"payload"
+interop/orderstore	field Record.PlacedAt string json:"placed_at"
+interop/orderstore	field Record.Tenant string json:"tenant"
+interop/orderstore	field Record.Version int json:"version"
+interop/orderstore	func (Filter).Build() (string, []string, error)
+interop/orderstore	func (Record).Same(b Record) bool
+interop/orderstore	func (Record).Valid() bool
+interop/orderstore	func Cache() (*github.com/redis/go-redis/v9.Client, func() error, error)
+interop/orderstore	func CacheKey(tenant string, id string) string
+interop/orderstore	func Insert(c context.Context, q Writer, r Record) error
+interop/orderstore	func List(c context.Context, db *database/sql.DB, f Filter) (Page, error)
+interop/orderstore	func Open() (*database/sql.DB, func() error, error)
+interop/orderstore	func Read(c context.Context, q Reader, id string) (*Record, error)
+interop/orderstore	type Filter struct
+interop/orderstore	type Item struct
+interop/orderstore	type Page struct
+interop/orderstore	type Reader interface{QueryRowContext(context.Context, string, ...any) *database/sql.Row}
+interop/orderstore	type Record struct
+interop/orderstore	type Writer interface{ExecContext(context.Context, string, ...any) (database/sql.Result, error)}
 invocation	const Command Kind = "command"
 invocation	const HTTP Kind = "http"
 invocation	const Job Kind = "job"
@@ -791,7 +782,7 @@ macro	func (*Registry[T, A, R]).Register(name string, fn func(T, A) (R, error)) 
 macro	type Registry[T any, A any, R any] struct
 macro	var ErrMissing error
 modelcache	func (*Invalidations).CacheKeyIndexMigration(version uint64, schema string) (database.Migration, error)
-modelcache	func (*Invalidations).Enqueue(ctx context.Context, tx *data/transaction.Scope, key string) error
+modelcache	func (*Invalidations).Enqueue(ctx context.Context, tx *database/transaction.Scope, key string) error
 modelcache	func (*Invalidations).Migration(version uint64) database.Migration
 modelcache	func (*Invalidations).Replay(ctx context.Context, limit int) (int, error)
 modelcache	func (*Model[T, K]).AfterCommit(ctx context.Context, _ orm.Event, v T) error
@@ -850,21 +841,21 @@ orm	func (*Tracked[T]).IsClean(columns ...string) bool
 orm	func (*Tracked[T]).IsDirty(columns ...string) bool
 orm	func (*Tracked[T]).Original() T
 orm	func (*Tracked[T]).Replace(next T) error
-orm	func (*Tracked[T]).Save(ctx context.Context, tx *data/transaction.Scope) error
-orm	func (*Tracked[T]).SaveExcept(ctx context.Context, tx *data/transaction.Scope, keep func(*T, T)) error
+orm	func (*Tracked[T]).Save(ctx context.Context, tx *database/transaction.Scope) error
+orm	func (*Tracked[T]).SaveExcept(ctx context.Context, tx *database/transaction.Scope, keep func(*T, T)) error
 orm	func (*Tracked[T]).SyncChanges(columns ...string)
 orm	func (*Tracked[T]).SyncOriginal()
 orm	func (*Tracked[T]).WasChanged(columns ...string) bool
 orm	func (JSON[T]).Value() (database/sql/driver.Value, error)
-orm	func (Model[T, K]).Create(ctx context.Context, tx *data/transaction.Scope, v T) error
-orm	func (Model[T, K]).Delete(ctx context.Context, tx *data/transaction.Scope, id K) error
+orm	func (Model[T, K]).Create(ctx context.Context, tx *database/transaction.Scope, v T) error
+orm	func (Model[T, K]).Delete(ctx context.Context, tx *database/transaction.Scope, id K) error
 orm	func (Model[T, K]).Dirty(original T, current T) ([]string, error)
 orm	func (Model[T, K]).Find(ctx context.Context, db database.Executor, id K) (T, error)
 orm	func (Model[T, K]).List(ctx context.Context, db database.Executor, q database.Query) ([]T, error)
-orm	func (Model[T, K]).Restore(ctx context.Context, tx *data/transaction.Scope, id K) error
+orm	func (Model[T, K]).Restore(ctx context.Context, tx *database/transaction.Scope, id K) error
 orm	func (Model[T, K]).Track(original T, clone func(T) T) (*Tracked[T], error)
-orm	func (Model[T, K]).Update(ctx context.Context, tx *data/transaction.Scope, v T) error
-orm	func (Model[T, K]).UpdateDirty(ctx context.Context, tx *data/transaction.Scope, original T, current T) error
+orm	func (Model[T, K]).Update(ctx context.Context, tx *database/transaction.Scope, v T) error
+orm	func (Model[T, K]).UpdateDirty(ctx context.Context, tx *database/transaction.Scope, original T, current T) error
 orm	func (Model[T, K]).WithDeleted() Model[T, K]
 orm	func Batch[K comparable, T any](db database.Executor, source Lister[T], column string) Loader[K, T]
 orm	func HasMany[K comparable, T any](ctx context.Context, keys []K, load Loader[K, T], owner func(T) K) (map[K][]T, error)
@@ -1249,7 +1240,7 @@ scout	field Projector.Engine Engine
 scout	field Projector.Index string
 scout	func (*Failed).Error() string
 scout	func (*Failed).Unwrap() error
-scout	func (Projector).AfterCommit(s *data/transaction.Scope, changes ...Change) error
+scout	func (Projector).AfterCommit(s *database/transaction.Scope, changes ...Change) error
 scout	func (Projector).Apply(ctx context.Context, changes ...Change) error
 scout	func (Projector).Rebuild(ctx context.Context, old string, next string, mapping encoding/json.RawMessage, changes []Change) error
 scout	func (Projector).Search(ctx context.Context, query encoding/json.RawMessage, size int) ([]elasticsearch.Hit, error)

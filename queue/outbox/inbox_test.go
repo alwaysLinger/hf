@@ -11,7 +11,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/hyperf/hf/data"
+	"github.com/hyperf/hf/interop/orderstore"
 	"github.com/hyperf/hf/queue"
 	"github.com/hyperf/hf/queue/outbox"
 )
@@ -55,7 +55,7 @@ func TestLiveInboxCommit(t *testing.T) {
 		}
 	}
 	ctx := t.Context()
-	db, closeDB, err := data.Open()
+	db, closeDB, err := orderstore.Open()
 	check(err)
 	defer closeDB()
 	id := rand.Text()

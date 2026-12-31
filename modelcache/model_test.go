@@ -8,8 +8,9 @@ import (
 	"time"
 
 	"github.com/hyperf/hf/cache"
-	"github.com/hyperf/hf/data"
 	"github.com/hyperf/hf/database"
+	"github.com/hyperf/hf/database/transaction"
+	"github.com/hyperf/hf/interop/orderstore"
 	"github.com/hyperf/hf/orm"
 )
 
@@ -33,13 +34,13 @@ func TestLiveModelCache(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	writer, closeWriter, err := data.Open()
+	writer, closeWriter, err := orderstore.Open()
 	must(err)
 	defer closeWriter()
-	reader, closeReader, err := data.Open()
+	reader, closeReader, err := orderstore.Open()
 	must(err)
 	defer closeReader()
-	rc, closeRedis, err := data.Cache()
+	rc, closeRedis, err := orderstore.Cache()
 	must(err)
 	defer closeRedis()
 	// Two independent pools point to one isolated database. No replica lag is simulated.
@@ -87,11 +88,11 @@ func TestLiveModelCache(t *testing.T) {
 		t.Fatal("expected one fill")
 	}
 	rollback := errors.New("rollback")
-	out := s.Within(ctx, func(tx *data.Scope) error {
+	out := s.Within(ctx, func(tx *transaction.Scope) error {
 		if s.Reader() != tx || s.Primary() != tx || !s.BypassCache() {
 			return errors.New("transaction not pinned")
 		}
-		if result := s.Within(ctx, nil); result.State != data.NotStarted || result.Err == nil {
+		if result := s.Within(ctx, nil); result.State != transaction.NotStarted || result.Err == nil {
 			return errors.New("invalid reentry")
 		}
 		if err := model.Update(ctx, tx, entry{"42", "uncommitted"}); err != nil {
@@ -102,7 +103,7 @@ func TestLiveModelCache(t *testing.T) {
 		check(router.Session(), "base")
 		return rollback
 	})
-	if out.State != data.RolledBack || !errors.Is(out.Err, rollback) || s.Reader() != reader || s.BypassCache() {
+	if out.State != transaction.RolledBack || !errors.Is(out.Err, rollback) || s.Reader() != reader || s.BypassCache() {
 		t.Fatal("rollback", out)
 	}
 	check(s, "base")
@@ -111,7 +112,7 @@ func TestLiveModelCache(t *testing.T) {
 	}
 	post := errors.New("observer unavailable")
 	last := false
-	out = s.Within(ctx, func(tx *data.Scope) error {
+	out = s.Within(ctx, func(tx *transaction.Scope) error {
 		tx.AfterCommit(func(context.Context) error { return post })
 		tx.AfterCommit(func(context.Context) error { panic("observer") })
 		if err := model.Update(ctx, tx, entry{"42", "committed"}); err != nil {
@@ -120,7 +121,7 @@ func TestLiveModelCache(t *testing.T) {
 		tx.AfterCommit(func(context.Context) error { last = s.Reader() == writer && s.BypassCache(); return nil })
 		return nil
 	})
-	if out.State != data.Committed || !errors.Is(out.Err, post) || !last || s.Reader() != writer {
+	if out.State != transaction.Committed || !errors.Is(out.Err, post) || !last || s.Reader() != writer {
 		t.Fatal("lost callback or commit", out)
 	}
 	if _, hit, e := store.Get(ctx, "42"); e != nil || hit {
