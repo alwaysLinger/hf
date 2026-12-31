@@ -32,18 +32,17 @@ type boundPackage struct {
 // Overlay describes the files passed to cmd/go. No project or dependency
 // sources are edited. Close discards only this invocation's temporary files.
 type Overlay struct {
-	Replace        map[string]string
-	NamedFiles     []string `json:"-"`
-	NamedBound     bool     `json:"-"`
-	UsesAOP        bool     `json:"-"`
-	HasToolExec    bool     `json:"-"`
-	namedDir       string
-	nonlocal       []string
-	runtimeChecked map[string]bool
-	targets        []string
-	bound          []boundPackage
-	original       map[string]string
-	root, tmp      string
+	Replace     map[string]string
+	NamedFiles  []string `json:"-"`
+	NamedBound  bool     `json:"-"`
+	UsesAOP     bool     `json:"-"`
+	HasToolExec bool     `json:"-"`
+	namedDir    string
+	nonlocal    []string
+	targets     []string
+	bound       []boundPackage
+	original    map[string]string
+	root, tmp   string
 }
 
 func (o *Overlay) ensureTempDir() error {
@@ -435,7 +434,7 @@ func (o *Overlay) inject(path, pkg, dir string, files []string) error {
 		return err
 	}
 	o.Replace[bind] = filepath.Join(o.root, ".hf", "aop", filepath.FromSlash(path), "bind.go")
-	if err := o.runtimeFile(filepath.Join(dir, virtualRuntime), pkg); err != nil {
+	if err := o.runtimeFile(filepath.Join(dir, virtualRuntime), pkg, false); err != nil {
 		return err
 	}
 	info, err := os.Stat(dir)

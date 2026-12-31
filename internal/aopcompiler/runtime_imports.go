@@ -27,28 +27,12 @@ func (o *Overlay) runtimeImports(dir string, flags, patterns []string, tests boo
 	if err != nil {
 		return err
 	}
-	return o.scanRuntimePackages(dir, flags, patterns, tests)
-}
-
-// AddCoverPackages extends runtime overlays and dependency ownership for
-// packages compiled under -coverpkg outside the primary test package graph.
-func (o *Overlay) AddCoverPackages(dir string, flags, patterns []string) error {
-	if len(patterns) == 0 {
-		return nil
-	}
-	for _, pattern := range patterns {
-		if pattern == "" || strings.HasPrefix(pattern, "-") {
-			return fmt.Errorf("expected a Go package pattern, got %q", pattern)
-		}
-	}
-	return o.scanRuntimePackages(dir, flags, patterns, false)
-}
-
-func (o *Overlay) scanRuntimePackages(dir string, flags, patterns []string, tests bool) error {
-	flags, err := o.Flags(flags)
+	flags, err = o.Flags(flags)
 	if err != nil {
 		return err
 	}
+	// -coverpkg selects from the union of these dependencies. Its patterns
+	// are not extra build roots, even when several test binaries are built.
 	opts := []string{"-e", "-deps", "-json=Dir,Name,ImportPath,Module,DepOnly,ForTest,GoFiles,CgoFiles,TestGoFiles,XTestGoFiles"}
 	if tests {
 		opts = append(opts, "-test")
@@ -61,9 +45,10 @@ func (o *Overlay) scanRuntimePackages(dir string, flags, patterns []string, test
 	if err != nil {
 		return err
 	}
+	generated := make(map[string]bool)
 	for _, p := range pkgs {
 		named := p.ImportPath == "command-line-arguments"
-		if p.Dir == "" || p.Name == "" || runtimePackage(p.ImportPath) {
+		if p.Dir == "" || p.Name == "" {
 			continue
 		}
 		basePath, _, _ := strings.Cut(p.ImportPath, " [")
@@ -86,23 +71,26 @@ func (o *Overlay) scanRuntimePackages(dir string, flags, patterns []string, test
 			continue
 		}
 		add := func(pkg, name string, files []string) error {
-			target := filepath.Join(p.Dir, name)
-			if o.runtimeChecked[target] {
-				return nil
-			}
+			// The same directory can supply different file sets to a test
+			// variant, its dependencies and an explicit file list. Only
+			// deduplicate the generated imports, never a negative result.
 			needed, err := o.needsRuntime(p.Dir, files)
-			if err != nil {
+			if err != nil || !needed {
 				return err
 			}
-			if o.runtimeChecked == nil {
-				o.runtimeChecked = make(map[string]bool)
+			// A same-directory dependency may be listed before or after
+			// the named files, depending on which file imports it.
+			if named && slices.ContainsFunc(pkgs, func(dep listedPackage) bool {
+				return dep.DepOnly && dep.Dir == p.Dir
+			}) {
+				name = "named_" + name
 			}
-			o.runtimeChecked[target] = true
-			if !needed {
-				return nil
-			}
-			if err := o.runtimeFile(target, pkg); err != nil {
-				return err
+			target := filepath.Join(p.Dir, name)
+			if !generated[target] {
+				if err := o.runtimeFile(target, pkg, named); err != nil {
+					return err
+				}
+				generated[target] = true
 			}
 			// A Go command given explicit files ignores other directory
 			// entries, even virtual ones. Keep the same spelling of the dir.
@@ -231,7 +219,7 @@ func (o *Overlay) checkVirtualFile(path string) error {
 	return nil
 }
 
-func (o *Overlay) runtimeFile(path, pkg string) error {
+func (o *Overlay) runtimeFile(path, pkg string, named bool) error {
 	if err := o.checkVirtualFile(path); err != nil {
 		return err
 	}
@@ -239,7 +227,13 @@ func (o *Overlay) runtimeFile(path, pkg string) error {
 		return err
 	}
 	backing := filepath.Join(o.tmp, fmt.Sprintf("runtime%d.go", len(o.Replace)))
-	data := fmt.Appendf(nil, "package %s\nimport _ %q\n", pkg, RuntimePath+"/runtime")
+	var data []byte
+	if named {
+		// Explicit files ignore tags. Do not let a script's import enter
+		// the ordinary package that the script imports from this directory.
+		data = []byte("//go:build ignore\n\n")
+	}
+	data = fmt.Appendf(data, "package %s\nimport _ %q\n", pkg, RuntimePath+"/runtime")
 	if err := os.WriteFile(backing, data, 0600); err != nil {
 		return err
 	}
