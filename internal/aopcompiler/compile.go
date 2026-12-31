@@ -1,5 +1,5 @@
-// Package aop translates annotated Go declarations into typed wrappers.
-package aop
+// Package aopcompiler translates annotated Go declarations into typed wrappers.
+package aopcompiler
 
 import (
 	"bytes"

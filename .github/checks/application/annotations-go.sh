@@ -34,7 +34,7 @@ core = {
     "weaving": ["TestM20RuleCalls", "TestM20RuleValidation"],
     "aspect": ["TestShortCircuit", "TestM15InvokeOnce", "TestM15ConcurrentNext"],
     "aop": ["TestPoint", "TestShortCircuit", "TestPanicAndError", "TestOnceConcurrent", "TestPointFrameLifetime"],
-    "internal/aop": ["TestAnnotationRules"],
+    "internal/aopcompiler": ["TestAnnotationRules"],
 }
 redis = {
     "cache": ["TestLiveCacheLeaseAndFill"],

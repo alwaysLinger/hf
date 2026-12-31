@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	internalaop "github.com/hyperf/hf/internal/aop"
+	"github.com/hyperf/hf/internal/aopcompiler"
 	"github.com/hyperf/hf/internal/compiler"
 	"github.com/hyperf/hf/weaving"
 )
@@ -187,7 +187,7 @@ func (r *aopCheckReport) inspect() error {
 			r.Diagnostics = append(r.Diagnostics, aopDiagnostic{"warning", "dependency_binding", b.Message})
 		}
 	}
-	hooks, err := internalaop.Bindings(cwd, nil, r.Pattern)
+	hooks, err := aopcompiler.Bindings(cwd, nil, r.Pattern)
 	if err != nil {
 		return err
 	}

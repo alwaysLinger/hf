@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	internalaop "github.com/hyperf/hf/internal/aop"
+	"github.com/hyperf/hf/internal/aopcompiler"
 )
 
 func runAOPInspect(args []string) error {
@@ -36,7 +36,7 @@ func runAOPInspect(args []string) error {
 		if _, err := goflagsHasToolexec(""); err != nil {
 			return err
 		}
-		return internalaop.Sync("", pattern, mode, nil)
+		return aopcompiler.Sync("", pattern, mode, nil)
 	}
 	if len(args) > 0 && args[0] == "gen" {
 		fs := flag.NewFlagSet("hf aop gen", flag.ContinueOnError)
@@ -53,7 +53,7 @@ func runAOPInspect(args []string) error {
 		if fs.NArg() == 2 {
 			pattern = fs.Arg(0)
 		}
-		out, err := internalaop.Generate(pattern, fs.Arg(fs.NArg()-1), *kind, *name, *dry)
+		out, err := aopcompiler.Generate(pattern, fs.Arg(fs.NArg()-1), *kind, *name, *dry)
 		if err != nil {
 			return err
 		}
@@ -80,7 +80,7 @@ func runAOPInspect(args []string) error {
 	if query == "" || strings.HasPrefix(query, "-") {
 		return errors.New(inspectUsage)
 	}
-	out, err := internalaop.Inspect(args[0], pattern, query)
+	out, err := aopcompiler.Inspect(args[0], pattern, query)
 	if err != nil {
 		return err
 	}
@@ -192,7 +192,7 @@ func runAOPGo(args []string) error {
 		return err
 	}
 	if annotate {
-		if err := internalaop.Sync(parsed.dir, "./...", "sync", parsed.selection); err != nil {
+		if err := aopcompiler.Sync(parsed.dir, "./...", "sync", parsed.selection); err != nil {
 			return err
 		}
 	}
@@ -321,9 +321,9 @@ func aopProxy(module, root, tool string, args, flags []string) error {
 		base = strings.TrimSuffix(path, "_test")
 	}
 	if base != "command-line-arguments" && base != module && path != module && !strings.HasPrefix(path, module+"/") {
-		return internalaop.CompileDependency(args, func(updated []string) error { return forwardTool(tool, updated) })
+		return aopcompiler.CompileDependency(args, func(updated []string) error { return forwardTool(tool, updated) })
 	}
-	return internalaop.Compile(path, root, args, func(updated []string) error { return forwardTool(tool, updated) }, flags...)
+	return aopcompiler.Compile(path, root, args, func(updated []string) error { return forwardTool(tool, updated) }, flags...)
 }
 
 // Go keys cached actions by the compiler's -V=full result. Hash the proxy
@@ -347,7 +347,7 @@ func aopCompilerVersion(module, root, tool string) error {
 	if _, err := io.WriteString(h, "\x00scope\n"); err != nil {
 		return err
 	}
-	if err := internalaop.HashModuleScope(h, module, root); err != nil {
+	if err := aopcompiler.HashModuleScope(h, module, root); err != nil {
 		return err
 	}
 	cmd := exec.Command(tool, "-V=full")
@@ -369,9 +369,9 @@ func checkAOP(dir string) (bool, error) {
 			scanDir, pattern = filepath.Join(dir, "modules"), "./modules/..."
 		}
 	}
-	used, err := internalaop.HasUsage(scanDir, false)
+	used, err := aopcompiler.HasUsage(scanDir, false)
 	if err != nil || !used {
 		return used, err
 	}
-	return true, internalaop.Check(dir, nil, pattern)
+	return true, aopcompiler.Check(dir, nil, pattern)
 }

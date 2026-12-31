@@ -10,8 +10,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/hyperf/hf/internal/aop"
 	"github.com/hyperf/hf/internal/aopcomments"
+	"github.com/hyperf/hf/internal/aopcompiler"
 	"golang.org/x/mod/module"
 )
 
@@ -23,7 +23,7 @@ func belowModules(root, dir string) bool {
 // InModule reports whether this package is in the main module containing
 // root. Workspace members can share both the filesystem and import prefix.
 func (u SourcePackage) InModule(root string) bool {
-	return u.Module != nil && u.Module.Main && aop.OwnsDir(u.Module.Dir, root)
+	return u.Module != nil && u.Module.Main && aopcompiler.OwnsDir(u.Module.Dir, root)
 }
 
 func (u SourcePackage) local(root string) bool {
@@ -142,7 +142,7 @@ func unwovenBindings(root string, units []SourcePackage, origins map[string]stri
 			modules[u.ImportPath] = u.Module.Path
 		}
 	}
-	hooks, err := aop.ComponentBindings(root, names)
+	hooks, err := aopcompiler.ComponentBindings(root, names)
 	if err != nil {
 		return nil, err
 	}

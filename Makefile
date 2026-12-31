@@ -131,7 +131,7 @@ test-component-examples:
 
 .PHONY: test-aop
 test-aop:
-	GOWORK=off GOTOOLCHAIN=local go test -race -count=1 -mod=readonly ./weaving ./internal/aop
+	GOWORK=off GOTOOLCHAIN=local go test -race -count=1 -mod=readonly ./weaving ./internal/aopcompiler
 	GOWORK=off GOTOOLCHAIN=local go test -race -count=1 -mod=readonly -run '^(TestAOP|TestToolHelp|TestListToolCommands)' ./cmd/hf
 
 .PHONY: annotations annotations-redis
