@@ -34,6 +34,33 @@ func TestPointCallbackLifetime(t *testing.T) {
 	}
 }
 
+func TestPointCannotEscapeAsValue(t *testing.T) {
+	cfg := importConfig(t)
+	const src = `package sample
+import ("context"; a "github.com/hyperf/hf/aop")
+type Alias = a.Point
+var saved Alias
+func Trace(ctx context.Context, p a.Point) error {
+	// access
+	return nil
+}
+func Read(payload any) any { return payload }
+var _ = a.Require(a.Weave(Read, a.WithAspect(a.Func(Trace))))
+`
+	for _, body := range []string{
+		`saved = func() (q a.Point) { q = p; return }(); defer saved.Proceed()`,
+		`v := p; saved = func() (q Alias) { func(){ q = v }(); return }()`,
+		`a.SetValue[any](p, p)`,
+		`v := p; a.SetResult[any](p, 0, v)`,
+		`var v Alias = p; key := "payload"; a.SetArg[any](p, key, (v))`,
+	} {
+		t.Run(body, func(t *testing.T) {
+			badSource(t, cfg, strings.Replace(src, "// access", body, 1), "cannot store Point")
+		})
+	}
+	planSample(t, cfg, strings.Replace(src, "// access", `var v Alias; func(){ v = p }(); a.SetValue[any](p, v.Meta())`, 1))
+}
+
 func TestPointDeferredOpaqueCalls(t *testing.T) {
 	cfg := importConfig(t)
 	for _, tc := range []struct{ body, extra string }{
@@ -62,16 +89,31 @@ func TestPointDeferredImportedHelper(t *testing.T) {
 	writeOverlayFile(t, filepath.Join(dir, "ext/ext.go"), `package ext
 import a "github.com/hyperf/hf/aop"
 func Read(p a.Point){ _ = p.Meta() }
+func ReadTag[T any](p a.Point){ _, _ = a.Annotation[T](p) }
+func WriteTag[T any](p a.Point){ ReadTag[T](p); a.SetValue(p, 1) }
 func Write(p a.Point){ next(p) }
 func next(p a.Point){ _ = p.Proceed() }
 `)
-	src := strings.Replace(accessSample, `import (`, `import ("sample/ext"; `, 1)
-	writeOverlayFile(t, filepath.Join(dir, "good/app.go"), strings.Replace(src, "// access", `defer ext.Read(p)`, 1))
-	if _, err := inspectPlans(dir, nil, "./good"); err != nil {
-		t.Fatal(err)
-	}
-	writeOverlayFile(t, filepath.Join(dir, "bad/app.go"), strings.Replace(src, "// access", `defer ext.Write(p)`, 1))
-	if _, err := inspectPlans(dir, nil, "./bad"); err == nil || !strings.Contains(err.Error(), "cannot defer") {
-		t.Fatalf("expected imported helper write to be rejected, got %v", err)
+	src := strings.Replace(accessSample, `import (`, `import ("sample/ext"; `, 1) + `
+type Tag struct{ Label string }
+func logTag[T any](p a.Point){ defer ext.ReadTag[T](p) }
+`
+	for _, tc := range []struct{ name, body, want string }{
+		{"read", `defer ext.Read(p); defer ext.ReadTag[Tag](p); logTag[Tag](p)`, ""},
+		{"invalid", `defer ext.ReadTag[int](p)`, "Annotation requires a named struct"},
+		{"write", `defer ext.Write(p)`, "cannot defer Proceed"},
+		{"genericwrite", `defer ext.WriteTag[Tag](p)`, "cannot defer SetValue"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			writeOverlayFile(t, filepath.Join(dir, tc.name, "app.go"), strings.Replace(src, "// access", tc.body, 1))
+			_, err := inspectPlans(dir, nil, "./"+tc.name)
+			if tc.want == "" {
+				if err != nil {
+					t.Fatal(err)
+				}
+			} else if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("want %q, got %v", tc.want, err)
+			}
+		})
 	}
 }

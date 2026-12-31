@@ -95,8 +95,9 @@ func (u *unit) synchronousCallback(call *ast.CallExpr, lit *ast.FuncLit) bool {
 // Opaque calls can use full slots while Process runs. Deferred code, however,
 // must be proven read-only. Load the actual helper body for imported functions
 // and check it without inferring slots from another package's type identities.
-func (b *pointBinder) checkDeferredHelper(call *ast.CallExpr, index int) error {
-	fn, ok := b.u.info.Uses[callee(call.Fun)].(*types.Func)
+func (b *pointBinder) checkDeferredHelper(call *ast.CallExpr, index int, outer substitution) error {
+	id := callee(call.Fun)
+	fn, ok := b.u.info.Uses[id].(*types.Func)
 	if !ok || fn.Pkg() == nil || fn.Pkg() == b.u.pkg || fn.Signature().Recv() != nil || !advicePackage(fn.Pkg().Path()) {
 		return fmt.Errorf("only proven read-only helpers are allowed")
 	}
@@ -136,6 +137,9 @@ func (b *pointBinder) checkDeferredHelper(call *ast.CallExpr, index int) error {
 	if !named(param.Type(), RuntimePath+"/runtime", "Point") {
 		return fmt.Errorf("expected an explicit Point parameter")
 	}
+	// The imported signature and the rechecked source can have distinct
+	// type parameters. Bind the caller's arguments to the source parameters.
+	subst := b.helperSubstitution(id, fn, helper.sig, outer)
 	nested := newPointBinder(owner, nil, &hook{})
-	return nested.bind(helper.decl.Body, param, nil, true)
+	return nested.bind(helper.decl.Body, param, subst, true)
 }

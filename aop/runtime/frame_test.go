@@ -8,6 +8,7 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/hyperf/hf/aop"
 	rt "github.com/hyperf/hf/aop/runtime"
 )
 
@@ -114,6 +115,27 @@ func TestBindings(t *testing.T) {
 	for _, pos := range [][]int{{-1}, {2}, {0, 1}} {
 		panics(t, "SetResult", func() { rt.SetResult(p, 0, pos) })
 		panics(t, "Result", func() { rt.Result[int](p, pos) })
+	}
+}
+
+func TestDynamicSettersRejectPoint(t *testing.T) {
+	var arg any = "unchanged"
+	var out any
+	f := rt.Start(&target, make([]bool, 1), func() error { return nil }, rt.Input("payload", &arg), rt.Output(0, &out))
+	defer f.Close()
+	p := f.Point()
+	setArg, setValue, setResult := aop.SetArg[any], aop.SetValue[any], aop.SetResult[any]
+	panics(t, "cannot store Point", func() { setArg(p, "payload", p) })
+	panics(t, "cannot store Point", func() { setValue(p, p) })
+	panics(t, "cannot store Point", func() { setResult(p, 0, p) })
+	panics(t, "cannot store Point", func() { setValue(p, &p) })
+	if _, written := aop.Result[any](p); written || out != nil || arg != "unchanged" {
+		t.Fatal("a rejected write changed a slot")
+	}
+	setArg(p, "payload", p.Meta())
+	setValue(p, aop.Arg[any](p, "payload"))
+	if value, written := aop.Result[any](p); !written || value != target {
+		t.Fatalf("ordinary value = %v, written = %v", value, written)
 	}
 }
 

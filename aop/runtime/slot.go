@@ -104,9 +104,20 @@ func Arg[T any](p Point, name string) T {
 	return *address[T](p.frame("Arg"), "Arg", name, argumentSlot)
 }
 
+// Setters reached through function values can bypass static Point checks.
+// Reject the handle before changing the slot or its written flag.
+func checkSlotValue(value any) {
+	switch value.(type) {
+	case Point, *Point:
+		panic("aop: cannot store Point as an argument or result")
+	}
+}
+
 // SetArg changes this layer's argument for subsequent attempts.
 func SetArg[T any](p Point, name string, value T) {
-	*address[T](p.frame("SetArg"), "SetArg", name, argumentSlot) = value
+	ptr := address[T](p.frame("SetArg"), "SetArg", name, argumentSlot)
+	checkSlotValue(value)
+	*ptr = value
 }
 
 func result[T any](p Point, op string, index []int) (*T, *bool) {
@@ -134,5 +145,6 @@ func Result[T any](p Point, index []int) (T, bool) {
 // SetResult writes one business result, leaving all other slots unchanged.
 func SetResult[T any](p Point, value T, index []int) {
 	ptr, written := result[T](p, "SetResult", index)
+	checkSlotValue(value)
 	*ptr, *written = value, true
 }

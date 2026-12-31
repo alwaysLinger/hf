@@ -110,11 +110,20 @@ func (b *pointBinder) pointUse(body *ast.BlockStmt, id *ast.Ident, stack []ast.N
 	fn := callee(call.Fun)
 	obj, isFunc := b.u.info.Uses[fn].(*types.Func)
 	typeArgs := b.u.info.Instances[fn].TypeArgs
-	if argIdx == 0 && isFunc && obj.Pkg() != nil {
-		if obj.Pkg().Path() == RuntimePath && typeArgs.Len() == 1 {
+	if isFunc && obj.Pkg() != nil {
+		path := obj.Pkg().Path()
+		if argIdx != 0 && (path == RuntimePath || path == RuntimePath+"/runtime") {
+			// Only the first argument is the handle. Storing another Point in
+			// a business slot would publish it even when the slot type is any.
+			switch obj.Name() {
+			case "SetValue", "SetArg", "SetResult":
+				return nil, fmt.Errorf("cannot store Point as a value in %s", obj.Name())
+			}
+		}
+		if argIdx == 0 && path == RuntimePath && typeArgs.Len() == 1 {
 			return nil, b.accessorUse(call, stack, obj.Name(), typeArgs.At(0), subst, inDefer)
 		}
-		if obj.Pkg().Path() == RuntimePath+"/runtime" && obj.Signature().Recv() != nil {
+		if argIdx == 0 && path == RuntimePath+"/runtime" && obj.Signature().Recv() != nil {
 			op := obj.Name()
 			if err := b.checkLifetime(stack, call, op, inDefer); err != nil {
 				return nil, err
@@ -164,7 +173,8 @@ func (b *pointBinder) localAlias(body *ast.BlockStmt, id *ast.Ident, parent ast.
 		return nil, true, nil
 	}
 	v, ok := b.u.info.ObjectOf(target).(*types.Var)
-	if !ok || v.IsField() || v.Pos() < body.Pos() || v.Pos() > body.End() {
+	// A literal's named results are inside body, but a bare return publishes them.
+	if !ok || v.IsField() || v.Kind() == types.ResultVar || v.Pos() < body.Pos() || v.Pos() > body.End() {
 		return nil, true, fmt.Errorf("cannot store Point outside a local variable")
 	}
 	if !named(subst.apply(v.Type()), RuntimePath+"/runtime", "Point") {
@@ -295,7 +305,7 @@ func (b *pointBinder) helperCall(call *ast.CallExpr, argIdx int, stack []ast.Nod
 			sig := origin.Signature()
 			if paramIdx >= 0 && paramIdx < sig.Params().Len() && (!sig.Variadic() || paramIdx < sig.Params().Len()-1) {
 				param := sig.Params().At(paramIdx)
-				helperSubst := b.helperSubstitution(fnIdent, fnObj, origin, subst)
+				helperSubst := b.helperSubstitution(fnIdent, fnObj, sig, subst)
 				if named(helperSubst.apply(param.Type()), RuntimePath+"/runtime", "Point") {
 					if param.Name() == "" || param.Name() == "_" {
 						return nil
@@ -331,7 +341,7 @@ func (b *pointBinder) helperCall(call *ast.CallExpr, argIdx int, stack []ast.Nod
 		}
 	}
 	if deferNow {
-		if err := b.checkDeferredHelper(call, argIdx); err != nil {
+		if err := b.checkDeferredHelper(call, argIdx, subst); err != nil {
 			return fmt.Errorf("cannot defer %s with Point: %w", types.ExprString(call.Fun), err)
 		}
 	}
@@ -352,7 +362,7 @@ func equalSubstitution(a, b substitution) bool {
 	return true
 }
 
-func (b *pointBinder) helperSubstitution(fnIdent *ast.Ident, fnObj, origin *types.Func, outer substitution) substitution {
+func (b *pointBinder) helperSubstitution(fnIdent *ast.Ident, fnObj *types.Func, origSig *types.Signature, outer substitution) substitution {
 	var out substitution
 	bind := func(params *types.TypeParamList, args *types.TypeList) {
 		if params == nil || args == nil || params.Len() != args.Len() {
@@ -365,7 +375,6 @@ func (b *pointBinder) helperSubstitution(fnIdent *ast.Ident, fnObj, origin *type
 			out[params.At(i)] = outer.apply(args.At(i))
 		}
 	}
-	origSig := origin.Signature()
 	if origSig.RecvTypeParams().Len() > 0 && fnObj.Signature().Recv() != nil {
 		recvType := types.Unalias(fnObj.Signature().Recv().Type())
 		if ptr, ok := recvType.(*types.Pointer); ok {
