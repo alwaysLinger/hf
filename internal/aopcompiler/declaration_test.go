@@ -1,127 +1,117 @@
 package aopcompiler
 
 import (
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 )
 
-func TestInvalidDeclarations(t *testing.T) {
-	cfg := importConfig(t)
-	const src = `package sample
-import a "github.com/hyperf/hf/aop"
+const declarations = `package sample
+import ("context"; a "github.com/hyperf/hf/aop")
 type T struct{}
 func (*T) Run(name string) {}
-func Trim(name *string){}
-var _ = a.Bind((*T).Run, a.Before(Trim))
+type Outer struct { T }
+type Policy struct{}
+type Wrapper struct{a.Aspect}
+type Adapter struct{a.Func}
+type inner struct{a.RequireContext}
+type NeedsContext struct{inner}
+func(NeedsContext)Process(context.Context,a.Point)error{return nil}
+type NeedsError struct{a.RequireError}
+func(*NeedsError)Process(context.Context,a.Point)error{return nil}
+type PromotedContext struct{ *NeedsContext }
+type PromotedError struct{ *NeedsError }
+var policy Policy
+var priority int
+var f = Trace
+func (Policy) Process(ctx context.Context, p a.Point) error { return p.Proceed() }
+func Trace(ctx context.Context, p a.Point) error { return p.Proceed() }
+var _ = a.Weave((*T).Run, a.WithAspect(a.Func(Trace)))
 `
-	for _, tc := range []struct{ name, from, to, want string }{
-		{"bound method", "(*T).Run", "new(T).Run", "local function or method expression"},
-		{"hook value", "a.Before(Trim)", "a.Hook{}", "expected Before or Around"},
-		{"dynamic hook", "a.Before(Trim)", "a.Before(func(name string){})", "requires a package function"},
-		{"variable target", "var _ = a.Bind((*T).Run", "var run = (*T).Run; var _ = a.Bind(run", "local function or method expression"},
-		{"unused binding", "var _", "var binding", "package-level"},
-		{"indirect", "var _ = a.Bind((*T).Run, a.Before(Trim))", "func install(){ _=a.Bind((*T).Run,a.Before(Trim)) }", "package-level"},
-		{"too many priorities", "a.Before(Trim)", "a.Before(Trim,1,2)", "at most one"},
-		{"mixed duplicate", "func (*T) Run", "//hyperf:before Trim\nfunc (*T) Run", "duplicate advice"},
-		{"no advice", ", a.Before(Trim)", "", "at least one"},
-		{"invalid type", "name string", "name int", "cannot bind"},
-	} {
-		t.Run(tc.name, func(t *testing.T) { badSource(t, cfg, strings.Replace(src, tc.from, tc.to, 1), tc.want) })
-	}
-	for _, tc := range []struct{ name, call string }{
-		{"escaped before", "_ = a.Before(Trim)"},
-		{"escaped around", "_ = a.Around(Trim)"},
-		{"escaped match", `_ = a.Match("x")`},
-		{"escaped with", `_ = a.Hook{}.With("k", 1)`},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			escaped := `package sample
-import a "\x67ithub.com/hyperf/hf/aop"
-func Trim(name *string){}
-func install(){ ` + tc.call + ` }
-`
-			badSource(t, cfg, escaped, "package-level")
-		})
-	}
-	t.Run("indirect hook With", func(t *testing.T) {
-		dir := t.TempDir()
-		helperSrc := filepath.Join(dir, "helper.go")
 
-		if err := os.WriteFile(helperSrc, []byte(`package helper
-import a "github.com/hyperf/hf/aop"
-var H a.Hook
-`), 0600); err != nil {
-			t.Fatal(err)
-		}
-		helperArchive := helperExport(t, dir)
-		baseCfg, err := os.ReadFile(cfg)
-		if err != nil {
-			t.Fatal(err)
-		}
-		combinedCfg := filepath.Join(dir, "importcfg")
-		if err := os.WriteFile(combinedCfg, append(baseCfg, []byte("packagefile sample/helper="+helperArchive+"\n")...), 0600); err != nil {
-			t.Fatal(err)
-		}
-		badSource(t, combinedCfg, `package sample
-import "sample/helper"
-func install() { _ = helper.H.With("k", 1) }
-`, "package-level")
-	})
-}
-
-func TestFloatIntegralConstants(t *testing.T) {
+func TestInvalidDeclarations(t *testing.T) {
 	cfg := importConfig(t)
-	const src = `package sample
-import (
- "context"
- a "github.com/hyperf/hf/aop"
-)
-func Trim(name *string) {}
-func Check(ctx context.Context, p a.Point) error {
- if err := p.Proceed(); err != nil { return err }
- v, _ := a.Result[string](p, 0.0)
- return a.SetResult(p, 0i, v)
-}
-func Read(ctx context.Context, name string) (string, error) { return name, nil }
-var _ = a.Bind(Read, a.Before(Trim, -10.0), a.Around(Check, 10+0i))
-`
-	path := filepath.Join(t.TempDir(), "float_int.go")
-	if err := os.WriteFile(path, []byte(src), 0600); err != nil {
-		t.Fatal(err)
-	}
-	err := Compile("sample", moduleRoot(t, path), []string{"-importcfg", cfg, path}, func(args []string) error {
-		var generated string
-		for _, arg := range args {
-			if filepath.Base(arg) == "hf_entries.go" {
-				data, err := os.ReadFile(arg)
-				if err != nil {
-					return err
-				}
-				generated = string(data)
-				break
-			}
-		}
-		checkPos := strings.Index(generated, "Check,")
-		trimPos := strings.Index(generated, "Trim(&")
-		if checkPos < 0 || trimPos <= checkPos {
-			t.Fatalf("unexpected hook order:\n%s", generated)
-		}
-		if !strings.Contains(generated, "Output(0,") {
-			t.Fatalf("expected Output(0, slot in wrapper:\n%s", generated)
-		}
-		return nil
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, tc := range []struct{ name, idx string }{
-		{"float out of range", "1.0"},
-		{"negative float index", "-1.0"},
+	for _, tc := range []struct{ name, from, to, want string }{
+		{"bound method", "(*T).Run", "new(T).Run", "method expression"},
+		{"promoted method", "(*T).Run", "(*Outer).Run", "promoted"},
+		{"closure target", "(*T).Run", "func(){}", "local function"},
+		{"interface method", "(*T).Run", "a.Aspect.Process", "local function"},
+		{"variable target", "var _ = a.Weave((*T).Run", "var run = (*T).Run; var _ = a.Weave(run", "local function"},
+		{"interface", "var _ = a.Weave((*T).Run, a.WithAspect(a.Func(Trace))", "var x a.Aspect = Policy{}; var _ = a.Weave((*T).Run, a.WithAspect(x)", "concrete"},
+		{"embedded interface", "a.Func(Trace)", "Wrapper{}", "concrete"},
+		{"nil adapter", "a.Func(Trace)", "a.Func(nil)", "named function"},
+		{"nil", "a.Func(Trace)", "nil", "concrete"},
+		{"method value", "a.Func(Trace)", "a.Func(Policy{}.Process)", "named function"},
+		{"function variable", "a.Func(Trace)", "a.Func(f)", "named function"},
+		{"closure", "a.Func(Trace)", "a.Func(func(context.Context,a.Point)error{return nil})", "named function"},
+		{"named var", "var _", "var binding", "package-level"},
+		{"indirect", "var _ = a.Weave((*T).Run, a.WithAspect(a.Func(Trace)))", "func install(){ _=a.Weave((*T).Run,a.WithAspect(Policy{})) }", "package-level"},
+		{"options", "var _ = a.Weave((*T).Run, a.WithAspect(a.Func(Trace)))", "var opt = a.WithAspect(Policy{}); var _ = a.Weave((*T).Run, opt)", "direct"},
+		{"duplicate priority", "a.Func(Trace))", "a.Func(Trace)),a.WithPriority(1),a.WithPriority(2)", "at most one"},
+		{"variable priority", "a.Func(Trace))", "a.Func(Trace)),a.WithPriority(priority)", "constant"},
+		{"annotation priority", "a.WithAspect(a.Func(Trace))", "a.WithAnnotation(T{}),a.WithPriority(1)", "WithAspect"},
+		{"no options", ", a.WithAspect(a.Func(Trace))", "", "WithAspect"},
+		{"empty", "a.WithAspect(a.Func(Trace))", "a.WithAspect()", "at least one"},
+		{"self", "(*T).Run", "Trace", "woven"},
+		{"process", "(*T).Run", "Policy.Process", "Process"},
+		{"recover", "Run(name string) {}", "Run(name string) { _ = (recover)() }", "direct recover"},
+		{"no body", "Run(name string) {}", "Run(name string)", "unsupported target"},
+		{"duplicate function", "a.Func(Trace)", "a.Func(Trace), a.Func(Trace)", "duplicate aspect"},
+		{"duplicate instance", "a.Func(Trace)", "policy,policy", "duplicate aspect"},
+		{"promoted adapter", "a.Func(Trace)", "Adapter{}", "concrete"},
+		{"context", "a.Func(Trace)", "NeedsContext{}", "first"},
+		{"error", "a.Func(Trace)", "&NeedsError{}", "last"},
+		{"promoted context", "a.Func(Trace)", "PromotedContext{&NeedsContext{}}", "first"},
+		{"promoted error", "a.Func(Trace)", "PromotedError{&NeedsError{}}", "last"},
+		{"context option", "a.Func(Trace))", "Policy{}),a.WithRequireContext()", "first"},
+		{"error option", "a.Func(Trace))", "Policy{}),a.WithRequireError()", "last"},
+		{"empty require", "var _ = a.Weave((*T).Run, a.WithAspect(a.Func(Trace)))", "var _ = a.Require()", "at least one"},
+		{"require non weave", "var _ = a.Weave((*T).Run, a.WithAspect(a.Func(Trace)))", "var _ = a.Require(a.Weave((*T).Run, a.WithAspect(a.Func(Trace))), a.Require())", "direct aop.Weave"},
+		{"require ellipsis", "var _ = a.Weave((*T).Run, a.WithAspect(a.Func(Trace)))", "var _ = a.Require(nil...)", "slice expansion"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			badSource(t, cfg, strings.Replace(src, "p, 0.0", "p, "+tc.idx, 1), "out of range")
+			src := strings.Replace(declarations, tc.from, tc.to, 1)
+			badSource(t, cfg, src, tc.want)
 		})
 	}
+}
+
+func TestMultiRuleRequire(t *testing.T) {
+	const data = `package sample
+import ("context"; a "github.com/hyperf/hf/aop")
+type Policy struct{}
+func (Policy) Process(ctx context.Context, p a.Point) error { return p.Proceed() }
+func Trace(ctx context.Context, p a.Point) error { return p.Proceed() }
+func One(x int) int { return x }
+func Two(x int) int { return x }
+var _ = a.Require(
+	a.Weave(One, a.WithAspect(a.Func(Trace)), a.WithPriority(100)),
+	a.Weave(One, a.WithAspect(Policy{}), a.WithPriority(50)),
+	a.Weave(Two, a.WithAspect(a.Func(Trace))),
+)
+`
+	planSample(t, importConfig(t), data)
+}
+
+func TestEscapedMarkers(t *testing.T) {
+	cfg := importConfig(t)
+	for _, call := range []string{`a.Match("Read")`, `a.WithRequireError()`, `a.Weave(Read)`, `a.OnAnnotation[Role](nil)`} {
+		badSource(t, cfg, `package sample
+import a "\x67ithub.com/hyperf/hf/aop"
+type Role struct{}
+func Read(){ _ = `+call+` }
+`, "package-level")
+	}
+}
+
+func TestOverriddenProcessIgnoresEmbeddedPointers(t *testing.T) {
+	const data = `package sample
+import ("context"; a "github.com/hyperf/hf/aop")
+type Guard struct { a.RequireContext }
+func (*Guard) Process(context.Context, a.Point) error { return nil }
+type Override struct { *Guard; *a.RequireError }
+func (Override) Process(context.Context, a.Point) error { return nil }
+func Work() {}
+var _ = a.Weave(Work, a.WithAspect(Override{}))
+`
+	planSample(t, importConfig(t), data)
 }

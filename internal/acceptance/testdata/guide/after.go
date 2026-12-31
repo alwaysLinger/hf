@@ -19,15 +19,24 @@ func audit(ctx context.Context, p aop.Point) error {
 	return p.Proceed()
 }
 
-func guard(key string) error {
-	if key == "private" {
+func guard(_ context.Context, p aop.Point) error {
+	if aop.Arg[string](p, "key") == "private" {
 		return errors.New("denied")
 	}
-	return nil
+	return p.Proceed()
 }
 
-var _ = aop.Bind(aop.Match("Reader.ReadOne", "Reader.ReadThrough"), aop.Around(audit, 100))
-var _ = aop.Require(aop.Bind((*Reader).ReadOne, aop.Before(guard, 10)))
+var _ = aop.Weave(
+	aop.Match("Reader.ReadOne", "Reader.ReadThrough"),
+	aop.WithAspect(aop.Func(audit)),
+	aop.WithPriority(100),
+)
+var _ = aop.Require(aop.Weave(
+	(*Reader).ReadOne,
+	aop.WithAspect(aop.Func(guard)),
+	aop.WithPriority(10),
+	aop.WithRequireError(),
+))
 
 func (r *Reader) ReadOne(_ context.Context, key string) (string, error) {
 	return "item:" + key, nil

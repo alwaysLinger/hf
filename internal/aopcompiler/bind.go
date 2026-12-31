@@ -2,8 +2,9 @@ package aopcompiler
 
 import (
 	"fmt"
+	"go/ast"
+	"go/token"
 	"go/types"
-	"slices"
 )
 
 var errorType = types.Universe.Lookup("error").Type()
@@ -30,220 +31,258 @@ func businessResults(s *types.Signature) int {
 	return n
 }
 
-// pointParam classifies Point advice signatures:
-//
-//	func(p aop.Point, opts...) [error]
-//	func(ctx context.Context, p aop.Point, opts...) [error]
-//
-// A typed Around can still bind a business parameter of type Point if it
-// declares a "next" parameter.
-func pointParam(s *types.Signature) (index int, hasCtx, returnsErr, ok bool) {
-	switch s.Results().Len() {
-	case 0:
-		returnsErr = false
-	case 1:
-		if !hasError(s) {
-			return 0, false, false, false
-		}
-		returnsErr = true
-	default:
-		return 0, false, false, false
-	}
-	switch {
-	case s.Params().Len() >= 1 && named(s.Params().At(0).Type(), RuntimePath, "Point"):
-		index, hasCtx = 0, false
-	case s.Params().Len() >= 2 && hasContext(s) && named(s.Params().At(1).Type(), RuntimePath, "Point"):
-		index, hasCtx = 1, true
-	default:
-		return 0, false, false, false
-	}
-	for i := index + 1; i < s.Params().Len(); i++ {
-		if s.Params().At(i).Name() == "next" {
-			return 0, false, false, false
-		}
-	}
-	return index, hasCtx, returnsErr, true
+// A method with its own type parameters cannot implement an interface.
+func genericMethod(s *types.Signature) bool {
+	return s.Recv() != nil && s.TypeParams().Len() > 0
 }
 
 func pointAdvice(s *types.Signature) bool {
-	_, _, _, ok := pointParam(s)
-	return ok
+	return !genericMethod(s) && s.Params().Len() == 2 && hasContext(s) &&
+		named(s.Params().At(1).Type(), RuntimePath+"/runtime", "Point") &&
+		s.Results().Len() == 1 && hasError(s)
 }
 
-type binding struct {
-	ann         *annotation
-	lazy        bool
-	index       int
-	address     bool
-	next        bool
-	option      string
-	form        optionForm
-	literal     string
-	withMeta    bool
-	elemType    types.Type
-	optFn       *types.Func
-	optTypeArgs []types.Type
-	prov        *provider
+type aspectMatch uint8
+
+const (
+	notAspect aspectMatch = iota
+	isAspect
+	unknownAspect
+)
+
+// Even a possible specialization must invalidate the consumer's cached build.
+func (u *unit) potentialAspect(sig *types.Signature) bool {
+	return u.matchAspect(sig) != notAspect
+}
+
+// Match applies to the whole declaration. Skip Process only if a
+// specialization can implement Aspect.
+func (u *unit) matchAspect(sig *types.Signature) aspectMatch {
+	if pointAdvice(sig) {
+		return isAspect
+	}
+	if genericMethod(sig) || sig.RecvTypeParams().Len()+sig.TypeParams().Len() == 0 {
+		return notAspect
+	}
+	want := u.aspectSignature()
+	if want == nil {
+		return notAspect
+	}
+	return matchGenericAspect(sig, want)
+}
+
+func (u *unit) aspectSignature() *types.Signature {
+	findImport := func(path string) *types.Package {
+		for _, imp := range u.pkg.Imports() {
+			if imp.Path() == path {
+				return imp
+			}
+		}
+		if u.deps != nil {
+			if pkg, err := u.deps.Import(path); err == nil {
+				return pkg
+			}
+		}
+		return nil
+	}
+	if pkg := findImport(RuntimePath); pkg != nil {
+		if aspect := pkg.Scope().Lookup("Aspect"); aspect != nil {
+			obj, _, _ := types.LookupFieldOrMethod(aspect.Type(), false, nil, "Process")
+			if fn, ok := obj.(*types.Func); ok && pointAdvice(fn.Signature()) {
+				return fn.Signature()
+			}
+		}
+	}
+	if rtPkg := findImport(RuntimePath + "/runtime"); rtPkg != nil {
+		if ptObj, ok := rtPkg.Scope().Lookup("Point").(*types.TypeName); ok {
+			obj, _, _ := types.LookupFieldOrMethod(ptObj.Type(), false, nil, "ProceedContext")
+			if fn, ok := obj.(*types.Func); ok && fn.Signature().Params().Len() == 1 {
+				return makeAspectSignature(fn.Signature().Params().At(0).Type(), ptObj.Type())
+			}
+		}
+	}
+	// Fallback when neither aop nor aop/runtime is in the dependency graph
+	// (e.g. a package carrying only local metadata //hyperf:annotation).
+	var ctxType types.Type
+	if ctxPkg := findImport("context"); ctxPkg != nil {
+		if obj, ok := ctxPkg.Scope().Lookup("Context").(*types.TypeName); ok {
+			ctxType = obj.Type()
+		}
+	}
+	return syntheticAspectSignature(ctxType)
+}
+
+func makeAspectSignature(ctxType, pointType types.Type) *types.Signature {
+	params := types.NewTuple(
+		types.NewVar(token.NoPos, nil, "", ctxType),
+		types.NewVar(token.NoPos, nil, "", pointType),
+	)
+	results := types.NewTuple(types.NewVar(token.NoPos, nil, "", errorType))
+	return types.NewSignatureType(nil, nil, nil, params, results, false)
+}
+
+func syntheticAspectSignature(ctxType types.Type) *types.Signature {
+	if ctxType == nil {
+		ctxPkg := types.NewPackage("context", "context")
+		anyType := types.Universe.Lookup("any").Type()
+		errSig := types.NewSignatureType(nil, nil, nil, nil, types.NewTuple(types.NewVar(token.NoPos, nil, "", errorType)), false)
+		valSig := types.NewSignatureType(nil, nil, nil,
+			types.NewTuple(types.NewVar(token.NoPos, nil, "", anyType)),
+			types.NewTuple(types.NewVar(token.NoPos, nil, "", anyType)), false)
+		doneSig := types.NewSignatureType(nil, nil, nil, nil,
+			types.NewTuple(types.NewVar(token.NoPos, nil, "", types.NewChan(types.RecvOnly, types.NewStruct(nil, nil)))), false)
+		iface := types.NewInterfaceType([]*types.Func{
+			types.NewFunc(token.NoPos, ctxPkg, "Done", doneSig),
+			types.NewFunc(token.NoPos, ctxPkg, "Err", errSig),
+			types.NewFunc(token.NoPos, ctxPkg, "Value", valSig),
+		}, nil)
+		iface.Complete()
+		ctxType = types.NewNamed(types.NewTypeName(token.NoPos, ctxPkg, "Context", nil), iface, nil)
+	}
+	rtPkg := types.NewPackage(RuntimePath+"/runtime", "runtime")
+	meta := types.NewNamed(types.NewTypeName(token.NoPos, rtPkg, "Meta", nil), types.NewStruct(nil, nil), nil)
+	pt := types.NewNamed(types.NewTypeName(token.NoPos, rtPkg, "Point", nil), types.NewStruct(nil, nil), nil)
+	recv := types.NewVar(token.NoPos, rtPkg, "", pt)
+	pt.AddMethod(types.NewFunc(token.NoPos, rtPkg, "Meta",
+		types.NewSignatureType(recv, nil, nil, nil, types.NewTuple(types.NewVar(token.NoPos, nil, "", meta)), false)))
+	pt.AddMethod(types.NewFunc(token.NoPos, rtPkg, "Proceed",
+		types.NewSignatureType(recv, nil, nil, nil, types.NewTuple(types.NewVar(token.NoPos, nil, "", errorType)), false)))
+	pt.AddMethod(types.NewFunc(token.NoPos, rtPkg, "ProceedContext",
+		types.NewSignatureType(recv, nil, nil,
+			types.NewTuple(types.NewVar(token.NoPos, nil, "", ctxType)),
+			types.NewTuple(types.NewVar(token.NoPos, nil, "", errorType)), false)))
+	return makeAspectSignature(ctxType, pt)
+}
+
+func matchGenericAspect(sig, want *types.Signature) aspectMatch {
+	s := make(substitution)
+	if !s.bindSignature(sig, want) || !pointAdvice(s.apply(sig).(*types.Signature)) {
+		return notAspect
+	}
+	result := isAspect
+	for tp, arg := range s {
+		c := s.apply(tp.Constraint()).Underlying().(*types.Interface)
+		if types.Satisfies(arg, c) {
+			continue
+		}
+		if !hasFreeParameter(c) {
+			return notAspect
+		}
+		result = unknownAspect
+	}
+	return result
+}
+
+// Bind only direct parameters. Leave the complete signature and constraint
+// checks to go/types instead of attempting general type inference.
+func (s substitution) bindSignature(from, to *types.Signature) bool {
+	return from.Variadic() == to.Variadic() &&
+		s.bindTuple(from.Params(), to.Params()) && s.bindTuple(from.Results(), to.Results())
+}
+
+func (s substitution) bindTuple(from, to *types.Tuple) bool {
+	if from.Len() != to.Len() {
+		return false
+	}
+	for i := range from.Len() {
+		tp, ok := types.Unalias(from.At(i).Type()).(*types.TypeParam)
+		if !ok {
+			continue
+		}
+		arg := to.At(i).Type()
+		if prev := s[tp]; prev != nil {
+			if !types.Identical(prev, arg) {
+				return false
+			}
+			continue
+		}
+		// Record before recursing. Err() E on context.Context binds E to
+		// error, whose Error() string may in turn bind another parameter.
+		s[tp] = arg
+		for m := range tp.Constraint().Underlying().(*types.Interface).Methods() {
+			obj, _, _ := types.LookupFieldOrMethod(arg, false, m.Pkg(), m.Name())
+			actual, ok := obj.(*types.Func)
+			if !ok || !s.bindSignature(m.Signature(), actual.Signature()) {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+func hasFreeParameter(t types.Type) bool {
+	found := false
+	walkType(t, func(part types.Type) error {
+		if _, ok := part.(*types.TypeParam); ok {
+			found = true
+		}
+		return nil
+	})
+	return found
 }
 
 func input(sig *types.Signature, name string) int {
-	if name == "" || name == "_" {
-		return -1
-	}
-	for i := range sig.Params().Len() {
-		p := sig.Params().At(i)
-		if p.Name() == name && !(i == 0 && hasContext(sig)) {
-			return i
+	if name != "" && name != "_" {
+		for i := range sig.Params().Len() {
+			if sig.Params().At(i).Name() == name {
+				return i
+			}
 		}
 	}
 	return -1
 }
 
-func (u *unit) requireRuntime() error {
-	if !slices.ContainsFunc(u.pkg.Imports(), func(p *types.Package) bool { return p.Path() == RuntimePath }) {
-		return fmt.Errorf("import %q in the target package (a blank import is sufficient)", RuntimePath)
-	}
-	return nil
-}
-
-func (u *unit) bindAdvice(t target, h *hook) error {
-	if h.requireContext && !hasContext(t.sig) {
-		return fmt.Errorf("BindWithContext requires first parameter to be context.Context")
-	}
-	fn := h.fn
+func (u *unit) aspectBody(h *hook) (*unit, *ast.BlockStmt, error) {
+	fn := h.fn.Origin()
 	owner := u
 	if fn.Pkg() != u.pkg {
 		owner = u.deps.source[fn.Pkg().Path()]
 	}
-	if owner == nil || owner.advice[fn] == nil {
-		return fmt.Errorf("cannot locate the declaration of %s", h.name)
+	if owner == nil || owner.advice[fn] == nil || owner.advice[fn].decl.Body == nil {
+		return nil, nil, fmt.Errorf("cannot locate the Go body of %s", h.name)
 	}
+
 	advice := owner.advice[fn]
-	if len(advice.hooks) > 0 {
-		return fmt.Errorf("cannot use woven function as advice: %s", h.name)
+	if advice.woven() {
+		return nil, nil, fmt.Errorf("cannot use woven function %s as an aspect", h.name)
 	}
-	sig := fn.Signature()
-	if sig.TypeParams().Len() != 0 || sig.Variadic() {
-		return fmt.Errorf("advice must be non-generic and non-variadic")
+
+	return owner, advice.decl.Body, nil
+}
+
+func (u *unit) bindAdvice(t target, h *hook) error {
+	// Instantiating T with context.Context or error must not change its role.
+	if err := checkSignature(t.original, h.requireContext, h.requireError); err != nil {
+		return err
 	}
-	pointIdx, pointHasCtx, pointReturnsErr, point := pointParam(sig)
-	opts, err := u.optionBindings(t.sig, sig, h, point, pointIdx)
+	return u.checkAspect(h, &t)
+}
+
+func (u *unit) checkAspect(h *hook, t *target) error {
+	owner, body, err := u.aspectBody(h)
 	if err != nil {
 		return err
 	}
-	if h.ann != nil {
-		if opts == nil {
-			opts = map[string]binding{}
-		}
-		for p := range sig.Params().Variables() {
-			typ := p.Type()
-			elem, lazy := lazyElem(typ)
-			if lazy {
-				typ = elem
-			}
-			if !types.Identical(typ, h.ann.typ) {
-				continue
-			}
-			if p.Name() == "" || p.Name() == "_" || p.Name() == "next" || input(t.sig, p.Name()) >= 0 || opts[p.Name()].option != "" {
-				return fmt.Errorf("annotation would hide parameter %q", p.Name())
-			}
-			opts[p.Name()] = binding{option: p.Name(), ann: h.ann, lazy: lazy}
+	fn := h.fn.Origin()
+	// go/types records Point references against the original declaration.
+	// Specialize the types but keep the original parameter for lookup.
+	sig := fn.Signature()
+	params := sig.TypeParams()
+	if sig.Recv() != nil {
+		params = sig.RecvTypeParams()
+	}
+	if params.Len() != len(h.typeArgs) {
+		return fmt.Errorf("instantiate generic aspect %s before weaving", h.name)
+	}
+	var subst substitution
+	if params.Len() > 0 {
+		subst = make(substitution, params.Len())
+		for i, arg := range h.typeArgs {
+			subst[params.At(i)] = arg
 		}
 	}
-	if point {
-		if h.kind != "aspect" {
-			return fmt.Errorf("Point advice requires Around or //hyperf:aspect")
-		}
-		if pointHasCtx && !hasContext(t.sig) {
-			return fmt.Errorf("first parameter must be context.Context")
-		}
-		if pointReturnsErr && !hasError(t.sig) {
-			return fmt.Errorf("last result must be error")
-		}
-		if err := u.requireRuntime(); err != nil {
-			return err
-		}
-		h.kind = "point"
-		h.pointHasCtx = pointHasCtx
-		h.pointVoid = !pointReturnsErr
-		for i := pointIdx + 1; i < sig.Params().Len(); i++ {
-			name := sig.Params().At(i).Name()
-			b, ok := opts[name]
-			if !ok {
-				return fmt.Errorf("missing option %q", name)
-			}
-			h.bindings = append(h.bindings, b)
-		}
-		return owner.bindPoint(t.sig, h, advice.decl.Body, sig.Params().At(pointIdx))
+	if !pointAdvice(subst.apply(sig).(*types.Signature)) {
+		return fmt.Errorf("expected func(context.Context, aop.Point) error, got %s", sig)
 	}
-	if h.kind == "aspect" || h.needsRuntime {
-		if err := u.requireRuntime(); err != nil {
-			return err
-		}
-	}
-	return bindTyped(t.sig, sig, h, opts)
-}
-
-func bindTyped(target, sig *types.Signature, h *hook, opts map[string]binding) error {
-	if h.kind == "before" {
-		if sig.Results().Len() != 0 {
-			if sig.Results().Len() != 1 || !hasError(sig) || !hasError(target) {
-				return fmt.Errorf("before must return nothing or a compatible error")
-			}
-			h.kind = "guard"
-		}
-	} else if !types.Identical(sig.Results(), target.Results()) {
-		return fmt.Errorf("Around results must match target results")
-	}
-	seenNext, seenContext := false, false
-	for p := range sig.Params().Variables() {
-		if b, ok := opts[p.Name()]; ok {
-			h.bindings = append(h.bindings, b)
-			continue
-		}
-		switch {
-		case named(p.Type(), "context", "Context"):
-			if seenContext {
-				return fmt.Errorf("multiple context.Context bindings are ambiguous")
-			}
-			seenContext = true
-			if !hasContext(target) {
-				return fmt.Errorf("missing context.Context")
-			}
-			h.bindings = append(h.bindings, binding{index: 0})
-		case h.kind == "aspect" && p.Name() == "next":
-			next, ok := p.Type().Underlying().(*types.Signature)
-			if !ok || next.Variadic() || !types.Identical(next.Results(), target.Results()) {
-				return fmt.Errorf("next must accept () or (context.Context) and return the target results")
-			}
-			switch {
-			case next.Params().Len() == 0:
-				h.nextContext = false
-			case next.Params().Len() == 1 && hasContext(next):
-				if !hasContext(target) {
-					return fmt.Errorf("next(context.Context) requires first target parameter to be context.Context")
-				}
-				h.nextContext = true
-			default:
-				return fmt.Errorf("next must accept () or (context.Context) and return the target results")
-			}
-			h.bindings = append(h.bindings, binding{next: true})
-			seenNext = true
-		default:
-			i := input(target, p.Name())
-			if i < 0 {
-				return fmt.Errorf("missing parameter %q or option of that name", p.Name())
-			}
-			actual := target.Params().At(i).Type()
-			address := !types.Identical(p.Type(), actual)
-			if address && !types.Identical(p.Type(), types.NewPointer(actual)) {
-				return fmt.Errorf("parameter %q is %s, cannot bind to %s", p.Name(), actual, p.Type())
-			}
-			h.bindings = append(h.bindings, binding{index: i, address: address})
-		}
-	}
-	if h.kind == "aspect" && !seenNext {
-		return fmt.Errorf("Around advice needs a next parameter or Point")
-	}
-	return nil
+	return owner.bindPoint(t, h, body, sig.Params().At(1), subst)
 }

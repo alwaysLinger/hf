@@ -3,7 +3,6 @@ package main
 import (
 	"bytes"
 	_ "embed"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -12,6 +11,7 @@ import (
 	"strings"
 	"text/template"
 
+	"github.com/hyperf/hf/internal/aopcompiler"
 	"github.com/hyperf/hf/internal/compiler"
 )
 
@@ -88,7 +88,7 @@ func releaseID(key string) (string, error) {
 
 // Add one virtual source file to package main. Keep both the backing file and
 // the overlay out of the application, including its embed patterns and dist.
-func buildExecutable(root, output string, plan *compiler.Plan, usesAOP bool) error {
+func buildExecutable(root, output string, plan *compiler.Plan, inputs *aopcompiler.Overlay) error {
 	help, err := applicationHelp(plan)
 	if err != nil {
 		return err
@@ -106,20 +106,8 @@ func buildExecutable(root, output string, plan *compiler.Plan, usesAOP bool) err
 	} else if !os.IsNotExist(err) {
 		return err
 	}
-	// An explicit build flag would silently replace the user's overlay or
-	// toolexec and compile different sources than the assembly check inspected.
-	flags, err := goOutput(root, "env", "GOFLAGS")
-	if err != nil {
-		return err
-	}
-	for _, flag := range strings.Fields(string(flags)) {
-		trimmed := strings.TrimLeft(flag, "'\"-")
-		if strings.HasPrefix(trimmed, "overlay=") {
-			return errors.New("hf build: cannot combine GOFLAGS -overlay with application help")
-		}
-		if usesAOP && (trimmed == "toolexec" || strings.HasPrefix(trimmed, "toolexec=")) {
-			return errors.New("hf build: cannot combine GOFLAGS -toolexec with compile-time AOP")
-		}
+	if inputs.UsesAOP && inputs.HasToolExec {
+		return errors.New("hf build: cannot combine GOFLAGS -toolexec with compile-time AOP")
 	}
 	tmp, err := os.MkdirTemp("", "hf-help-*")
 	if err != nil {
@@ -139,17 +127,14 @@ func buildExecutable(root, output string, plan *compiler.Plan, usesAOP bool) err
 	if err := os.WriteFile(actual, src.Bytes(), 0600); err != nil {
 		return err
 	}
-	data, err := json.Marshal(map[string]map[string]string{"Replace": {virtual: actual}})
+	inputs.Replace[virtual] = actual
+	selection, err := inputs.Flags([]string{"-mod=readonly"})
 	if err != nil {
 		return err
 	}
-	overlay := filepath.Join(tmp, "overlay.json")
-	if err := os.WriteFile(overlay, data, 0600); err != nil {
-		return err
-	}
-	buildArgs := []string{"build", "-mod=readonly", "-trimpath", "-buildvcs=false", "-overlay=" + overlay}
-	if usesAOP {
-		flag, err := aopToolexecFlag(root, "", "-mod=readonly")
+	buildArgs := append([]string{"build", "-trimpath", "-buildvcs=false"}, selection...)
+	if inputs.UsesAOP {
+		flag, err := aopToolexecFlag(root, "", inputs, selection)
 		if err != nil {
 			return err
 		}

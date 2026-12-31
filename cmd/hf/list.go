@@ -17,7 +17,7 @@ type toolCommand struct {
 // Keep help and the machine-readable list on the same inventory. Variations
 // of a command share one entry, even when their arguments differ.
 const aopCheckUsage = "hf aop check [--strict] [--json] [PACKAGE]"
-const genUsage = "hf aop gen [--kind before|guard|around|point] [--name NAME] [--dry-run] [PACKAGE] TARGET"
+const genUsage = "hf aop gen [--style struct|func] [--name NAME] [--dry-run] [PACKAGE] TARGET"
 
 var toolCommands = []toolCommand{
 	{"aop check", aopCheckUsage},
@@ -26,7 +26,7 @@ var toolCommands = []toolCommand{
 	{"aop gen", genUsage},
 	{"aop preview", "hf aop preview [PACKAGE] <Type.method|function>"},
 	{"aop sync", "hf aop sync [--check] [PACKAGE]"},
-	{"aop usages", "hf aop usages [PACKAGE] <advice>"},
+	{"aop usages", "hf aop usages [PACKAGE] <aspect|annotation>"},
 	{"build", "hf build [--force|-f] [--json] [DIR]"},
 	{"check", "hf check [--json] [DIR]"},
 	{"component add", "hf component add IMPORT_PATH [DIR]"},
@@ -42,7 +42,7 @@ var toolCommands = []toolCommand{
 	{"doctor", "hf doctor [--json] [DIR]\nhf doctor --system [--json]"},
 	{"explain", `hf explain COMMAND|"command NAME"|SYMBOL|"METHOD /path"|"rpc METHOD"|"job NAME"|"options PATH" [DIR]`},
 	{"generate", "hf generate [DIR]"},
-	{"go", "hf go <build|run|test> [ARG...]"},
+	{"go", "hf go <build|run|test> [--aop-annotate] [ARG...]"},
 	{"help", "hf help"},
 	{"inspect", "hf inspect [DIR]"},
 	{"list", "hf list [--json]"},
@@ -67,6 +67,7 @@ var toolCommands = []toolCommand{
 	{"skills install", skillsInstallUsage},
 	{"skills uninstall", skillsUninstallUsage},
 	{"skills update", skillsUpdateUsage},
+	{"test", "hf test [ARG...]"},
 	{"update", updateUsage},
 	{"upgrade", "hf upgrade --plan [--json] [DIR]"},
 	{"version", "hf version [--json]"},

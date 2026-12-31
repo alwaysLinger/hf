@@ -50,10 +50,11 @@ func (o *projectOutput) build(args []string) error {
 	if err != nil {
 		return err
 	}
-	plan, usesAOP, err := checkedBuildPlan(root, previous != nil)
+	plan, inputs, err := checkedBuildPlan(root, previous != nil)
 	if err != nil {
 		return err
 	}
+	defer inputs.Close()
 	if o.text != io.Discard {
 		warnBindings(plan)
 	}
@@ -63,7 +64,7 @@ func (o *projectOutput) build(args []string) error {
 	}
 	defer os.RemoveAll(stage)
 	app := filepath.Join(stage, "app")
-	if err := buildExecutable(root, app, plan, usesAOP); err != nil {
+	if err := buildExecutable(root, app, plan, inputs); err != nil {
 		return diagnostic("build_failed", "Could not compile the application.", "Check the application sources and Go build flags.", err)
 	}
 
@@ -103,46 +104,54 @@ func checkBuildDestination(dest string) error {
 	return destinationExists(fmt.Errorf("refusing to overwrite existing %s", dest))
 }
 
+// Validation and compilation must see the same dependencies and bindings.
+func checkBuildInputs(root string, replacing bool) (*aopcompiler.Overlay, error) {
+	selection := []string{"-mod=readonly"}
+	o, err := aopcompiler.NewOverlay(root, selection, ".")
+	if err != nil {
+		return nil, err
+	}
+	flags, err := o.Flags(selection)
+	if err != nil {
+		o.Close()
+		return nil, err
+	}
+	err = validateBuildInputs(root, replacing, flags)
+	if err == nil && o.UsesAOP {
+		_, err = aopcompiler.Check(root, flags, append([]string{"."}, o.Targets()...)...)
+	}
+	if err != nil {
+		o.Close()
+		return nil, err
+	}
+	return o, nil
+}
+
 // A non-main package would build an archive. Also refuse Go embed patterns
 // that would silently compile the project's runtime config into the binary.
-// Returns whether the build graph uses compile-time AOP.
-func checkBuildInputs(root string, replacing bool) (bool, error) {
-	b, err := goOutput(root, "list", "-mod=readonly", "-deps", "-json=DepOnly,ImportPath,Name,Dir,EmbedFiles,GoFiles,CgoFiles,Module", ".")
+func validateBuildInputs(root string, replacing bool, flags []string) error {
+	args := append([]string{"list", "-deps", "-json=DepOnly,Name,Dir,EmbedFiles"}, flags...)
+	b, err := goOutput(root, append(args, ".")...)
 	if err != nil {
-		return false, err
+		return err
 	}
 	dirs, err := privateRuntimeDirs(root)
 	if err != nil {
-		return false, fmt.Errorf("hf build: %w", err)
+		return fmt.Errorf("hf build: %w", err)
 	}
 	main := false
-	usesAOP := false
 	dec := json.NewDecoder(bytes.NewReader(b))
 	for dec.More() {
 		var pkg struct {
-			compiler.SourcePackage
 			DepOnly    bool
+			Name, Dir  string
 			EmbedFiles []string
 		}
 		if err := dec.Decode(&pkg); err != nil {
-			return false, err
+			return err
 		}
 		if !pkg.DepOnly && pkg.Name == "main" {
 			main = true
-		}
-		if pkg.ImportPath == aopcompiler.RuntimePath {
-			usesAOP = true
-		} else if !usesAOP && pkg.InModule(root) {
-			for _, name := range pkg.Files() {
-				data, err := os.ReadFile(filepath.Join(pkg.Dir, name))
-				if err != nil {
-					return false, err
-				}
-				if aopcompiler.HasDirective(data) {
-					usesAOP = true
-					break
-				}
-			}
 		}
 		if len(pkg.EmbedFiles) == 0 {
 			continue
@@ -150,16 +159,16 @@ func checkBuildInputs(root string, replacing bool) (bool, error) {
 		// A local dependency may be reached through another directory link.
 		baseDir, err := filepath.EvalSymlinks(pkg.Dir)
 		if err != nil {
-			return false, errors.New("hf build: cannot resolve embedded file directory")
+			return errors.New("hf build: cannot resolve embedded file directory")
 		}
 		for _, file := range pkg.EmbedFiles {
 			full, target := filepath.Join(pkg.Dir, file), filepath.Join(baseDir, file)
 			for _, dir := range dirs {
 				if containsPath(dir.target, target) || pkg.Dir != baseDir && containsPath(dir.path, full) {
 					if dir.mounted {
-						return false, errors.New("hf build: mounted secrets must not be embedded")
+						return errors.New("hf build: mounted secrets must not be embedded")
 					}
-					return false, errors.New("hf build: runtime configuration must not be embedded")
+					return errors.New("hf build: runtime configuration must not be embedded")
 				}
 			}
 			rel, err := filepath.Rel(root, full)
@@ -167,33 +176,28 @@ func checkBuildInputs(root string, replacing bool) (bool, error) {
 				continue
 			}
 			if replacing && strings.HasPrefix(filepath.ToSlash(rel), "dist/") {
-				return false, errors.New("hf build: previous dist artifacts must not be embedded")
+				return errors.New("hf build: previous dist artifacts must not be embedded")
 			}
 			base := filepath.Base(rel)
 			if base == ".env" || strings.HasPrefix(base, ".env.") {
-				return false, errors.New("hf build: runtime configuration must not be embedded")
+				return errors.New("hf build: runtime configuration must not be embedded")
 			}
 		}
 	}
 	if !main {
-		return false, errors.New("hf build: expected a main package in the project root")
+		return errors.New("hf build: expected a main package in the project root")
 	}
-	return usesAOP, nil
+	return nil
 }
 
-func checkedBuildPlan(root string, replacing bool) (*compiler.Plan, bool, error) {
+func checkedBuildPlan(root string, replacing bool) (*compiler.Plan, *aopcompiler.Overlay, error) {
 	plan, err := compiler.Generate(root, true)
 	if err != nil {
-		return nil, false, assemblyFailure(fmt.Errorf("check assembly before build: %w\nFor stale assembly, run hf generate %q.", err, root))
+		return nil, nil, assemblyFailure(fmt.Errorf("check assembly before build: %w\nFor stale assembly, run hf generate %q.", err, root))
 	}
-	usesAOP, err := checkBuildInputs(root, replacing)
+	inputs, err := checkBuildInputs(root, replacing)
 	if err != nil {
-		return nil, false, diagnostic("invalid_build_inputs", "Build input validation failed.", "Check the main package and keep configuration, secrets and previous artifacts out of embedded files.", err)
+		return nil, nil, diagnostic("invalid_build_inputs", "Build input validation failed.", "Check the main package and keep configuration, secrets and previous artifacts out of embedded files.", err)
 	}
-	if usesAOP {
-		if err := aopcompiler.Check(root, []string{"-mod=readonly"}, "."); err != nil {
-			return nil, false, fmt.Errorf("check aop before build: %w", err)
-		}
-	}
-	return plan, usesAOP, nil
+	return plan, inputs, nil
 }

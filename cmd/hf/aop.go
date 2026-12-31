@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -33,15 +34,12 @@ func runAOPInspect(args []string) error {
 		if len(args) == 1 {
 			pattern = args[0]
 		}
-		if _, err := goflagsHasToolexec(""); err != nil {
-			return err
-		}
 		return aopcompiler.Sync("", pattern, mode, nil)
 	}
 	if len(args) > 0 && args[0] == "gen" {
 		fs := flag.NewFlagSet("hf aop gen", flag.ContinueOnError)
-		kind := fs.String("kind", "point", "before, guard, around or point")
-		name := fs.String("name", "", "advice function name")
+		style := fs.String("style", "struct", "aspect style: struct or func")
+		name := fs.String("name", "", "aspect name")
 		dry := fs.Bool("dry-run", false, "preview without writing")
 		if err := fs.Parse(args[1:]); err != nil {
 			return err
@@ -53,14 +51,14 @@ func runAOPInspect(args []string) error {
 		if fs.NArg() == 2 {
 			pattern = fs.Arg(0)
 		}
-		out, err := aopcompiler.Generate(pattern, fs.Arg(fs.NArg()-1), *kind, *name, *dry)
+		out, err := aopcompiler.Generate(pattern, fs.Arg(fs.NArg()-1), *style, *name, *dry)
 		if err != nil {
 			return err
 		}
 		_, err = os.Stdout.WriteString(out)
 		return err
 	}
-	const inspectUsage = "usage: hf aop <explain|preview|usages> [PACKAGE] <target|advice>"
+	const inspectUsage = "usage: hf aop <explain|preview|usages> [PACKAGE] <target|aspect|annotation>"
 	if len(args) < 2 || len(args) > 3 {
 		return errors.New(inspectUsage)
 	}
@@ -93,76 +91,151 @@ type aopGoArgs struct {
 	prefix    []string
 	rest      []string
 	selection []string
+	patterns  []string
+	fileEnd   int
 	modfile   string
 }
 
 func parseAOPGoArgs(command string, args []string) (aopGoArgs, error) {
-	parsed := aopGoArgs{rest: args}
-	if len(args) > 0 && strings.HasPrefix(args[0], "-") {
-		key, val, hasVal := strings.Cut(strings.TrimPrefix(strings.TrimPrefix(args[0], "-"), "-"), "=")
-		if key == "C" {
-			if hasVal {
-				parsed.dir = val
-				parsed.prefix = args[:1]
-				parsed.rest = args[1:]
-			} else if len(args) >= 2 {
-				parsed.dir = args[1]
-				parsed.prefix = args[:2]
-				parsed.rest = args[2:]
-			}
-		}
-	}
-	for i := 0; i < len(parsed.rest); i++ {
-		arg := parsed.rest[i]
-		if arg == "--" || arg == "-args" || (command == "run" && !strings.HasPrefix(arg, "-")) {
+	p := splitAOPGoDir(args)
+	test := command == "test"
+	packagesDone := false
+	for i := 0; i < len(p.rest); {
+		arg := p.rest[i]
+		if test && (arg == "-args" || arg == "--args" || arg == "--") {
 			break
 		}
-		if !strings.HasPrefix(arg, "-") {
+		if arg == "--" || !isGoFlag(arg) {
+			if packagesDone {
+				break
+			}
+			if arg == "--" {
+				i++
+			}
+			p.patterns = aopGoPatterns(command, p.rest[i:])
+			i += len(p.patterns)
+			if len(p.patterns) > 0 && strings.HasSuffix(p.patterns[0], ".go") {
+				p.fileEnd = i
+			}
+			if !test {
+				break
+			}
+			packagesDone = true
 			continue
 		}
-		key, value, hasValue := strings.Cut(strings.TrimPrefix(arg, "-"), "=")
-		key = strings.TrimPrefix(key, "-")
-		switch key {
-		case "overlay":
-			return aopGoArgs{}, errors.New("hf go: -overlay is unsupported for AOP analysis")
-		case "toolexec":
-			return aopGoArgs{}, errors.New("conflicting -toolexec flag")
-		case "tags", "mod", "modfile":
-			if !hasValue && i+1 < len(parsed.rest) {
-				i++
-				value = parsed.rest[i]
-			}
-			parsed.selection = append(parsed.selection, "-"+key+"="+value)
-			if key == "modfile" {
-				parsed.modfile = value
-			}
-		case "race", "asan", "msan":
-			parsed.selection = append(parsed.selection, arg)
-		case "exec", "gcflags", "ldflags", "asmflags", "p", "o", "pgo", "buildmode", "compiler", "pkgdir",
-			"gccgoflags", "covermode", "coverpkg", "vet", "C":
-			if !hasValue {
-				i++
-			}
+
+		consumed, custom, err := p.readFlag(p.rest[i:], test)
+		if err != nil {
+			return aopGoArgs{}, err
 		}
+		i += consumed
+		packagesDone = packagesDone || custom
 	}
-	return parsed, nil
+	if len(p.patterns) == 0 {
+		p.patterns = []string{"."}
+	}
+	return p, nil
 }
 
-func goflagsHasToolexec(dir string) (bool, error) {
-	raw, err := goOutput(dir, "env", "GOFLAGS")
-	if err != nil {
-		return false, err
+// Go processes -C before all other flags, including the ones HF injects.
+func splitAOPGoDir(args []string) aopGoArgs {
+	p := aopGoArgs{rest: args}
+	if len(args) == 0 {
+		return p
 	}
-	for _, flag := range strings.Fields(string(raw)) {
-		trimmed := strings.TrimLeft(flag, "'\"-")
-		if trimmed == "overlay" || strings.HasPrefix(trimmed, "overlay=") {
-			return false, errors.New("hf go: GOFLAGS -overlay is unsupported for AOP analysis")
+	name, dir, inline := strings.Cut(args[0], "=")
+	if name != "-C" && name != "--C" {
+		return p
+	}
+	if inline {
+		p.dir, p.prefix, p.rest = dir, args[:1], args[1:]
+	} else if len(args) >= 2 {
+		p.dir, p.prefix, p.rest = args[1], args[:2], args[2:]
+	}
+	return p
+}
+
+func aopGoPatterns(command string, args []string) []string {
+	switch command {
+	case "run":
+		// A single package or consecutive Go files, then program arguments.
+		if len(args) > 0 && !strings.HasSuffix(args[0], ".go") {
+			return args[:1]
 		}
-		if trimmed == "toolexec" || strings.HasPrefix(trimmed, "toolexec=") {
-			return true, nil
+		for i, arg := range args {
+			if !strings.HasSuffix(arg, ".go") {
+				return args[:i]
+			}
+		}
+	case "test":
+		for i, arg := range args {
+			if isGoFlag(arg) {
+				return args[:i]
+			}
 		}
 	}
-	return false, nil
+	return args
+}
+
+// Match cmd/go's flag boundary. A lone "-" can be a test flag's value,
+// while "--" ends flag processing and cannot be consumed as that value.
+func isGoFlag(arg string) bool {
+	if !strings.HasPrefix(arg, "-") {
+		return false
+	}
+	name := strings.TrimPrefix(arg[1:], "-")
+	return arg == "--" || len(name) > 0 && name[0] != '-' && name[0] != '='
+}
+
+func (p *aopGoArgs) readFlag(args []string, test bool) (consumed int, custom bool, err error) {
+	name, value, inline := strings.Cut(strings.TrimPrefix(args[0][1:], "-"), "=")
+	takesValue, known := aopGoFlagArity(name)
+	custom = test && !known
+	if custom {
+		// Like cmd/go, end the package list but keep looking for Go flags
+		// after a possible value for this test binary flag.
+		takesValue = len(args) > 1 && !isGoFlag(args[1])
+	}
+	consumed = 1
+	if !inline && takesValue && len(args) > 1 {
+		value, consumed = args[1], 2
+	}
+	switch name {
+	case "overlay":
+		return 0, false, errors.New("hf go: -overlay is unsupported for AOP analysis")
+	case "toolexec":
+		return 0, false, errors.New("conflicting -toolexec flag")
+	case "tags", "mod", "modfile":
+		p.selection = append(p.selection, "-"+name+"="+value)
+		if name == "modfile" {
+			p.modfile = value
+		}
+	case "race", "asan", "msan":
+		p.selection = append(p.selection, args[0])
+	}
+	return consumed, custom, nil
+}
+
+// Only flags forwarded to the test binary accept a test. prefix.
+// See cmd/go/internal/work.AddBuildFlags and cmd/go/internal/test/flagdefs.go.
+func aopGoFlagArity(name string) (takesValue, known bool) {
+	switch name {
+	case "tags", "mod", "modfile", "exec", "gcflags", "ldflags", "asmflags", "p", "o", "pgo", "buildmode",
+		"compiler", "pkgdir", "gccgoflags", "covermode", "coverpkg", "vet", "C", "installsuffix",
+		"debug-actiongraph", "debug-runtime-trace", "debug-trace":
+		return true, true
+	case "a", "n", "x", "work", "buildvcs", "linkshared", "modcacherw", "trimpath", "cover", "c", "json", "race", "asan", "msan":
+		return false, true
+	}
+	switch strings.TrimPrefix(name, "test.") {
+	case "run", "skip", "bench", "benchtime", "count", "cpu", "parallel", "timeout", "list", "shuffle",
+		"fuzz", "fuzztime", "fuzzminimizetime", "outputdir", "blockprofile", "blockprofilerate", "coverprofile",
+		"cpuprofile", "memprofile", "memprofilerate", "mutexprofile", "mutexprofilefraction", "trace":
+		return true, true
+	case "v", "benchmem", "artifacts", "failfast", "fullpath", "short":
+		return false, true
+	}
+	return false, false
 }
 
 func runAOPGo(args []string) error {
@@ -174,6 +247,9 @@ func runAOPGo(args []string) error {
 	default:
 		return errors.New("usage: hf go <build|run|test> [ARG...]")
 	}
+	if len(args) == 2 && (args[1] == "-h" || args[1] == "--help") {
+		return forwardTool("go", args)
+	}
 	annotate := len(args) > 1 && args[1] == "--aop-annotate"
 	if annotate {
 		args = append([]string{args[0]}, args[2:]...)
@@ -182,25 +258,43 @@ func runAOPGo(args []string) error {
 	if err != nil {
 		return err
 	}
-	if conflict, err := goflagsHasToolexec(parsed.dir); err != nil {
+	// go -C changes directory before resolving overlay keys. Use the
+	// same physical path for the preliminary go list, even through symlinks.
+	if parsed.dir != "" {
+		parsed.dir, err = filepath.EvalSymlinks(parsed.dir)
+		if err != nil {
+			return err
+		}
+	}
+	o, err := aopcompiler.BuildOverlay(parsed.dir, parsed.selection, parsed.patterns, args[0] == "test")
+	if err != nil {
 		return err
-	} else if conflict {
+	}
+	defer o.Close()
+	if o.HasToolExec {
 		return errors.New("GOFLAGS already selects a tool proxy")
 	}
-	flag, err := aopToolexecFlag(parsed.dir, parsed.modfile, parsed.selection...)
+	selection, err := o.Flags(parsed.selection)
+	if err != nil {
+		return err
+	}
+	flag, err := aopToolexecFlag(parsed.dir, parsed.modfile, o, selection)
 	if err != nil {
 		return err
 	}
 	if annotate {
-		if err := aopcompiler.Sync(parsed.dir, "./...", "sync", parsed.selection); err != nil {
+		if err := aopcompiler.Sync(parsed.dir, "./...", "sync", selection); err != nil {
 			return err
 		}
 	}
-	cmdArgs := make([]string, 0, 2+len(parsed.prefix)+len(parsed.rest))
+	cmdArgs := make([]string, 0, 2+len(parsed.prefix)+len(parsed.rest)+len(o.NamedFiles))
 	cmdArgs = append(cmdArgs, args[0])
 	cmdArgs = append(cmdArgs, parsed.prefix...)
 	cmdArgs = append(cmdArgs, flag)
-	cmdArgs = append(cmdArgs, parsed.rest...)
+	cmdArgs = append(cmdArgs, selection[len(parsed.selection):]...)
+	cmdArgs = append(cmdArgs, parsed.rest[:parsed.fileEnd]...)
+	cmdArgs = append(cmdArgs, o.NamedFiles...)
+	cmdArgs = append(cmdArgs, parsed.rest[parsed.fileEnd:]...)
 	return forwardTool("go", cmdArgs)
 }
 
@@ -216,7 +310,7 @@ func runAOPTool(args []string) error {
 	return errors.New("invalid internal aop-tool invocation")
 }
 
-func aopToolexecFlag(dir, modfile string, flags ...string) (string, error) {
+func aopToolexecFlag(dir, modfile string, o *aopcompiler.Overlay, flags []string) (string, error) {
 	if testing.Testing() {
 		return "", errors.New("hf aop weaving requires running the compiled hf binary")
 	}
@@ -227,13 +321,23 @@ func aopToolexecFlag(dir, modfile string, flags ...string) (string, error) {
 	if strings.ContainsAny(exe, "\r\n\"") {
 		return "", fmt.Errorf("executable path contains invalid characters: %q", exe)
 	}
-	module, root, err := resolveModuleRoot(dir, modfile)
+	module, root, err := resolveModuleRoot(dir, modfile, flags)
 	if err != nil {
 		return "", err
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, `-toolexec="%s" aop-tool %s "%s"`, exe, module, root)
-	for _, option := range flags {
+	var proxy []string
+	if o.BindingRoot() != "" {
+		proxy = append(proxy, "-bindings="+o.BindingRoot())
+		for _, target := range o.Targets() {
+			proxy = append(proxy, "-target="+target)
+		}
+		if o.NamedBound {
+			proxy = append(proxy, "-target=command-line-arguments")
+		}
+	}
+	for _, option := range append(proxy, flags...) {
 		if strings.ContainsAny(option, "\r\n\"") {
 			return "", fmt.Errorf("invalid build option %q", option)
 		}
@@ -246,7 +350,7 @@ func aopToolexecFlag(dir, modfile string, flags ...string) (string, error) {
 // resolveModuleRoot finds the active Go module path and directory for dir
 // (or the current working directory), working both with GOWORK=off and under
 // a multi-module go.work workspace.
-func resolveModuleRoot(dir, modfile string) (string, string, error) {
+func resolveModuleRoot(dir, modfile string, flags []string) (string, string, error) {
 	target := dir
 	if target == "" {
 		var err error
@@ -265,6 +369,11 @@ func resolveModuleRoot(dir, modfile string) (string, string, error) {
 	listArgs := []string{"list", "-m"}
 	if modfile != "" {
 		listArgs = append(listArgs, "-modfile="+modfile)
+	}
+	for _, arg := range flags {
+		if strings.HasPrefix(arg, "-overlay=") {
+			listArgs = append(listArgs, arg)
+		}
 	}
 	listArgs = append(listArgs, "-f", "{{.Path}}\t{{.Dir}}")
 	cmd := exec.Command("go", listArgs...)
@@ -309,28 +418,52 @@ func forwardTool(tool string, args []string) error {
 }
 
 func aopProxy(module, root, tool string, args, flags []string) error {
-	if strings.TrimSuffix(filepath.Base(tool), ".exe") != "compile" {
+	// Keep proxy-only options out of the nested go list commands.
+	var bindings string
+	var targets []string
+	if len(flags) > 0 && strings.HasPrefix(flags[0], "-bindings=") {
+		bindings, flags = strings.TrimPrefix(flags[0], "-bindings="), flags[1:]
+		for len(flags) > 0 && strings.HasPrefix(flags[0], "-target=") {
+			targets = append(targets, strings.TrimPrefix(flags[0], "-target="))
+			flags = flags[1:]
+		}
+	}
+	name := strings.TrimSuffix(filepath.Base(tool), ".exe")
+	if name == "cover" {
+		files, err := aopcompiler.OverlayFiles(flags)
+		if err != nil {
+			return err
+		}
+		for i, arg := range args {
+			if file := files[arg]; file != "" {
+				args[i] = file
+			}
+		}
+	}
+	if name != "compile" {
 		return forwardTool(tool, args)
 	}
 	if len(args) == 1 && args[0] == "-V=full" {
-		return aopCompilerVersion(module, root, tool)
+		return aopCompilerVersion(module, root, bindings, targets, tool)
 	}
 	path, _, variant := strings.Cut(os.Getenv("TOOLEXEC_IMPORTPATH"), " [")
+	compile := func(updated []string) error { return forwardTool(tool, updated) }
+	if slices.Contains(targets, path) {
+		return aopcompiler.CompileExternal(path, args, compile, flags...)
+	}
 	base := path
 	if variant {
 		base = strings.TrimSuffix(path, "_test")
 	}
 	if base != "command-line-arguments" && base != module && path != module && !strings.HasPrefix(path, module+"/") {
-		return aopcompiler.CompileDependency(args, func(updated []string) error { return forwardTool(tool, updated) })
+		return aopcompiler.CompileDependency(args, compile, flags...)
 	}
-	return aopcompiler.Compile(path, root, args, func(updated []string) error { return forwardTool(tool, updated) }, flags...)
+	return aopcompiler.Compile(path, root, args, compile, flags...)
 }
 
-// Go keys cached actions by the compiler's -V=full result. Hash the proxy
-// binary, self-prefixed go.mod directives, and nested module boundaries so
-// unrelated go.mod edits keep the cache warm while ownership changes still
-// invalidate accurately.
-func aopCompilerVersion(module, root, tool string) error {
+// Go keys cached actions by the compiler's -V=full result. Hash the proxy,
+// active bindings and module scope so unrelated go.mod or inactive rule edits keep the cache warm.
+func aopCompilerVersion(module, root, bindings string, targets []string, tool string) error {
 	exe, err := os.Executable()
 	if err != nil {
 		return err
@@ -350,6 +483,9 @@ func aopCompilerVersion(module, root, tool string) error {
 	if err := aopcompiler.HashModuleScope(h, module, root); err != nil {
 		return err
 	}
+	if err := aopcompiler.HashSelectedBindings(h, bindings, targets); err != nil {
+		return err
+	}
 	cmd := exec.Command(tool, "-V=full")
 	cmd.Stderr = os.Stderr
 	out, err := cmd.Output()
@@ -360,18 +496,26 @@ func aopCompilerVersion(module, root, tool string) error {
 	return nil
 }
 
-// checkAOP statically validates compile-time AOP bindings under dir when the
-// application uses aop or //hyperf:before / //hyperf:aspect directives.
-func checkAOP(dir string) (bool, error) {
-	scanDir, pattern := dir, "./..."
-	if _, err := os.Stat(filepath.Join(dir, "go.mod")); errors.Is(err, os.ErrNotExist) {
-		if info, err := os.Stat(filepath.Join(dir, "modules")); err == nil && info.IsDir() {
-			scanDir, pattern = filepath.Join(dir, "modules"), "./modules/..."
-		}
+// checkAOP includes applications whose only bindings live under .hf/aop.
+func (out *projectOutput) checkAOP(dir string) (bool, error) {
+	const pattern = "./..."
+	o, err := aopcompiler.NewOverlay(dir, nil, pattern)
+	if err != nil {
+		return false, err
 	}
-	used, err := aopcompiler.HasUsage(scanDir, false)
-	if err != nil || !used {
-		return used, err
+	defer o.Close()
+	if !o.UsesAOP {
+		return false, nil
 	}
-	return true, aopcompiler.Check(dir, nil, pattern)
+	flags, err := o.Flags(nil)
+	if err != nil {
+		return false, err
+	}
+	external, err := aopcompiler.Check(dir, flags, append([]string{pattern}, o.Targets()...)...)
+	for _, pos := range external {
+		msg := pos + ": aop.Require only protects HF builds. Native go build ignores .hf/aop and go mod tidy skips .hf/. Keep required dependencies in ordinary Go source."
+		out.warnings = append(out.warnings, msg)
+		fmt.Fprintln(out.text, "warning:", msg)
+	}
+	return true, err
 }

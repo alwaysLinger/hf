@@ -33,30 +33,68 @@ type source struct {
 }
 
 type unit struct {
-	required map[*ast.ValueSpec]*ast.CallExpr
-	fset     *token.FileSet
-	pkg      *types.Package
-	info     types.Info
-	sizes    types.Sizes
-	files    []*source
-	deps     *dependencies
-	exports  []*provider
-	specs    map[*types.Var][]hook
-	advice   map[types.Object]*target
+	lang       string
+	dependency bool // only register listeners in dependencies without explicit bindings
+	required   map[*ast.ValueSpec][]*ast.CallExpr
+	fset       *token.FileSet
+	pkg        *types.Package
+	info       types.Info
+	sizes      types.Sizes
+	files      []*source
+	deps       *dependencies
+	providers  []*provider
+	listeners  listeners
+	advice     map[types.Object]*target
+}
+
+func runtimePackage(path string) bool {
+	return path == RuntimePath || path == RuntimePath+"/runtime" || path == RuntimePath+"/aoptest"
+}
+
+func compilerFlag(args []string, name string) string {
+	var value string
+	for i, arg := range args {
+		if arg == "--" {
+			break
+		}
+		if strings.HasPrefix(arg, "--") {
+			arg = arg[1:]
+		}
+		if arg == name && i+1 < len(args) {
+			value = args[i+1]
+		} else if v, ok := strings.CutPrefix(arg, name+"="); ok {
+			value = v
+		}
+	}
+	return value
 }
 
 // Compile replaces only the Go inputs for this single compiler invocation.
 // The compiler consumes the temporary files synchronously.
 func Compile(path, root string, args []string, compile func([]string) error, flags ...string) error {
+	return compilePackage(path, root, args, compile, flags, false)
+}
+
+// CompileExternal is used only for a package selected by the binding overlay.
+func CompileExternal(path string, args []string, compile func([]string) error, flags ...string) error {
+	return compilePackage(path, "", args, compile, flags, true)
+}
+
+// CompileDependency enables registration bridges and cache invalidation
+// without weaving targets in dependencies outside the binding overlay.
+func CompileDependency(args []string, compile func([]string) error, flags ...string) error {
+	return compilePackage(compilerFlag(args, "-p"), "", args, compile, flags, false)
+}
+
+func compilePackage(path, root string, args []string, compile func([]string) error, flags []string, bound bool) error {
+	if path == RuntimePath {
+		return compileFacade(args, compile)
+	}
+	if runtimePackage(path) || slices.Contains(args, "-std") {
+		return compile(args)
+	}
 	var files []*source
-	var cfg string
-	found := false
 	for i, arg := range args {
-		if arg == "-importcfg" && i+1 < len(args) {
-			cfg = args[i+1]
-		} else if p, ok := strings.CutPrefix(arg, "-importcfg="); ok {
-			cfg = p
-		}
 		if !strings.HasSuffix(arg, ".go") || strings.HasPrefix(arg, "-") {
 			continue
 		}
@@ -64,44 +102,57 @@ func Compile(path, root string, args []string, compile func([]string) error, fla
 		if err != nil {
 			return err
 		}
-		if !found && (marked(data) || (cfg == "" && mayExportPoint(data))) {
-			found = true
-		}
 		files = append(files, &source{path: arg, index: i, data: data})
 	}
-	if !found && cfg != "" && len(files) > 0 {
-		// Indirect aop.Hook.With* calls and alias-exported Point advice
-		// always cause cmd/go to list RuntimePath in -importcfg.
-		if cfgData, err := os.ReadFile(cfg); err != nil {
-			return err
-		} else if bytes.Contains(cfgData, []byte(RuntimePath)) {
-			found = slices.ContainsFunc(files, func(f *source) bool {
-				return bytes.Contains(f.data, []byte("With")) || mayExportPoint(f.data)
-			})
+	// A virtual file (e.g. hf build's generated help) may precede the
+	// module's own files. A nested module may also share its path prefix.
+	if root != "" {
+		for _, f := range files {
+			local, err := inModule(root, f.path, f.data)
+			if err != nil {
+				return err
+			}
+			if local {
+				bound = true
+				break
+			}
 		}
 	}
-	if !found {
-		return compile(args)
+	u := &unit{files: files, dependency: !bound}
+	if bound && slices.ContainsFunc(files, func(f *source) bool { return marked(f.data) }) {
+		return u.compile(path, args, compile, flags)
 	}
-	// Check ownership across all package inputs so a virtual -overlay file
-	// (such as hf build's generated help file) sorting ahead of local sources
-	// never causes a main-module package to be skipped.
-	local := false
+	if !bound && slices.ContainsFunc(files, func(f *source) bool { return bytes.Contains(f.data, []byte("OnAnnotation")) }) {
+		cfg := compilerFlag(args, "-importcfg")
+		if cfg != "" {
+			imports, err := os.ReadFile(cfg)
+			if err != nil {
+				return err
+			}
+			if bytes.Contains(imports, []byte(RuntimePath+"=")) {
+				return u.compile(path, args, compile, flags)
+			}
+		}
+	}
+	// An exported aspect can use an alias to Point without directly
+	// importing aop. In this case a source stamp is enough.
 	for _, f := range files {
-		ok, err := inModule(root, f.path, f.data)
+		if !mayExportPoint(f.data) {
+			continue
+		}
+		tree, err := parser.ParseFile(token.NewFileSet(), f.path, f.data, parser.PackageClauseOnly)
 		if err != nil {
 			return err
 		}
-		if ok {
-			local = true
-			break
-		}
+		return compileExtra("hf_point_inputs.go", pointStamp(tree.Name.Name, files), args, compile)
 	}
-	if !local {
-		return CompileDependency(args, compile)
-	}
-	u := &unit{fset: token.NewFileSet(), files: files}
-	deps, err := imports(u.fset, cfg)
+	return compile(args)
+}
+
+func (u *unit) compile(path string, args []string, compile func([]string) error, flags []string) error {
+	u.fset = token.NewFileSet()
+	u.lang = compilerFlag(args, "-lang")
+	deps, err := imports(u.fset, compilerFlag(args, "-importcfg"))
 	if err != nil {
 		return err
 	}
@@ -121,9 +172,10 @@ func Compile(path, root string, args []string, compile func([]string) error, fla
 	if err != nil {
 		return err
 	}
-	targets = slices.DeleteFunc(targets, func(t target) bool { return len(t.hooks) == 0 })
+	targets = wovenTargets(targets)
 	stamp := u.pointStamp()
-	if len(targets) == 0 && stamp == nil {
+	emit := len(targets) > 0 || len(u.providers) > 0 || len(u.listeners) > 0
+	if !emit && stamp == nil {
 		return compile(args)
 	}
 	dir, err := os.MkdirTemp("", "hf-aop-")
@@ -132,7 +184,7 @@ func Compile(path, root string, args []string, compile func([]string) error, fla
 	}
 	defer os.RemoveAll(dir)
 	updated := slices.Clone(args)
-	if len(targets) > 0 || len(u.exports) > 0 {
+	if emit {
 		if err := u.emit(dir, &updated, targets); err != nil {
 			return err
 		}
@@ -147,98 +199,86 @@ func Compile(path, root string, args []string, compile func([]string) error, fla
 	return compile(trimPaths(updated, dir))
 }
 
+const bridgeContext = "HF_AOP_Bridge_Context"
+
+// Every registration imports aop, but it need not import context directly.
+// Keep this alias confined to compiler inputs, like the generated bridges.
+// It uses cmd/go's actual context archive even with -trimpath, -gcflags or
+// a toolchain that separates public type data from compiler archives.
+func compileFacade(args []string, compile func([]string) error) error {
+	const src = "package aop\nimport \"context\"\ntype " + bridgeContext + " = context.Context\n"
+	return compileExtra("hf_context.go", []byte(src), args, compile)
+}
+
+func compileExtra(name string, data []byte, args []string, compile func([]string) error) error {
+	dir, err := os.MkdirTemp("", "hf-aop-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(dir)
+	file := filepath.Join(dir, name)
+	if err := os.WriteFile(file, data, 0600); err != nil {
+		return err
+	}
+	return compile(trimPaths(append(slices.Clone(args), file), dir))
+}
+
 // A caller's build action depends on the content of its imported archive.
 // Point analysis also reads code that the compiler may optimize away. Give
 // that input a compiler-only exported constant. Go 1.28 keys consumer builds
 // on export data alone, so a private symbol no longer invalidates them.
 func (u *unit) pointStamp() []byte {
-	for _, name := range u.pkg.Scope().Names() {
-		fn, ok := u.pkg.Scope().Lookup(name).(*types.Func)
-		v, _ := u.pkg.Scope().Lookup(name).(*types.Var)
-		if !(v != nil && v.Exported() && len(u.specs[v]) > 0) && (!ok || !fn.Exported() || !pointAdvice(fn.Signature())) {
-			continue
+	if len(u.listeners) == 0 {
+		for obj := range u.advice {
+			fn := obj.(*types.Func)
+			if fn.Exported() && u.potentialAspect(fn.Signature()) {
+				return pointStamp(u.pkg.Name(), u.files)
+			}
 		}
-		h := sha256.New()
-		for _, file := range u.files {
-			fmt.Fprintf(h, "%d:", len(file.data))
-			h.Write(file.data)
-		}
-		data := fmt.Appendf(nil, "package %s\nconst HF_AOP_Stamp_%x = 0\n", u.pkg.Name(), h.Sum(nil))
-		for _, bridge := range u.bridges() {
-			data = fmt.Appendf(data, "var %s = %s\n", bridgeName(bridge), bridge.Name())
-		}
-		return data
+		return nil
 	}
-	return nil
+	// A registration can forward to another package. Its caller reads the
+	// actual Process body even if the compiler elides it from export data.
+	files := slices.Clone(u.files)
+	seen := map[string]bool{}
+	for _, l := range u.listeners {
+		for _, h := range l.hooks {
+			path := h.fn.Pkg().Path()
+			if owner := u.deps.source[path]; owner != nil && !seen[path] {
+				files = append(files, owner.files...)
+				seen[path] = true
+			}
+		}
+	}
+	return pointStamp(u.pkg.Name(), files)
 }
 
-var escapedMarkers = [][]byte{
-	[]byte("Annotate"), []byte("Tag"), []byte("Before"), []byte("Around"), []byte("Match"), []byte("With"),
+func pointStamp(pkg string, files []*source) []byte {
+	h := sha256.New()
+	for _, file := range files {
+		fmt.Fprintf(h, "%d:", len(file.data))
+		h.Write(file.data)
+	}
+	return fmt.Appendf(nil, "package %s\nconst HF_AOP_Stamp_%x = 0\n", pkg, h.Sum(nil))
 }
 
 func hasDirectiveBytes(data []byte) bool {
-	return aopcomments.HasDirective(data, "before", "aspect")
+	return aopcomments.HasDirective(data, "annotation", "before", "aspect", "after", "repeat")
 }
 
 func marked(data []byte) bool {
-	// Bind must be a Go identifier even with escaped import paths. Symbol
-	// resolution below distinguishes unrelated calls.
-	if hasDirectiveBytes(data) || bytes.Contains(data, []byte("Bind")) || bytes.Contains(data, []byte(RuntimePath)) {
+	if hasDirectiveBytes(data) || bytes.Contains(data, []byte(RuntimePath)) {
 		return true
 	}
-	if bytes.IndexByte(data, '\\') < 0 {
-		return false
+	// Escaped imports can hide the package path, but not its identifiers.
+	if bytes.IndexByte(data, '\\') >= 0 {
+		for _, name := range []string{"Weave", "Match", "With", "Require", "OnAnnotation"} {
+			if bytes.Contains(data, []byte(name)) {
+				return true
+			}
+		}
 	}
-	return slices.ContainsFunc(escapedMarkers, func(marker []byte) bool {
-		return bytes.Contains(data, marker)
-	})
-}
-
-// HasDirective reports whether data contains a compile-time AOP directive.
-func HasDirective(data []byte) bool { return hasDirectiveBytes(data) }
-
-// HasUsage reports whether any Go source file under dir (stopping at nested
-// module boundaries and skipped directories) references compile-time AOP.
-func HasUsage(dir string, includeTests bool) (bool, error) {
-	resolved, err := filepath.EvalSymlinks(dir)
-	if err != nil {
-		return false, err
-	}
-	found := false
-	err = filepath.WalkDir(resolved, func(path string, d fs.DirEntry, err error) error {
-		if err != nil {
-			if path != resolved && (errors.Is(err, fs.ErrNotExist) || errors.Is(err, fs.ErrPermission)) {
-				return nil
-			}
-			return err
-		}
-		if path == resolved {
-			return nil
-		}
-		if d.IsDir() {
-			if SkipScopeDir(d.Name()) || d.Name() == "testdata" || strings.HasPrefix(d.Name(), "_") {
-				return filepath.SkipDir
-			}
-			if info, err := os.Stat(filepath.Join(path, "go.mod")); err == nil && !info.IsDir() {
-				return filepath.SkipDir
-			}
-			return nil
-		}
-		name := d.Name()
-		if !strings.HasSuffix(name, ".go") || (!includeTests && strings.HasSuffix(name, "_test.go")) {
-			return nil
-		}
-		data, err := os.ReadFile(path)
-		if err != nil {
-			return err
-		}
-		if hasDirectiveBytes(data) || bytes.Contains(data, []byte(RuntimePath)) {
-			found = true
-			return filepath.SkipAll
-		}
-		return nil
-	})
-	return found, err
+	return false
 }
 
 // An exported Point signature can use type aliases from another package
@@ -254,8 +294,8 @@ func mayExportPoint(data []byte) bool {
 	}
 	for _, d := range file.Decls {
 		fn, ok := d.(*ast.FuncDecl)
-		if ok && fn.Recv == nil && fn.Name.IsExported() &&
-			fn.Type.Params.NumFields() >= 1 && fn.Type.Results.NumFields() <= 1 {
+		if ok && fn.Name.IsExported() &&
+			fn.Type.Params.NumFields() == 2 && fn.Type.Results.NumFields() == 1 {
 			return true
 		}
 	}
@@ -361,7 +401,7 @@ func inModule(root, file string, data []byte) (bool, error) {
 		line, _, _ := bytes.Cut(data, []byte("\n"))
 		file = strings.TrimSuffix(string(line[len("//line "):]), ":1:1")
 	}
-	return ownsDir(root, filepath.Dir(file))
+	return ownsDirectory(root, filepath.Dir(file))
 }
 
 // OwnsDir reports whether dir belongs to this module, using the same nearest
@@ -370,11 +410,11 @@ func OwnsDir(root, dir string) bool {
 	if root == dir {
 		return true
 	}
-	ok, err := ownsDir(root, dir)
+	ok, err := ownsDirectory(root, dir)
 	return err == nil && ok
 }
 
-func ownsDir(root, dir string) (bool, error) {
+func ownsDirectory(root, path string) (bool, error) {
 	owner, err := os.Stat(filepath.Join(root, "go.mod"))
 	if err != nil {
 		return false, err
@@ -382,7 +422,7 @@ func ownsDir(root, dir string) (bool, error) {
 	if owner.IsDir() {
 		return false, fmt.Errorf("%s: go.mod is a directory", root)
 	}
-	dir, err = filepath.Abs(dir)
+	dir, err := filepath.Abs(path)
 	if err != nil {
 		return false, err
 	}
@@ -419,16 +459,23 @@ func trimPaths(args []string, dir string) []string {
 	return slices.Insert(args, 0, "-trimpath", rule)
 }
 
+func (f *source) parse(fset *token.FileSet) error {
+	tree, err := parser.ParseFile(fset, f.path, f.data, parser.ParseComments|parser.SkipObjectResolution)
+	if err != nil {
+		return err
+	}
+	f.syntax = tree
+	return nil
+}
+
 // Reuse the exact archives selected by cmd/go for this test variant, platform
 // and build tags. The compiler proxy must not resolve imports on its own.
 func (u *unit) check(path string, deps *dependencies) error {
 	u.deps = deps
 	for _, f := range u.files {
-		tree, err := parser.ParseFile(u.fset, f.path, f.data, parser.ParseComments|parser.SkipObjectResolution)
-		if err != nil {
+		if err := f.parse(u.fset); err != nil {
 			return err
 		}
-		f.syntax = tree
 	}
 	return u.typecheck(path)
 }
@@ -454,7 +501,7 @@ func (u *unit) typecheck(path string) error {
 	if u.sizes == nil {
 		return fmt.Errorf("unsupported GOARCH %q", arch)
 	}
-	config := types.Config{Importer: u.deps, Sizes: u.sizes}
+	config := types.Config{Importer: u.deps, Sizes: u.sizes, GoVersion: u.lang}
 	pkg, err := config.Check(path, u.fset, trees, &u.info)
 	u.pkg = pkg
 	return err
@@ -497,63 +544,4 @@ func archiveImporter(fset *token.FileSet, paths, aliases map[string]string) type
 
 func (u *unit) errorf(pos token.Pos, format string, args ...any) error {
 	return fmt.Errorf("%s: %s", u.fset.Position(pos), fmt.Sprintf(format, args...))
-}
-
-// CompileDependency records source-only changes to external advice without
-// weaving dependency targets. A local replace may sit outside the module
-// prefix. Use the compiler's actual input set, including build constraints.
-func CompileDependency(args []string, compile func([]string) error) error {
-	var cfg string
-	for i, arg := range args {
-		if arg == "-importcfg" && i+1 < len(args) {
-			cfg = args[i+1]
-		}
-		if path, ok := strings.CutPrefix(arg, "-importcfg="); ok {
-			cfg = path
-		}
-	}
-	if cfg == "" {
-		return compile(args)
-	}
-	imports, err := os.ReadFile(cfg)
-	if err != nil {
-		return err
-	}
-	if !bytes.Contains(imports, []byte(RuntimePath+"=")) {
-		return compile(args)
-	}
-	h := sha256.New()
-	var pkg string
-	for _, path := range args {
-		if !strings.HasSuffix(path, ".go") || strings.HasPrefix(path, "-") {
-			continue
-		}
-		data, err := os.ReadFile(path)
-		if err != nil {
-			return err
-		}
-		fmt.Fprintf(h, "%d:", len(data))
-		h.Write(data)
-		if pkg == "" && mayExportPoint(data) {
-			tree, err := parser.ParseFile(token.NewFileSet(), path, data, parser.PackageClauseOnly)
-			if err != nil {
-				return err
-			}
-			pkg = tree.Name.Name
-		}
-	}
-	if pkg == "" {
-		return compile(args)
-	}
-	dir, err := os.MkdirTemp("", "hf-aop-dep-")
-	if err != nil {
-		return err
-	}
-	defer os.RemoveAll(dir)
-	file := filepath.Join(dir, "hf_point_inputs.go")
-	data := fmt.Appendf(nil, "package %s\nconst HF_AOP_Stamp_%x = 0\n", pkg, h.Sum(nil))
-	if err = os.WriteFile(file, data, 0600); err != nil {
-		return err
-	}
-	return compile(trimPaths(append(slices.Clone(args), file), dir))
 }

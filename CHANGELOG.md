@@ -4,8 +4,9 @@
 
 以下功能需要使用当前主线源码，未包含在 `v0.1.0-beta.1` 候选包内。
 
+- **编译期 AOP 破坏性变更**　用 [`aop.Weave`、`aop.WithAspect` 与 `aop.Require(rules...)`](https://github.com/hyperf/hf-docs/blob/main/core/aop.md) 统一声明切面与注解。所有切面统一实现 `Process(ctx, p)`，支持串行重试、泛型函数/方法实例、跨包 `OnAnnotation` 监听、快路径 0 分配与按层自动降档及 `.hf/aop` 外部包织入。升级时同步更新 HF CLI 与运行时，特别核对 `aop.SetResult(p, value, index...)` 的参数顺序变更，详见[迁移指南](https://github.com/hyperf/hf-docs/blob/main/core/aop-migration.md)。HF Skills 1.2.52 同步更新。
 - **破坏性变更**　[模型缓存](https://github.com/hyperf/hf-docs/blob/main/api/go/cache.md#modelcache) 使用顶层包 `github.com/hyperf/hf/modelcache`，可独立于 ORM 使用。曾导入 `orm/modelcache` 的应用请更新路径。移除 `Model.AfterCommit` 方法，使用 ORM 时请在 `orm.Options.AfterCommit` 回调中按主键调用 `memo.Forget` 并返回错误。持久化失效队列、缓存键和表结构不变。
-- 测试夹具已移到使用它们的包和应用检查目录。AOP 基准改用 `hf go test -run '^$' -bench '^BenchmarkAOP$' -benchmem ./aop`，订单互通建表脚本位于 `interop/orderstore/testdata/schema.sql`。
+- 测试夹具已移到使用它们的包和应用检查目录。AOP 基准改用 `python3 -B .github/checks/application/bench-aop.py --check-allocs`，订单互通建表脚本位于 `interop/orderstore/testdata/schema.sql`。
 - PHP 互通环境改用 `bash php/runtime/setup.sh` 安装。Snowflake 对照材料随包存放在 `snowflake/testdata/`。主线已移除历史归档，可按 [恢复早期验证材料](AGENTS.md#恢复早期验证材料) 从固定提交复原。
 - **破坏性变更**　Elasticsearch 模型投影从 `scout` 迁到 `elasticsearch/projection`，改用 `projection.Projector`。原索引、外部版本及删除标记不变。HTTP 会话改用完整模块的 `web/session`，Cookie 和 Redis 数据格式不变。配置装配改用 `config/provider`，请配套升级 CLI 与运行时，再执行 `hf generate`。HF Skills 1.2.49 同步更新。
 - **破坏性变更**　事务、保存点和提交回调统一使用 [database/transaction](https://github.com/hyperf/hf-docs/blob/main/data/database.md#选择事务包与驱动)，由应用选择驱动。完整模块的订单示例改用 `interop/orderstore` 和 `interop/orderqueue`。旧 `data`、`data/transaction`、`async` 已移除，使用反射的应用需核对类型声明路径。单进程缓存从 `cache.NewLocal`、`*cache.Local` 迁到 `cache/lru` 的 `lru.New`、`*lru.Cache`。HF Skills 1.2.48 同步更新。
@@ -23,7 +24,7 @@
 - 追踪任务使用保留前缀 `hf.trace.v1.`。强类型任务拒绝误投的追踪信封，避免写入空业务字段。按[任务追踪升级与回退](https://github.com/hyperf/hf-docs/blob/main/services/observability.md#升级和回退任务追踪)核对历史积压、保留的 JSON 形状及键长，先升消费者。 HF Skills 1.2.32 同步更新。
 - 新建项目按所选组件装配客户端。随附与[固定模块](https://github.com/hyperf/hf-docs/blob/main/quick-start/install.md#核对固定模块的客户端配置)配置一致，旧版缺少所需组件时明确报错。诊断、开发、预览和构建统一识别[配置与密钥目录](https://github.com/hyperf/hf-docs/blob/main/quick-start/cli.md#核对应用使用的配置目录)，相对配置路径从项目根解析。 HF Skills 1.2.31 同步更新。
 - 恢复 `rabbit.Driver` 的 Go 可比较性。复制的句柄共享连接与关闭状态。请继续通过构造函数创建驱动，按[消息发布与连接管理](https://github.com/hyperf/hf-docs/blob/main/services/queue.md#识别发布结果未知)处理确认结果。
-- 装配、切面诊断与构建按活动文件和应用模块判断[组件切面](https://github.com/hyperf/hf-docs/blob/main/core/aop.md#确定切面的目标模块)。依赖内无法织入的必需目标会提前报错，可选绑定给出诊断。本地目标仍可调用外部切面。生成时请与构建保持相同的标签及 cgo 选项。 HF Skills 1.2.30 同步更新。
+- 装配、切面诊断与构建按活动文件和应用模块判断[组件切面](https://github.com/hyperf/hf-docs/blob/main/core/aop.md#102-确定切面的目标模块)。依赖内无法织入的必需目标会提前报错，可选绑定给出诊断。本地目标仍可调用外部切面。生成时请与构建保持相同的标签及 cgo 选项。 HF Skills 1.2.30 同步更新。
 - RabbitMQ 和 NSQ 发布时限覆盖排队、握手、发送和确认。写入后失去确认可用 `errors.Is(err, queue.ErrPublishUnknown)` 识别。请先[核实投递结果](https://github.com/hyperf/hf-docs/blob/main/services/queue.md#识别发布结果未知)。RabbitMQ 收发分离，NSQ 单连接串行发布，不自动重发。 HF Skills 1.2.29 同步更新。
 - HTTP JSON-RPC 在选址失败、请求过大或地址无效时保留[半开探测](https://github.com/hyperf/hf-docs/blob/main/services/governance.md#判断半开探测是否有效)状态。选址函数返回的 503 不会触发自动重试，显式 `CountsFailure` 仍能检查原始错误。 HF Skills 1.2.28 同步更新。
 - 可靠队列嵌套 `Worker.Handle` 时，由外层统一管理尝试、退避和死信。资源释放错误单独记录，不再把暂时失败误判为永久失败。自定义驱动用 `queue.IsPermanent` 判断业务结果。升级时请核对[重试与死信的归属](https://github.com/hyperf/hf-docs/blob/main/services/queue.md#谁决定重试和死信)。 HF Skills 1.2.27 同步更新。
@@ -31,7 +32,7 @@
 - [按次依赖](https://github.com/hyperf/hf-docs/blob/main/core/di.md#区分共享与按次实例)与共享工厂同时匹配调用入口时，生成器会指出两个来源。需要按次实例的入口可显式使用 `*di.Scoped[T]`。应用总线在构造和绑定时拒绝提前发布，避免声明的监听器静默失效。请将发布移到 [Boot 或 Start](https://github.com/hyperf/hf-docs/blob/main/core/events.md#选择首次发布的时机)。HF Skills 1.2.25 同步更新。
 - 修复[事务失效后仍能写入](https://github.com/hyperf/hf-docs/blob/main/data/database.md#区分局部回滚与事务失效)的问题。保存点管理失败或检测到数据库已回滚整笔事务时，`data.Scope` 会拒绝后续读写和嵌套操作，避免写入被自动提交。局部回滚成功后仍可处理预期冲突。HF Skills 1.2.24 同步更新事务、模型和 Outbox 指引。
 - 新增[可运行的组件示例](https://github.com/hyperf/hf-docs/blob/main/quick-start/testing.md#运行组件示例)，对照缓存调用与切面，验证队列投递、事务回执、路由与 RPC 治理、跨时区调度及 OpenAPI 文档。
-- [`hf aop check`](https://github.com/hyperf/hf-docs/blob/main/core/aop.md#检查切面与包装文件) 同时检查生成的方法包装和编译期切面，定位缺失、过期或残留的包装文件。默认提示未受 `aop.Require` 保护的绑定，`--strict` 将这些提示升级为错误。支持 `--json`，不改写项目文件。完整模块提供 `weaving.Inspect` 供工具读取包装状态与匹配顺序。修复了单独使用 `aop.Tag` 时分析器越界的问题。HF Skills 1.2.22 更新了切面检查与迁移示例。
+- [`hf aop check`](https://github.com/hyperf/hf-docs/blob/main/core/aop.md#142-hf-aop-check-静态检查与-json-输出) 同时检查生成的方法包装和编译期切面，定位缺失、过期或残留的包装文件。默认提示未受 `aop.Require` 保护的绑定，`--strict` 将这些提示升级为错误。支持 `--json`，不改写项目文件。完整模块提供 `weaving.Inspect` 供工具读取包装状态与匹配顺序。修复了单独使用 `aop.Tag` 时分析器越界的问题。HF Skills 1.2.22 更新了切面检查与迁移示例。
 - 选择数据库组件的离线项目随附 [事务 Outbox](https://github.com/hyperf/hf-docs/blob/main/services/queue.md#用事务-outbox-补发通知) 包和 MySQL 建表语句。应用通过迁移建表，按需运行中继和消费者。HF Skills 1.2.21 同步更新事务、队列和故障恢复指引。
 - [关联统计](https://github.com/hyperf/hf-docs/blob/main/data/orm.md#按分类统计商品) 新增 `orm.WithCount` 和 `orm.WithExists`。按外键批量查询关联数量或是否存在，沿用模型的软删除设置。HF Skills 1.2.20 更新 ORM 与数据库指引。
 - [按主键分批处理](https://github.com/hyperf/hf-docs/blob/main/data/database.md#按主键分批处理) 新增 `Repository.ChunkByID`。回调前保存末行主键，处理时可删除已处理的行，支持提前结束与取消。HF Skills 1.2.19 更新数据库指引。
@@ -74,7 +75,7 @@
 - [HF Skills](https://github.com/hyperf/hf-docs/blob/main/quick-start/skills.md) 支持按项目或当前用户安装、检查、更新、回退和卸载。技能可独立于工具更新，受管文件有本地修改时保留原内容。
 - **应用命令有不兼容变更。** [命令名改用空格分词](https://github.com/hyperf/hf-docs/blob/main/quick-start/cli.md#多词命令与旧项目升级)，例如 `hf run app info` 和 `./dist/app jobs status ID`。请同步修改旧版冒号声明、帮助、脚本与进程参数，重新生成装配并构建。新增 `hf make command "report daily"`，可用 `hf help --app report daily --dir DIR` 查询。
 - [应用二进制](https://github.com/hyperf/hf-docs/blob/main/quick-start/cli.md#部署环境的只读查询)增加 `help`、`list`、`version` 和 `--version`，`describe routes` 支持按方法和路径筛选。业务同名命令优先。工具端也支持 `hf -h`、`hf make api --help` 和 `hf version --json`。构建时可通过 `HF_APP_VERSION`、`HF_APP_COMMIT` 写入应用版本和提交号。
-- 新增可选的[编译期 AOP](https://github.com/hyperf/hf-docs/blob/main/core/aop-examples.md)。使用 `hf go` 测试和运行，使用 `hf build` 发布。原生 Go 构建不会织入这些切面。为保持源码一致，`hf go` 暂不支持 `-overlay`。已有项目可按[迁移指南](https://github.com/hyperf/hf-docs/blob/main/core/aop-migration.md)逐个迁移目标。支持结构体注解、批量排除、单值与错误控制、切面模板和可选注释快照。关键绑定可使用 `aop.Require` 在未织入时阻止包初始化。
+- 新增可选的[编译期 AOP](https://github.com/hyperf/hf-docs/blob/main/core/aop.md)。使用 `hf go` 测试和运行，使用 `hf build` 发布。原生 Go 构建不会织入这些切面。为保持源码一致，`hf go` 暂不支持 `-overlay`。已有项目可按[迁移指南](https://github.com/hyperf/hf-docs/blob/main/core/aop-migration.md)逐个迁移目标。支持结构体注解、批量排除、单值与错误控制、切面模板和可选注释快照。关键绑定可使用 `aop.Require` 在未织入时阻止包初始化。
 - [MySQL 组件](https://github.com/hyperf/hf-docs/blob/main/data/database.md#配置读写池和建连回退)保留 DSN 显式超时，支持逐项覆盖、多主机建连回退和读写池装配。新增[可选的只读回主示例](https://github.com/hyperf/hf-docs/blob/main/data/database.md#只对可重复的查询回主)。
 - [组件安装和移除](https://github.com/hyperf/hf-docs/blob/main/core/components.md#预览组件变更)新增 `--dry-run`，在临时副本核对依赖、文件、命令和配置。[`hf upgrade --plan`](https://github.com/hyperf/hf-docs/blob/main/quick-start/install.md#评估应用升级) 识别框架来源并提示升级注意事项。两种预览支持 JSON，保留原应用。
 - [`hf doctor --system`](https://github.com/hyperf/hf-docs/blob/main/quick-start/cli.md#环境诊断与-json-输出) 可在项目外检查当前 Go 工具链、工作区和工具来源。`doctor`、`check`、`new`、`build` 支持 `--json`，失败时提供错误码和修复建议。

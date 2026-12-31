@@ -42,29 +42,29 @@ import (
 
 type Service struct{}
 
-func Trim(s *string) {}
+type Public struct{}
 
 //hyperf:aop:generated:begin
 //hyperf:unknown ignored
+//hyperf:before ignored
 //hyperf:aop:generated:end
 
 
 //hyperf:provide
-//hyperf:before Trim
+//hyperf:annotation Public
 func NewService() *Service { return &Service{} }
 
-//hyperf:before Trim
-//hyperf:aspect Trim
+//hyperf:annotation Public
 func (s *Service) helper(v string) string { return v }
 
 //hyperf:route GET /demo
-//hyperf:before Trim
+//hyperf:annotation Public
 func Handle(r *http.Request, s *Service) (web.Response, error) {
 	return web.Text(http.StatusOK, s.helper("ok")), nil
 }
 
 //hyperf:command demo run
-//hyperf:before Trim
+//hyperf:annotation Public
 func Run(ctx context.Context, args []string, s *Service) (string, error) {
 	return s.helper("ok"), nil
 }
@@ -89,36 +89,27 @@ func Run(ctx context.Context, args []string, s *Service) (string, error) {
 		}
 	})
 
-	for _, tc := range []struct {
-		name string
-		code string
-		want string
-	}{
-		{
-			name: "before on type rejected",
-			code: "package demo\n//hyperf:before Trim\ntype S struct{}\n",
-			want: `unsupported type directive "before"`,
-		},
-		{
-			name: "detached before rejected",
-			code: "package demo\n//hyperf:before Trim\n\nfunc Foo() {}\n",
-			want: "unattached directive",
-		},
-		{
-			name: "typo beforeFoo rejected",
-			code: "package demo\n//hyperf:beforeFoo Trim\nfunc Foo() {}\n",
-			want: "unsupported",
-		},
+	for _, kind := range []string{"before", "after", "aspect", "repeat"} {
+		t.Run("migrate "+kind, func(t *testing.T) {
+			root := setup(t, "package demo\n//hyperf:"+kind+" Trace\nfunc Foo() {}\n")
+			_, err := Generate(root, false)
+			if err == nil || !strings.Contains(err.Error(), "//hyperf:"+kind) || !strings.Contains(err.Error(), "aop.Weave") {
+				t.Fatalf("expected a migration hint for %s, got %v", kind, err)
+			}
+		})
+	}
+
+	for _, tc := range []struct{ name, code, want string }{
+		{"type", "//hyperf:annotation Public\ntype S struct{}", "annotation"},
+		{"var", "//hyperf:annotation Public\nvar V int", "annotation"},
+		{"detached", "//hyperf:annotation Public\n\nfunc Foo() {}", "unattached directive"},
+		{"typo", "//hyperf:beforeFoo Trace\nfunc Foo() {}", "beforeFoo"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			root := setup(t, tc.code)
+			root := setup(t, "package demo\n"+tc.code+"\n")
 			_, err := Generate(root, false)
-			if err == nil {
-				t.Fatalf("expected failure for %s", tc.name)
-			}
-			// Any explicit rejection from compiler.Generate is expected; check key phrase where deterministic.
-			if tc.want != "unsupported" && !strings.Contains(err.Error(), tc.want) {
-				t.Fatalf("want error containing %q, got: %v", tc.want, err)
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("want error containing %q, got %v", tc.want, err)
 			}
 		})
 	}

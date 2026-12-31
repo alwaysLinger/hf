@@ -207,7 +207,7 @@ func (r *aopCheckReport) inspect() error {
 	}
 	r.CompileChecked = true
 	if optional > 0 {
-		msg := fmt.Sprintf("Optional bindings without aop.Require = %d. Plain Go skips compile-time advice. Use hf go test and hf build. For mandatory advice, wrap Bind or BindWithContext in aop.Require.", optional)
+		msg := fmt.Sprintf("Optional bindings without aop.Require = %d. Plain Go skips compile-time advice. Use hf test and hf build. For mandatory advice, wrap Weave in aop.Require.", optional)
 		if r.Strict {
 			r.problem("optional_binding", msg)
 		} else {

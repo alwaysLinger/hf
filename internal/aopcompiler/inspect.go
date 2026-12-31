@@ -9,8 +9,8 @@ import (
 	"go/parser"
 	"go/token"
 	"go/types"
+	"maps"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -23,8 +23,12 @@ type listedModule struct {
 }
 
 type listedPackage struct {
-	Dir, ImportPath, Export                     string
+	overlay                                     map[string]string
+	original                                    string
+	bound, local                                bool
+	Dir, Name, ImportPath, Export, ForTest      string
 	GoFiles, CgoFiles, CompiledGoFiles, Imports []string
+	TestGoFiles, XTestGoFiles                   []string
 	DepOnly                                     bool
 	Module                                      *listedModule
 }
@@ -37,20 +41,20 @@ func listPackages(dir string, flags []string, patterns ...string) ([]listedPacka
 			return nil, fmt.Errorf("expected a Go package pattern, got %q", pattern)
 		}
 	}
-	// Cross-package analysis must never launch another copy of the proxy.
-	args := []string{"list", "-toolexec=", "-deps", "-compiled", "-export",
-		"-json=Dir,ImportPath,Export,GoFiles,CgoFiles,CompiledGoFiles,Imports,DepOnly,Module"}
-	args = append(args, flags...)
-	cmd := exec.Command("go", append(args, patterns...)...)
-	if dir != "" {
-		cmd.Dir = dir
-	}
-	var stderr bytes.Buffer
-	cmd.Stderr = &stderr
-	out, err := cmd.Output()
+	out, err := goList(dir, flags, patterns, "-deps", "-compiled", "-export",
+		"-json=Dir,ImportPath,Export,GoFiles,CgoFiles,CompiledGoFiles,Imports,DepOnly,Module,Name,ForTest,TestGoFiles")
 	if err != nil {
-		return nil, fmt.Errorf("go list %s: %w\n%s", strings.Join(patterns, " "), err, strings.TrimSpace(stderr.String()))
+		return nil, err
 	}
+	return decodePackages(dir, flags, out)
+}
+
+func decodePackages(dir string, flags []string, out []byte) ([]listedPackage, error) {
+	overlay, err := OverlayFiles(flags)
+	if err != nil {
+		return nil, err
+	}
+	local := make(map[string]bool)
 	var packages []listedPackage
 	dec := json.NewDecoder(bytes.NewReader(out))
 	for dec.More() {
@@ -58,6 +62,21 @@ func listPackages(dir string, flags []string, patterns ...string) ([]listedPacka
 		if err := dec.Decode(&p); err != nil {
 			return nil, err
 		}
+		// All workspace modules are Main. The proxy only weaves the
+		// invoking module and the packages selected by external bindings.
+		if p.Module != nil && p.Module.Main {
+			root := p.Module.Dir
+			if _, ok := local[root]; !ok {
+				local[root], err = ownsDirectory(root, dir)
+				if err != nil {
+					return nil, err
+				}
+			}
+			p.local = local[root]
+		}
+		p.overlay = overlay
+		p.bound = overlay[filepath.Join(p.Dir, virtualBinding)] != "" &&
+			(slices.Contains(p.GoFiles, virtualBinding) || slices.Contains(p.CgoFiles, virtualBinding))
 		packages = append(packages, p)
 	}
 	return packages, nil
@@ -69,7 +88,13 @@ func (p listedPackage) sources() ([]*source, error) {
 		if !filepath.IsAbs(path) {
 			path = filepath.Join(p.Dir, path)
 		}
-		data, err := os.ReadFile(path)
+		filename := path
+		if backing := p.overlay[path]; backing != "" {
+			filename, path = backing, backing
+		} else if p.original != "" && filepath.Dir(path) == p.Dir {
+			path = filepath.Join(p.original, filepath.Base(path))
+		}
+		data, err := os.ReadFile(filename)
 		if err != nil {
 			return nil, err
 		}
@@ -81,20 +106,37 @@ func (p listedPackage) sources() ([]*source, error) {
 type plan struct {
 	*unit
 	targets []target
+	binding string
 }
 
 func inspectPlans(dir string, flags []string, patterns ...string) ([]plan, error) {
+	o, err := NewOverlay(dir, flags, patterns...)
+	if err != nil {
+		return nil, err
+	}
+	defer o.Close()
+	flags, err = o.Flags(flags)
+	if err != nil {
+		return nil, err
+	}
+	if slices.Contains(patterns, "./...") {
+		patterns = slices.Concat(patterns, o.Targets())
+	}
 	pkgs, err := listPackages(dir, flags, patterns...)
 	if err != nil {
 		return nil, err
 	}
+	for i := range pkgs {
+		pkgs[i].original = o.original[pkgs[i].ImportPath]
+	}
 	return plansFor(dir, flags, pkgs)
 }
+
 func plansFor(dir string, flags []string, pkgs []listedPackage) ([]plan, error) {
 	return selectedPlans(dir, flags, pkgs, func(p listedPackage) bool {
-		// Keep explicit workspace inspections. A dependency of the selected
-		// package is woven only when owned by the launching module.
-		return p.Module != nil && p.Module.Main && (!p.DepOnly || OwnsDir(p.Module.Dir, dir))
+		// Keep explicit workspace inspections and external .hf/aop bindings.
+		// A dependency of the selected package is woven only when owned by the launching module.
+		return ((p.Module != nil && p.Module.Main && (!p.DepOnly || OwnsDir(p.Module.Dir, dir))) || p.bound) && !runtimePackage(p.ImportPath)
 	})
 }
 
@@ -111,7 +153,7 @@ func selectedPlans(dir string, flags []string, pkgs []listedPackage, selected fu
 			return nil, err
 		}
 		if !slices.ContainsFunc(files, func(f *source) bool {
-			return marked(f.data) || (index.listed[RuntimePath] != nil && bytes.Contains(f.data, []byte("With")))
+			return marked(f.data)
 		}) {
 			continue
 		}
@@ -128,20 +170,36 @@ func selectedPlans(dir string, flags []string, pkgs []listedPackage, selected fu
 			return nil, err
 		}
 		if !pkg.DepOnly && len(targets) > 0 {
-			plans = append(plans, plan{u, targets})
+			plans = append(plans, plan{unit: u, targets: targets, binding: pkg.overlay[filepath.Join(pkg.Dir, virtualBinding)]})
 		}
 	}
 	return plans, nil
 }
 
 // Check statically validates all compile-time AOP bindings in the selected
-// packages under dir without writing any files or compiling executables.
-func Check(dir string, flags []string, patterns ...string) error {
+// packages and reports Require locations that native Go commands cannot see.
+func Check(dir string, flags []string, patterns ...string) ([]string, error) {
 	if len(patterns) == 0 {
 		patterns = []string{"./..."}
 	}
-	_, err := inspectPlans(dir, flags, patterns...)
-	return err
+	plans, err := inspectPlans(dir, flags, patterns...)
+	if err != nil {
+		return nil, err
+	}
+	var external []string
+	for _, p := range plans {
+		if p.binding == "" {
+			continue
+		}
+		for spec := range p.required {
+			pos := p.fset.PositionFor(spec.Pos(), false)
+			if pos.Filename == p.binding {
+				external = append(external, pos.String())
+			}
+		}
+	}
+	slices.Sort(external)
+	return external, nil
 }
 
 // Binding describes one resolved advice at its binding site. Required refers
@@ -158,6 +216,9 @@ type Binding struct {
 func (p plan) bindingPosition(at token.Pos) (token.Position, error) {
 	pkg := p.deps.listed[p.pkg.Path()]
 	raw := p.fset.PositionFor(at, false)
+	if p.binding != "" && raw.Filename == p.binding {
+		return raw, nil
+	}
 	if filepath.Dir(raw.Filename) == pkg.Dir && slices.Contains(pkg.GoFiles, filepath.Base(raw.Filename)) {
 		return raw, nil
 	}
@@ -195,7 +256,7 @@ func ComponentBindings(dir string, names []string) ([]Binding, error) {
 	if err != nil {
 		return nil, err
 	}
-	plans, err := selectedPlans(dir, nil, pkgs, func(p listedPackage) bool { return !p.DepOnly })
+	plans, err := selectedPlans(dir, nil, pkgs, func(p listedPackage) bool { return !p.DepOnly && !runtimePackage(p.ImportPath) })
 	if err != nil {
 		return nil, err
 	}
@@ -205,25 +266,29 @@ func ComponentBindings(dir string, names []string) ([]Binding, error) {
 func bindings(plans []plan) ([]Binding, error) {
 	var rows []Binding
 	for _, p := range plans {
-		for _, t := range p.targets {
-			for _, h := range t.hooks {
-				pos, err := p.bindingPosition(h.pos)
-				if err != nil {
-					return nil, err
+		for i := range p.targets {
+			for _, v := range p.targets[i].variants() {
+				for _, h := range v.hooks {
+					pos, err := p.bindingPosition(h.pos)
+					if err != nil {
+						return nil, err
+					}
+					b := Binding{
+						Package: p.pkg.Path(), Target: p.targetName(v), Advice: h.name, Kind: "around",
+						File: pos.Filename, Line: pos.Line, Priority: h.priority,
+					}
+					switch {
+					case h.ann != nil && h.ann.directive:
+						b.Source = "directive"
+					case h.ann != nil:
+						b.Source, b.Required = "annotation", h.ann.required
+					case h.spec != nil:
+						b.Source, b.Required = "weave", len(p.required[h.spec]) > 0
+					default:
+						b.Source = "directive"
+					}
+					rows = append(rows, b)
 				}
-				b := Binding{
-					Package: p.pkg.Path(), Target: t.name(), Advice: h.name, Kind: h.kind,
-					File: pos.Filename, Line: pos.Line, Priority: h.priority,
-				}
-				switch {
-				case h.ann != nil:
-					b.Source, b.Required = "annotation", h.ann.required
-				case h.spec != nil:
-					b.Source, b.Required = "bind", p.required[h.spec] != nil
-				default:
-					b.Source = "directive"
-				}
-				rows = append(rows, b)
 			}
 		}
 	}
@@ -262,24 +327,52 @@ func location(p token.Position) string {
 
 func (u *unit) at(pos token.Pos) string { return location(u.fset.Position(pos)) }
 
-func (h hook) identity() string {
-	return h.fn.Pkg().Path() + "." + h.fn.Name()
+// A promoted Process belongs to its embedded receiver. Reverse lookups
+// identify the registered type, while DEFINED still points at Process.
+func (u *unit) aspectIdentity(h hook) (*types.Package, string) {
+	if h.value == nil {
+		return h.fn.Pkg(), h.fn.Name()
+	}
+	if h.ann != nil && h.ann.registration.pkg != u.pkg {
+		u = u.deps.source[h.ann.registration.pkg.Path()]
+	}
+	typ := types.Unalias(u.info.TypeOf(h.value.expr))
+	if ptr, ok := typ.(*types.Pointer); ok {
+		typ = types.Unalias(ptr.Elem())
+	}
+	if n, ok := typ.(*types.Named); ok {
+		return n.Obj().Pkg(), n.Obj().Name()
+	}
+	return u.pkg, h.name // Anonymous struct embedding an aspect.
 }
 
 func (u *unit) definition(h hook) string {
 	return u.at(h.fn.Pos())
 }
 
+func (u *unit) annotationSource(a *annotation) string {
+	if l := a.registration; l != nil {
+		return fmt.Sprintf("%s  OnAnnotation %s at %s", a.detail(), l.pkg.Path(), u.at(l.pos))
+	}
+	return a.detail() + "  metadata only"
+}
+
 func (u *unit) explain(t target) string {
 	var out strings.Builder
-	fmt.Fprintf(&out, "%s.%s  %s\n\n", u.pkg.Path(), t.name(), u.at(t.decl.Pos()))
+	fmt.Fprintf(&out, "%s.%s  %s\n\n", u.pkg.Path(), u.targetName(&t), u.at(t.decl.Pos()))
 	for _, a := range t.annotations {
-		fmt.Fprintln(&out, a.detail())
+		fmt.Fprintln(&out, u.annotationSource(a))
+	}
+	if len(t.hooks) == 0 {
+		if len(t.annotations) == 0 {
+			out.WriteString("Only the listed instances are woven.\n")
+		}
+		return out.String()
 	}
 	table := tabwriter.NewWriter(&out, 0, 0, 2, ' ', 0)
-	fmt.Fprintln(table, "PRIORITY\tKIND\tADVICE\tDEFINED\tBOUND\tBINDINGS")
+	fmt.Fprintln(table, "PRIORITY\tSOURCE\tASPECT\tDEFINED\tWOVEN\tACCESS")
 	for _, h := range t.hooks {
-		fmt.Fprintf(table, "%d\t%s\t%s\t%s\t%s\t%s\n", h.priority, h.kind, h.name, u.definition(h), u.at(h.pos), u.bindings(t, h))
+		fmt.Fprintf(table, "%d\t%s\t%s\t%s\t%s\t%s\n", h.priority, h.source(), h.name, u.definition(h), u.at(h.pos), u.bindings(t, h))
 	}
 	table.Flush()
 	return out.String()
@@ -288,23 +381,25 @@ func (u *unit) explain(t target) string {
 func (u *unit) bindings(t target, h hook) string {
 	typ := func(x types.Type) string { return types.TypeString(x, types.RelativeTo(u.pkg)) }
 	details := h.ruleDetails()
-	for _, b := range h.bindings {
-		if b.option != "" || b.next || (b.index == 0 && hasContext(t.sig)) {
-			continue
-		}
-		v := t.sig.Params().At(b.index)
-		name := v.Name()
-		if b.address {
-			name = "&" + name
-		}
-		details = append(details, name+" "+typ(v.Type()))
+	if h.dynamic {
+		details = append(details, fmt.Sprintf("dynamic (%s)", h.dynamicReason))
+		return strings.Join(details, ", ")
 	}
 	for _, s := range h.slots {
-		if s.name != "" {
-			details = append(details, s.name+" "+typ(t.sig.Params().At(s.index).Type()))
-		} else {
-			details = append(details, fmt.Sprintf("[%d] %s", s.index, typ(t.sig.Results().At(s.index).Type())))
+		op := "read"
+		if s.read && s.write {
+			op = "read/write"
+		} else if s.write {
+			op = "write"
 		}
+		if s.name != "" {
+			details = append(details, fmt.Sprintf("%s %s %s", op, s.name, typ(t.sig.Params().At(s.index).Type())))
+		} else {
+			details = append(details, fmt.Sprintf("%s [%d] %s", op, s.index, typ(t.sig.Results().At(s.index).Type())))
+		}
+	}
+	for _, a := range h.reads {
+		details = append(details, "read "+a.detail())
 	}
 	for _, recv := range h.receivers {
 		details = append(details, "receiver "+typ(recv))
@@ -323,55 +418,14 @@ func (h hook) ruleDetails() []string {
 	if len(h.patterns) > 0 {
 		fields = append(fields, "match="+strings.Join(h.patterns, "|"))
 	}
-	for _, b := range h.bindings {
-		if b.option == "" {
-			continue
-		}
-		fields = append(fields, b.option+"="+formatOptionBinding(b))
-	}
 	return fields
 }
 
-func formatOptionBinding(b binding) string {
-	if b.ann != nil {
-		return b.ann.typ.String()
+func (h hook) source() string {
+	if h.explicit {
+		return "with-priority"
 	}
-	providerName := "<closure>"
-	if b.optFn != nil {
-		providerName = b.optFn.Name()
-	}
-	switch b.form {
-	case optFormLiteral:
-		return b.literal
-	case optFormLazyValue:
-		return "lazy(" + b.literal + ")"
-	case optFormCall:
-		if b.withMeta {
-			return "call-meta(" + providerName + ")"
-		}
-		return "call(" + providerName + ")"
-	case optFormLazyCall:
-		if b.withMeta {
-			return "lazy-meta(" + providerName + ")"
-		}
-		return "lazy(" + providerName + ")"
-	case optFormFunc:
-		if b.withMeta {
-			return "metafunc(" + providerName + ")"
-		}
-		return "func(" + providerName + ")"
-	case optFormMetaClosure:
-		return "metafunc(" + providerName + ")"
-	default:
-		return b.literal
-	}
-}
-
-func (h hook) matches(query string) bool {
-	if query == h.identity() || query == h.name {
-		return true
-	}
-	return query == h.fn.Name() || query == h.fn.Pkg().Name()+"."+h.fn.Name()
+	return "default"
 }
 
 // Inspect reports only validated plans in the current working directory.
@@ -391,73 +445,134 @@ func InspectDir(dir, command, pattern, query string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	var matches []string
-	var selected plan
-	var index int
-	uses := map[string][]string{}
+	return inspect(plans, command, pattern, query)
+}
+
+func inspect(plans []plan, command, pattern, query string) (string, error) {
+	if command == "usages" {
+		return usages(plans, pattern, query)
+	}
+	// Resolve the package path before parsing the Go expression. A slash in
+	// a qualified path would otherwise look like division in every other package.
+	var qualified string
 	for _, p := range plans {
-		// Keep usages of standalone metadata visible, but match the compiler's
-		// target set and helper numbering when showing actual wrapper code.
-		if command != "usages" {
-			p.targets = slices.DeleteFunc(p.targets, func(t target) bool { return len(t.hooks) == 0 })
+		if path := p.pkg.Path(); len(path) > len(qualified) && strings.HasPrefix(query, path+".") {
+			qualified = path
 		}
-		for i, t := range p.targets {
-			full := p.pkg.Path() + "." + t.name()
-			if command != "usages" {
-				if t.matches(strings.TrimPrefix(query, p.pkg.Path()+".")) {
-					matches = append(matches, full)
-					selected, index = p, i
-				}
+	}
+	var selected plan
+	var view *target
+	var diagnostic error
+	var matches []string
+	for _, p := range plans {
+		if qualified != "" && qualified != p.pkg.Path() {
+			continue
+		}
+		// Include declarations without any rules so an unknown type argument
+		// is distinguishable from a valid but unwoven instance.
+		t, err := p.queryTarget(query)
+		if err != nil {
+			if diagnostic == nil {
+				diagnostic = err
+			}
+			continue
+		}
+		if t == nil {
+			continue
+		}
+		if len(t.hooks) == 0 && len(t.annotations) == 0 && len(t.instances) == 0 {
+			if len(t.typeArgs) == 0 {
 				continue
 			}
-			for _, a := range t.annotations {
-				n := types.Unalias(a.typ).(*types.Named).Obj()
-				key := n.Pkg().Path() + "." + n.Name()
-				if query == key || query == n.Name() || query == n.Pkg().Name()+"."+n.Name() {
-					if !slices.Contains(matches, key) {
-						matches = append(matches, key)
-					}
-					uses[key] = append(uses[key], fmt.Sprintf("  %s  %s  bound %s", full, a.detail(), p.at(a.pos)))
-				}
+			// An instance without its own binding uses the declaration-wide rules.
+			decl := p.advice[p.info.Defs[t.decl.Name]]
+			if len(decl.hooks) == 0 && len(decl.annotations) == 0 {
+				diagnostic = fmt.Errorf("instance %s.%s is not woven", p.pkg.Path(), p.targetName(t))
+				continue
 			}
-			for _, h := range t.hooks {
-				key := h.identity()
-				if h.matches(query) && !slices.Contains(matches, key) {
-					matches = append(matches, key)
-				}
-				row := fmt.Sprintf("  %s  %s  priority=%d  %s  bound %s", full, h.kind, h.priority, p.at(t.decl.Pos()), p.at(h.pos))
-				if fields := h.ruleDetails(); len(fields) > 0 {
-					row += "  " + strings.Join(fields, ", ")
-				}
-				uses[key] = append(uses[key], row)
-			}
+			t.hooks, t.annotations = decl.hooks, decl.annotations
 		}
+		matches = append(matches, p.pkg.Path()+"."+p.targetName(t))
+		selected, view = p, t
 	}
 	if len(matches) > 1 {
-		slices.Sort(matches)
-		return "", fmt.Errorf("ambiguous %q, qualify the name or narrow the package pattern:\n  %s", query, strings.Join(matches, "\n  "))
+		return "", ambiguousQuery(query, matches)
 	}
-	if command == "usages" {
-		if len(matches) == 0 {
-			return "", fmt.Errorf("no usages of %q in %s", query, pattern)
+	if view == nil {
+		if diagnostic != nil {
+			return "", diagnostic
 		}
-		rows := uses[matches[0]]
-		slices.Sort(rows)
-		return matches[0] + "\n" + strings.Join(rows, "\n") + "\n", nil
-	}
-	if len(matches) == 0 {
 		return "", fmt.Errorf("no woven target %q in %s", query, pattern)
 	}
 	if command == "preview" {
-		return selected.preview(index)
+		return selected.preview(*view)
 	}
-	return selected.explain(selected.targets[index]), nil
+	var out strings.Builder
+	for i, v := range view.variants() {
+		if i > 0 {
+			out.WriteByte('\n')
+		}
+		out.WriteString(selected.explain(*v))
+	}
+	return out.String(), nil
+}
+
+func ambiguousQuery(query string, matches []string) error {
+	slices.Sort(matches)
+	return fmt.Errorf("ambiguous %q, qualify the name or narrow the package pattern:\n  %s", query, strings.Join(matches, "\n  "))
+}
+
+func usages(plans []plan, pattern, query string) (string, error) {
+	uses := map[string][]string{}
+	for _, p := range plans {
+		for i := range p.targets {
+			for _, t := range p.targets[i].variants() {
+				full := p.pkg.Path() + "." + p.targetName(t)
+				for _, a := range t.annotations {
+					n := types.Unalias(a.typ).(*types.Named).Obj()
+					key := n.Pkg().Path() + "." + n.Name()
+					if query == key || query == n.Name() || query == n.Pkg().Name()+"."+n.Name() {
+						uses[key] = append(uses[key], fmt.Sprintf("  %s  %s  bound %s", full, p.annotationSource(a), p.at(a.pos)))
+					}
+				}
+				for _, h := range t.hooks {
+					pkg, name := p.aspectIdentity(h)
+					key := pkg.Path() + "." + name
+					if query != key && query != h.name && query != name && query != pkg.Name()+"."+name {
+						continue
+					}
+					row := fmt.Sprintf("  %s  %s  priority=%d  %s  bound %s", full, h.source(), h.priority, p.at(t.decl.Pos()), p.at(h.pos))
+					if fields := h.ruleDetails(); len(fields) > 0 {
+						row += "  " + strings.Join(fields, ", ")
+					}
+					uses[key] = append(uses[key], row)
+				}
+			}
+		}
+	}
+	if len(uses) == 0 {
+		return "", fmt.Errorf("no usages of %q in %s", query, pattern)
+	}
+	keys := slices.Collect(maps.Keys(uses))
+	if len(keys) > 1 {
+		return "", ambiguousQuery(query, keys)
+	}
+	rows := uses[keys[0]]
+	slices.Sort(rows)
+	return keys[0] + "\n" + strings.Join(rows, "\n") + "\n", nil
 }
 
 // Render the selected entry from the complete generated file so helpers
 // keep exactly the same names and import aliases as the real build.
-func (p plan) preview(index int) (string, error) {
-	data, usedProviders, err := p.entries(p.targets)
+func (p plan) preview(selected target) (string, error) {
+	if !selected.woven() {
+		return fmt.Sprintf("%s.%s: metadata only, no wrapper generated\n", p.pkg.Path(), p.targetName(&selected)), nil
+	}
+	targets := wovenTargets(p.targets)
+	index := slices.IndexFunc(targets, func(t target) bool { return t.decl == selected.decl })
+	// The wrapper dispatches all instances, including their providers.
+	selected = targets[index]
+	data, usedProviders, err := p.entries(targets)
 	if err != nil {
 		return "", err
 	}
@@ -466,7 +581,6 @@ func (p plan) preview(index int) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	selected := p.targets[index]
 	body := selected.decl
 	var entry *ast.FuncDecl
 	for _, decl := range file.Decls {
@@ -491,11 +605,8 @@ func (p plan) preview(index int) (string, error) {
 		}
 	}
 	out.WriteString("\n")
-	if meta := metadataDecl(file, body.Name.Name+"Meta"); meta != nil {
-		if err := format.Node(&out, fset, meta); err != nil {
-			return "", err
-		}
-		out.WriteString("\n\n")
+	if err := writeMetadata(&out, fset, file, entry); err != nil {
+		return "", err
 	}
 	out.Write(data[fset.Position(entry.Pos()).Offset:fset.Position(entry.End()).Offset])
 	out.WriteString("\n\n// Extracted body\n")
@@ -504,14 +615,9 @@ func (p plan) preview(index int) (string, error) {
 	}
 	out.WriteByte('\n')
 	for _, prov := range usedProviders {
-		if !targetUsesProvider(selected, prov) {
+		label := providerLabel(selected, prov)
+		if label == "" {
 			continue
-		}
-		label := "Provider"
-		for _, a := range selected.annotations {
-			if a.value == prov {
-				label = "Annotation"
-			}
 		}
 		out.WriteString("\n// " + label + "\nvar " + prov.name + " = ")
 		if err := format.Node(&out, p.fset, prov.expr); err != nil {
@@ -522,29 +628,40 @@ func (p plan) preview(index int) (string, error) {
 	return out.String(), nil
 }
 
-func targetUsesProvider(t target, prov *provider) bool {
-	for _, a := range t.annotations {
-		if a.value == prov {
-			return true
+func providerLabel(t target, prov *provider) string {
+	for _, v := range t.variants() {
+		for _, a := range v.annotations {
+			if a.value == prov {
+				return "Annotation"
+			}
 		}
-	}
-	for _, h := range t.hooks {
-		for _, b := range h.bindings {
-			if b.prov == prov {
-				return true
+		for _, h := range v.hooks {
+			if h.value == prov {
+				return "Provider"
 			}
 		}
 	}
-	return false
+	return ""
 }
 
-func metadataDecl(file *ast.File, name string) *ast.GenDecl {
-	for _, d := range file.Decls {
-		if gen, ok := d.(*ast.GenDecl); ok && gen.Tok == token.VAR {
-			if gen.Specs[0].(*ast.ValueSpec).Names[0].Name == name {
-				return gen
-			}
+// Include the metadata and static annotation slots referenced by every
+// branch of this wrapper. Do not rely on generated suffixes or case order.
+func writeMetadata(out *bytes.Buffer, fs *token.FileSet, file *ast.File, fn *ast.FuncDecl) error {
+	used := make(map[string]bool)
+	for node := range ast.Preorder(fn) {
+		if id, ok := node.(*ast.Ident); ok {
+			used[id.Name] = true
 		}
+	}
+	for _, d := range file.Decls {
+		gen, ok := d.(*ast.GenDecl)
+		if !ok || gen.Tok != token.VAR || !used[gen.Specs[0].(*ast.ValueSpec).Names[0].Name] {
+			continue
+		}
+		if err := format.Node(out, fs, gen); err != nil {
+			return err
+		}
+		out.WriteString("\n\n")
 	}
 	return nil
 }

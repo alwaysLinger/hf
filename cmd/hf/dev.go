@@ -63,10 +63,11 @@ func compileDev(root, output string, args []string) error {
 	if err = checkDevRoles(plan.CommandHelp(), roles); err != nil {
 		return err
 	}
-	usesAOP, err := checkBuildInputs(root, false)
+	inputs, err := checkBuildInputs(root, false)
 	if err != nil {
 		return err
 	}
+	defer inputs.Close()
 	if plan.UsesProfile() {
 		values, _, err := loadProjectProfile(root, plan.ComponentMounts()...)
 		if err != nil {
@@ -76,7 +77,7 @@ func compileDev(root, output string, args []string) error {
 			return err
 		}
 	}
-	return buildExecutable(root, output, plan, usesAOP)
+	return buildExecutable(root, output, plan, inputs)
 }
 
 type devExit struct {
@@ -169,7 +170,11 @@ func runDev(args []string) (err error) {
 	interrupts := make(chan os.Signal, 2)
 	signal.Notify(interrupts, os.Interrupt, syscall.SIGTERM)
 	defer signal.Stop(interrupts)
-	last, err := devInputs(root)
+	bindings, err := devBindingRoot(root)
+	if err != nil {
+		return err
+	}
+	last, err := devInputs(root, bindings)
 	if err != nil {
 		return err
 	}
@@ -184,7 +189,7 @@ func runDev(args []string) (err error) {
 	defer ticker.Stop()
 	var dirty time.Time
 	scan := func() error {
-		current, err := devInputs(root)
+		current, err := devInputs(root, bindings)
 		if err != nil {
 			return err
 		}

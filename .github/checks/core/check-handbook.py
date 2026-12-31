@@ -18,7 +18,7 @@ snippets = {
     "data/orm#按分类统计商品": ("category_stats.go",),
     "data/database#带条件的局部更新": ("guarded_patch.go",),
     "core/events": ("notice.go",),
-    "core/aop": ("reader.go",),
+    "core/aspect": ("reader.go",),
     "core/aop-migration": ("reader_test.go", "after.go"),
 }
 
@@ -28,8 +28,6 @@ for source, names in snippets.items():
     if section:
         article = article.partition(f"## {section}\n")[2].partition("\n## ")[0]
     blocks = re.findall(r"^~~~go\n(.*?)^~~~$", article, re.M | re.S)
-    if page == "core/aop":
-        blocks = blocks[:1]  # Initial Reader, before migrating to compile-time advice.
     if len(blocks) != len(names):
         raise SystemExit(f"{source}: expected {len(names)} Go examples, got {len(blocks)}")
     for name, code in zip(names, blocks):

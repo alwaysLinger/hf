@@ -15,9 +15,10 @@ import (
 // Only project commands opt into the envelope. Application arguments and
 // older JSON interfaces never pass through this parser.
 type projectOutput struct {
-	command string
-	text    io.Writer
-	data    any
+	command  string
+	text     io.Writer
+	data     any
+	warnings []string
 }
 
 func projectCommand(command string, args []string, run func(*projectOutput, []string) error) error {
@@ -67,8 +68,7 @@ func projectDiagnostic(err error) error {
 	if errors.Is(err, compiler.ErrStaleAssembly) || errors.As(err, &wrapper) {
 		return diagnostic("stale_assembly", "Generated assembly is missing or stale.", "Run hf generate in the project directory.", err)
 	}
-	var exit *exec.ExitError
-	if errors.As(err, &exit) {
+	if _, ok := errors.AsType[*exec.ExitError](err); ok {
 		text := err.Error()
 		switch {
 		case strings.Contains(text, "requires go >="), strings.Contains(text, "toolchain not available"):
@@ -83,13 +83,14 @@ func projectDiagnostic(err error) error {
 }
 
 type assemblyResult struct {
-	Dir          string `json:"dir"`
-	Declarations int    `json:"declarations"`
-	Constructors int    `json:"constructors"`
+	Dir          string   `json:"dir"`
+	Declarations int      `json:"declarations"`
+	Constructors int      `json:"constructors"`
+	Warnings     []string `json:"warnings,omitempty"`
 }
 
 func (o *projectOutput) assembly(dir string, plan *compiler.Plan) error {
-	o.data = assemblyResult{dir, len(plan.Entries), len(plan.Construction)}
+	o.data = assemblyResult{dir, len(plan.Entries), len(plan.Construction), o.warnings}
 	_, err := fmt.Fprintf(o.text, "%s: %d declarations, %d constructors\n", dir, len(plan.Entries), len(plan.Construction))
 	return err
 }
@@ -113,7 +114,7 @@ func (o *projectOutput) checkProject(args []string) error {
 	if err != nil {
 		return assemblyFailure(err)
 	}
-	if _, err := checkAOP(dir); err != nil {
+	if _, err := o.checkAOP(dir); err != nil {
 		return assemblyFailure(err)
 	}
 	return o.assembly(dir, plan)

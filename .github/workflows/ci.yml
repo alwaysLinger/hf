@@ -101,6 +101,11 @@ jobs:
             /^WARNING: DATA RACE$/ { report("race detector", "Data race reported") }
           ' "$log"
           exit "$status"
+      - name: AOP allocation budgets and native versus woven clients
+        if: matrix.suite == 'core'
+        run: |
+          python3 -B .github/checks/application/bench-aop.py --check-allocs
+          bash .github/checks/application/check-aop-clients.sh
       - name: upload recovery on a full 64 KiB tmpfs
         if: matrix.suite == 'core'
         run: bash .github/checks/core/http-recovery.sh tmpfs

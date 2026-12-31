@@ -38,7 +38,7 @@ def inventory(matrix, manual):
         return [value for item in matrix.values() for value in item[key]]
 
     mapped = values("commands")
-    require(len(set(mapped)) == len(mapped) == 49 and
+    require(len(set(mapped)) == len(mapped) == 50 and
             set(mapped).isdisjoint(additions) and Counter(commands) == Counter(mapped + sorted(additions)),
             "CLI coverage")
     topics = set(values("topics"))

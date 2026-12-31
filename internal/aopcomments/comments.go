@@ -75,8 +75,28 @@ func Filter(f *ast.File) (map[*ast.Comment]bool, error) {
 				return nil, fmt.Errorf("malformed AOP snapshot")
 			}
 		}
-
 	}
-
 	return blocks, nil
+}
+
+// Scan skips snapshots and rejects obsolete directives, including detached
+// ones. Cleaning old snapshots only needs Filter and stays usable during migration.
+func Scan(fs *token.FileSet, f *ast.File) (map[*ast.Comment]bool, error) {
+	ignored, err := Filter(f)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", fs.Position(f.Pos()), err)
+	}
+	for _, group := range f.Comments {
+		for _, c := range group.List {
+			if ignored[c] || !strings.HasPrefix(c.Text, "//hyperf:") {
+				continue
+			}
+			kind := strings.Fields(c.Text)[0]
+			switch kind {
+			case "//hyperf:before", "//hyperf:after", "//hyperf:aspect", "//hyperf:repeat":
+				return nil, fmt.Errorf("%s: %s was removed; use aop.Weave or //hyperf:annotation", fs.Position(c.Pos()), kind)
+			}
+		}
+	}
+	return ignored, nil
 }

@@ -3,46 +3,77 @@ package aopcompiler
 import (
 	"cmp"
 	"fmt"
-	"github.com/hyperf/hf/internal/aopcomments"
 	"go/ast"
 	"go/token"
 	"go/types"
 	"slices"
-	"strings"
+
+	"github.com/hyperf/hf/internal/aopcomments"
 )
 
 type target struct {
-	file        *source
-	decl        *ast.FuncDecl
-	sig         *types.Signature
-	hooks       []hook
-	annotations []*annotation
+	file          *source
+	decl          *ast.FuncDecl
+	sig, original *types.Signature
+	hooks         []hook
+	annotations   []*annotation
+	guards        []guard
+	instances     []*target
+	typeArgs      []types.Type
 }
 
 type hook struct {
-	spec           *ast.ValueSpec // direct Bind or BindWithContext declaration
-	ann            *annotation
-	reads          []types.Type
-	kind           string
-	name           string
-	priority       int
-	pos            token.Pos
-	fn             *types.Func
-	options        []option
-	patterns       []string
-	excluded       []string
-	receivers      []types.Type
-	bindings       []binding
-	slots          []slot
-	requireContext bool
-	needsRuntime   bool
-	pointHasCtx    bool
-	pointVoid      bool
-	nextContext    bool
+	spec                         *ast.ValueSpec
+	fn                           *types.Func
+	name, bridge                 string
+	pos                          token.Pos
+	symbol                       types.Object
+	typeArgs                     []types.Type
+	value                        *provider
+	priority                     int
+	explicit                     bool
+	requireContext, requireError bool
+	patterns, excluded           []string
+	ann                          *annotation
+
+	// Accesses inferred from the concrete Process or function body.
+	slots                      []slot
+	reads                      []*annotation
+	receivers                  []types.Type
+	proceedContext, setContext bool
+	dynamic                    bool
+	dynamicReason              string
+}
+
+func (h *hook) markDynamic(reason string) {
+	if !h.dynamic {
+		h.dynamic = true
+		h.dynamicReason = reason
+	}
+}
+
+func (u *unit) processAspect(t *target) aspectMatch {
+	if t.decl.Recv == nil || t.decl.Name.Name != "Process" {
+		return notAspect
+	}
+	return u.matchAspect(t.original)
+}
+
+// variants includes the declaration and every explicitly selected instance.
+func (t *target) variants() []*target {
+	return append([]*target{t}, t.instances...)
+}
+
+func (t target) woven() bool {
+	return len(t.hooks) > 0 || slices.ContainsFunc(t.instances, func(i *target) bool { return len(i.hooks) > 0 })
+}
+
+func wovenTargets(targets []target) []target {
+	return slices.DeleteFunc(targets, func(t target) bool { return !t.woven() })
 }
 
 func (u *unit) collect() ([]*target, error) {
-	// Keep declaration order deterministic even when a Bind appears in
+	// Keep declaration order deterministic even when a Weave appears in
 	// another file or before its target.
 	var declarations []*target
 	byFunc := make(map[types.Object]*target)
@@ -57,47 +88,42 @@ func (u *unit) collect() ([]*target, error) {
 			if !ok {
 				continue
 			}
-			t := &target{file: f, decl: fn, sig: obj.Signature()}
+			t := &target{file: f, decl: fn, sig: obj.Signature(), original: obj.Signature()}
 			byFunc[obj] = t
 			declarations = append(declarations, t)
 			if fn.Doc != nil {
 				attached[fn.Doc] = t
 			}
 		}
-		ignored, err := aopcomments.Filter(f.syntax)
+		if u.dependency {
+			continue
+		}
+		ignored, err := aopcomments.Scan(u.fset, f.syntax)
 		if err != nil {
-			return nil, u.errorf(f.syntax.Pos(), "%v", err)
+			return nil, err
 		}
 		for _, group := range f.syntax.Comments {
 			if ignored[group.List[0]] {
 				continue
 			}
 			t := attached[group]
-			hooks, err := u.directives(group, t)
-			if err != nil {
+			if err := u.directives(group, t); err != nil {
 				return nil, err
-			}
-			if len(hooks) > 0 {
-				t.hooks = hooks
-			}
-		}
-	}
-	if err := u.declarations(declarations, byFunc); err != nil {
-		return nil, err
-	}
-	for _, t := range declarations {
-		for i := range t.hooks {
-			h := &t.hooks[i]
-			if h.fn == nil {
-				var err error
-				h.fn, err = u.resolve(t.file, h.name)
-				if err != nil {
-					return nil, u.errorf(h.pos, "%s on %s: %v", h.name, t.decl.Name, err)
-				}
 			}
 		}
 	}
 	u.advice = byFunc
+	if err := u.declarations(declarations); err != nil {
+		return nil, err
+	}
+	// An exact instance inherits declaration-wide rules, independently of
+	// whether those rules appeared earlier or later in the package.
+	for _, t := range declarations {
+		for _, inst := range t.instances {
+			inst.hooks = slices.Concat(t.hooks, inst.hooks)
+			inst.annotations = slices.Concat(t.annotations, inst.annotations)
+		}
+	}
 	return declarations, nil
 }
 
@@ -120,112 +146,101 @@ func (u *unit) plan() ([]target, error) {
 			return nil, err
 		}
 	}
+	if err := u.expandTargets(declarations); err != nil {
+		return nil, err
+	}
+	// A listener is an aspect declaration even without local subscribers.
+	for _, l := range u.listeners {
+		for i := range l.hooks {
+			if err := u.checkAspect(&l.hooks[i], nil); err != nil {
+				return nil, u.errorf(l.pos, "OnAnnotation[%s]: %v", l.typ, err)
+			}
+		}
+	}
+	for _, p := range u.providers {
+		if p.nullable {
+			for _, name := range []string{"panic", "nil", "bool"} {
+				if err := u.checkPredeclared(name); err != nil {
+					return nil, err
+				}
+			}
+			break
+		}
+	}
 	var targets []target
 	for _, t := range declarations {
-		if err := u.expand(t); err != nil {
-			return nil, err
-		}
-		var bound token.Pos
-		switch {
-		case len(t.hooks) > 0:
-			bound = t.hooks[0].pos
-		case len(t.annotations) > 0:
-			// Tag-only metadata is visible to usages but adds no advice.
-			bound = t.annotations[0].pos
-		default:
+		if !t.woven() && len(t.annotations) == 0 && len(t.instances) == 0 {
 			continue
 		}
-		fn, sig := t.decl, t.sig
-		if fn.Body == nil || fn.Name.Name == "_" || (fn.Name.Name == "init" && fn.Recv == nil) {
-			return nil, u.errorf(bound, "unsupported target %s at %s", t.name(), u.at(fn.Pos()))
-		}
-		if sig.RecvTypeParams().Len() > 0 || sig.TypeParams().Len() > 0 || sig.Variadic() {
-			return nil, u.errorf(bound, "generic or variadic declaration %s at %s is not supported", t.name(), u.at(fn.Pos()))
-		}
-		if err := u.checkBody(fn); err != nil {
-			return nil, u.errorf(bound, "%s: %v", t.name(), err)
-		}
-		if err := u.checkEmittedType(sig); err != nil {
+		if err := u.validateTarget(t); err != nil {
 			return nil, err
 		}
-		slices.SortStableFunc(t.hooks, func(a, b hook) int {
-			return cmp.Or(cmp.Compare(b.priority, a.priority), cmp.Compare(a.pos, b.pos))
-		})
-		seen := map[string]bool{}
-		for i := range t.hooks {
-			h := &t.hooks[i]
-			key := h.identity()
-			if seen[key] {
-				return nil, u.errorf(h.pos, "duplicate advice %s on %s", h.name, t.name())
-			}
-			seen[key] = true
-			if err := u.bindAdvice(*t, h); err != nil {
-				return nil, u.errorf(h.pos, "%s on %s: %v", h.name, t.name(), err)
-			}
-			if err := u.checkBuiltins(*t, *h); err != nil {
+		for _, inst := range t.variants() {
+			if err := u.bindChain(inst); err != nil {
 				return nil, err
 			}
 		}
 		targets = append(targets, *t)
 	}
+	if err := u.checkInitializers(targets); err != nil {
+		return nil, err
+	}
 	return targets, nil
 }
 
-func (u *unit) resolve(file *source, name string) (*types.Func, error) {
-	qualifier, member, qualified := strings.Cut(name, ".")
-	if !qualified {
-		fn, ok := u.pkg.Scope().Lookup(name).(*types.Func)
-		if !ok {
-			return nil, fmt.Errorf("expected a different function in the same package")
+func (u *unit) validateTarget(t *target) error {
+	fn := t.decl
+	unsupported := fn.Body == nil || fn.Name.Name == "_" || fn.Name.Name == "init" && fn.Recv == nil
+	if !unsupported && (len(t.hooks) > 0 || len(t.annotations) > 0) {
+		switch u.processAspect(t) {
+		case isAspect:
+			unsupported = true
+		case unknownAspect:
+			return u.errorf(fn.Pos(), "cannot determine whether %s implements aop.Aspect; choose an exact instance", t.name())
 		}
-		return fn, nil
 	}
-	var found *types.Package
-	for _, spec := range file.syntax.Imports {
-		obj := u.info.Implicits[spec]
-		if spec.Name != nil {
-			obj = u.info.Defs[spec.Name]
-		}
-		imp, ok := obj.(*types.PkgName)
-		if !ok {
-			continue
-		}
-		if imp.Name() != qualifier && !(imp.Name() == "_" && imp.Imported().Name() == qualifier) {
-			continue
-		}
-		if found != nil {
-			return nil, fmt.Errorf("ambiguous import %q", qualifier)
-		}
-		found = imp.Imported()
+	if unsupported {
+		return u.errorf(fn.Pos(), "unsupported target %s; choose a directly declared Go body other than Aspect.Process", t.name())
 	}
-	if found == nil {
-		return nil, fmt.Errorf("import %q in the target file or use aop.Bind", qualifier)
+	if err := u.checkBody(fn); err != nil {
+		return err
 	}
-	fn, ok := found.Scope().Lookup(member).(*types.Func)
-	if !ok || !fn.Exported() {
-		return nil, fmt.Errorf("expected exported package function %s", name)
+	if !t.woven() {
+		return nil
 	}
-	return fn, nil
-}
-
-func (u *unit) checkBuiltins(t target, h hook) error {
-	var names []string
-	switch h.kind {
-	case "guard":
-		names = []string{"nil"}
-	case "aspect":
-		if !hasError(t.sig) {
-			names = []string{"panic"}
-		}
-	case "point":
-		names = []string{"nil", "error", "bool", "true"}
-		if !hasError(t.sig) {
-			names = append(names, "panic")
-		}
+	if err := u.checkEmittedType(t.sig); err != nil {
+		return err
+	}
+	names := []string{"nil", "error", "bool", "true", "false"}
+	if !hasError(t.sig) {
+		names = append(names, "panic")
+	}
+	if len(t.instances) > 0 {
+		names = append(names, "any")
 	}
 	for _, name := range names {
 		if err := u.checkPredeclared(name); err != nil {
 			return err
+		}
+	}
+	return nil
+}
+
+func (u *unit) bindChain(t *target) error {
+	slices.SortStableFunc(t.hooks, func(a, b hook) int {
+		return cmp.Or(cmp.Compare(b.priority, a.priority), cmp.Compare(a.pos, b.pos))
+	})
+	seen := make(map[types.Object]token.Pos)
+	for i := range t.hooks {
+		h := &t.hooks[i]
+		if h.symbol != nil {
+			if pos, ok := seen[h.symbol]; ok {
+				return u.errorf(h.pos, "duplicate aspect %s on %s; first bound at %s", h.name, t.name(), u.at(pos))
+			}
+			seen[h.symbol] = h.pos
+		}
+		if err := u.bindAdvice(*t, h); err != nil {
+			return u.errorf(h.pos, "%s on %s (declared at %s): %v", h.name, t.name(), u.at(t.decl.Name.Pos()), err)
 		}
 	}
 	return nil
@@ -344,46 +359,4 @@ func (u *unit) checkBody(fn *ast.FuncDecl) error {
 		return err == nil
 	})
 	return err
-}
-
-func (u *unit) directives(group *ast.CommentGroup, t *target) ([]hook, error) {
-	var hooks []hook
-	for _, comment := range group.List {
-		text, ok := strings.CutPrefix(comment.Text, aopcomments.Prefix)
-		if !ok {
-			continue
-		}
-		kind, rest := field(text)
-		if kind != "before" && kind != "aspect" {
-			// Ignore other HF directives such as provide, route, command, weave.
-			continue
-		}
-		pos := comment.Pos()
-		if t == nil || t.decl.Body == nil {
-			return nil, u.errorf(pos, "//hyperf:%s directive must precede a function or method body", kind)
-		}
-		h, err := u.hook(pos, kind, rest)
-		if err != nil {
-			return nil, err
-		}
-		hooks = append(hooks, h)
-	}
-	return hooks, nil
-}
-
-func (u *unit) hook(pos token.Pos, kind, rest string) (hook, error) {
-	h := hook{kind: kind, pos: pos}
-	h.name, rest = field(rest)
-	if !functionName(h.name) {
-		return h, u.errorf(pos, "//hyperf:%s needs a package function name", h.kind)
-	}
-	if err := h.parseOptions(rest); err != nil {
-		return h, u.errorf(pos, "%s: %v", h.name, err)
-	}
-	return h, nil
-}
-
-func functionName(name string) bool {
-	pkg, fn, qualified := strings.Cut(name, ".")
-	return token.IsIdentifier(pkg) && pkg != "_" && (!qualified || token.IsIdentifier(fn) && fn != "_")
 }

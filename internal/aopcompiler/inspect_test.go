@@ -2,11 +2,33 @@ package aopcompiler
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
+
+func helperExport(t *testing.T, dir string) string {
+	t.Helper()
+	root, err := filepath.Abs("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	data := "module sample/helper\ngo 1.26.0\nrequire github.com/hyperf/hf v0.0.0\nreplace github.com/hyperf/hf => " + strconv.Quote(filepath.ToSlash(root)) + "\n"
+	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte(data), 0600); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.CommandContext(t.Context(), "go", "list", "-export", "-f", "{{.Export}}", ".")
+	cmd.Dir = dir
+	cmd.Env = append(os.Environ(), "GOWORK=off")
+	out, err := cmd.Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return strings.TrimSpace(string(out))
+}
 
 func inspectFixture(t *testing.T, src string) string {
 	t.Helper()
@@ -23,17 +45,17 @@ func inspectFixture(t *testing.T, src string) string {
 func TestInspectStandaloneTag(t *testing.T) {
 	dir := inspectFixture(t, `package sample
 import a "github.com/hyperf/hf/aop"
-type Label string
+type Label struct{ Value string }
 func Read() {}
-var _ = a.Bind(Read, a.Tag(Label("public")))
+var _ = a.Weave(Read, a.WithAnnotation(Label{Value: "public"}))
 `)
 	uses, err := InspectDir(dir, "usages", ".", "Label")
 	if err != nil || !strings.Contains(uses, "sample/helper.Read") {
 		t.Fatalf("tag usage: %q, %v", uses, err)
 	}
 	for _, command := range []string{"explain", "preview"} {
-		if out, err := InspectDir(dir, command, ".", "Read"); err == nil || !strings.Contains(err.Error(), "no woven target") || out != "" {
-			t.Errorf("%s reported a wrapper for a standalone tag: %q, %v", command, out, err)
+		if out, err := InspectDir(dir, command, ".", "Read"); err != nil || !strings.Contains(out, "metadata only") {
+			t.Errorf("%s unexpected output for a standalone tag: %q, %v", command, out, err)
 		}
 	}
 	if got, err := Bindings(dir, nil); err != nil || len(got) != 0 {
@@ -48,28 +70,30 @@ import (
 	a "github.com/hyperf/hf/aop"
 )
 type Reader struct{}
-type Label string
-func log() {}
-func trim() {}
-func guard() error { return nil }
-func mark(label Label) {}
-var spec = a.Annotate[Label](a.Before(mark, 20))
-//hyperf:before log priority=30
+type Label struct{ Value string }
+type LogMark struct{}
+func log(_ context.Context, p a.Point) error { return p.Proceed() }
+func trim(_ context.Context, p a.Point) error { return p.Proceed() }
+func guard(_ context.Context, p a.Point) error { return p.Proceed() }
+func mark(_ context.Context, p a.Point) error { _, _ = a.Annotation[Label](p); return p.Proceed() }
+var _ = a.OnAnnotation[LogMark](a.Func(log), a.WithPriority(30))
+var _ = a.OnAnnotation[Label](a.Func(mark), a.WithPriority(20))
+//hyperf:annotation LogMark
 func (*Reader) Read(context.Context) error { return nil }
 func (*Reader) ReadOther(context.Context) error { return nil }
 //line fictional.go:200
-var _ = a.Require(a.BindWithContext(a.Match("Reader.Read*").Exclude("Reader.ReadOther"), a.Before(guard, 50)))
-var _ = a.Bind((*Reader).Read, a.Before(trim, 20))
-var _ = a.Require(a.Bind((*Reader).Read, spec.With(Label("protected"))))
-var _ = a.Bind((*Reader).ReadOther, spec.With(Label("normal")))
+var _ = a.Require(a.Weave(a.Match("Reader.Read*").Exclude("Reader.ReadOther"), a.WithAspect(a.Func(guard)), a.WithPriority(50), a.WithRequireContext()))
+var _ = a.Weave((*Reader).Read, a.WithAspect(a.Func(trim)), a.WithPriority(20))
+var _ = a.Require(a.Weave((*Reader).Read, a.WithAnnotation(Label{Value: "protected"})))
+var _ = a.Weave((*Reader).ReadOther, a.WithAnnotation(Label{Value: "normal"}))
 `)
 	file := filepath.Join(dir, "reader.go")
 	want := []Binding{
-		{"sample/helper", "Reader.Read", "guard", "guard", "bind", file, 17, 50, true},
-		{"sample/helper", "Reader.Read", "log", "before", "directive", file, 13, 30, false},
-		{"sample/helper", "Reader.Read", "trim", "before", "bind", file, 18, 20, false},
-		{"sample/helper", "Reader.Read", "mark", "before", "annotation", file, 19, 20, true},
-		{"sample/helper", "Reader.ReadOther", "mark", "before", "annotation", file, 20, 20, false},
+		{"sample/helper", "Reader.Read", "guard", "around", "weave", file, 19, 50, true},
+		{"sample/helper", "Reader.Read", "log", "around", "directive", file, 15, 30, false},
+		{"sample/helper", "Reader.Read", "trim", "around", "weave", file, 20, 20, false},
+		{"sample/helper", "Reader.Read", "mark", "around", "annotation", file, 21, 20, true},
+		{"sample/helper", "Reader.ReadOther", "mark", "around", "annotation", file, 22, 20, false},
 	}
 	got, err := Bindings(dir, []string{"-mod=readonly"}, ".")
 	if err != nil || !slices.Equal(got, want) {
@@ -79,25 +103,33 @@ var _ = a.Bind((*Reader).ReadOther, spec.With(Label("normal")))
 
 func TestBindingsRejectInvalid(t *testing.T) {
 	dir := inspectFixture(t, `package sample
-func trim() {}
-//hyperf:before trim
-//hyperf:before trim
+import (
+	"context"
+	a "github.com/hyperf/hf/aop"
+)
+func trim(_ context.Context, p a.Point) error { return p.Proceed() }
 func Run() {}
+var _ = a.Weave(Run, a.WithAspect(a.Func(trim), a.Func(trim)))
 `)
 	got, err := Bindings(dir, nil)
-	if err == nil || !strings.Contains(err.Error(), "duplicate advice") || len(got) != 0 {
+	if err == nil || !strings.Contains(err.Error(), "duplicate aspect") || len(got) != 0 {
 		t.Fatalf("expected plan error, got %+v, %v", got, err)
 	}
 }
 
 func TestBindingCgoPosition(t *testing.T) {
+	t.Setenv("GOWORK", "off")
+	t.Setenv("GOPROXY", "off")
 	dir := t.TempDir()
 	cache := t.TempDir()
 	original := filepath.Join(dir, "bridge.go")
-	pkg := listedPackage{
-		Dir: dir, ImportPath: "example.org/bridge",
-		Module: &listedModule{Main: true, Dir: dir}, CgoFiles: []string{"bridge.go"},
-		CompiledGoFiles: []string{filepath.Join(cache, "build-d")},
+	if err := os.WriteFile(original, []byte("package bridge\nimport (\n\t\"context\"\n\t_ \"github.com/hyperf/hf/aop\"\n)\nvar _ context.Context\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	helperExport(t, dir)
+	deps, err := listPackages(dir, nil, ".")
+	if err != nil {
+		t.Fatal(err)
 	}
 	// Simulate a cmd/cgo input to go list -compiled without requiring a C compiler.
 	for _, tc := range []struct {
@@ -109,20 +141,29 @@ func TestBindingCgoPosition(t *testing.T) {
 		{"other-package", filepath.Join(cache, "bridge.go"), false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			pkgs := slices.Clone(deps)
+			compiled := filepath.Join(cache, "build-d")
+			for i := range pkgs {
+				if pkgs[i].Dir == dir {
+					pkgs[i].GoFiles = nil
+					pkgs[i].CgoFiles = []string{"bridge.go"}
+					pkgs[i].CompiledGoFiles = []string{compiled}
+				}
+			}
 			generated := "// Code generated by cmd/cgo; DO NOT EDIT.\n\n//line " + tc.origin + ":1:1\n" +
-				"package bridge\n\nfunc log() {}\n//hyperf:before log\nfunc Read() {}\n"
-			if err := os.WriteFile(pkg.CompiledGoFiles[0], []byte(generated), 0600); err != nil {
+				"package bridge\n\nimport (\n\t\"context\"\n\ta \"github.com/hyperf/hf/aop\"\n)\nfunc log(_ context.Context, p a.Point) error { return p.Proceed() }\nfunc Read() {}\nvar _ = a.Weave(Read, a.WithAspect(a.Func(log)))\n"
+			if err := os.WriteFile(compiled, []byte(generated), 0600); err != nil {
 				t.Fatal(err)
 			}
-			plans, err := plansFor(dir, nil, []listedPackage{pkg})
+			plans, err := plansFor(dir, nil, pkgs)
 			if err != nil || len(plans) != 1 {
 				t.Fatalf("plans: %d, %v", len(plans), err)
 			}
 			p := plans[0]
 			pos, err := p.bindingPosition(p.targets[0].hooks[0].pos)
 			if tc.ok {
-				if err != nil || pos.Filename != original || pos.Line != 4 {
-					t.Fatalf("expected bridge.go:4, got %v, %v", pos, err)
+				if err != nil || pos.Filename != original || pos.Line != 9 {
+					t.Fatalf("expected bridge.go:9, got %v, %v", pos, err)
 				}
 			} else if err == nil || strings.Contains(err.Error(), cache) {
 				t.Fatalf("expected unmappable binding without a cache path, got %v, %v", pos, err)

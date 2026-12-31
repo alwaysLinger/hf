@@ -111,8 +111,8 @@
   },
   "topics": [
     "core/aop",
-    "core/aop-examples",
     "core/aop-migration",
+    "core/aspect",
     "core/collection",
     "core/components",
     "core/config",

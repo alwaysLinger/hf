@@ -6,42 +6,50 @@ import (
 	"go/constant"
 	"go/token"
 	"go/types"
+	"iter"
+	"slices"
 )
 
-// provider captures a non-function-symbol expression passed to WithFunc or
-// WithMetaFunc so emit can hoist it once in its declaring file without losing
-// file-local imports or duplicating package initialization side effects.
+// Hoist an expression in its original file, immediately before the marker.
+// This keeps its imports, evaluation order and instance shared across Match.
 type provider struct {
-	owner *types.Package
-	file  *source
-	call  *ast.CallExpr
-	spec  *ast.ValueSpec
-	expr  ast.Expr
-	name  string
+	file     *source
+	spec     *ast.ValueSpec
+	expr     ast.Expr
+	replace  *ast.Expr
+	name     string
+	kind     string
+	nullable bool
 }
 
-// Recognize the runtime package's actual symbols, not user-defined functions
-// with the same spelling. Every marker must be part of a static declaration.
+type declaration struct {
+	*unit
+	file                         *source
+	spec                         *ast.ValueSpec
+	used                         map[*ast.Ident]bool
+	hooks                        []hook
+	annotations                  []*annotation
+	priority                     int
+	explicit                     bool
+	requireContext, requireError bool
+}
+
 func (u *unit) marker(id *ast.Ident) string {
 	fn, ok := u.info.Uses[id].(*types.Func)
 	if !ok || fn.Pkg() == nil || fn.Pkg().Path() != RuntimePath {
 		return ""
 	}
 	switch fn.Name() {
-	case "Require", "Annotate", "Tag", "Bind", "BindWithContext", "Match", "Exclude", "Before", "Around", "With", "WithFunc", "WithMetaFunc":
+	case "Require", "Weave", "OnAnnotation", "Match", "Exclude", "WithAspect", "WithPriority", "WithRequireContext", "WithRequireError", "WithAnnotation":
 		return fn.Name()
 	}
 	return ""
 }
 
-func (u *unit) declarations(all []*target, targets map[types.Object]*target) error {
-	used := map[*ast.Ident]bool{}
-	u.required = map[*ast.ValueSpec]*ast.CallExpr{}
-	if err := u.definitions(used); err != nil {
-		return err
-	}
-	for _, file := range u.files {
-		for _, decl := range file.syntax.Decls {
+// Both the import scan and the type checker look for package-level var _ = f(...).
+func bindingCalls(file *ast.File) iter.Seq2[*ast.ValueSpec, *ast.CallExpr] {
+	return func(yield func(*ast.ValueSpec, *ast.CallExpr) bool) {
+		for _, decl := range file.Decls {
 			gen, ok := decl.(*ast.GenDecl)
 			if !ok || gen.Tok != token.VAR {
 				continue
@@ -55,208 +63,195 @@ func (u *unit) declarations(all []*target, targets map[types.Object]*target) err
 				if !ok {
 					continue
 				}
-				id := callee(call.Fun)
-				bindKind := u.marker(id)
-				required := bindKind == "Require"
-				if required {
-					used[id] = true
-					inner, ok := ast.Unparen(call.Args[0]).(*ast.CallExpr)
-					if !ok || (u.marker(callee(inner.Fun)) != "Bind" && u.marker(callee(inner.Fun)) != "BindWithContext") {
-						return u.errorf(id.Pos(), "Require needs a direct Bind or BindWithContext")
-					}
-					u.required[spec] = inner
-					call = inner
-					id = callee(call.Fun)
-					bindKind = u.marker(id)
-				}
-				if bindKind != "Bind" && bindKind != "BindWithContext" {
-					continue
-				}
-				used[id] = true
-				if len(call.Args) < 2 || call.Ellipsis.IsValid() {
-					return u.errorf(id.Pos(), "%s needs at least one static hook", bindKind)
-				}
-				selected, err := u.selectTargets(call.Args[0], used, all, targets)
-				if err != nil {
-					return err
-				}
-				requireCtx := bindKind == "BindWithContext"
-				for _, expr := range call.Args[1:] {
-					a, err := u.attachment(file, spec, expr, used)
-					if err != nil {
-						return err
-					}
-					if a != nil {
-						if required && a.spec == nil {
-							return u.errorf(id.Pos(), "Require accepts advice only; declare Tag separately")
-						}
-
-						for _, s := range selected {
-							entry := *a
-							entry.required = required
-							entry.patterns = s.patterns
-							entry.excluded = s.excluded
-							entry.requireContext = requireCtx
-							s.target.annotations = append(s.target.annotations, &entry)
-						}
-						continue
-					}
-					h, err := u.hookExpr(file, expr, used)
-					if err != nil {
-						return u.errorf(expr.Pos(), "%v", err)
-					}
-					for _, opt := range h.options {
-						if opt.prov != nil {
-							opt.prov.spec = spec
-						}
-					}
-					h.spec = spec
-					h.requireContext = requireCtx
-					for _, s := range selected {
-						entry := h
-						entry.patterns = s.patterns
-						entry.excluded = s.excluded
-						s.target.hooks = append(s.target.hooks, entry)
-					}
+				if !yield(spec, call) {
+					return
 				}
 			}
 		}
-		for n := range ast.Preorder(file.syntax) {
-			if id, ok := n.(*ast.Ident); ok && !used[id] {
-				if obj, ok := u.info.Uses[id].(*types.Var); ok && named(obj.Type(), RuntimePath, "AnnotationSpec") {
-					return u.errorf(id.Pos(), "annotation specs are read-only and must be used directly in Bind")
-				}
+	}
+}
+
+func (u *unit) declarations(all []*target) error {
+	u.required = make(map[*ast.ValueSpec][]*ast.CallExpr)
+	u.providers = nil
+	u.listeners = nil
+	for _, file := range u.files {
+		used := make(map[*ast.Ident]bool)
+		for spec, call := range bindingCalls(file.syntax) {
+			if u.dependency && u.marker(callee(call.Fun)) != "OnAnnotation" {
+				continue
 			}
-			if id, ok := n.(*ast.Ident); ok && !used[id] && u.marker(id) != "" {
-				return u.errorf(id.Pos(), "use %s in a package-level var _ = aop.Bind(...) declaration", id)
+			if err := u.parseBinding(file, spec, call, used, all); err != nil {
+				return err
+			}
+		}
+		for n := range ast.Preorder(file.syntax) {
+			if id, ok := n.(*ast.Ident); ok && !used[id] && u.marker(id) != "" && (!u.dependency || u.marker(id) == "OnAnnotation") {
+				return u.errorf(id.Pos(), "use %s directly in a package-level var _ = aop.Weave(...) or aop.OnAnnotation declaration", id)
 			}
 		}
 	}
 	return nil
 }
 
-func (u *unit) selectTargets(expr ast.Expr, used map[*ast.Ident]bool, all []*target, targets map[types.Object]*target) ([]selection, error) {
-	arg := ast.Unparen(expr)
-	if call, ok := arg.(*ast.CallExpr); ok && u.marker(callee(call.Fun)) == "Exclude" {
-		sel, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
-		if !ok {
-			return nil, u.errorf(call.Pos(), "Exclude requires Match")
-		}
-		base, ok := ast.Unparen(sel.X).(*ast.CallExpr)
-		if !ok || u.marker(callee(base.Fun)) != "Match" {
-			return nil, u.errorf(call.Pos(), "Exclude requires Match")
-		}
-		used[sel.Sel] = true
-		used[callee(base.Fun)] = true
-		selected, err := u.match(base, all)
-		if err != nil {
-			return nil, err
-		}
-		var subset []*target
-		for _, s := range selected {
-			subset = append(subset, s.target)
-		}
-		excluded, err := u.match(call, subset)
-		if err != nil {
-			return nil, err
-		}
-		skip := map[*target]bool{}
-		var names []string
-		for _, s := range excluded {
-			skip[s.target] = true
-			names = append(names, s.target.name())
-		}
-		keep := selected[:0]
-		for _, s := range selected {
-			if !skip[s.target] {
-				s.excluded = names
-				keep = append(keep, s)
-			}
-		}
-		if len(keep) == 0 {
-			return nil, u.errorf(call.Pos(), "Exclude removes all targets")
-		}
-		return keep, nil
-	}
-	if call, ok := arg.(*ast.CallExpr); ok && u.marker(callee(call.Fun)) == "Match" {
-		used[callee(call.Fun)] = true
-		return u.match(call, all)
-	}
-	t := targets[u.function(arg, true)]
-	if t == nil {
-		return nil, u.errorf(arg.Pos(), "Bind target must be a local function or method expression, or Match(...)")
-	}
-	return []selection{{target: t}}, nil
-}
-
-// Peel only direct calls on a Hook. Stored values and method expressions
-// do not describe a static binding at the declaration site.
-func (u *unit) hookExpr(file *source, expr ast.Expr, used map[*ast.Ident]bool) (hook, error) {
-	call, ok := ast.Unparen(expr).(*ast.CallExpr)
-	if !ok {
-		return hook{}, fmt.Errorf("expected Before or Around")
-	}
+func (u *unit) parseBinding(file *source, spec *ast.ValueSpec, call *ast.CallExpr, used map[*ast.Ident]bool, all []*target) error {
 	id := callee(call.Fun)
-	marker := u.marker(id)
+	if u.marker(id) != "Require" {
+		d := declaration{unit: u, file: file, spec: spec, used: used}
+		return d.parse(call, false, all)
+	}
 	used[id] = true
-	if marker != "With" && marker != "WithFunc" && marker != "WithMetaFunc" {
-		return u.nativeHook(call, marker)
+	if call.Ellipsis.IsValid() {
+		return u.errorf(id.Pos(), "write Require arguments directly without slice expansion")
 	}
-	target, explicitTypeArg := unwrapInstantiation(call.Fun)
-	sel, ok := target.(*ast.SelectorExpr)
-	if !ok || len(call.Args) != 2 || u.info.Selections[sel] == nil || u.info.Selections[sel].Kind() != types.MethodVal {
-		return hook{}, fmt.Errorf("use %s directly on a hook", marker)
+	if len(call.Args) == 0 {
+		return u.errorf(id.Pos(), "Require needs at least one direct aop.Weave call")
 	}
-	h, err := u.hookExpr(file, sel.X, used)
-	if err != nil {
-		return h, err
-	}
-	key := u.info.Types[call.Args[0]].Value
-	if key == nil {
-		return h, fmt.Errorf("%s needs a constant option name", marker)
-	}
-	name := constant.StringVal(key)
-	var o option
-	switch marker {
-	case "With":
-		o, err = u.constantOption(name, call.Args[1], explicitTypeArg)
-	case "WithFunc":
-		o, err = u.funcOption(file, call, name, false)
-	case "WithMetaFunc":
-		o, err = u.funcOption(file, call, name, true)
-	}
-	if err != nil {
-		return h, err
-	}
-	err = h.addOption(o)
-	return h, err
-}
-
-func (u *unit) constantOption(name string, arg ast.Expr, explicitTypeArg bool) (option, error) {
-	v := u.info.Types[arg]
-	if v.Value == nil {
-		return option{}, fmt.Errorf("With needs a constant value for %q", name)
-	}
-	// Inferred With[T] / With(any) defaults untyped constants. Recover the
-	// untyped constant type while keeping the target-sized value, unless the
-	// caller explicitly pinned T via With[T](...).
-	if !explicitTypeArg {
-		info := types.Info{Types: map[ast.Expr]types.TypeAndValue{}}
-		if err := types.CheckExpr(u.fset, u.pkg, arg.Pos(), arg, &info); err == nil {
-			raw := info.Types[arg]
-			v.Type = raw.Type
-			// Avoid double rounding a precise untyped float via float64. Only
-			// use this precision when it agrees with the target computation.
-			if raw.Type == types.Typ[types.UntypedFloat] {
-				a, _ := constant.Float64Val(raw.Value)
-				b, _ := constant.Float64Val(v.Value)
-				if a == b {
-					v.Value = raw.Value
-				}
-			}
+	inners := make([]*ast.CallExpr, 0, len(call.Args))
+	for _, arg := range call.Args {
+		inner, ok := ast.Unparen(arg).(*ast.CallExpr)
+		if !ok || u.marker(callee(inner.Fun)) != "Weave" {
+			return u.errorf(id.Pos(), "Require needs a direct aop.Weave call")
+		}
+		inners = append(inners, inner)
+		d := declaration{unit: u, file: file, spec: spec, used: used}
+		if err := d.parse(inner, true, all); err != nil {
+			return err
 		}
 	}
-	return option{name: name, kind: optConst, value: v.Value, typ: v.Type}, nil
+	u.required[spec] = inners
+	return nil
+}
+
+func (d *declaration) parse(call *ast.CallExpr, required bool, all []*target) error {
+	id := callee(call.Fun)
+	kind := d.marker(id)
+	if kind != "Weave" && kind != "OnAnnotation" {
+		return nil
+	}
+	d.used[id] = true
+	if call.Ellipsis.IsValid() {
+		return d.errorf(id.Pos(), "write With* options directly without slice expansion")
+	}
+	listener := kind == "OnAnnotation"
+	if listener {
+		if err := d.addAspect(&call.Args[0]); err != nil {
+			return err
+		}
+	}
+	for _, arg := range call.Args[1:] {
+		if err := d.option(arg, listener); err != nil {
+			return err
+		}
+	}
+	if len(d.hooks) == 0 && (d.explicit || len(d.annotations) == 0) {
+		return d.errorf(id.Pos(), "Weave needs WithAspect or WithAnnotation; WithPriority requires WithAspect")
+	}
+	for i := range d.hooks {
+		h := &d.hooks[i]
+		if !listener {
+			h.spec = d.spec
+		}
+		h.priority, h.explicit = d.priority, d.explicit
+		h.requireContext = h.requireContext || d.requireContext
+		h.requireError = h.requireError || d.requireError
+	}
+	if listener {
+		return d.register(id)
+	}
+	selected, err := d.selectTargets(call.Args[0], d.used, all)
+	if err != nil {
+		return err
+	}
+	for _, s := range selected {
+		t := s.target
+		if s.ambiguous.IsValid() {
+			return d.errorf(s.ambiguous, "cannot determine whether %s at %s implements aop.Aspect; exclude it or choose an exact instance", t.name(), d.at(t.decl.Pos()))
+		}
+		if err := checkSignature(t.original, d.requireContext, d.requireError); err != nil {
+			return d.errorf(id.Pos(), "%s at %s %v", t.name(), d.at(t.decl.Pos()), err)
+		}
+		for _, h := range d.hooks {
+			h.patterns, h.excluded = s.patterns, s.excluded
+			t.hooks = append(t.hooks, h)
+		}
+		for _, a := range d.annotations {
+			entry := *a
+			entry.batch = len(s.patterns) > 0
+			entry.exact = len(t.typeArgs) > 0
+			entry.required = required
+			t.annotations = append(t.annotations, &entry)
+		}
+		if required && len(d.hooks) == 0 {
+			t.guards = append(t.guards, guard{id.Pos(), d.annotations})
+		}
+	}
+	return nil
+}
+
+func (d *declaration) option(expr ast.Expr, listener bool) error {
+	c, ok := ast.Unparen(expr).(*ast.CallExpr)
+	if !ok || c.Ellipsis.IsValid() {
+		return d.errorf(expr.Pos(), "write With* options directly without slice expansion")
+	}
+	id := callee(c.Fun)
+	name := d.marker(id)
+	d.used[id] = true
+	switch name {
+	case "WithAspect", "WithAnnotation":
+		if name == "WithAnnotation" && listener {
+			return d.errorf(id.Pos(), "OnAnnotation cannot attach annotations")
+		}
+		if len(c.Args) == 0 {
+			return d.errorf(id.Pos(), "%s requires at least one argument", name)
+		}
+		for i := range c.Args {
+			if name == "WithAspect" {
+				if err := d.addAspect(&c.Args[i]); err != nil {
+					return err
+				}
+			} else if err := d.addAnnotation(&c.Args[i]); err != nil {
+				return err
+			}
+		}
+	case "WithPriority":
+		if d.explicit {
+			return d.errorf(id.Pos(), "use at most one WithPriority per declaration")
+		}
+		v := d.info.Types[c.Args[0]].Value
+		if v == nil {
+			return d.errorf(id.Pos(), "WithPriority requires an integer constant")
+		}
+		n, _ := constant.Int64Val(constant.ToInt(v)) // go/types has checked assignability to int.
+		d.priority, d.explicit = int(n), true
+	case "WithRequireContext":
+		d.requireContext = true
+	case "WithRequireError":
+		d.requireError = true
+	default:
+		return d.errorf(expr.Pos(), "write a direct aop.With* option")
+	}
+	return nil
+}
+
+func checkSignature(sig *types.Signature, requireContext, requireError bool) error {
+	if requireContext && !hasContext(sig) {
+		return fmt.Errorf("requires first parameter to be context.Context")
+	}
+	if requireError && !hasError(sig) {
+		return fmt.Errorf("requires last result to be error")
+	}
+	return nil
+}
+
+func (d *declaration) hoist(arg *ast.Expr, kind string) *provider {
+	p := &provider{file: d.file, spec: d.spec, expr: *arg, replace: arg, kind: kind}
+	switch d.info.TypeOf(*arg).Underlying().(type) {
+	case *types.Signature, *types.Pointer, *types.Map, *types.Slice, *types.Chan:
+		p.nullable = true
+	}
+	d.providers = append(d.providers, p)
+	return p
 }
 
 func (u *unit) isNilExpr(expr ast.Expr) bool {
@@ -264,107 +259,101 @@ func (u *unit) isNilExpr(expr ast.Expr) bool {
 	if u.info.Types[expr].IsNil() {
 		return true
 	}
-	if call, ok := expr.(*ast.CallExpr); ok && len(call.Args) == 1 && u.info.Types[call.Fun].IsType() {
-		return u.isNilExpr(call.Args[0])
-	}
-	return false
+	c, ok := expr.(*ast.CallExpr)
+	return ok && len(c.Args) == 1 && u.info.Types[c.Fun].IsType() && u.isNilExpr(c.Args[0])
 }
 
-func (u *unit) funcOption(file *source, call *ast.CallExpr, name string, withMeta bool) (option, error) {
-	arg := call.Args[1]
-	label, want, kind := "WithFunc", "func() T", optFunc
-	if withMeta {
-		label, want, kind = "WithMetaFunc", "func(aop.Meta) T", optMetaFunc
-	}
-	if u.isNilExpr(arg) {
-		return option{}, fmt.Errorf("%s for %q requires a non-nil %s", label, name, want)
-	}
-	tv := u.info.Types[arg]
-	sig, ok := tv.Type.Underlying().(*types.Signature)
-	validParams := ok && ((!withMeta && sig.Params().Len() == 0) ||
-		(withMeta && sig.Params().Len() == 1 && named(sig.Params().At(0).Type(), RuntimePath, "Meta")))
-	if !validParams || sig.TypeParams().Len() != 0 || sig.Variadic() || sig.Results().Len() != 1 {
-		return option{}, fmt.Errorf("%s for %q requires %s, got %s", label, name, want, tv.Type)
-	}
-	o := option{
-		name:   name,
-		kind:   kind,
-		typ:    tv.Type,
-		result: sig.Results().At(0).Type(),
-	}
-	if fn := u.function(arg, false); fn != nil && fn.Signature().Recv() == nil {
-		o.original = &provider{file: file, call: call, expr: arg}
-		o.fn = fn
-		if inst := u.info.Instances[callee(arg)].TypeArgs; inst != nil {
-			for t := range inst.Types() {
-				o.typeArgs = append(o.typeArgs, t)
-			}
+func (d *declaration) addAspect(arg *ast.Expr) error {
+	expr := ast.Unparen(*arg)
+	typ := d.info.TypeOf(expr)
+	h := hook{pos: expr.Pos()}
+	if named(typ, RuntimePath, "Func") {
+		call, ok := expr.(*ast.CallExpr)
+		if !ok || !d.info.Types[call.Fun].IsType() || len(call.Args) != 1 {
+			return d.errorf(expr.Pos(), "use aop.Func with a named function")
 		}
-		return o, nil
+		id := callee(call.Args[0])
+		fn, ok := d.info.Uses[id].(*types.Func)
+		if !ok || fn.Signature().Recv() != nil {
+			return d.errorf(expr.Pos(), "aop.Func requires a named function, optionally instantiated")
+		}
+		h.fn = fn
+		h.typeArgs = slices.Collect(d.info.Instances[id].TypeArgs.Types())
+		h.name = fn.Name()
+		if fn.Pkg() != d.pkg {
+			h.name = fn.Pkg().Name() + "." + h.name
+		}
+		h.symbol = fn
+	} else {
+		if _, ok := typ.Underlying().(*types.Signature); ok {
+			return d.errorf(expr.Pos(), "use aop.Func with a named function instead of a function value")
+		}
+		fn, path, _ := types.LookupFieldOrMethod(typ, false, d.pkg, "Process")
+		method, ok := fn.(*types.Func)
+		_, iface := typ.Underlying().(*types.Interface)
+		if !ok || iface || d.isNilExpr(expr) || !concreteProcess(method) {
+			return d.errorf(expr.Pos(), "use a concrete aspect with a directly declared Process method or aop.Func(Trace)")
+		}
+		switch x := expr.(type) {
+		case *ast.Ident, *ast.SelectorExpr:
+			v, ok := d.info.Uses[callee(expr)].(*types.Var)
+			if !ok || v.Pkg() == nil || v.Parent() != v.Pkg().Scope() {
+				return d.errorf(expr.Pos(), "use a package-level concrete aspect variable")
+			}
+			h.symbol = v
+		case *ast.UnaryExpr:
+			if _, ok := ast.Unparen(x.X).(*ast.CompositeLit); !ok || x.Op != token.AND {
+				return d.errorf(expr.Pos(), "use a pointer literal such as &Policy{}")
+			}
+		case *ast.CallExpr, *ast.CompositeLit:
+		default:
+			return d.errorf(expr.Pos(), "use a concrete literal, constructor or package variable")
+		}
+		h.fn = method.Origin()
+		h.typeArgs = receiverArgs(method.Signature())
+		h.name = types.TypeString(typ, types.RelativeTo(d.pkg))
+		h.value = d.hoist(arg, "aspect")
+		h.requirements(typ, path)
 	}
-	o.prov = &provider{file: file, call: call, expr: arg}
-	return o, nil
+	d.hooks = append(d.hooks, h)
+	return nil
 }
 
-// Do not evaluate expressions. In particular, a bound method captures a
-// receiver at initialization, which is unrelated to the invocation receiver.
-func (u *unit) function(expr ast.Expr, method bool) *types.Func {
-	var id *ast.Ident
-	switch x := ast.Unparen(expr).(type) {
-	case *ast.Ident:
-		id = x
-	case *ast.SelectorExpr:
-		if sel := u.info.Selections[x]; sel != nil {
-			if !method || sel.Kind() != types.MethodExpr || len(sel.Index()) != 1 {
-				return nil
-			}
-		}
-		id = x.Sel
+// Promoted concrete methods still have an analyzable implementation.
+// An embedded interface or aop.Func would dispatch through a runtime value.
+func concreteProcess(method *types.Func) bool {
+	sig := method.Signature()
+	if !pointAdvice(sig) || sig.Recv() == nil {
+		return false
 	}
-	fn, _ := u.info.Uses[id].(*types.Func)
-	return fn
+	recv := sig.Recv().Type()
+	return !types.IsInterface(recv) && !named(recv, RuntimePath, "Func")
 }
 
-func (u *unit) nativeHook(call *ast.CallExpr, marker string) (hook, error) {
-	h := hook{pos: call.Pos()}
-	args := call.Args
-	switch marker {
-	case "Before", "Around":
-		h.kind = "before"
-		if marker == "Around" {
-			h.kind = "aspect"
-		}
-		h.fn = u.function(args[0], false)
-		if h.fn == nil || h.fn.Signature().Recv() != nil {
-			return h, fmt.Errorf("%s requires a package function", marker)
-		}
-		h.name = h.fn.Name()
-		if h.fn.Pkg() != u.pkg {
-			qualifier := h.fn.Pkg().Name()
-			if sel, ok := ast.Unparen(args[0]).(*ast.SelectorExpr); ok {
-				if alias, ok := ast.Unparen(sel.X).(*ast.Ident); ok {
-					qualifier = alias.Name
-				}
-			}
-			h.name = qualifier + "." + h.name
-		}
-		args = args[1:]
-	default:
-		return h, fmt.Errorf("expected Before or Around")
+// Follow embedded pointers only on the selection path to Process.
+// Markers themselves must always be embedded by value.
+func (h *hook) requirements(t types.Type, path []int) {
+	if ptr, ok := types.Unalias(t).(*types.Pointer); ok && len(path) != 0 {
+		t = ptr.Elem()
 	}
-	if len(args) > 1 || call.Ellipsis.IsValid() {
-		return h, fmt.Errorf("expected at most one constant priority")
+	st, ok := t.Underlying().(*types.Struct)
+	if !ok {
+		return
 	}
-	if len(args) == 1 {
-		value := u.info.Types[args[0]].Value
-		if value == nil {
-			return h, fmt.Errorf("expected a constant priority")
+	for i := range st.NumFields() {
+		f := st.Field(i)
+		if !f.Embedded() {
+			continue
 		}
-		n, ok := constant.Int64Val(constant.ToInt(value))
-		if !ok || int64(int(n)) != n {
-			return h, fmt.Errorf("priority out of range")
+		switch {
+		case named(f.Type(), RuntimePath, "RequireContext"):
+			h.requireContext = true
+		case named(f.Type(), RuntimePath, "RequireError"):
+			h.requireError = true
+		case len(path) > 1 && i == path[0]:
+			h.requirements(f.Type(), path[1:])
+		default:
+			h.requirements(f.Type(), nil)
 		}
-		h.priority = int(n)
 	}
-	return h, nil
 }
