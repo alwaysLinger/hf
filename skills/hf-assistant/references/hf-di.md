@@ -14,6 +14,8 @@ Resolve ambiguous HF dependency injection and scope factories.
 
 区分配置合并和服务注册。`github.com/hyperf/hf/config/provider` 的 `provider.Assemble` 接收配置数据，`di.Provider` 注册服务。两者同用时可将配置包导入为 `configprovider`，不要把 PHP 的 `dependencies` 放进启动配置。
 
+多个模块借用同一连接池时，将工厂放入共享应用模块。分别生成单模块与联合应用，用 `hf explain` 查每条路由的构造来源，并在 `wired/manifest.json` 的 `construction` 中核对同一工厂只出现一次。再验证中途失败和重复关闭时的实际释放顺序。
+
 ## 核验
 
 在目标版本运行 `go doc github.com/hyperf/hf/di.Scoped`，核对 Get 接收的上下文类型与首次构造的缓存边界。

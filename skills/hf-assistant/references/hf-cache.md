@@ -12,6 +12,8 @@ Prevent stale HF cache fills and replay durable model invalidations.
 
 积压量大时，对照 `WithInvalidations` 查询的实际计划，再决定是否用 `q.CacheKeyIndexMigration(version, schema)` 追加非唯一索引。用新版本保留建表历史，MySQL 传空模式名，PostgreSQL 传实际模式名。预留锁等待和磁盘预算，回退只移除新增索引。
 
+新建项目用 `--with cache-store` 可直接注入 `*cache.Store`。在隔离 Redis 上用唯一前缀验证写入、命中、删除和未命中。用 `go list -deps .` 核对不含商品示例、ORM 和 MySQL 驱动。需要商品示例再选 `cache`。
+
 ## 核验
 
 在目标版本运行 `go doc github.com/hyperf/hf/cache.Store.Remember`，检查加载回调如何接收取消和报告失败。

@@ -83,6 +83,7 @@ if [[ $suite == all || $suite == core ]];then
   bash .github/checks/messaging/redis-boundaries.sh core
   go vet ./...
   python3 .github/checks/core/race.py core ./...
+  bash .github/checks/core/dependencies.sh mutations
   go run ./cmd/hf check .
   tmp=$(mktemp -d)
   trap 'rm -rf -- "$tmp"' EXIT
@@ -99,6 +100,7 @@ if [[ $suite == all || $suite == core ]];then
     grep -q '^--- PASS: TestCallScopes (' "$tmp/scopes.log"
   )
   bash .github/checks/cli/check-consumer.sh
+  bash .github/checks/application/shop.sh
   (
    go run ./internal/apicheck -check internal/apicheck/testdata/api.txt
    python3 .github/checks/cli/check-licenses.py --check --hf "$tmp/hf"

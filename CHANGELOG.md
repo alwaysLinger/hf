@@ -4,6 +4,7 @@
 
 以下功能需要使用当前主线源码，未包含在 `v0.1.0-beta.1` 候选包内。
 
+- 新建项目时可[单独选择](https://github.com/hyperf/hf-docs/blob/main/quick-start/cli.md#选择应用骨架) Redis 缓存（`cache-store`）、任务注册表（`queue-core`）、Redis Streams（`queue-redis`）和本地调度（`schedule-local`）。保留原有预设与组合。框架商店示例中的商品和订单从 `modules/shopresources` 共享数据库与 Redis 客户端。单独复制业务模块时请一并保留这个资源模块。HF Skills 1.2.58 同步更新。
 - 修复同一文件末尾的带类型 `aop.Require` 可能让其他绑定在初始化时 panic 的问题。`hf go test` 按实际测试依赖处理覆盖率和显式文件。编译器会检查跨包延迟调用、泛型实例和生效的注解监听器。请将已织入的同包辅助函数改为接收普通值。为 `Remember` 或内部 `fill` 织入切面后，加载函数也不能捕获 `Point`。详见[使用限制](https://github.com/hyperf/hf-docs/blob/main/core/aop.md#132-完整限制清单)。HF Skills 1.2.57 同步更新。
 - **破坏性变更**　`hf upgrade --plan` 及组件预览只识别 `github.com/hyperf/hf`，JSON 不再返回 `data.framework.legacy`。织入文件头改用 `hf weaving`。升级后若提示无法识别已有包装，请[核对并备份后重新生成](https://github.com/hyperf/hf-docs/blob/main/core/aspect.md#升级后重新生成包装文件)。Sentry 客户端标识更新为 `hf/1`。HF Skills 1.2.56 同步更新。
 - **编译期 AOP 破坏性变更**　用 [`aop.Weave`、`aop.WithAspect` 与 `aop.Require(rules...)`](https://github.com/hyperf/hf-docs/blob/main/core/aop.md) 统一声明切面与注解。所有切面统一实现 `Process(ctx, p)`，支持串行重试、泛型函数/方法实例、跨包 `OnAnnotation` 监听、快路径 0 分配与按层自动降档及 `.hf/aop` 外部包织入。升级时同步更新 HF CLI 与运行时，`aop.SetResult(p, index, value)` 保留下标在前的顺序，写首项用 `aop.SetValue(p, value)`，两者均无返回值。模块与显式工作区的绑定目录冲突时拒绝构建，外部绑定只织入应用指定的规则。旧指令和无法确认同步执行的 `Point` 闭包会在编译期报错。详见[迁移指南](https://github.com/hyperf/hf-docs/blob/main/core/aop-migration.md)。旧运行时与新 CLI 混用时会提示迁移绑定。跨包延迟调用在增量构建时重新校验，cgo 和覆盖率构建按原始模块区分依赖。HF Skills 1.2.54 同步更新。

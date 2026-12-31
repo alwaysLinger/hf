@@ -1,11 +1,17 @@
 #!/usr/bin/env bash
-# Rehearse generated applications with today's CLI and a reviewed pre-hftest
+# Rehearse generated applications with today's CLI and a reviewed earlier
 # checkout. Both modules may have the same VERSION. Nothing is published.
 set -euo pipefail
 cd -P "$(dirname "$0")/../../.."
-baseline=10de0a0dfe7514deb86b77adf61aee9f32fefea8
-if [[ $# != 1 || ${1:-} != /* || $(git -C "$1" --no-replace-objects rev-parse HEAD) != "$baseline" ]]; then
-    echo "usage: bash .github/checks/cli/check-app-compat.sh /absolute/checkout/at/$baseline" >&2
+legacy=10de0a0dfe7514deb86b77adf61aee9f32fefea8
+starter=8e0379e425c1a411c53c6b993849e15177df5672
+if [[ $# != 1 || ${1:-} != /* ]]; then
+    echo "usage: bash .github/checks/cli/check-app-compat.sh /absolute/checkout" >&2
+    exit 2
+fi
+baseline=$(git -C "$1" --no-replace-objects rev-parse HEAD)
+if [[ "$baseline" != "$legacy" && "$baseline" != "$starter" ]]; then
+    echo "expected reviewed checkout $legacy or $starter" >&2
     exit 2
 fi
 export GOWORK=off GOTOOLCHAIN=local GOFLAGS= GORACE=atexit_sleep_ms=0
@@ -24,6 +30,47 @@ go version
 go build -mod=readonly -o "$hf" ./cmd/hf
 go build -mod=readonly -o "$work/stage" ./internal/modproxy
 downloads=$(go env GOMODCACHE)/cache/download
+
+(cd "$work/baseline" && go build -mod=readonly -o "$work/previous-hf" ./cmd/hf)
+
+# Keep the pre-hftest rejection below. For the newer baseline check old
+# sources first, then upgrade only the runtime, never the user's templates.
+if [[ "$baseline" == "$starter" ]]; then
+    version=$(cat VERSION)
+    "$work/stage" "$root" "$work/proxy" "$version"
+    for preset in default minimal orders service cache queue schedule; do
+        case $preset in
+            default) flags=() ;;
+            minimal|orders|service) flags=(--preset "$preset") ;;
+            *) flags=(--with "$preset") ;;
+        esac
+        "$work/previous-hf" new "${flags[@]}" "$work/$preset" example.org/shop
+        (
+            cd "$work/$preset"
+            "$hf" check .
+            "$hf" upgrade --plan .
+            go build -mod=readonly -o "$work/old" .
+            export GOMODCACHE="$work/upgrade-cache" GONOSUMDB="$module"
+            export GOPROXY="file://$work/proxy,file://$downloads"
+            mv framework "$work/$preset-backup"
+            go mod edit -dropreplace="$module" -require="$module@$version"
+            go mod download "$module"
+            "$hf" generate .
+            "$hf" check .
+            [[ $(go list -m -f '{{if not .Replace}}{{.Version}}{{end}}' "$module") == "$version" ]]
+            go test -race -mod=readonly -count=1 ./...
+            go build -mod=readonly -o "$work/new" .
+            case $preset in
+                default|orders) command=(notify 42) ;;
+                *) command=(app info) ;;
+            esac
+            HF_ORDER_DIR="$work/before" "$work/old" "${command[@]}" > "$work/result"
+            HF_ORDER_DIR="$work/after" "$work/new" "${command[@]}" | cmp - "$work/result"
+            echo "PASS upgraded $preset"
+        )
+    done
+    exit 0
+fi
 
 # Run a generated application with a test-only consumer. On the older module
 # only the original starter tests must be present and runnable.
@@ -186,7 +233,6 @@ CHECK
     echo "PASS $name $module@$version from isolated proxy"
 )
 check_pin current "$root"
-(cd "$work/baseline" && go build -mod=readonly -o "$work/previous-hf" ./cmd/hf)
 check_pin previous "$work/baseline"
 
 # Run today's CLI against the same limited surface after moving only the

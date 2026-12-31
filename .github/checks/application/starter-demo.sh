@@ -6,6 +6,7 @@ export GOWORK=off GOTOOLCHAIN=local GORACE=atexit_sleep_ms=0
 unset HF_ENV HF_CONFIG_DIR HF_HTTP_ADDR HF_HTTP_MAX_JSON_BYTES HF_SHUTDOWN_GRACE
 for name in ${!HF_CFG__@}; do unset "$name"; done
 go version
+python3 -B .github/checks/application/starter-options.py
 unset HF_API_READER HF_API_WRITER
 work=$(mktemp -d)
 trap 'chmod -R u+w "$work"; rm -rf -- "$work"' EXIT
@@ -91,10 +92,10 @@ for selection in rpc,metrics orm cache queue schedule; do
     go run -mod=readonly . app info
   )
 done
-for pair in '--with typo' '--with rpc,rpc' '--preset fake' '--preset orders --with queue' '--require invalid';do
+for pair in '--with typo' '--with queue-core,queue-core' '--with schedule-local,schedule' '--with rpc,rpc' '--preset fake' '--preset orders --with queue' '--require invalid';do
   read -r -a args <<< "$pair"
   if ./hf new "${args[@]}" partial >fail 2>&1;then exit 1;fi
-  [[ ! -e partial ]]
+  [[ ! -e partial && -z $(find . -maxdepth 1 -name ".hf-new-*" -print) ]]
 done
 echo "five component selections built; invalid projects leave no destination"
 
@@ -102,9 +103,12 @@ echo "five component selections built; invalid projects leave no destination"
 # Only synthetic versions of this module bypass public checksum lookup.
 export GOPROXY="file://$work/proxy,file://$(go env GOMODCACHE)/cache/download"
 export GONOSUMDB="$module" GOMODCACHE="$work/pin-cache"
-if ./hf new --json --require v0.0.1 --preset service old-service >fail.json 2>fail; then exit 1; fi
-[[ ! -e old-service ]]
-python3 -c 'import json,sys; error=json.load(sys.stdin)["error"]; assert error["code"]=="framework_incompatible" and "--require" in error["hint"]' <fail.json
+for selection in '--preset service' '--with cache-store' '--with queue-core' '--with queue-redis' '--with schedule-local'; do
+  read -r -a flags <<< "$selection"
+  if ./hf new --json --require v0.0.1 "${flags[@]}" incompatible >fail.json 2>fail; then exit 1; fi
+  [[ ! -e incompatible && -z $(find . -maxdepth 1 -name ".hf-new-*" -print) ]]
+  python3 -c 'import json,sys; error=json.load(sys.stdin)["error"]; assert error["code"]=="framework_incompatible" and "--require" in error["hint"]' <fail.json
+done
 ./hf new --preset service --require "$version" pinned example.org/pinned
 cd pinned
 [[ ! -e framework ]]

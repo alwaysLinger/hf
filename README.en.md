@@ -41,6 +41,8 @@ hf build .
 ./dist/app serve 127.0.0.1:9501
 ~~~
 
+You can [select components](https://github.com/hyperf/hf-docs/blob/main/quick-start/cli.md#选择应用骨架) when you create a project. Run `hf new --with queue-core,schedule-local worker` for a job registry and local scheduling without a Redis server. Choose `cache-store` for a Redis cache or `queue-redis` for Redis Streams.
+
 `hf list` shows the CLI’s own commands. `hf list --app` reads your source code to list application commands. Before you build, try [`hf help --app app info`](https://github.com/hyperf/hf-docs/blob/main/quick-start/cli.md#从源码查询应用命令) in a project subdirectory to see how to use `app info`. After deployment, run [`./dist/app list` and `./dist/app version`](https://github.com/hyperf/hf-docs/blob/main/quick-start/cli.md#部署环境的只读查询) to check the commands and version in the deployed binary.
 
 When the server prints `LISTEN 127.0.0.1:9501`, open another terminal and send a request.

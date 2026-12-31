@@ -1,6 +1,6 @@
 SHELL := /bin/bash
 
-.PHONY: check workspace test verify generate live release-check acceptance preview components components-php orm web web-php jobs jobs-php jobs-live jobs-brokers services services-php services-live services-nacos services-consul observe observe-live config-centers extensions extensions-live extensions-php starter starter-live starter-image contracts contracts-live
+.PHONY: check workspace test verify dependencies generate live release-check acceptance preview components components-php orm web web-php jobs jobs-php jobs-live jobs-brokers services services-php services-live services-nacos services-consul observe observe-live config-centers extensions extensions-live extensions-php starter starter-live starter-image contracts contracts-live
 check:
 	bash .github/checks/core/check.sh
 workspace:
@@ -10,6 +10,8 @@ test:
 	bash .github/checks/core/check.sh adapters
 verify:
 	bash .github/checks/core/check.sh static
+dependencies:
+	bash .github/checks/core/dependencies.sh
 
 .PHONY: history handbook skills skills-orders test-refunds test-outbox test-order-flow test-app-compat
 history:

@@ -18,7 +18,7 @@ permissions:
   contents: read
 
 env:
-  HF_DOCS_SHA: 42180b7e1f9805be17e6534960339d7b0c648ff1
+  HF_DOCS_SHA: 391ae77a349e935ecaf8b36d3f82367d3009238b
 
 concurrency:
   # A later docs-only push must not replace a pending code run for main.
@@ -113,7 +113,10 @@ jobs:
       # adapters suite itself still tests each module with GOWORK=off.
       - name: Check standalone adapters
         if: matrix.suite == 'workspace'
-        run: bash .github/checks/core/check.sh adapters
+        run: |
+          bash .github/checks/core/check.sh adapters
+          # Standalone lab dependencies have now been downloaded.
+          python3 -B .github/checks/core/dependencies.py --json > "$RUNNER_TEMP/hf-dependencies.json"
       - name: require recorded offline tests to stay enabled
         if: matrix.suite == 'core'
         run: python3 .github/checks/skills/check-components.py --check

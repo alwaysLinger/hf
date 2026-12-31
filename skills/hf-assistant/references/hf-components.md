@@ -13,6 +13,8 @@ Install an HF component and publish configuration safely.
 
 组件预览返回 `entry` 变化时，核对改动前后处理函数、依赖工厂、模块与实例生命周期。保持构建标签和工作区一致，再运行真实入口。
 
+区分选项、组件和实际连接。`queue-core` 由模板提供注册表。`queue-redis` 和 `queue` 通过队列组件引入 Redis。显式加选 `redis` 或 `cache-store` 后仍应只看到一个 `components/redis.OpenClient` 构造。
+
 ## 核验
 
 在目标版本运行 `hf help component install`，核实当前工具是否支持预览及其参数位置。

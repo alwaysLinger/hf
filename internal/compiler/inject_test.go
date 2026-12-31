@@ -217,6 +217,12 @@ func TestAssembly(t *testing.T){
 	manifest, code := read("manifest.json"), read("zz_hyperf.gen.go")
 	for _, tc := range []struct{ extra, reason string }{
 		{"\n//hyperf:inject\ntype Loop struct{ Self *Loop `hf:\"inject\"` }", "dependency cycle"},
+		{`
+type Left struct{}
+type Right struct{}
+func NewLeft(r *Right) *Left { return nil }
+func NewRight(l *Left) *Right { return nil }
+`, "dependency cycle example.org/host/modules/host.NewLeft -> example.org/host/modules/host.NewRight -> example.org/host/modules/host.NewLeft"},
 		{"\nfunc NewHandler()*Handler{return nil}", "duplicate binding"},
 		{"\n//hyperf:inject\ntype Unsafe struct{ R *Request `hf:\"inject\"` }", "Unsafe.R: cannot capture scoped"},
 		{"\n//hyperf:inject\ntype Bad struct{ C *int `hf:\"inject\"` }", "Bad.C: missing binding"},

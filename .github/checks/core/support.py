@@ -34,6 +34,15 @@ SUBTESTS = {
 # Additional offline contracts shared by the general and targeted runs.
 # Keep them separate from the release matrix in support.psv.
 BEHAVIOR = {
+    ".:TestM16StarterSelection": "",
+    ".:TestStarterClientComponents": "standalone_cache registry streams local_schedule combined",
+    "cmd/hf:TestPinnedStarterImports": "missing empty test_only provided",
+    ".:TestCoreDependencies": "kernel web rpc queue",
+    ".:TestORMDependencies": "",
+    ".:TestModelCacheDependencies": "",
+    "cache/lru:TestLocalStandardLibraryOnly": "",
+    "database/transaction:TestDriverIndependentTransactions": "transaction consumers orderqueue",
+    "internal/compiler:TestM20Injection": "",
     "governance:TestDeadlineBeforeNotification": "",
     "governance:TestDeadlineDuringBackoff": "",
     "rpc:TestRPCDeadlineBeforeTransport": "",
@@ -68,6 +77,8 @@ def check(ok, message):
 
 def framework_package(event):
     package = event.get("Package", "")
+    if package == "github.com/hyperf/hf":
+        return "."
     prefix = "github.com/hyperf/hf/"
     return package[len(prefix):] if package.startswith(prefix) else ""
 

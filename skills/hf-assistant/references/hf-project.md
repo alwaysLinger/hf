@@ -10,6 +10,8 @@ Scaffold an HF app with a preset and optional cache.
 2. 在工作区外选未占用目录。默认保留随附的 `framework/` 和本地替换。需共享固定依赖时用 `hf new --preset minimal --require "$version" pinned example.org/pinned`，版本须可解析、可取回，检查模块路径。两种方式分别在新目录验证，业务拆分转 [hf-modules](hf-modules.md)。
 3. 新版 `hf new` 为所有预设生成项目根目录的 `AGENTS.md` 和首页 `GET /`。先读项目指引，按所选组件准备依赖。启动后核对首页 JSON `{"method":"GET","message":"Hi, HF."}`。更新工具或技能不会改造已有项目，勿覆盖团队自己的指引或首页。
 
+先用 `hf help new` 确认选项。只用缓存选 `cache-store`，本地消费选 `queue-core`，普通 Redis Streams 选 `queue-redis`，进程内调度选 `schedule-local`。可组合 `--with cache-store,queue-redis,schedule-local`。同名选项不能重复，两种调度入口互斥。固定版本缺包时检查 `--require`，不要自动换版。
+
 ## 核验
 
 在目标版本运行 `hf help new`，先看当前版本支持的骨架与可选组件。新建前若无 go.mod，就核对目标父目录和上层工作区。

@@ -39,6 +39,8 @@ hf build .
 ./dist/app serve 127.0.0.1:9501
 ~~~
 
+新專案可[按需選擇元件](https://github.com/hyperf/hf-docs/blob/main/quick-start/cli.md#选择应用骨架)。用 `hf new --with queue-core,schedule-local worker` 建立含任務登錄表與本機排程的應用程式，無需啟動 Redis。只用 Redis 快取時選 `cache-store`，需要 Redis Streams 時選 `queue-redis`。
+
 `hf list` 會列出工具本身的指令，`hf list --app` 則會從原始碼列出應用程式的指令。建置前，可在專案的子目錄中執行 [`hf help --app app info`](https://github.com/hyperf/hf-docs/blob/main/quick-start/cli.md#从源码查询应用命令) 查看用法。部署後，可用 [`./dist/app list` 和 `./dist/app version`](https://github.com/hyperf/hf-docs/blob/main/quick-start/cli.md#部署环境的只读查询) 確認指令和版本。
 
 看到 `LISTEN 127.0.0.1:9501` 後，請開啟另一個終端機，執行下列指令測試服務。

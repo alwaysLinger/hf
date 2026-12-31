@@ -60,12 +60,14 @@ python3 "$HF_DOCS/scripts/check-links.py" --framework .
 
 ## 验证入口
 
+- `make dependencies` 在已预热依赖的主模块中离线检查包边界，并在临时目录验证直接和传递违规。需要完整图时，先准备主模块和各 labs 独立模块的依赖，运行 `python3 -B .github/checks/core/dependencies.py --base "$HF_BASE" --json`，将结果重定向到仓库外。省略 `--json` 查看差异摘要。核对实际构造来源时同时查看 `wired/manifest.json` 和 `hf explain`。
+- `make starter` 覆盖随附和固定模块应用的离线选项。运行 `make starter-live` 前准备独占的 MySQL 8.4 和 Redis 8，沿用下文的 CI 端口与配置。单独运行 `python3 -B .github/checks/application/starter-options.py live` 只需上述隔离 Redis，可验证缓存读写与 Streams 重试和确认。
 - `make verify` 执行本地静态检查与反例。`make check` 还运行工作区、竞态、适配器、API、独立应用和本地模块代理安装。先准备各模块所需依赖。两者均不读取相邻仓库或历史提交。
 - `make parity-audit` 核对组件用例的实际执行和跳过。`make skills` 在隔离目录测安装、更新、回退、消费项目和五份示例。可用 `python3 .github/checks/skills/skills-discovery.py /path/to/hf` 对照本地 Codex 的项目与全局发现结果，单独报告模型是否实际选用了技能。CI 的 `workflow_dispatch` 可按能力选择专项。真实服务只在独立、已授权的环境执行。
 - 在新建的独占 MySQL 8.4 实例（回环地址 `127.0.0.1:13306`，使用 CI 数据服务的测试配置）串行执行 `make skills-orders` 和 `make test-refunds`。前者检查退款回滚和支付重放，后者生成独立应用，检查事务提交前后的通知、工厂批次失败及 PATCH 的实际写入列。均会创建并清理测试表，禁止对业务库运行。
 - 在空的独占 MySQL 8.4（`127.0.0.1:13306`）与 Redis 8（`127.0.0.1:16379`）上先运行 `make test-outbox`。使用 CI 测试配置，提前完成 `GOWORK=off GOTOOLCHAIN=local go mod download`。离线和固定模块应用都会显式建表，模拟提交及消费后进程退出，检查重投、重放和清理。已有表时停止，禁止连接业务库。
 - 综合验收用同样的全新隔离服务运行 `make test-order-flow`，已包含 `make test-outbox` 场景。在临时生成的离线应用内逐个注入并恢复五处错误，再对离线和固定模块应用执行退款、账本对账与跨进程恢复。仅按约定断言失败才算检测出错误。
-- 先执行 `GOWORK=off GOTOOLCHAIN=local go mod download` 预热依赖。设置 `HF_BASE=$(mktemp -d)`，用 `git worktree add --detach "$HF_BASE" 10de0a0dfe7514deb86b77adf61aee9f32fefea8` 检出引进前的提交。运行 `make test-app-compat HF_BASE="$HF_BASE"` 检查三种离线骨架和两个独立本地模块代理，确认生产入口不依赖测试包。完成后用 `git worktree remove "$HF_BASE"` 清理。此检查不发布模块。主线推送和 PR 在影响应用时由 Go 1.27.0 自动执行，变更基线不可用时也执行。纯文档变更跳过此项。其余变更按 `.github/checks/cli/app-compat-paths.sh` 判断，保留对实验模块和历史检查的豁免。手动 data/all 专项保留三版工具链。
+- 先执行 `GOWORK=off GOTOOLCHAIN=local go mod download` 预热依赖。设置 `HF_BASE=$(mktemp -d)`，用 `git worktree add --detach "$HF_BASE" 10de0a0dfe7514deb86b77adf61aee9f32fefea8` 检出引进前的提交。运行 `make test-app-compat HF_BASE="$HF_BASE"` 检查三种离线骨架和两个独立本地模块代理，确认生产入口不依赖测试包。完成后用 `git worktree remove "$HF_BASE"` 清理。此检查不发布模块。另可将 `HF_BASE` 指向 `8e0379e425c1a411c53c6b993849e15177df5672` 的独立检出，使用同一 Make 命令验证组件选项拆分前的七种应用从随附运行时升级到当前固定模块。主线推送和 PR 在影响应用时由 Go 1.27.0 自动执行，变更基线不可用时也执行。纯文档变更跳过此项。其余变更按 `.github/checks/cli/app-compat-paths.sh` 判断，保留对实验模块和历史检查的豁免。手动 data/all 专项保留三版工具链。
 - 用 `make consul-interop` 和 `make nacos-interop` 分别验证 PHP Hyperf 与 Go 经真实注册中心发现后双向调用 JSON-RPC。Nacos 1.4.7 HTTP v1 使用 JDK 21，另测权重、命名空间、分组、心跳恢复和常驻客户端在查询失败、有效空表及回补时的实际去向。通过 `php/runtime/setup.sh` 准备独立的 `HYPERF_PHP_HOME`。检查会在临时目录安装额外的锁定依赖，在回环地址启动对应的单机服务，核对健康状态、实际接收端和退出清理。
 - 用 `make orders-interop` 验证独立 Go 消费模块、两个 PHP 报价进程与 Nacos 策略回退、Redis 共享限流和链路实收。需要相同的 PHP 环境、JDK 21、`redis-server` 和 `redis-cli`，回环端口 16379 必须空闲。脚本只操作本次启动的 Redis，另跑共享配额与遥测专项。
 - 用 `make multiplex-interop` 单独验证 PHP Hyperf 与 Go 互为多路复用 RPC 客户端和服务端。按[双向互通说明](https://github.com/hyperf/hf-docs/blob/main/services/rpc.md#在本机验证双向互通)准备隔离的 `HYPERF_PHP_HOME`。两个方向都要实际执行，`php/m5.php` 的手工回包仅验证编解码。

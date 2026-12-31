@@ -20,3 +20,5 @@ mv "$work/service/dist" "$work/deployed"
 mv "$work/service/config" "$work/settings"
 (cd "$work/deployed" && sha256sum -c SHA256SUMS)
 python3 -B .github/checks/application/starter-flow.py "$work"
+python3 -B .github/checks/application/starter-options.py live
+bash .github/checks/application/shop.sh live

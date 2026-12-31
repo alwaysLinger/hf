@@ -4,9 +4,12 @@ import json
 import select
 import subprocess
 import sys
+import time
 
 app = sys.argv[1]
-order = dict(id="9007199254741105", tenant="demo", note="跨阶段验证",
+bridge = sys.argv[2] if len(sys.argv) > 2 else None
+# Independently assembled shops use the same disposable fixture in succession.
+order = dict(id=str(time.time_ns()) if bridge else "9007199254741105", tenant="demo", note="跨阶段验证",
              amount="1234567890123456.7890", placed_at="2024-02-29 23:59:59.123456",
              payload={"source":"ci"}, version=1)
 event = "order:" + order["id"] + ":1"
@@ -18,6 +21,14 @@ def expect(actual, wanted):
 def cli(*args):
     raw = subprocess.check_output([app,*args], text=True, timeout=12)
     return json.loads(raw)["status"]
+
+def probe(command, **values):
+    raw = subprocess.check_output([bridge, command], input=json.dumps(values), text=True, timeout=12)
+    return json.loads(raw)
+
+if bridge:
+    key = "m3:order:demo:" + order["id"]
+    expect(probe("cache", Op="set", Key=key, Value="stale", TTL=60)["hit"], True)
 
 with subprocess.Popen([app, "serve", "127.0.0.1:0"], stdout=subprocess.PIPE, text=True) as server:
     try:
@@ -34,6 +45,15 @@ with subprocess.Popen([app, "serve", "127.0.0.1:0"], stdout=subprocess.PIPE, tex
                 body = json.loads(response.read())
                 expect(response.status,status)
                 expect(body["id"],order["id"])
+                if status == 201:
+                    expect(body["state"], "committed")
+                    expect(body["steps"][-4:], ["commit", "event", "cache.del", "audit.out"])
+                else:
+                    expect(body["state"], "replayed")
+                    expect(body["steps"][-3:], ["replay", "already_sent", "audit.out"])
+                if bridge:
+                    expect(probe("status", ID=order["id"]), {"row": order, "outbox": 1, "sent": 1})
+                    expect(probe("cache", Op="get", Key=key)["hit"], False)
             finally:
                 connection.close()
         expect(cli("relay",event),"published")

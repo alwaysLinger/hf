@@ -27,6 +27,8 @@ RabbitMQ 与 NSQ 发布若匹配 `queue.ErrPublishUnknown`，复用原业务 ID 
 
 完整模块的订单互通示例使用 `interop/orderqueue`，只处理 `order.changed` v1 和约定的 Redis 键。单独导入队列不会注册 MySQL，应用应显式选择驱动。
 
+只用注册表选 `--with queue-core`，生成 job 和 consumer 后用 `consume inbox` 处理编码后的消息。需要普通 Redis Streams 时选 `--with queue-redis`，验证暂错重试、确认和取消退出。要用可靠任务和 HTTP 示例，选 `--with queue`。
+
 ## 核验
 
 在目标版本运行 `go doc github.com/hyperf/hf/queue.NewPartitions`，核对进程内分区并发限制，另查实际消费命令。

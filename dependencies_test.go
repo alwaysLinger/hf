@@ -1,36 +1,33 @@
 package hf
 
 import (
-	"os"
-	"os/exec"
-	"slices"
-	"strings"
 	"testing"
+
+	"github.com/hyperf/hf/internal/deptest"
 )
 
-func TestWebDependencies(t *testing.T) {
-	checkDependencies(t, "web", Framework+"/web/session", "github.com/redis/go-redis/v9")
+func TestCoreDependencies(t *testing.T) {
+	// telemetry -> queue is intentional. Neither core nor its consumers
+	// should choose a concrete database or message transport.
+	for _, pkg := range []string{"kernel", "web", "rpc", "queue"} {
+		t.Run(pkg, func(t *testing.T) {
+			deptest.Check(t, Framework+"/"+pkg,
+				Framework, Framework+"/modules/...", Framework+"/interop/...", Framework+"/starter/...",
+				Framework+"/example/...", Framework+"/weaving/example/...", Framework+"/hftest/...",
+				Framework+"/cmd/...", Framework+"/internal/compiler/...", Framework+"/internal/aopcompiler/...",
+				Framework+"/components/...", Framework+"/wired/...", Framework+"/web/session/...",
+				"github.com/go-sql-driver/mysql/...", "github.com/redis/go-redis/...",
+				"github.com/lib/pq/...", "github.com/mattn/go-sqlite3/...",
+				"github.com/nats-io/nats.go/...", "github.com/nsqio/go-nsq/...",
+				"github.com/rabbitmq/amqp091-go/...", "github.com/twmb/franz-go/...")
+		})
+	}
 }
 
 func TestORMDependencies(t *testing.T) {
-	checkDependencies(t, "orm", Framework+"/modelcache", "github.com/redis/go-redis/v9")
+	deptest.Check(t, Framework+"/orm", Framework+"/modelcache/...", "github.com/redis/go-redis/...")
 }
 
 func TestModelCacheDependencies(t *testing.T) {
-	checkDependencies(t, "modelcache", Framework+"/orm")
-}
-
-func checkDependencies(t *testing.T, pkg string, forbidden ...string) {
-	t.Helper()
-	cmd := exec.CommandContext(t.Context(), "go", "list", "-deps", "-mod=readonly", "./"+pkg)
-	cmd.Env = append(os.Environ(), "GOWORK=off", "GOPROXY=off")
-	out, err := cmd.CombinedOutput()
-	if err != nil {
-		t.Fatalf("list %s dependencies: %v: %s", pkg, err, out)
-	}
-	for dep := range strings.FieldsSeq(string(out)) {
-		if slices.Contains(forbidden, dep) {
-			t.Errorf("%s imports %s", pkg, dep)
-		}
-	}
+	deptest.Check(t, Framework+"/modelcache", Framework+"/orm/...")
 }

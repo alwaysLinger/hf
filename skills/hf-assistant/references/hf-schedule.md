@@ -9,6 +9,8 @@ Schedule HF cron slots, backfill missed ticks and limit DAG workers.
 1. 按 `schedule.Config.Zone` 和业务日历选时区。普通 Job 的租约仅挡重叠，跨实例同一时刻去重用 `schedule.NewSlotJob` 加 Redis 和完成记录保留期。`Run` 只等未来时刻，补跑用 `RunAt` 指定已到达且匹配规则的整秒，幂等键含 UTC 时刻。
 2. 独立任务用 `task.New`、`task.Submit` 和 Shutdown，依赖任务用 `dag.New`、`dag.Node.DependsOn` 和 Run，限制总并发。续租失败响应取消并核对副作用。
 
+单进程选 `hf new --with schedule-local timer`。在应用根目录运行 `hf run schedule --once` 应输出 `tick`。用 `HF_CFG__SCHEDULE__RULE='* * * * * *' hf run schedule` 验证真实触发并中断退出。此模式仍编译 go-redis，无需连接 Redis，每个实例各自触发。要投递示例任务，改选 `schedule` 并单独运行 `worker`。
+
 ## 核验
 
 在目标版本运行 `go doc github.com/hyperf/hf/schedule.SlotJob.RunAt`，确认补跑时刻需符合当前计划。
