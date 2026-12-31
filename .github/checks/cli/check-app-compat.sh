@@ -55,6 +55,13 @@ if [[ "$baseline" == "$starter" ]]; then
             mv framework "$work/$preset-backup"
             go mod edit -dropreplace="$module" -require="$module@$version"
             go mod download "$module"
+            # The bundled queue omits starter/tasks/schedule.go. The full
+            # pinned package also compiles cron, so resolve its checksums
+            # from the file proxies before the read-only generation checks.
+            go list -mod=mod -deps -test ./... >/dev/null
+            zip=$module/@v/$version.zip
+            cmp "$work/proxy/$zip" "$GOMODCACHE/cache/download/$zip"
+            go mod verify
             "$hf" generate .
             "$hf" check .
             [[ $(go list -m -f '{{if not .Replace}}{{.Version}}{{end}}' "$module") == "$version" ]]

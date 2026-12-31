@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
-# Keep the automatic check and the three-version data suite on the same baseline.
+# Check both the pre-provider module and upgrades from bundled starters.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
-base=10de0a0dfe7514deb86b77adf61aee9f32fefea8
-git merge-base --is-ancestor "$base" HEAD
-old=$(mktemp -d)
-git worktree add --detach "$old" "$base"
-trap 'git worktree remove "$old"' EXIT
 GOWORK=off GOTOOLCHAIN=local go mod download
-make test-app-compat HF_BASE="$old"
+for base in 10de0a0dfe7514deb86b77adf61aee9f32fefea8 8e0379e425c1a411c53c6b993849e15177df5672; do
+    (
+        git merge-base --is-ancestor "$base" HEAD
+        old=$(mktemp -d)
+        git worktree add --detach "$old" "$base"
+        trap 'git worktree remove "$old"' EXIT
+        make test-app-compat HF_BASE="$old"
+    )
+done
