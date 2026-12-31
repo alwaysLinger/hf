@@ -10,9 +10,9 @@
       "hf-v0.1.0-beta.1-linux-arm64.tar.gz": "ffd27e32924275379b1b1457029eb168fc466c54ff5db383157beb7df5d3f411"
     },
     "commit": "427945e166552b2499e9e1eb25f88aced9f6989b",
-    "module": "github.com/hyperf/hyperf-go",
     "prerelease": true,
     "toolchain": "go1.27.0",
     "version": "v0.1.0-beta.1"
-  }
+  },
+  "manifest_sha256": "efcad7b12a548f858f4ec99670a50024fdbc4b1f17e408cb4dac61476313b44a"
 }

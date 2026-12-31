@@ -79,7 +79,7 @@ npx skills add hyperf/hf --skill hf-assistant
 
 If your application uses command names with colons, follow the [migration guide for multiword commands](https://github.com/hyperf/hf-docs/blob/main/quick-start/cli.md#多词命令与旧项目升级) to update your declarations and startup scripts first.
 
-The current module path is `github.com/hyperf/hf`. The `v0.1.0-beta.1` candidate predates the migration and uses the old module path. To pin a version or upgrade an existing application, see the [installation and migration guide](https://github.com/hyperf/hf-docs/blob/main/quick-start/install.md), [releases](https://github.com/hyperf/hf/releases), and [changelog](CHANGELOG.md).
+The current module path is `github.com/hyperf/hf`. These examples target main and do not apply to the `v0.1.0-beta.1` candidate. To pin a version or upgrade an existing application, see the [installation and migration guide](https://github.com/hyperf/hf-docs/blob/main/quick-start/install.md), [releases](https://github.com/hyperf/hf/releases), and [changelog](CHANGELOG.md).
 
 ## Developer documentation
 

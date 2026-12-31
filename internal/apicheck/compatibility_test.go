@@ -114,11 +114,49 @@ const Name = "catalog"
 	}
 }
 
+const (
+	firstModule  = "example.org/first/project"
+	secondModule = "example.org/second/project"
+)
+
+func testHistory() moduleHistory {
+	return moduleHistory{
+		revisions: map[string]string{moduleDigest(firstModule): "one", moduleDigest(secondModule): "two"},
+		readMod: func(revision string) ([]byte, error) {
+			path := map[string]string{"one": firstModule, "two": secondModule}[revision]
+			return []byte("module " + path + "\n"), nil
+		},
+	}
+}
+
+func TestModulePins(t *testing.T) {
+	h := testHistory()
+	h.readMod = func(string) ([]byte, error) { t.Fatal("unexpected history lookup"); return nil, nil }
+	if err := h.verify(module); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.verify(firstModule + "-other"); err == nil {
+		t.Fatal("accepted unpinned module")
+	}
+	h.readMod = func(string) ([]byte, error) { return nil, os.ErrNotExist }
+	if err := h.verify(firstModule); err == nil {
+		t.Fatal("accepted missing history")
+	}
+	h.readMod = func(string) ([]byte, error) { return []byte("module " + secondModule), nil }
+	if err := h.verify(firstModule); err == nil {
+		t.Fatal("accepted different historical identity")
+	}
+}
+
 func TestModuleMoveOnlyAllowsFrameworkIdentity(t *testing.T) {
-	for _, path := range []string{"github.com/huangdijia/hyperf-go", "github.com/hyperf/hyperf-go"} {
+	history := testHistory()
+	for _, path := range []string{firstModule, secondModule} {
 		before := &surface{modulePath: path, lines: []string{frameworkLine(path), ".\tfunc Start()"}}
 		after := &surface{modulePath: module, lines: []string{frameworkLine(module), ".\tfunc Start()"}}
-		if err := compatible(before, after); err != nil {
+		if compatible(before, after) == nil {
+			t.Fatal("accepted unpinned module in framework comparison")
+		}
+		if err := history.compatible(before, after); err != nil {
 			t.Fatal(err)
 		}
 		for _, lines := range [][]string{
@@ -128,7 +166,7 @@ func TestModuleMoveOnlyAllowsFrameworkIdentity(t *testing.T) {
 			{".\tfunc Start()"},
 		} {
 			after.lines = lines
-			if compatible(before, after) == nil {
+			if history.compatible(before, after) == nil {
 				t.Fatalf("accepted changed declarations: %v", lines)
 			}
 		}
@@ -139,7 +177,7 @@ func TestInspectModuleMove(t *testing.T) {
 	t.Setenv("GOTOOLCHAIN", "local")
 	t.Setenv("GOPROXY", "off")
 	t.Setenv("GONOPROXY", "none")
-	const previous = "github.com/hyperf/hyperf-go"
+	history := testHistory()
 	makeModule := func(path, source, extra string) string {
 		t.Helper()
 		root := t.TempDir()
@@ -158,30 +196,38 @@ func TestInspectModuleMove(t *testing.T) {
 	}
 	inspectModule := func(path string) *surface {
 		t.Helper()
-		api, err := inspect(path)
+		api, err := history.inspect(path)
 		if err != nil {
 			t.Fatal(err)
 		}
 		return api
 	}
 	const source = "type Seal interface { seal() }\nconst Framework = "
-	archive := makeModule(previous, source+strconv.Quote(previous), "")
+	archive := makeModule(firstModule, source+strconv.Quote(firstModule), "")
 	before := inspectModule(archive)
 	after := inspectModule(makeModule(module, source+strconv.Quote(module), ""))
-	if err := compatible(before, after); err != nil {
+	if err := history.compatible(before, after); err != nil {
 		t.Fatal(err)
 	}
 	if bytes.Equal(before.snapshot(), after.snapshot()) {
 		t.Fatal("archived snapshot lost its original module identity")
 	}
-	mixed := makeModule(module, "import _ "+strconv.Quote(previous+"/src")+"\nconst Current = true",
-		"require "+previous+" v0.0.0\nreplace "+previous+" => "+strconv.Quote(filepath.ToSlash(archive))+"\n")
+	mixed := func(root, dep string) string {
+		t.Helper()
+		target := makeModule(dep, "const Other = true", "")
+		return makeModule(root, "import _ "+strconv.Quote(dep+"/src")+"\nconst Current = true",
+			"require "+dep+" v0.0.0\nreplace "+dep+" => "+strconv.Quote(filepath.ToSlash(target))+"\n")
+	}
+	inspectModule(mixed(module, firstModule+"-other"))
 	for path, want := range map[string]string{
-		mixed: "mixes framework paths",
+		mixed(module, firstModule):                            "mixes framework paths",
+		mixed(firstModule, module):                            "mixes framework paths",
+		mixed(firstModule, secondModule):                      "mixes framework paths",
+		mixed(secondModule, firstModule+"/extra"):             "mixes framework paths",
 		makeModule(module, "const private = true", ""):        "no public packages",
 		makeModule(module+"-other", "const Other = true", ""): "unexpected framework module",
 	} {
-		if _, err := inspect(path); err == nil || !strings.Contains(err.Error(), want) {
+		if _, err := history.inspect(path); err == nil || !strings.Contains(err.Error(), want) {
 			t.Fatalf("expected %q, got %v", want, err)
 		}
 	}

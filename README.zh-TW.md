@@ -75,7 +75,7 @@ npx skills add hyperf/hf --skill hf-assistant
 
 若舊專案使用冒號分隔應用程式的指令名稱，請先依照[多詞指令升級說明](https://github.com/hyperf/hf-docs/blob/main/quick-start/cli.md#多词命令与旧项目升级)更新宣告和啟動指令碼。
 
-目前的 Go 模組路徑為 `github.com/hyperf/hf`。遷移前的候選版本 `v0.1.0-beta.1` 使用舊路徑。如需固定版本或升級現有應用程式，請參閱[安裝與遷移說明](https://github.com/hyperf/hf-docs/blob/main/quick-start/install.md)、[版本發布頁面](https://github.com/hyperf/hf/releases)和[變更紀錄](CHANGELOG.md)。
+目前的 Go 模組路徑為 `github.com/hyperf/hf`。本文的主線範例不適用於 `v0.1.0-beta.1` 候選版本。如需固定版本或升級現有應用程式，請參閱[安裝與遷移說明](https://github.com/hyperf/hf-docs/blob/main/quick-start/install.md)、[版本發布頁面](https://github.com/hyperf/hf/releases)和[變更紀錄](CHANGELOG.md)。
 
 ## 開發文件
 

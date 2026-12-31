@@ -73,7 +73,7 @@ npx skills add hyperf/hf --skill hf-assistant
 
 旧项目如有冒号分隔的应用命令，请先按[多词命令升级说明](https://github.com/hyperf/hf-docs/blob/main/quick-start/cli.md#多词命令与旧项目升级)更新声明和启动脚本。
 
-当前模块为 `github.com/hyperf/hf`。迁移前的 `v0.1.0-beta.1` 候选使用旧模块路径。需要固定版本或升级已有应用时，请参阅[安装与迁移说明](https://github.com/hyperf/hf-docs/blob/main/quick-start/install.md)、[发行页](https://github.com/hyperf/hf/releases)和[变更记录](CHANGELOG.md)。
+当前模块为 `github.com/hyperf/hf`。本文的主线示例不适用于 `v0.1.0-beta.1` 候选包。需要固定版本或升级已有应用时，请参阅[安装与迁移说明](https://github.com/hyperf/hf-docs/blob/main/quick-start/install.md)、[发行页](https://github.com/hyperf/hf/releases)和[变更记录](CHANGELOG.md)。
 
 ## 开发文档
 

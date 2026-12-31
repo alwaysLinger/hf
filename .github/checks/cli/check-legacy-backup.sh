@@ -11,6 +11,7 @@ export GOWORK=off GOTOOLCHAIN=local CGO_ENABLED=0 GOFLAGS=
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 archive=hf-v0.1.0-beta.1-linux-amd64.tar.gz
+original_module=$(python3 .github/checks/release/original.py --module)
 digest=$(jq -er --arg name "$archive" '.candidate.checksums[$name]' .github/checks/release/candidate.json)
 [[ -f "$1/$archive" && ! -L "$1/$archive" ]]
 cp "$1/$archive" "$work/$archive"
@@ -38,7 +39,7 @@ identity() {
     echo "$1: $2/$3"
     sha256sum "$1"
 }
-identity old-module github.com/hyperf/hyperf-go src/cmd/hf
+identity old-module "$original_module" src/cmd/hf
 identity old-entry github.com/hyperf/hf src/cmd/hf
 identity previous github.com/hyperf/hf cmd/hf
 identity current github.com/hyperf/hf cmd/hf

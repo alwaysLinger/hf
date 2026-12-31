@@ -20,9 +20,6 @@ import (
 
 const module = "github.com/hyperf/hf"
 
-// Each archived checkout is inspected under its own module path.
-var frameworkModules = []string{module, "github.com/hyperf/hyperf-go", "github.com/huangdijia/hyperf-go"}
-
 type unit struct{ ImportPath, Name, Export string }
 
 func public(u unit, prefix string) bool {
@@ -112,6 +109,10 @@ func signatures(pkg *types.Package, prefix string, homes map[*types.Package]*typ
 }
 
 func inspect(root string) (*surface, error) {
+	return frameworkHistory().inspect(root)
+}
+
+func (h moduleHistory) inspect(root string) (*surface, error) {
 	// Resolve each checkout independently so archived modules retain their
 	// original package identities when verified against their own snapshot.
 	mod := exec.Command("go", "list", "-m", "-f", "{{.Path}}")
@@ -122,8 +123,8 @@ func inspect(root string) (*surface, error) {
 		return nil, fmt.Errorf("read module: %w", err)
 	}
 	api := &surface{modulePath: strings.TrimSpace(string(name))}
-	if !slices.Contains(frameworkModules, api.modulePath) {
-		return nil, fmt.Errorf("unexpected framework module %q", api.modulePath)
+	if err := h.verify(api.modulePath); err != nil {
+		return nil, err
 	}
 	pattern := "./..."
 	// The module path stayed the same when the bundle moved to the
@@ -149,16 +150,18 @@ func inspect(root string) (*surface, error) {
 	}
 	dec := json.NewDecoder(bytes.NewReader(data))
 	exports := map[string]string{}
+	seen := map[string]bool{api.modulePath: true}
 	var paths []string
 	for dec.More() {
 		var u unit
 		if err = dec.Decode(&u); err != nil {
 			return nil, err
 		}
-		// A dependency on the other identity would otherwise be filtered out
-		// by public(), silently omitting part of the framework from inspection.
-		for _, path := range frameworkModules {
-			if path != api.modulePath && (u.ImportPath == path || strings.HasPrefix(u.ImportPath, path+"/")) {
+		// Check imports, not only go.mod names. A nested module or a
+		// package from a parent module can also use a framework path.
+		if repo := repository(u.ImportPath); repo != "" && !seen[repo] {
+			seen[repo] = true
+			if h.known(repo) {
 				return nil, fmt.Errorf("module %s mixes framework paths via %s", api.modulePath, u.ImportPath)
 			}
 		}

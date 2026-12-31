@@ -143,10 +143,6 @@ func projectFiles(root, dest string) (map[string]string, error) {
 func (p *changePlan) upgrade(root string) error {
 	p.Target = cliVersion()
 	p.Notes = append(p.Notes, "The reference is the installed hf build. No remote version lookup or dependency update was performed.")
-	if p.Framework.Legacy {
-		p.Notes = append(p.Notes, "Migrate legacy imports, require and replace directives together to "+hf.Framework+" in a copy.")
-		p.Notes = append(p.Notes, "Check framework/go.mod for bundled projects. Run hf weave for each package with generated wrappers before hf generate. Verify go list -m all no longer includes the old module.")
-	}
 	switch p.Framework.Kind {
 	case "bundled":
 		// Only files shipped in the minimal runtime are known to be required.

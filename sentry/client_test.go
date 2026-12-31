@@ -34,7 +34,7 @@ func TestSentryEnvelope(t *testing.T) {
 	var mu sync.Mutex
 	c := local(t, 16, func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != "POST" || r.URL.Path != "/prefix/api/42/envelope/" ||
-			!strings.Contains(r.Header.Get("X-Sentry-Auth"), "sentry_key=public") ||
+			r.Header.Get("X-Sentry-Auth") != "Sentry sentry_version=7, sentry_key=public, sentry_client=hf/1" ||
 			r.Header.Get("Content-Type") != "application/x-sentry-envelope" {
 			t.Error("bad envelope endpoint or authentication")
 		}

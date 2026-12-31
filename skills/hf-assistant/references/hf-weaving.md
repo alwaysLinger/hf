@@ -13,6 +13,8 @@ Migrate HF weave rules or explicit aspect chains without changing dispatch.
 
 用 `hf aop check --json ./modules/catalog` 确认 `weave` 下的文件状态。`missing` 或 `stale` 时核对声明再生成。出现 `orphan` 时先复核构建标签、文件头与本地修改，确认只剩旧的生成包装才将它另存到项目外。
 
+若提示 `refusing to overwrite unrecognized file`，先核对 `zz_hyperf_weave.gen.go` 的来源和本地改动。确认只有生成代码且仍有织入目标时，把原件移到应用外备份，逐包运行 `hf weave`，比对新旧方法和切面顺序，再执行 `hf generate .` 和 `hf check .`。不要手改文件头。
+
 ## 场景一 · 内部调用与拒绝
 
 - 前置 测试包有 ReadThrough 调公开 ReadOne，外层审计和内层 guard。

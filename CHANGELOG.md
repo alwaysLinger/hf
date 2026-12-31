@@ -4,6 +4,7 @@
 
 以下功能需要使用当前主线源码，未包含在 `v0.1.0-beta.1` 候选包内。
 
+- **破坏性变更**　`hf upgrade --plan` 及组件预览只识别 `github.com/hyperf/hf`，JSON 不再返回 `framework.legacy`。织入文件头改用 `hf weaving`。升级后若提示无法识别已有包装，请[核对并备份后重新生成](https://github.com/hyperf/hf-docs/blob/main/core/aspect.md#升级后重新生成包装文件)。Sentry 客户端标识更新为 `hf/1`。HF Skills 1.2.55 同步更新。
 - **编译期 AOP 破坏性变更**　用 [`aop.Weave`、`aop.WithAspect` 与 `aop.Require(rules...)`](https://github.com/hyperf/hf-docs/blob/main/core/aop.md) 统一声明切面与注解。所有切面统一实现 `Process(ctx, p)`，支持串行重试、泛型函数/方法实例、跨包 `OnAnnotation` 监听、快路径 0 分配与按层自动降档及 `.hf/aop` 外部包织入。升级时同步更新 HF CLI 与运行时，`aop.SetResult(p, index, value)` 保留下标在前的顺序，写首项用 `aop.SetValue(p, value)`，两者均无返回值。模块与显式工作区的绑定目录冲突时拒绝构建，外部绑定只织入应用指定的规则。旧指令和无法确认同步执行的 `Point` 闭包会在编译期报错。详见[迁移指南](https://github.com/hyperf/hf-docs/blob/main/core/aop-migration.md)。旧运行时与新 CLI 混用时会提示迁移绑定。跨包延迟调用在增量构建时重新校验，cgo 和覆盖率构建按原始模块区分依赖。HF Skills 1.2.54 同步更新。
 - **破坏性变更**　[模型缓存](https://github.com/hyperf/hf-docs/blob/main/api/go/cache.md#modelcache) 使用顶层包 `github.com/hyperf/hf/modelcache`，可独立于 ORM 使用。曾导入 `orm/modelcache` 的应用请更新路径。移除 `Model.AfterCommit` 方法，使用 ORM 时请在 `orm.Options.AfterCommit` 回调中按主键调用 `memo.Forget` 并返回错误。持久化失效队列、缓存键和表结构不变。
 - 测试夹具已移到使用它们的包和应用检查目录。AOP 基准改用 `python3 -B .github/checks/application/bench-aop.py --check-allocs`，订单互通建表脚本位于 `interop/orderstore/testdata/schema.sql`。
@@ -88,7 +89,6 @@
 - [`hf build` 生成的应用](https://github.com/hyperf/hf-docs/blob/main/quick-start/cli.md#查看应用帮助)支持顶层、`serve` 和业务命令的 `--help` 与 `-h`。原先单独接收帮助参数的命令可用 `app ping -- --help` 显式透传。
 - [`hf update`](https://github.com/hyperf/hf-docs/blob/main/quick-start/cli.md#更新-hf) 支持检查版本、按主线或正式版更新、指定版本、`--force` 同版本重装和离线回滚。终端显示下载量、编译包数和逐项校验进度，已有应用的依赖与生成代码保持不变。
 - 新增 [安装和回滚演练](https://github.com/hyperf/hf-docs/blob/main/quick-start/install.md#隔离验证安装和回滚)，可在 Linux 和 macOS 上分别核对本地代理安装、工具自检失败恢复及远端固定版本安装，输出 JSON 报告。
-- Go 模块从 `github.com/hyperf/hyperf-go` 迁到 `github.com/hyperf/hf`，命令仍为 `hf`。已有应用需同步更新 import、模块依赖和随附运行时，详见[迁移说明](https://github.com/hyperf/hf-docs/blob/main/quick-start/install.md#从旧模块迁移)。
 - [Redis 组件](https://github.com/hyperf/hf-docs/blob/main/data/cache.md#控制重试与连接池)支持 ACL 用户名、读写超时、池大小和显式关闭命令重试。新增 [Redis Cluster 独立入口](https://github.com/hyperf/hf-docs/blob/main/data/cache.md#使用-redis-cluster)，保留单机队列注入和集群重定向。
 - [Redis 客户端](https://github.com/hyperf/hf-docs/blob/main/data/cache.md#配置-redis)升级到 go-redis v9.17.3，修复反复拒绝连接后已完成的拨号请求在连接池中累积的问题。已有应用需检查其模块依赖并重新构建。
 - [队列按键分区](https://github.com/hyperf/hf-docs/blob/main/services/queue.md#按键分区处理同步任务)新增可选的 `queue.NewPartitions` 和 `Do`，让使用独立流和驱动的同步任务可以并发处理。补充 Redis 已执行 XACK 但客户端未收到回执时的对账与重放说明。
@@ -126,7 +126,7 @@
 
 ### 升级与已知限制
 
-1. 此历史候选使用的模块路径为 `github.com/hyperf/hyperf-go`。升级 CLI 不会更新离线工程里的 `framework/`。按[安装、升级和回退](https://github.com/hyperf/hf-docs/blob/main/quick-start/install.md)在副本中验证应用。
+1. 升级 CLI 不会更新离线工程里的 `framework/`。按[安装、升级和回退](https://github.com/hyperf/hf-docs/blob/main/quick-start/install.md)在副本中验证应用。
 2. Go 的严格类型校验与 PHP 有五组已知差异。迁移时逐项核对 JSON、表单输入和错误码。内部直接调用不会自动经过生成的切面包装。
 3. MySQL 读位置依赖固定主从拓扑，切主后需要重建路由。同列并发更新可能覆盖，应用应自行处理冲突。
 4. Redis 切主验证限于单 Sentinel 且记录已复制的场景。网络分区或异步复制丢失仍可能影响消息。重复投递需要业务侧持久化幂等键。

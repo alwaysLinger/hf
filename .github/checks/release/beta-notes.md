@@ -4,7 +4,7 @@
 
 ## 试用
 
-以下命令仅适用于提供当前源码演练版本的本地模块代理。原始候选 [427945e](https://github.com/hyperf/hf/commit/427945e166552b2499e9e1eb25f88aced9f6989b) 使用旧模块路径，保留其原件和版本。请将 Go 的二进制安装目录加入 PATH，在空目录中运行以下命令。
+以下命令仅适用于提供当前源码演练版本的本地模块代理。原始候选 [427945e](https://github.com/hyperf/hf/commit/427945e166552b2499e9e1eb25f88aced9f6989b) 须单独验证，不能用本地演练包替代。请将 Go 的二进制安装目录加入 PATH，在空目录中运行以下命令。
 
 ~~~sh
 go install -trimpath github.com/hyperf/hf/cmd/hf@v0.1.0-beta.1
