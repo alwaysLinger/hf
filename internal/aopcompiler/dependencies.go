@@ -18,13 +18,19 @@ type dependencies struct {
 	archives map[string]string
 	listed   map[string]*listedPackage
 	source   map[string]*unit
+	helpers  map[string]*unit
 	flags    []string
 	dir      string
 }
 
 func newDependencies(fset *token.FileSet, archives, aliases map[string]string) *dependencies {
-	return &dependencies{Importer: archiveImporter(fset, archives, aliases), archives: archives,
-		listed: make(map[string]*listedPackage), source: make(map[string]*unit)}
+	return &dependencies{
+		Importer: archiveImporter(fset, archives, aliases),
+		archives: archives,
+		listed:   make(map[string]*listedPackage),
+		source:   make(map[string]*unit),
+		helpers:  make(map[string]*unit),
+	}
 }
 
 func (d *dependencies) Import(path string) (*types.Package, error) {

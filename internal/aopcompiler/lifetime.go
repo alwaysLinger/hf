@@ -42,7 +42,7 @@ func (u *unit) synchronousCallback(call *ast.CallExpr, lit *ast.FuncLit) bool {
 				return true
 			}
 		}
-		if helper := u.advice[f.Origin()]; helper != nil {
+		if helper := u.advice[f.Origin()]; helper != nil && !helper.woven() {
 			body = helper.decl.Body
 		}
 	}
@@ -104,7 +104,10 @@ func (b *pointBinder) checkDeferredHelper(call *ast.CallExpr, index int, outer s
 	path := fn.Pkg().Path()
 	deps := b.u.deps
 	owner := deps.source[path]
-	if owner == nil || owner.advice == nil {
+	if owner == nil {
+		owner = deps.helpers[path]
+	}
+	if owner == nil {
 		pkg := deps.listed[path]
 		if pkg == nil {
 			pkgs, err := listImports(deps.dir, deps.flags, path)
@@ -121,16 +124,19 @@ func (b *pointBinder) checkDeferredHelper(call *ast.CallExpr, index int, outer s
 		if err != nil {
 			return err
 		}
-		owner = &unit{fset: b.u.fset, files: files, dependency: true}
+		owner = &unit{fset: b.u.fset, files: files, dependency: !pkg.local, binding: pkg.bindingFile()}
 		if err := owner.check(path, deps); err != nil {
 			return err
 		}
+		deps.helpers[path] = owner
+	}
+	if owner.advice == nil {
 		if _, err := owner.collect(); err != nil {
 			return err
 		}
 	}
 	helper := owner.advice[owner.pkg.Scope().Lookup(fn.Name())]
-	if helper == nil || helper.decl.Body == nil || index >= helper.sig.Params().Len() {
+	if helper == nil || helper.decl.Body == nil || helper.woven() || len(helper.annotations) > 0 || len(helper.instances) > 0 || index >= helper.sig.Params().Len() {
 		return fmt.Errorf("cannot verify helper body")
 	}
 	param := helper.sig.Params().At(index)

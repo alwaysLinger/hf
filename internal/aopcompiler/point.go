@@ -322,7 +322,7 @@ func (b *pointBinder) helperCall(call *ast.CallExpr, argIdx int, subst substitut
 	fnIdent := callee(call.Fun)
 	if fnObj, ok := b.u.info.Uses[fnIdent].(*types.Func); ok && fnObj.Pkg() == b.u.pkg {
 		origin := fnObj.Origin()
-		if helper := b.u.advice[origin]; helper != nil && helper.decl.Body != nil {
+		if helper := b.u.advice[origin]; helper != nil && helper.decl.Body != nil && !helper.woven() {
 			paramIdx := b.u.paramIndex(call, argIdx)
 			sig := origin.Signature()
 			if paramIdx >= 0 && paramIdx < sig.Params().Len() && (!sig.Variadic() || paramIdx < sig.Params().Len()-1) {
