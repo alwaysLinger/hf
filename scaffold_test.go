@@ -59,6 +59,23 @@ func TestRuntimePackageLayout(t *testing.T) {
 	}
 }
 
+func TestStarterJobImports(t *testing.T) {
+	for _, version := range []string{"", "v0.1.0"} {
+		root := filepath.Join(t.TempDir(), "demo")
+		opts := ProjectOptions{Preset: "minimal", With: []string{"queue"}, Version: version}
+		if err := CreateProject(root, "example.org/demo", opts); err != nil {
+			t.Fatal(err)
+		}
+		source, err := os.ReadFile(filepath.Join(root, "modules", "app", "queue.go"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(source), Framework+"/queue/redisjob") {
+			t.Errorf("version %q: missing redisjob import", version)
+		}
+	}
+}
+
 func TestOutboxBundle(t *testing.T) {
 	for _, tc := range []struct {
 		name string
@@ -145,10 +162,15 @@ func TestM16StarterSelection(t *testing.T) {
 			t.Fatal(err)
 		}
 		for path, want := range map[string]bool{
-			"framework/starter/catalog": st.ORM, "framework/queue/reliable/transition.lua": st.Queue,
+			"framework/starter/catalog": st.ORM, "framework/queue/redisjob/transition.lua": st.Queue,
 			"framework/queue/rabbit": st.Rabbit, "modules/app/rabbit.go": st.Rabbit,
-			"framework/openapi": true, "framework/httpserver": true,
-			"framework/counter": st.Redis(), "framework/memory": st.Redis(),
+			"framework/macro":          true,
+			"framework/queue/redisjob": st.Queue,
+			"framework/codec/json":     true,
+			"framework/view/blade":     true,
+			"framework/rpc/wire":       true,
+			"framework/openapi":        true, "framework/httpserver": true,
+			"framework/counter":                st.Redis(),
 			"framework/poolguard/mysqlsession": true,
 			"framework/cache":                  st.Cache, "framework/schedule": st.Schedule,
 			"modules/app/rpc.go": st.RPC, "modules/app/redis.go": st.Redis(), "modules/orders": false,

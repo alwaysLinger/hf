@@ -57,19 +57,22 @@ package main
 
 import (
     "context"
+    "encoding/json"
     "net/http/httptest"
     "strconv"
     "strings"
     "testing"
     "example.org/pinned/wired"
-    "github.com/hyperf/hf/application"
+    hfjson "github.com/hyperf/hf/codec/json"
     "github.com/hyperf/hf/counter"
     "github.com/hyperf/hf/graphql"
     "github.com/hyperf/hf/httpserver"
-    "github.com/hyperf/hf/memory"
+    "github.com/hyperf/hf/macro"
+    "github.com/hyperf/hf/queue/redisjob"
     "github.com/hyperf/hf/openapi"
     "github.com/hyperf/hf/poolguard/mysqlsession"
-    "github.com/hyperf/hf/swagger"
+    "github.com/hyperf/hf/rpc/wire"
+    "github.com/hyperf/hf/view/blade"
     "github.com/hyperf/hf/hftest"
     "github.com/hyperf/hf/hftest/factory"
     "github.com/hyperf/hf/hftest/fake"
@@ -78,13 +81,23 @@ import (
     "github.com/hyperf/hf/web"
 )
 
-// The published module must let existing consumers adopt one package at a time.
 var (
-    _ *application.HTTPTimeouts = (*httpserver.HTTPTimeouts)(nil)
-    _ *memory.Local = (*counter.Local)(nil)
-    _ *swagger.Operation = (*openapi.Operation)(nil)
+    _ = httpserver.ServeWithTimeouts
+    _ counter.Counter = (*counter.Local)(nil)
+    _ = openapi.Generate
     _ = mysqlsession.WithTenant
+    _ macro.Registry[int, int, int]
+    _ queue.Publisher = (*redisjob.Queue)(nil)
+    _ = wire.NewMux
+    _ = blade.New
 )
+
+func TestJSONImports(t *testing.T) {
+    raw, err := hfjson.Encode(json.Number("9007199254740993"))
+    if err != nil { t.Fatal(err) }
+    n, err := hfjson.Decode[any](raw)
+    if err != nil || n != json.Number("9007199254740993") { t.Fatal(n, err) }
+}
 
 func TestPinnedApp(t *testing.T) {
     t.Setenv("HF_ORDER_DIR", t.TempDir())
@@ -190,6 +203,11 @@ PYTHON
     "$hf" check .
     go mod edit -dropreplace="$module" -require="$module@$version"
     go mod download "$module"
+    # Only some archived examples include a ledger. Migrate its source
+    # after switching modules, leaving the original copy for rollback.
+    if [[ -f modules/transport/ledger.go ]]; then
+        sed -i 's|"github.com/hyperf/hf/serializer"|hfjson "github.com/hyperf/hf/codec/json"|;s/serializer[.]Encode(/hfjson.Encode(/g' modules/transport/ledger.go
+    fi
     "$hf" generate .
     go test -mod=readonly -race -count=1 ./...
     if [[ ${HF_UPGRADE_FROM:-} == M23 || ${HF_UPGRADE_FROM:-} == M24 ]]; then

@@ -4,7 +4,8 @@
 
 以下功能需要使用当前主线源码，未包含在 `v0.1.0-beta.1` 候选包内。
 
-- 生成业务模块时可用 [`--pkg`](https://github.com/hyperf/hf-docs/blob/main/quick-start/cli.md#单独指定生成包名) 单独选择 Go 包名，避免多词命令与带下划线的命令占用同一目录。不指定时沿用原有路径。新增 [`openapi`、`counter`、`httpserver` 和 `poolguard/mysqlsession`](https://github.com/hyperf/hf-docs/blob/main/api/go/README.md#选择应用入口)。前三个入口与原包共享类型，最后一个由应用自行选择 MySQL 驱动。旧入口继续可用。HF Skills 1.2.43 同步更新。
+- **破坏性变更**　[八个包已更名](https://github.com/hyperf/hf-docs/blob/main/api/go/README.md#迁移已更名的包)，旧路径已删除。`application` 改为 `httpserver`，`swagger` 改为 `openapi`，`memory` 改为 `counter`，`serializer` 改为 `codec/json`，`viewengine` 改为 `view/blade`，`protocol` 改为 `rpc/wire`，`queue/reliable` 改为 `queue/redisjob`，`macroable` 改为 `macro`。升级时同步修改导入、调用和反射路径，重新生成装配。将 `viewengine.Blade` 改为 `blade.New`。与标准库并用时用 `hfjson.Decode[T]`。Redis 作业和 RPC 帧的存储与传输格式未变。HF Skills 1.2.47 同步更新。
+- 生成业务模块时可用 [`--pkg`](https://github.com/hyperf/hf-docs/blob/main/quick-start/cli.md#单独指定生成包名) 单独选择 Go 包名，避免多词命令与带下划线的命令占用同一目录。不指定时沿用默认路径。新增 [`poolguard/mysqlsession`](https://github.com/hyperf/hf-docs/blob/main/api/go/database.md#poolguardmysqlsession)，由应用自行选择 MySQL 驱动。
 - HTTP JSON-RPC 在总期限到达后放弃迟到的回包，避免将它当作节点或服务恢复的依据。治理策略的退避也受剩余时间约束。写请求请先[核对实际结果](https://github.com/hyperf/hf-docs/blob/main/services/governance.md#判断超时后的调用结果)。HF Skills 1.2.42 同步更新。
 - Outbox 可用 [ReplayAt](https://github.com/hyperf/hf-docs/blob/main/services/queue.md#按审批代次重放-outbox-任务) 核对审批代次，旧 Replay 仍按 ID 操作。 HF Skills 1.2.41 同步更新。
 - 框架源码的[竞态检查](https://github.com/hyperf/hf-docs/blob/main/core/support.md#核对框架源码的竞态检查结果)分别核对顶层用例和必跑子例的真实执行结果，缺失、跳过、构建失败与业务失败分开记录。离线检查也会对照当前源码中的注解装配位置。 HF Skills 1.2.40 同步更新。
@@ -22,7 +23,7 @@
 - RabbitMQ 和 NSQ 发布时限覆盖排队、握手、发送和确认。写入后失去确认可用 `errors.Is(err, queue.ErrPublishUnknown)` 识别。请先[核实投递结果](https://github.com/hyperf/hf-docs/blob/main/services/queue.md#识别发布结果未知)。RabbitMQ 收发分离，NSQ 单连接串行发布，不自动重发。 HF Skills 1.2.29 同步更新。
 - HTTP JSON-RPC 在选址失败、请求过大或地址无效时保留[半开探测](https://github.com/hyperf/hf-docs/blob/main/services/governance.md#判断半开探测是否有效)状态。选址函数返回的 503 不会触发自动重试，显式 `CountsFailure` 仍能检查原始错误。 HF Skills 1.2.28 同步更新。
 - 可靠队列嵌套 `Worker.Handle` 时，由外层统一管理尝试、退避和死信。资源释放错误单独记录，不再把暂时失败误判为永久失败。自定义驱动用 `queue.IsPermanent` 判断业务结果。升级时请核对[重试与死信的归属](https://github.com/hyperf/hf-docs/blob/main/services/queue.md#谁决定重试和死信)。 HF Skills 1.2.27 同步更新。
-- 新生成的入口在装配前接管退出信号，启动取消后等待回滚最多 10 秒，第二次信号强制退出。[旧入口迁移](https://github.com/hyperf/hf-docs/blob/main/core/lifecycle.md#迁移已有入口)需手动合并 `main.go`。受管 HTTP 服务默认读取 30 秒、写入 60 秒、空闲 90 秒，支持[分别配置或关闭](https://github.com/hyperf/hf-docs/blob/main/core/config.md#设置受管-http-时限)。自建服务原有 `application.Serve` 保持原行为。HF Skills 1.2.26 同步更新。
+- 新生成的入口在装配前接管退出信号，启动取消后等待回滚最多 10 秒，第二次信号强制退出。[旧入口迁移](https://github.com/hyperf/hf-docs/blob/main/core/lifecycle.md#迁移已有入口)需手动合并 `main.go`。受管 HTTP 服务默认读取 30 秒、写入 60 秒、空闲 90 秒，支持[分别配置或关闭](https://github.com/hyperf/hf-docs/blob/main/core/config.md#设置受管-http-时限)。自建服务调用 `httpserver.Serve` 时只设置 5 秒请求头时限。HF Skills 1.2.26 同步更新。
 - [按次依赖](https://github.com/hyperf/hf-docs/blob/main/core/di.md#区分共享与按次实例)与共享工厂同时匹配调用入口时，生成器会指出两个来源。需要按次实例的入口可显式使用 `*di.Scoped[T]`。应用总线在构造和绑定时拒绝提前发布，避免声明的监听器静默失效。请将发布移到 [Boot 或 Start](https://github.com/hyperf/hf-docs/blob/main/core/events.md#选择首次发布的时机)。HF Skills 1.2.25 同步更新。
 - 修复[事务失效后仍能写入](https://github.com/hyperf/hf-docs/blob/main/data/database.md#区分局部回滚与事务失效)的问题。保存点管理失败或检测到数据库已回滚整笔事务时，`data.Scope` 会拒绝后续读写和嵌套操作，避免写入被自动提交。局部回滚成功后仍可处理预期冲突。HF Skills 1.2.24 同步更新事务、模型和 Outbox 指引。
 - 新增[可运行的组件示例](https://github.com/hyperf/hf-docs/blob/main/quick-start/testing.md#运行组件示例)，对照缓存调用与切面，验证队列投递、事务回执、路由与 RPC 治理、跨时区调度及 OpenAPI 文档。
