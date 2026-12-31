@@ -14,7 +14,9 @@ unset HF_HTTP_ADDR HF_HTTP_MAX_JSON_BYTES HF_SHUTDOWN_GRACE HF_ORDER_DIR
 module=github.com/hyperf/hf
 version=$(cat VERSION)
 go version
-go mod download golang.org/x/mod github.com/graphql-go/graphql
+# Seed the file proxy with the CLI and optional consumer dependencies,
+# including the transitive Redis client dependencies of counter.
+go list -mod=readonly -deps ./cmd/hf ./graphql ./counter >/dev/null
 go run ./internal/modproxy . "$work/proxy" "$version"
 echo "module zip passed x/mod validation"
 python3 -B .github/checks/cli/check-module.py --zip "$work/proxy/$module/@v/$version.zip"
@@ -32,11 +34,15 @@ cd pinned
 ! grep -q '^replace' go.mod || exit 1
 "$hf" doctor . | grep -Fx "framework $module $version"
 "$hf" make module catalog
+"$hf" make command "report daily"
+"$hf" make command --pkg dailyreport report_daily
 "$hf" check .
 "$hf" build .
 HF_HTTP_ADDR=invalid ./dist/app catalog --help | grep -Fx 'Usage: app catalog'
 HF_HTTP_ADDR=invalid ./dist/app serve -h | grep -Fx 'Usage: app serve [address]'
 [[ "$(go run -mod=readonly . catalog)" == catalog ]]
+[[ "$(./dist/app report daily check)" == "report daily: check" ]]
+[[ "$(./dist/app report_daily check)" == "report_daily: check" ]]
 cp wired/manifest.json "$work/original"
 if "$hf" make module notify >"$work/collision.log" 2>&1; then
     echo "duplicate command accepted" >&2
@@ -56,13 +62,28 @@ import (
     "strings"
     "testing"
     "example.org/pinned/wired"
+    "github.com/hyperf/hf/application"
+    "github.com/hyperf/hf/counter"
     "github.com/hyperf/hf/graphql"
+    "github.com/hyperf/hf/httpserver"
+    "github.com/hyperf/hf/memory"
+    "github.com/hyperf/hf/openapi"
+    "github.com/hyperf/hf/poolguard/mysqlsession"
+    "github.com/hyperf/hf/swagger"
     "github.com/hyperf/hf/hftest"
     "github.com/hyperf/hf/hftest/factory"
     "github.com/hyperf/hf/hftest/fake"
     "github.com/hyperf/hf/queue"
     "github.com/hyperf/hf/validation"
     "github.com/hyperf/hf/web"
+)
+
+// The published module must let existing consumers adopt one package at a time.
+var (
+    _ *application.HTTPTimeouts = (*httpserver.HTTPTimeouts)(nil)
+    _ *memory.Local = (*counter.Local)(nil)
+    _ *swagger.Operation = (*openapi.Operation)(nil)
+    _ = mysqlsession.WithTenant
 )
 
 func TestPinnedApp(t *testing.T) {
