@@ -48,6 +48,9 @@ func (o *Overlay) runtimeImports(dir string, flags, patterns []string, tests boo
 		if (!p.local && !named) || p.Dir == "" || p.Name == "" || p.ForTest != "" || runtimePackage(p.ImportPath) {
 			continue
 		}
+		if named {
+			o.namedDir = p.Dir
+		}
 		// The test driver is a synthetic main package stored in GOCACHE.
 		if p.Name == "main" && strings.HasSuffix(p.ImportPath, ".test") && len(p.GoFiles) == 1 && filepath.IsAbs(p.GoFiles[0]) {
 			continue
@@ -84,6 +87,20 @@ func (o *Overlay) runtimeImports(dir string, flags, patterns []string, tests boo
 		}
 	}
 	return nil
+}
+
+// NamedDependency resolves the directory of the explicit source files before
+// cmd/go replaces inputs with overlay, coverage or cgo files in TMPDIR.
+func (o *Overlay) NamedDependency(root string) (bool, error) {
+	if o.namedDir == "" {
+		return false, nil
+	}
+	dir, err := filepath.EvalSymlinks(o.namedDir)
+	if err != nil {
+		return false, err
+	}
+	local, err := ownsDirectory(root, dir)
+	return !local, err
 }
 
 // Explicit Go file lists ignore virtual files in the same directory.

@@ -328,6 +328,13 @@ func aopToolexecFlag(dir, modfile string, o *aopcompiler.Overlay, flags []string
 	var b strings.Builder
 	fmt.Fprintf(&b, `-toolexec="%s" aop-tool %s "%s"`, exe, module, root)
 	var proxy []string
+	namedDependency, err := o.NamedDependency(root)
+	if err != nil {
+		return "", err
+	}
+	if namedDependency {
+		proxy = append(proxy, "-named-dependency")
+	}
 	if o.BindingRoot() != "" {
 		proxy = append(proxy, "-bindings="+o.BindingRoot())
 		for _, target := range o.Targets() {
@@ -419,6 +426,10 @@ func forwardTool(tool string, args []string) error {
 
 func aopProxy(module, root, tool string, args, flags []string) error {
 	// Keep proxy-only options out of the nested go list commands.
+	namedDependency := len(flags) > 0 && flags[0] == "-named-dependency"
+	if namedDependency {
+		flags = flags[1:]
+	}
 	var bindings string
 	var targets []string
 	if len(flags) > 0 && strings.HasPrefix(flags[0], "-bindings=") {
@@ -444,7 +455,7 @@ func aopProxy(module, root, tool string, args, flags []string) error {
 		return forwardTool(tool, args)
 	}
 	if len(args) == 1 && args[0] == "-V=full" {
-		return aopCompilerVersion(module, root, bindings, targets, tool)
+		return aopCompilerVersion(module, root, bindings, targets, tool, namedDependency)
 	}
 	path, _, variant := strings.Cut(os.Getenv("TOOLEXEC_IMPORTPATH"), " [")
 	compile := func(updated []string) error { return forwardTool(tool, updated) }
@@ -455,7 +466,11 @@ func aopProxy(module, root, tool string, args, flags []string) error {
 	if variant {
 		base = strings.TrimSuffix(path, "_test")
 	}
-	if base != "command-line-arguments" && base != module && path != module && !strings.HasPrefix(path, module+"/") {
+	if base == "command-line-arguments" {
+		if namedDependency {
+			return aopcompiler.CompileDependency(args, compile, flags...)
+		}
+	} else if base != module && path != module && !strings.HasPrefix(path, module+"/") {
 		return aopcompiler.CompileDependency(args, compile, flags...)
 	}
 	return aopcompiler.Compile(path, root, args, compile, flags...)
@@ -463,7 +478,7 @@ func aopProxy(module, root, tool string, args, flags []string) error {
 
 // Go keys cached actions by the compiler's -V=full result. Hash the proxy,
 // active bindings and module scope so unrelated go.mod or inactive rule edits keep the cache warm.
-func aopCompilerVersion(module, root, bindings string, targets []string, tool string) error {
+func aopCompilerVersion(module, root, bindings string, targets []string, tool string, namedDependency bool) error {
 	exe, err := os.Executable()
 	if err != nil {
 		return err
@@ -477,7 +492,9 @@ func aopCompilerVersion(module, root, bindings string, targets []string, tool st
 	if _, err = io.Copy(h, f); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(h, "\x00scope\n"); err != nil {
+	// With -trimpath, identical file lists share the synthetic import path
+	// command-line-arguments. Only the owning module enables source rules.
+	if _, err := fmt.Fprintf(h, "\x00scope\nnamed-dependency=%t\n", namedDependency); err != nil {
 		return err
 	}
 	if err := aopcompiler.HashModuleScope(h, module, root); err != nil {

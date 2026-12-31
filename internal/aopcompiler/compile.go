@@ -137,6 +137,10 @@ func compilePackage(path, root string, args []string, compile func([]string) err
 		if u.binding == "" {
 			return fmt.Errorf("aop: missing external binding source for %s", path)
 		}
+	} else if root != "" && (path == "command-line-arguments" || path == "command-line-arguments_test") {
+		// The proxy already classified the original directory. Non-local
+		// file lists enter through CompileDependency with an empty root.
+		u.dependency = false
 	} else if root != "" {
 		// A virtual file (e.g. hf build's generated help) may precede the
 		// module's own files. A nested module may also share its path prefix.

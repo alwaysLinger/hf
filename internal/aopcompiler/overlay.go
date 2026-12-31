@@ -37,6 +37,7 @@ type Overlay struct {
 	NamedBound  bool     `json:"-"`
 	UsesAOP     bool     `json:"-"`
 	HasToolExec bool     `json:"-"`
+	namedDir    string
 	targets     []string
 	bound       []boundPackage
 	original    map[string]string
