@@ -1,5 +1,5 @@
 {
-  "digest": "dc6fe8ed2eabd60f9cf51297001fe134a17dd8c879ea01cb017264750a064fe4",
+  "digest": "86a9f9ed95f11a905945701a459af68df8f8f2b9bfc0222e4808805270f079ce",
   "files": {
     "hf-assistant/SKILL.md": "126e0494a921b4e5a76ebb960565644221c46971fc4390343946f31aa774f9a7",
     "hf-assistant/references/example-database.md": "18d4377cba32b9d1c076b49fd668417efb53cfbd2d1e924e611b6674bb7a90b3",
@@ -44,7 +44,7 @@
     "hf-assistant/references/hf-queue-recovery.md": "c9eadd10d80097c671c5323dd7c5fc47f40f2d907c3bdff6e6197d3d24d09b89",
     "hf-assistant/references/hf-queue.md": "a70adada307ba1c9dc9dda8806bef9ef32729b445d6ab5d287567b5712ccb00f",
     "hf-assistant/references/hf-realtime.md": "ec4bf129e369743baf0699543be8c4fb6fe08e16fc20b67b4881d5e0cedbc3a0",
-    "hf-assistant/references/hf-redis.md": "236ef9266fa9120590d26e03de2f56a0f538f9cf5949b687002fdb965769b9b5",
+    "hf-assistant/references/hf-redis.md": "a744761ec5cb8afb3f9a131ce2703c7f0f50604872bc5fa119bd6e9f8e22619b",
     "hf-assistant/references/hf-response.md": "1288b05dcce8823d21b469185b1bf5472561836ae160a207bae74adf5204cd3a",
     "hf-assistant/references/hf-rpc.md": "861833f7073e8d513af5fd88773e1e182f23f151ebbaeb8cc0fcaeaf1c8b00b3",
     "hf-assistant/references/hf-schedule.md": "f9fed78102ce10a36cb23045c5688d31e9ed6e5de68b275fe00dcaa87d1f049b",

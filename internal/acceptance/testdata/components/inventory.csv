@@ -41,7 +41,7 @@ model-listener,P1,src/model-listener/src/Listener/ModelEventListener.php,ModelEv
 paginator,P1,src/paginator/src/LengthAwarePaginator.php,LengthAwarePaginator,paginator,10,database/query.go,database/dialect_test.go,TestLiveDialectQuery,数据服务
 cache,P0,src/cache/src/CacheManager.php,CacheManager,cache,34,cache/cache.go,cache/cache_test.go,TestLiveCacheLeaseAndFill,数据服务
 redis,P0,src/redis/src/RedisConnection.php,RedisConnection,redis,20,queue/redisstream/redis.go,queue/redisstream/exclusive_test.go,TestLiveExclusiveAck,数据服务
-session,P1,src/session/src/Session.php,Session,session,13,session/session.go,session/session_test.go,TestLiveSessionLifecycle,数据服务
+session,P1,src/session/src/Session.php,Session,session,13,web/session/session.go,web/session/session_test.go,TestLiveSessionLifecycle,数据服务
 snowflake,P1,src/snowflake/src/IdGenerator.php,IdGenerator,snowflake,16,snowflake/id.go,snowflake/id_test.go,TestM19Snowflake,离线
 process,P1,src/process/src/ProcessManager.php,ProcessManager,process,16,process/supervisor.go,process/supervisor_test.go,TestRestartBudget,离线
 memory,P2,src/memory/src/AtomicManager.php,AtomicManager,changelog/3.2,4,counter/counter.go,counter/counter_test.go,TestShared,数据服务

@@ -1294,31 +1294,6 @@ sentry	type Diagnostics struct
 sentry	type DropStats struct
 sentry	type Integration struct
 sentry	type Options struct
-session	const Invalidate Action = 3
-session	const Rotate Action = 2
-session	const Save Action = 1
-session	field Options.InsecureHTTP bool
-session	field Options.Name string
-session	field Options.Namespace string
-session	field Options.TTL time.Duration
-session	func (*Manager).Load(r *net/http.Request) (*Session, error)
-session	func (*Session).Commit(ctx context.Context, response *web.Response, action Action) error
-session	func (*Session).Delete(key string)
-session	func (*Session).Flash(key string, value string)
-session	func (*Session).Get(key string) (string, bool)
-session	func (*Session).ID() string
-session	func (*Session).Invalidate(ctx context.Context, w net/http.ResponseWriter) error
-session	func (*Session).Now(key string, value string)
-session	func (*Session).Rotate(ctx context.Context, w net/http.ResponseWriter) error
-session	func (*Session).Save(ctx context.Context, w net/http.ResponseWriter) error
-session	func (*Session).Set(key string, value string)
-session	func New(client github.com/redis/go-redis/v9.Cmdable, opt Options) (*Manager, error)
-session	type Action uint8
-session	type Manager struct
-session	type Options struct
-session	type Session struct
-session	var ErrClosed error
-session	var ErrConflict error
 skills	func Files() io/fs.FS
 snowflake	const EpochMS int64 = 1560960000000
 snowflake	field Meta.DC int64 json:"dc"
@@ -1615,6 +1590,31 @@ web	type UploadForm struct
 web	type UploadLimits struct
 web	type UploadedFile struct
 web	var ErrInvalidToken error
+web/session	const Invalidate Action = 3
+web/session	const Rotate Action = 2
+web/session	const Save Action = 1
+web/session	field Options.InsecureHTTP bool
+web/session	field Options.Name string
+web/session	field Options.Namespace string
+web/session	field Options.TTL time.Duration
+web/session	func (*Manager).Load(r *net/http.Request) (*Session, error)
+web/session	func (*Session).Commit(ctx context.Context, response *web.Response, action Action) error
+web/session	func (*Session).Delete(key string)
+web/session	func (*Session).Flash(key string, value string)
+web/session	func (*Session).Get(key string) (string, bool)
+web/session	func (*Session).ID() string
+web/session	func (*Session).Invalidate(ctx context.Context, w net/http.ResponseWriter) error
+web/session	func (*Session).Now(key string, value string)
+web/session	func (*Session).Rotate(ctx context.Context, w net/http.ResponseWriter) error
+web/session	func (*Session).Save(ctx context.Context, w net/http.ResponseWriter) error
+web/session	func (*Session).Set(key string, value string)
+web/session	func New(client github.com/redis/go-redis/v9.Cmdable, opt Options) (*Manager, error)
+web/session	type Action uint8
+web/session	type Manager struct
+web/session	type Options struct
+web/session	type Session struct
+web/session	var ErrClosed error
+web/session	var ErrConflict error
 websocket	field Client.Header net/http.Header
 websocket	field Client.History int
 websocket	field Client.Key func(Message) string

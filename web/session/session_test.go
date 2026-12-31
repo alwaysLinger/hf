@@ -254,3 +254,36 @@ func TestBufferedCookies(t *testing.T) {
 		}
 	}
 }
+
+// A raw record from the original HTTP session format must remain readable
+// after a package move, including flash data and the Redis hash tag.
+func TestExistingSessionRecord(t *testing.T) {
+	const id = "0123456789012345678901234567890123456789"
+	store := &recordReader{stub: stub{raw: `{"v":"prev","values":{"user":"42"},"flash":{"note":"已保存"}}`}}
+	m, err := New(store, Options{Namespace: "shop", TTL: time.Minute})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := m.Load(request(t.Context(), id))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if store.key != "hf:session:{shop}:"+id || s.ID() != id {
+		t.Fatalf("wanted original key and ID, got %q and %q", store.key, s.ID())
+	}
+	for key, want := range map[string]string{"user": "42", "note": "已保存"} {
+		if got, ok := s.Get(key); !ok || got != want {
+			t.Errorf("%s: got %q (%t), want %q", key, got, ok, want)
+		}
+	}
+}
+
+type recordReader struct {
+	stub
+	key string
+}
+
+func (r *recordReader) Get(ctx context.Context, key string) *redis.StringCmd {
+	r.key = key
+	return r.stub.Get(ctx, key)
+}
