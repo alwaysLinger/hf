@@ -169,6 +169,15 @@ func (w *wrapper) frameConstructor(h hook, next, out string) (string, []string) 
 	return "StartFull", []string{meta, recv, written, call, ctx, callCtx}
 }
 
+// Even lazy providers create Go initialization dependencies when referenced
+// by the wrapper. Keep the dependency graph and the emitted slots in sync.
+func (t *target) boundAnnotations(h hook) []*annotation {
+	if h.dynamic {
+		return t.annotations
+	}
+	return h.reads
+}
+
 func (w *wrapper) start(h hook, frame, next, out string) {
 	start, args := w.frameConstructor(h, next, out)
 	if h.dynamic {
@@ -180,9 +189,6 @@ func (w *wrapper) start(h hook, frame, next, out string) {
 		for i := range businessResults(w.original) {
 			args = append(args, fmt.Sprintf("%s.Output(%d, &%s.v%d)", w.rt, i, out, i))
 		}
-		for _, a := range w.annotations {
-			args = append(args, w.annotationSlot(a, true))
-		}
 	} else {
 		for _, s := range h.slots {
 			if s.name == "" {
@@ -191,9 +197,9 @@ func (w *wrapper) start(h hook, frame, next, out string) {
 				args = append(args, fmt.Sprintf("%s.Input(%q, &%s)", w.rt, s.name, w.args[s.index]))
 			}
 		}
-		for _, a := range h.reads {
-			args = append(args, w.annotationSlot(a, false))
-		}
+	}
+	for _, a := range w.boundAnnotations(h) {
+		args = append(args, w.annotationSlot(a, h.dynamic))
 	}
 	w.line("%s := %s.%s(%s)", frame, w.rt, start, strings.Join(args, ", "))
 	w.line("defer %s.Close()", frame)

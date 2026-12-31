@@ -9,12 +9,27 @@ import (
 	"go/token"
 	"slices"
 	"strings"
+	"unicode"
 )
 
 const Begin = "//hyperf:aop:generated:begin"
 const End = "//hyperf:aop:generated:end"
 
 const Prefix = "//hyperf:"
+
+// Split separates an HF directive from its arguments without changing
+// whitespace inside quoted values. A space after the colon is optional.
+func Split(comment string) (kind, args string) {
+	text, ok := strings.CutPrefix(comment, Prefix)
+	if !ok {
+		return "", ""
+	}
+	text = strings.TrimSpace(text)
+	if i := strings.IndexFunc(text, unicode.IsSpace); i >= 0 {
+		return text[:i], strings.TrimSpace(text[i:])
+	}
+	return text, ""
+}
 
 // Fields recognizes an HF line comment, including whitespace after the colon.
 func Fields(comment string) []string {
@@ -46,8 +61,8 @@ func HasDirective(data []byte, kinds ...string) bool {
 			continue
 		}
 		for _, comment := range group.List {
-			fields := Fields(comment.Text)
-			if len(fields) > 0 && slices.Contains(kinds, fields[0]) {
+			kind, _ := Split(comment.Text)
+			if kind != "" && slices.Contains(kinds, kind) {
 				return true
 			}
 		}
@@ -88,13 +103,13 @@ func Scan(fs *token.FileSet, f *ast.File) (map[*ast.Comment]bool, error) {
 	}
 	for _, group := range f.Comments {
 		for _, c := range group.List {
-			if ignored[c] || !strings.HasPrefix(c.Text, "//hyperf:") {
+			if ignored[c] {
 				continue
 			}
-			kind := strings.Fields(c.Text)[0]
+			kind, _ := Split(c.Text)
 			switch kind {
-			case "//hyperf:before", "//hyperf:after", "//hyperf:aspect", "//hyperf:repeat":
-				return nil, fmt.Errorf("%s: %s was removed; use aop.Weave or //hyperf:annotation", fs.Position(c.Pos()), kind)
+			case "before", "after", "aspect", "repeat":
+				return nil, fmt.Errorf("%s: %s was removed; use aop.Weave or //hyperf:annotation", fs.Position(c.Pos()), Prefix+kind)
 			}
 		}
 	}

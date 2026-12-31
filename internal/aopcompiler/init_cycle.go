@@ -34,7 +34,7 @@ func (u *unit) checkInitializers(targets []target) error {
 		fn := u.info.Defs[t.decl.Name]
 		for _, v := range t.variants() {
 			for _, h := range v.hooks {
-				edges[fn] = append(edges[fn], u.hookDependencies(h, groups)...)
+				edges[fn] = append(edges[fn], u.hookDependencies(v, h, groups)...)
 			}
 		}
 	}
@@ -49,7 +49,7 @@ func (u *unit) checkInitializers(targets []target) error {
 	return nil
 }
 
-func (u *unit) hookDependencies(h hook, groups map[*ast.ValueSpec][]ast.Node) []ast.Node {
+func (u *unit) hookDependencies(t *target, h hook, groups map[*ast.ValueSpec][]ast.Node) []ast.Node {
 	var deps []ast.Node
 	if impl := u.advice[h.fn.Origin()]; impl != nil {
 		deps = append(deps, impl.decl)
@@ -57,7 +57,7 @@ func (u *unit) hookDependencies(h hook, groups map[*ast.ValueSpec][]ast.Node) []
 	if h.value != nil {
 		deps = append(deps, groups[h.value.spec]...)
 	}
-	for _, a := range h.reads {
+	for _, a := range t.boundAnnotations(h) {
 		if a.value != nil {
 			deps = append(deps, groups[a.value.spec]...)
 		} else if a.factory != nil {

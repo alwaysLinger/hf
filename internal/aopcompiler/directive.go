@@ -10,25 +10,27 @@ import (
 	"strings"
 	"text/scanner"
 	"unicode"
+
+	"github.com/hyperf/hf/internal/aopcomments"
 )
 
 func (u *unit) directives(group *ast.CommentGroup, t *target) error {
 	for _, c := range group.List {
-		kind, tail := directiveWord(c.Text)
-		if kind != "//hyperf:annotation" {
+		kind, tail := aopcomments.Split(c.Text)
+		if kind != "annotation" {
 			continue
 		}
 		if t == nil || t.decl.Body == nil {
-			return u.errorf(c.Pos(), "%s must precede a function or method body", kind)
+			return u.errorf(c.Pos(), "//hyperf:annotation must precede a function or method body")
 		}
 		name, args := directiveWord(tail)
 		typ, err := u.directiveType(t.file, name)
 		if err != nil {
-			return u.errorf(c.Pos(), "%s: %v", kind, err)
+			return u.errorf(c.Pos(), "//hyperf:annotation: %v", err)
 		}
 		fields, err := u.directiveFields(typ, args)
 		if err != nil {
-			return u.errorf(c.Pos(), "%s %s: %v", kind, name, err)
+			return u.errorf(c.Pos(), "//hyperf:annotation %s: %v", name, err)
 		}
 		t.annotations = append(t.annotations, &annotation{typ: typ, pos: c.Pos(), fields: fields, directive: true})
 	}

@@ -230,14 +230,17 @@ func (u *unit) bindChain(t *target) error {
 	slices.SortStableFunc(t.hooks, func(a, b hook) int {
 		return cmp.Or(cmp.Compare(b.priority, a.priority), cmp.Compare(a.pos, b.pos))
 	})
-	seen := make(map[types.Object]token.Pos)
+	seen := make(map[types.Object][]*hook)
 	for i := range t.hooks {
 		h := &t.hooks[i]
 		if h.symbol != nil {
-			if pos, ok := seen[h.symbol]; ok {
-				return u.errorf(h.pos, "duplicate aspect %s on %s; first bound at %s", h.name, t.name(), u.at(pos))
+			// A generic function's origin is shared by all instantiations.
+			for _, prev := range seen[h.symbol] {
+				if slices.EqualFunc(prev.typeArgs, h.typeArgs, types.Identical) {
+					return u.errorf(h.pos, "duplicate aspect %s on %s; first bound at %s", h.name, t.name(), u.at(prev.pos))
+				}
 			}
-			seen[h.symbol] = h.pos
+			seen[h.symbol] = append(seen[h.symbol], h)
 		}
 		if err := u.bindAdvice(*t, h); err != nil {
 			return u.errorf(h.pos, "%s on %s (declared at %s): %v", h.name, t.name(), u.at(t.decl.Name.Pos()), err)

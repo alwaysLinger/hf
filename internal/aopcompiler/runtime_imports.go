@@ -212,12 +212,12 @@ func (o *Overlay) requiresWrapper(f *ast.File, ignored map[*ast.Comment]bool) bo
 			if ignored[c] {
 				continue
 			}
-			kind, _ := directiveWord(c.Text)
+			kind, _ := aopcomments.Split(c.Text)
 			switch kind {
-			case "//hyperf:annotation":
+			case "annotation":
 				o.UsesAOP = true
 				return true
-			case "//hyperf:before", "//hyperf:aspect", "//hyperf:after", "//hyperf:repeat":
+			case "before", "aspect", "after", "repeat":
 				o.UsesAOP = true
 			}
 		}
