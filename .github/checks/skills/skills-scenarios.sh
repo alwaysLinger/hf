@@ -182,7 +182,7 @@ GO
 scenario data-recovery database queue-recovery
 run_case ./database TestM37CommitOutcomes go
 scenario cache redis observability
-run_case ./modelcache TestM37InvalidationGuards go
+run_case ./orm/modelcache TestM37InvalidationGuards go
 run_case "$work/recovery_test.go" TestLateFill go
 scenario queue queue-recovery brokers
 run_case "$work/recovery_test.go" TestCouponRetry go

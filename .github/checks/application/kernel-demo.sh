@@ -14,20 +14,20 @@ export GOPROXY=off GONOPROXY=none GOMODCACHE="$work/empty"
 ./hf new --preset minimal demo example.org/demo
 cd demo
 mkdir modules/orders
-cp "$root/fixtures/m20/orders.go.tmpl" modules/orders/orders.go
-cp "$root/fixtures/m20/orders_test.go.tmpl" orders_test.go
+cp "$root/kernel/testdata/orders/orders.go.tmpl" modules/orders/orders.go
+cp "$root/kernel/testdata/orders/orders_test.go.tmpl" orders_test.go
 ../hf generate
 ../hf check
 ../hf doctor
 ../hf explain 'orders read'
 cp wired/zz_hyperf.gen.go ../original.go
 for bad in 'path=m20..orders' 'path=dependencies.store' 'path=m20 path=orders'; do
-  sed "s/path=m20.orders 50/$bad 50/" "$root/fixtures/m20/orders.go.tmpl" > modules/orders/orders.go
+  sed "s/path=m20.orders 50/$bad 50/" "$root/kernel/testdata/orders/orders.go.tmpl" > modules/orders/orders.go
   if ../hf generate >invalid 2>&1; then exit 1; fi
   grep -q 'invalid or duplicate config path' invalid
   cmp wired/zz_hyperf.gen.go ../original.go
 done
-cp "$root/fixtures/m20/orders.go.tmpl" modules/orders/orders.go
+cp "$root/kernel/testdata/orders/orders.go.tmpl" modules/orders/orders.go
 ../hf check
 go test -mod=readonly -race -count=1 -v ./...
 ../hf build .
@@ -36,7 +36,7 @@ go test -mod=readonly -race -count=1 -v ./...
 if [[ ${M20_PHP:-0} == 1 ]]; then
   home=${HYPERF_PHP_HOME:?}
   mkdir "$work/php"
-  cp -R "$root/fixtures/m20/reference/." "$work/php/"
+  cp -R "$root/kernel/testdata/orders/reference/." "$work/php/"
   cp "$home/root/composer.json" "$home/root/composer.lock" "$work/php/"
   ln -s "$home/root/vendor" "$work/php/vendor"
   (cd "$work/php" && "$home/bin/php" -d swoole.use_shortname=Off probe.php) > "$work/php.json"

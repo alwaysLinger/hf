@@ -8,12 +8,12 @@ unset HF_HTTP_ADDR HF_HTTP_MAX_JSON_BYTES HF_SHUTDOWN_GRACE HF_ORDER_DIR HF_RPC_
 go version
 case "${1:-core}" in
     core)
-        go test -mod=readonly -race -count=1 -v ./{database,orm,modelcache,cmd/hf} \
+        go test -mod=readonly -race -count=1 -v ./{database,orm,orm/modelcache,cmd/hf} \
             -run '^Test(DialectSQL|InvalidDialectQuery|PoolRouting|MappingAndJSON|Relations|BatchWindows|InvalidMapping|SchemaWorkflow|SchemaRejections)$'
         ;;
     live)
         export M9_LIVE=1 M3_DB_PORT=13306
-        go test -mod=readonly -race -count=1 -v ./{database,orm,modelcache,modules/products} \
+        go test -mod=readonly -race -count=1 -v ./{database,orm,orm/modelcache,modules/products} \
             -run '^TestLive(DialectQuery|ORM|ModelCache|Products)$'
         (cd labs/dialects && go test -mod=readonly -race -count=1 -v -run '^TestMySQL$' .)
         bash .github/checks/data/orm-generated.sh

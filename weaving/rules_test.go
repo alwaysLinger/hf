@@ -11,7 +11,7 @@ import (
 	"testing"
 )
 
-const ruleDir = "../fixtures/m20/aop"
+const ruleDir = "testdata/rules"
 
 type callResult struct {
 	Value, Error string

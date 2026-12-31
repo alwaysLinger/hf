@@ -9,7 +9,7 @@ go version
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 go build -mod=readonly -o "$work/hf" ./cmd/hf
-cp fixtures/m17/entries_test.go.tmpl "$work/entries_test.go"
+cp .github/checks/application/testdata/contracts/entries_test.go.tmpl "$work/entries_test.go"
 cd "$work"
 export GOPROXY=off GONOPROXY=none GOMODCACHE="$work/empty"
 ./hf new --preset minimal host example.org/host
