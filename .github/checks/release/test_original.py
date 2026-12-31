@@ -64,6 +64,12 @@ class OriginalTest(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 original.verify(self.archive(), self.lock, out)
 
+    def test_preserved_zip_rejects_changed_lock_metadata(self):
+        raw = self.archive()
+        self.lock["candidate"]["commit"] = "0" * 40
+        with self.assertRaisesRegex(SystemExit, "wrong candidate metadata"):
+            original.verify(raw, self.lock)
+
     def test_preserved_zip_offline_read_only(self):
         raw = self.archive()
         with tempfile.TemporaryDirectory() as tmp:

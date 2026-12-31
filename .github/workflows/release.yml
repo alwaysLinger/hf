@@ -15,6 +15,7 @@ on:
       - .github/workflows/release.yml
       - .github/checks/release/**
       - .github/checks/cli/cli-demo.py
+      - .github/checks/cli/check-legacy-backup.sh
 
 permissions:
   contents: read
