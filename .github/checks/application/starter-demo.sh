@@ -24,7 +24,9 @@ export GONOPROXY=none GOPROXY=off
   export GOMODCACHE="$work/empty"
   ./hf new --preset minimal tiny example.org/mini
   ./hf doctor tiny
-  [[ ! -e tiny/go.sum && ! -e tiny/framework/cache ]]
+  [[ ! -e tiny/go.sum && -f tiny/framework/cache/lru/cache.go ]]
+  [[ -z $(find tiny/framework/cache -maxdepth 1 -name '*.go' -print) ]]
+  (cd tiny/framework && go test -mod=readonly ./cache/lru)
   HF_APP_VERSION=1.2.0 HF_APP_COMMIT=abc1234 ./hf build tiny
   mv tiny/dist deployed
   cd deployed
@@ -67,8 +69,10 @@ for selection in rpc,metrics orm cache queue schedule; do
         [[ $(go run -mod=readonly . component welcome demo) == welcome:demo ]]
         echo "API router, RPC registration and component co-exist with metrics"
         ;;
-      orm) [[ ! -e framework/cache && ! -e modules/app/redis.go ]] ;;
-      cache) [[ -e framework/cache && -e modules/app/orm.go && ! -e modules/app/queue.go ]] ;;
+      orm)
+        [[ -f framework/cache/lru/cache.go && ! -e modules/app/redis.go ]]
+        [[ -z $(find framework/cache -maxdepth 1 -name '*.go' -print) ]] ;;
+      cache) [[ -f framework/cache/cache.go && -f framework/cache/lru/cache.go && -e modules/app/orm.go && ! -e modules/app/queue.go ]] ;;
       queue) [[ ! -e framework/schedule && ! -e modules/app/orm.go ]] ;;
       schedule)
         [[ -e modules/app/queue.go && -e modules/app/schedule.go ]]
