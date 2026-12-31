@@ -82,3 +82,46 @@ func TestHistoricalLocalCache(t *testing.T) {
 		t.Fatal("ignored changed constructor")
 	}
 }
+
+func TestHistoricalModelCache(t *testing.T) {
+	const hook = "\tfunc (*Model[T, K]).AfterCommit(ctx context.Context, _ orm.Event, v T) error"
+	const forget = "\tfunc (*Model[T, K]).Forget(ctx context.Context, id K) error"
+	const replay = "\tfunc (*Invalidations).Replay(ctx context.Context, limit int) (int, error)"
+	for _, pkg := range []string{"modelcache", "orm/modelcache"} {
+		t.Run(pkg, func(t *testing.T) {
+			before := &surface{modulePath: module, lines: []string{pkg + hook, pkg + forget, pkg + replay},
+				contracts: map[string]string{pkg + "\tpackage name": "modelcache"}}
+			after := &surface{modulePath: module, lines: []string{"modelcache" + forget, "modelcache" + replay},
+				contracts: map[string]string{"modelcache\tpackage name": "modelcache"}}
+			if err := compatible(before, after); err == nil || !strings.Contains(err.Error(), pkg+hook) {
+				t.Fatalf("strict comparison missed the removed hook: %v", err)
+			}
+			if err := migrateBaseline(before); err != nil {
+				t.Fatal(err)
+			}
+			if err := compatible(before, after); err != nil {
+				t.Fatal(err)
+			}
+			after.lines = nil
+			delete(after.contracts, "modelcache\tpackage name")
+			err := compatible(before, after)
+			for _, want := range []string{forget, replay, "\tpackage name"} {
+				if err == nil || !strings.Contains(err.Error(), "modelcache"+want) {
+					t.Errorf("missed removal of %s: %v", want, err)
+				}
+			}
+		})
+	}
+
+	if err := migrateBaseline(&surface{lines: []string{"modelcache" + hook}}); err == nil {
+		t.Fatal("retired the hook without a matching Forget")
+	}
+	changed := "modelcache" + strings.Replace(hook, "orm.Event", "string", 1)
+	before := &surface{modulePath: module, lines: []string{changed, "modelcache" + forget}}
+	if err := migrateBaseline(before); err != nil {
+		t.Fatal(err)
+	}
+	if err := compatible(before, &surface{modulePath: module, lines: []string{"modelcache" + forget}}); err == nil || !strings.Contains(err.Error(), changed) {
+		t.Fatalf("ignored a different hook signature: %v", err)
+	}
+}

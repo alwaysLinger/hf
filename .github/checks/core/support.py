@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[3]
 SUPPORT = ROOT / "internal/acceptance/testdata/support.psv"
 LIVE = {
     "cache:TestLiveCacheLeaseAndFill", "database:TestM37CommitReplyMySQL",
-    "orm/modelcache:TestM37InvalidationRecovery", "orm:TestM22SaveMySQL",
+    "modelcache:TestM37InvalidationRecovery", "orm:TestM22SaveMySQL",
     "queue/redisstream:TestLiveExclusiveAck", "queue/redisjob:TestLiveJobCrash",
     "queue/redisjob:TestM49ExternalEffect",
 }

@@ -1,4 +1,6 @@
-// Package modelcache caches explicitly projected models using the Redis store.
+// Package modelcache caches explicitly projected models in Redis.
+// Loaders can use SQL directly or delegate to a repository. For durable
+// invalidation, enqueue the same cache key in the transaction that writes it.
 package modelcache
 
 import (
@@ -9,7 +11,6 @@ import (
 	"github.com/hyperf/hf/cache"
 	"github.com/hyperf/hf/codec/json"
 	"github.com/hyperf/hf/database"
-	"github.com/hyperf/hf/orm"
 )
 
 // Model requires a lossless JSON representation for fields used by readers.
@@ -99,11 +100,8 @@ func (m *Model[T, K]) Find(ctx context.Context, s *database.Session, id K, load 
 	return *v, nil
 }
 
+// Forget evicts the entry for id. When used as a write callback, call it
+// after commit and propagate the error to the caller.
 func (m *Model[T, K]) Forget(ctx context.Context, id K) error {
 	return m.store.Delete(ctx, m.key(id))
-}
-
-// AfterCommit is an orm.Options callback. Do not call it before commit.
-func (m *Model[T, K]) AfterCommit(ctx context.Context, _ orm.Event, v T) error {
-	return m.Forget(ctx, m.identify(v))
 }
