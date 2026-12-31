@@ -21,7 +21,12 @@ type slot struct {
 // automatically fall back to dynamic full-slot binding for this layer only.
 // When t is nil, only target-independent Point rules are checked (e.g. standalone listeners).
 func (u *unit) bindPoint(t *target, h *hook, body *ast.BlockStmt, point *types.Var, subst substitution) error {
-	b := pointBinder{
+	b := newPointBinder(u, t, h)
+	return b.bind(body, point, subst, false)
+}
+
+func newPointBinder(u *unit, t *target, h *hook) *pointBinder {
+	return &pointBinder{
 		u:          u,
 		target:     t,
 		hook:       h,
@@ -29,7 +34,6 @@ func (u *unit) bindPoint(t *target, h *hook, body *ast.BlockStmt, point *types.V
 		genVisited: make(map[visitKey][]substitution),
 		genActive:  make(map[visitKey]int),
 	}
-	return b.bind(body, point, subst, false)
 }
 
 type visitKey struct {
@@ -277,6 +281,9 @@ func (b *pointBinder) helperCall(call *ast.CallExpr, argIdx int, stack []ast.Nod
 				return b.bind(lit.Body, param, subst, deferNow)
 			}
 		}
+		if deferNow {
+			return fmt.Errorf("cannot defer an unverified Point argument to a function literal")
+		}
 		b.hook.markDynamic("func literal")
 		return nil
 	}
@@ -284,14 +291,7 @@ func (b *pointBinder) helperCall(call *ast.CallExpr, argIdx int, stack []ast.Nod
 	if fnObj, ok := b.u.info.Uses[fnIdent].(*types.Func); ok && fnObj.Pkg() == b.u.pkg {
 		origin := fnObj.Origin()
 		if helper := b.u.advice[origin]; helper != nil && helper.decl.Body != nil {
-			paramIdx := argIdx
-			if base, _ := unwrapInstantiation(call.Fun); base != nil {
-				if sel, ok := base.(*ast.SelectorExpr); ok {
-					if infoSel := b.u.info.Selections[sel]; infoSel != nil && infoSel.Kind() == types.MethodExpr {
-						paramIdx--
-					}
-				}
-			}
+			paramIdx := b.u.paramIndex(call, argIdx)
 			sig := origin.Signature()
 			if paramIdx >= 0 && paramIdx < sig.Params().Len() && (!sig.Variadic() || paramIdx < sig.Params().Len()-1) {
 				param := sig.Params().At(paramIdx)
@@ -316,6 +316,9 @@ func (b *pointBinder) helperCall(call *ast.CallExpr, argIdx int, stack []ast.Nod
 					if b.genActive[key] > 0 {
 						// Polymorphic recursion with changing type arguments: fall back cleanly
 						// so we terminate without silently dropping new slot/annotation bindings.
+						if deferNow {
+							return fmt.Errorf("cannot defer an unverified recursive call with Point")
+						}
 						b.hook.markDynamic(types.ExprString(call.Fun))
 						return nil
 					}
@@ -325,6 +328,11 @@ func (b *pointBinder) helperCall(call *ast.CallExpr, argIdx int, stack []ast.Nod
 					return b.bind(helper.decl.Body, param, helperSubst, deferNow)
 				}
 			}
+		}
+	}
+	if deferNow {
+		if err := b.checkDeferredHelper(call, argIdx); err != nil {
+			return fmt.Errorf("cannot defer %s with Point: %w", types.ExprString(call.Fun), err)
 		}
 	}
 	b.hook.markDynamic(types.ExprString(call.Fun))
@@ -428,13 +436,10 @@ func (b *pointBinder) callContext(stack []ast.Node, call *ast.CallExpr) (inDefer
 				call = c
 				continue
 			}
-			// Allow a closure capturing Point when passed directly as a
-			// synchronous callback argument (for example cache.Store.Remember).
-			if parent, _ := enclosing(stack[:i]); parent != nil {
-				if c, ok := parent.(*ast.CallExpr); ok && exprIndex(c.Args, x) >= 0 && b.u.info.Types[c.Fun].IsValue() {
-					call = c
-					continue
-				}
+			parent, _ := enclosing(stack[:i])
+			if c, ok := parent.(*ast.CallExpr); ok && b.u.synchronousCallback(c, x) {
+				call = c
+				continue
 			}
 			return false, fmt.Errorf("a closure capturing Point requires a direct synchronous call or defer")
 		case *ast.GoStmt:

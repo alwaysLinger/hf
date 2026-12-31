@@ -231,8 +231,17 @@ func (u *unit) pointStamp() []byte {
 	if len(u.listeners) == 0 {
 		for obj := range u.advice {
 			fn := obj.(*types.Func)
-			if fn.Exported() && u.potentialAspect(fn.Signature()) {
+			if !fn.Exported() {
+				continue
+			}
+			if u.potentialAspect(fn.Signature()) {
 				return pointStamp(u.pkg.Name(), u.files)
+			}
+			// Consumers also inspect the bodies of deferred Point helpers.
+			for param := range fn.Signature().Params().Variables() {
+				if named(param.Type(), RuntimePath+"/runtime", "Point") {
+					return pointStamp(u.pkg.Name(), u.files)
+				}
 			}
 		}
 		return nil
@@ -294,9 +303,25 @@ func mayExportPoint(data []byte) bool {
 	}
 	for _, d := range file.Decls {
 		fn, ok := d.(*ast.FuncDecl)
-		if ok && fn.Name.IsExported() &&
-			fn.Type.Params.NumFields() == 2 && fn.Type.Results.NumFields() == 1 {
+		if !ok || !fn.Name.IsExported() {
+			continue
+		}
+		if fn.Type.Params.NumFields() == 2 && fn.Type.Results.NumFields() == 1 {
 			return true
+		}
+		// A deferred helper need not have the signature of an aspect.
+		// A named type (including a local or imported alias) can be Point.
+		if fn.Recv == nil {
+			for _, param := range fn.Type.Params.List {
+				switch typ := ast.Unparen(param.Type).(type) {
+				case *ast.SelectorExpr:
+					return true
+				case *ast.Ident:
+					if types.Universe.Lookup(typ.Name) == nil {
+						return true
+					}
+				}
+			}
 		}
 	}
 	return false
