@@ -14,6 +14,7 @@ import (
 func migrateBaseline(base *surface) error {
 	moves := map[string]string{
 		"provider":         "config/provider",
+		"modelcache":       "orm/modelcache",
 		"session":          "web/session",
 		"scout":            "elasticsearch/projection",
 		"application":      "httpserver",

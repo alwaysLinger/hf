@@ -25,7 +25,7 @@ func TestRuntimePackageLayout(t *testing.T) {
 			t.Fatalf("unexpected runtime layout for %q: %v", version, err)
 		}
 		if version == "" {
-			for _, excluded := range []string{"interop", "async", "data", "cache/cache.go", "web/session", "provider"} {
+			for _, excluded := range []string{"interop", "async", "data", "cache/cache.go", "modelcache", "orm/modelcache", "web/session", "provider"} {
 				if _, err := os.Stat(filepath.Join(root, "framework", excluded)); !os.IsNotExist(err) {
 					t.Errorf("unexpected package %s in minimal runtime: %v", excluded, err)
 				}

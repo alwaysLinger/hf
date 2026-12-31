@@ -769,7 +769,7 @@ jobs:
           git diff --check "$base" HEAD
           mkdir "$RUNNER_TEMP/pre-orm"
           git archive "$base" | tar -x -C "$RUNNER_TEMP/pre-orm"
-          gofmt -d database/cursor.go database/cursor_test.go modelcache/invalidations.go modelcache/invalidations_test.go labs/dialects/cursor_test.go labs/dialects/invalidations_test.go database/disconnect_test.go cmd/hf/main.go cmd/hf/internal/mysqlprobe/main.go cmd/hf/introspect.go cmd/hf/schema.go cmd/hf/reverse_test.go | tee "$RUNNER_TEMP/format.diff"
+          gofmt -d database/cursor.go database/cursor_test.go orm/modelcache/invalidations.go orm/modelcache/invalidations_test.go labs/dialects/cursor_test.go labs/dialects/invalidations_test.go database/disconnect_test.go cmd/hf/main.go cmd/hf/internal/mysqlprobe/main.go cmd/hf/introspect.go cmd/hf/schema.go cmd/hf/reverse_test.go | tee "$RUNNER_TEMP/format.diff"
       - run: bash .github/checks/data/database-orm.sh core
       - name: Exercise database failure and recovery paths
         env:

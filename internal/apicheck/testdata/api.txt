@@ -815,20 +815,6 @@ macro	func (*Registry[T, A, R]).Has(name string) bool
 macro	func (*Registry[T, A, R]).Register(name string, fn func(T, A) (R, error)) error
 macro	type Registry[T any, A any, R any] struct
 macro	var ErrMissing error
-modelcache	func (*Invalidations).CacheKeyIndexMigration(version uint64, schema string) (database.Migration, error)
-modelcache	func (*Invalidations).Enqueue(ctx context.Context, tx *database/transaction.Scope, key string) error
-modelcache	func (*Invalidations).Migration(version uint64) database.Migration
-modelcache	func (*Invalidations).Replay(ctx context.Context, limit int) (int, error)
-modelcache	func (*Model[T, K]).AfterCommit(ctx context.Context, _ orm.Event, v T) error
-modelcache	func (*Model[T, K]).Find(ctx context.Context, s *database.Session, id K, load func(context.Context, database.Executor, K) (T, error)) (T, error)
-modelcache	func (*Model[T, K]).Forget(ctx context.Context, id K) error
-modelcache	func (*Model[T, K]).WithInvalidations(q *Invalidations) (*Model[T, K], error)
-modelcache	func NewInvalidations(writer *database/sql.DB, table string, forget func(context.Context, string) error) (*Invalidations, error)
-modelcache	func NewInvalidationsFor(dialect database.Dialect, writer *database/sql.DB, table string, forget func(context.Context, string) error) (*Invalidations, error)
-modelcache	func New[T any, K comparable](store *cache.Store, ttl time.Duration, identify func(T) K, key func(K) string) (*Model[T, K], error)
-modelcache	type Invalidations struct
-modelcache	type Model[T any, K comparable] struct
-modelcache	var ErrIdentity error
 openapi	field Operation.Body *Schema
 openapi	field Operation.ID string
 openapi	field Operation.Method string
@@ -907,6 +893,20 @@ orm	type Options[T any, K comparable] struct
 orm	type RelationKey interface{~string | ~int | ~int8 | ~int16 | ~int32 | ~int64 | ~uint | ~uint8 | ~uint16 | ~uint32 | ~uint64}
 orm	type Tracked[T any] struct
 orm	var ErrCardinality error
+orm/modelcache	func (*Invalidations).CacheKeyIndexMigration(version uint64, schema string) (database.Migration, error)
+orm/modelcache	func (*Invalidations).Enqueue(ctx context.Context, tx *database/transaction.Scope, key string) error
+orm/modelcache	func (*Invalidations).Migration(version uint64) database.Migration
+orm/modelcache	func (*Invalidations).Replay(ctx context.Context, limit int) (int, error)
+orm/modelcache	func (*Model[T, K]).AfterCommit(ctx context.Context, _ orm.Event, v T) error
+orm/modelcache	func (*Model[T, K]).Find(ctx context.Context, s *database.Session, id K, load func(context.Context, database.Executor, K) (T, error)) (T, error)
+orm/modelcache	func (*Model[T, K]).Forget(ctx context.Context, id K) error
+orm/modelcache	func (*Model[T, K]).WithInvalidations(q *Invalidations) (*Model[T, K], error)
+orm/modelcache	func NewInvalidations(writer *database/sql.DB, table string, forget func(context.Context, string) error) (*Invalidations, error)
+orm/modelcache	func NewInvalidationsFor(dialect database.Dialect, writer *database/sql.DB, table string, forget func(context.Context, string) error) (*Invalidations, error)
+orm/modelcache	func New[T any, K comparable](store *cache.Store, ttl time.Duration, identify func(T) K, key func(K) string) (*Model[T, K], error)
+orm/modelcache	type Invalidations struct
+orm/modelcache	type Model[T any, K comparable] struct
+orm/modelcache	var ErrIdentity error
 pipeline	func (*Pipeline[T]).Finally(fn func(T) error) *Pipeline[T]
 pipeline	func (*Pipeline[T]).Send(v T) *Pipeline[T]
 pipeline	func (*Pipeline[T]).Then(destination Next[T]) (result T, err error)

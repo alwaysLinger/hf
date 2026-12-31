@@ -9,12 +9,12 @@ export GOWORK=off GOTOOLCHAIN=local GORACE=atexit_sleep_ms=0
 go version
 case "${1:-core}" in
     core)
-        go test -mod=readonly -race -count=1 -v ./{database,orm,modelcache,cmd/hf} \
+        go test -mod=readonly -race -count=1 -v ./{database,orm,orm/modelcache,cmd/hf} \
             -run '^Test(TransactionalPlan|UpdateColumns|PositionScope|PoolRouting|Dirty|InvalidationBounds|IntrospectMapping|IntrospectInput)$'
         ;;
     live)
         M10_LIVE=1 M9_LIVE=1 M3_DB_PORT=13306 go test -mod=readonly -race -count=1 -v \
-            ./{orm,modelcache,modules/products} -run '^TestLive(Dirty|Invalidations|Products)$'
+            ./{orm,orm/modelcache,modules/products} -run '^TestLive(Dirty|Invalidations|Products)$'
         bash .github/checks/data/migrations-introspect.sh
         ;;
     php)
