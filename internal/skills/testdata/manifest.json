@@ -1,5 +1,5 @@
 {
-  "digest": "0d4da3524329841767e4b4c1c8ef1541cfe3aa0df80984c2b58a4fc6d39a87b4",
+  "digest": "a3360b09600ae763a4d065e41f11757d7e31e2ac755d1cfe0aa9f0b77075fc50",
   "files": {
     "hf-assistant/SKILL.md": "126e0494a921b4e5a76ebb960565644221c46971fc4390343946f31aa774f9a7",
     "hf-assistant/references/example-database.md": "18d4377cba32b9d1c076b49fd668417efb53cfbd2d1e924e611b6674bb7a90b3",
@@ -10,7 +10,7 @@
     "hf-assistant/references/hf-aop.md": "45a9b2d7d50445ff915298044f42e696f8498b4673aeb1b29273348e7f2a5177",
     "hf-assistant/references/hf-api.md": "0c1c998b918c054df18401942c9ba3b2b90d94729e9df3e81ce53c8b6c403892",
     "hf-assistant/references/hf-brokers.md": "5c4fded302124080d54f14a9d3285402cb73e620953cb627072f6e66c0efbe50",
-    "hf-assistant/references/hf-cache.md": "f1bda2e9437cade711c26514ff6feb45047ba23bdb84e28bbeab34b428d1c8a8",
+    "hf-assistant/references/hf-cache.md": "bfd4fdb1141a89a9a5e25afb9a62732f1a7edbdac9cb4188da15aefc6a26adf6",
     "hf-assistant/references/hf-ci.md": "3d26019411480e2e1e3a15f6b0b0885cc3c5d0730b0e9d600117fe25df9fcea9",
     "hf-assistant/references/hf-cli.md": "c8c6c1df35de9572871a82ad70042aae77a197c21bd5ed9478666f1bdccaebfb",
     "hf-assistant/references/hf-commands.md": "e583d087b13477c4ccf1301e9eca2c52c956a4518ec7180161d61cb895beb4f2",

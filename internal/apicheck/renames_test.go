@@ -61,3 +61,24 @@ func TestHistoricalTransactionSplit(t *testing.T) {
 		current.lines[i] = line
 	}
 }
+
+func TestHistoricalLocalCache(t *testing.T) {
+	base := &surface{modulePath: module, lines: []string{
+		"cache\tfunc NewLocal(n int) (*Local, error)", "cache\ttype Local struct",
+		"cache\tfunc (*Local).Delete(key string)", "cache\ttype Store struct",
+	}, contracts: map[string]string{"cache\tpackage name": "cache"}}
+	if err := migrateBaseline(base); err != nil {
+		t.Fatal(err)
+	}
+	current := &surface{modulePath: module, lines: []string{
+		"cache/lru\tfunc New(n int) (*Cache, error)", "cache/lru\ttype Cache struct",
+		"cache/lru\tfunc (*Cache).Delete(key string)", "cache\ttype Store struct",
+	}, contracts: map[string]string{"cache\tpackage name": "cache", "cache/lru\tpackage name": "lru"}}
+	if err := compatible(base, current); err != nil {
+		t.Fatal(err)
+	}
+	current.lines[0] = "cache/lru\tfunc New() *Cache"
+	if err := compatible(base, current); err == nil {
+		t.Fatal("ignored changed constructor")
+	}
+}

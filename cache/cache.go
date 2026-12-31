@@ -1,5 +1,6 @@
-// Package cache provides local LRU caches, namespaced Redis caches and leases.
-// For Redis, the application owns the client. Use a synchronous client, not a pipeline.
+// Package cache provides namespaced Redis caches and leases.
+// The application owns the client. Use a synchronous client, not a pipeline.
+// For process-local caching see [github.com/hyperf/hf/cache/lru].
 package cache
 
 import (

@@ -37,6 +37,9 @@ func migrateBaseline(base *surface) error {
 	if err := splitTransactions(base); err != nil {
 		return err
 	}
+	if base.contracts["cache/lru\tpackage name"] == "" {
+		splitLocalCache(base)
+	}
 	for i, line := range base.lines {
 		pkg, decl, _ := strings.Cut(line, "\t")
 		if target, ok := moves[pkg]; ok {
@@ -111,4 +114,23 @@ func splitTransactions(base *surface) error {
 	}
 	base.contracts[pkg+"package name"] = "transaction"
 	return nil
+}
+
+// Only the in-process cache moved. Store and Lock still belong to cache.
+func splitLocalCache(base *surface) {
+	for i, line := range base.lines {
+		decl, ok := strings.CutPrefix(line, "cache\t")
+		if !ok {
+			continue
+		}
+		switch {
+		case strings.HasPrefix(decl, "func NewLocal("):
+			decl = strings.Replace(decl, "NewLocal(", "New(", 1)
+		case strings.HasPrefix(decl, "type Local "), strings.HasPrefix(decl, "func (*Local)."):
+		default:
+			continue
+		}
+		base.lines[i] = "cache/lru\t" + strings.Replace(decl, "Local", "Cache", 1)
+		base.contracts["cache/lru\tpackage name"] = "lru"
+	}
 }

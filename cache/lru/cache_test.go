@@ -1,4 +1,4 @@
-package cache
+package lru
 
 import (
 	"strconv"
@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-func checkLocal(t *testing.T, c *Local, key, want string, hit bool) {
+func checkLocal(t *testing.T, c *Cache, key, want string, hit bool) {
 	t.Helper()
 	if got, ok := c.Get(key); ok != hit || string(got) != want {
 		t.Fatalf("Get(%q) = (%q, %t), want (%q, %t)", key, got, ok, want, hit)
@@ -17,7 +17,7 @@ func checkLocal(t *testing.T, c *Local, key, want string, hit bool) {
 
 func TestLocalLRUFixedTTL(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		c, err := NewLocal(2, 10*time.Second)
+		c, err := New(2, 10*time.Second)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -38,7 +38,7 @@ func TestLocalLRUFixedTTL(t *testing.T) {
 
 func TestLocalOverwriteAndExpiredEviction(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		c, err := NewLocal(2, 10*time.Second)
+		c, err := New(2, 10*time.Second)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -71,14 +71,14 @@ func TestLocalOverwriteAndExpiredEviction(t *testing.T) {
 
 func TestLocalBoundsAndOwnership(t *testing.T) {
 	for _, n := range []int{-1, 0} {
-		if _, err := NewLocal(n, time.Second); err == nil {
+		if _, err := New(n, time.Second); err == nil {
 			t.Fatalf("accepted capacity %d", n)
 		}
-		if _, err := NewLocal(1, time.Duration(n)); err == nil {
+		if _, err := New(1, time.Duration(n)); err == nil {
 			t.Fatalf("accepted TTL %d", n)
 		}
 	}
-	c, err := NewLocal(1, time.Hour)
+	c, err := New(1, time.Hour)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -101,9 +101,22 @@ func TestLocalBoundsAndOwnership(t *testing.T) {
 	checkLocal(t, c, "k", "", false)
 }
 
+func TestLocalMinimumTTL(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		c, err := New(1, time.Nanosecond)
+		if err != nil {
+			t.Fatal(err)
+		}
+		c.Set("key", []byte("first"))
+		checkLocal(t, c, "key", "first", true)
+		time.Sleep(time.Nanosecond)
+		checkLocal(t, c, "key", "", false)
+	})
+}
+
 func TestLocalConcurrentBound(t *testing.T) {
 	const capacity = 8
-	c, err := NewLocal(capacity, time.Hour)
+	c, err := New(capacity, time.Hour)
 	if err != nil {
 		t.Fatal(err)
 	}

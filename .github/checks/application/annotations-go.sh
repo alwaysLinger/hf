@@ -26,7 +26,7 @@ core = {
     "event": ["TestNamedStopAndReentrantRegistration"],
     "kernel": ["TestM15ScopeCommand"],
     "schedule": ["TestLoopSkipsOverlapAndDuplicateInstants"],
-    "cache": ["TestLocalLRUFixedTTL"],
+    "cache/lru": ["TestLocalLRUFixedTTL"],
     "queue/redisjob": ["TestReliableAttempt"],
     "governance": ["TestBreaker", "TestDeadlineOpensCircuit", "TestRetrySchedule"],
     "validation": ["TestM19DependentRules"],
