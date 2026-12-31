@@ -34,10 +34,11 @@ type RequireContext struct{}
 // Meta describes the target declaration and its context and error channels.
 type Meta = runtime.Meta
 
-// Point is valid only during the current synchronous Process call. Same-package
-// static helpers, aspect methods and local aliases stay on the zero-allocation
-// fast path; synchronous cross-package, interface, callback or variable-key
-// uses fall back to full dynamic slots for that layer. Do not retain Point,
+// Point is valid only during the current synchronous Process call. Unwoven
+// same-package helpers, unwoven aspect methods and local aliases stay on the
+// zero-allocation fast path. Synchronous cross-package, interface, callback or
+// variable-key uses fall back to full dynamic slots for that layer.
+// Do not pass Point to a woven same-package helper, retain it,
 // use it in a goroutine or write/delegate from deferred code. HF checks
 // statically known calls. Callers must enforce these rules for opaque callbacks.
 type Point = runtime.Point

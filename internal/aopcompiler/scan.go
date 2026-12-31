@@ -130,7 +130,9 @@ func (u *unit) collect() ([]*target, error) {
 	return declarations, nil
 }
 
-func (u *unit) plan() ([]target, error) {
+// Resolve the effective hooks before analyzing any bodies. Deferred helpers
+// must see the same listeners and instance-specific rules as the wrapper.
+func (u *unit) resolveTargets() ([]*target, error) {
 	declarations, err := u.collect()
 	if err != nil {
 		return nil, err
@@ -150,6 +152,14 @@ func (u *unit) plan() ([]target, error) {
 		}
 	}
 	if err := u.expandTargets(declarations); err != nil {
+		return nil, err
+	}
+	return declarations, nil
+}
+
+func (u *unit) plan() ([]target, error) {
+	declarations, err := u.resolveTargets()
+	if err != nil {
 		return nil, err
 	}
 	// A listener is an aspect declaration even without local subscribers.
