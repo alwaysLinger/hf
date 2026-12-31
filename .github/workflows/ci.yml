@@ -18,7 +18,7 @@ permissions:
   contents: read
 
 env:
-  HF_DOCS_SHA: dc715de32753b8803ece8c349d9c811f18b93f74
+  HF_DOCS_SHA: 1e15c6f5cfebfb6465ac41e9da8b6013fc29aa75
 
 concurrency:
   # A later docs-only push must not replace a pending code run for main.
@@ -188,8 +188,10 @@ jobs:
       - name: Check root documentation
         if: steps.changes.outputs.docs_only == 'true'
         run: bash .github/checks/core/check.sh docs
-      - name: Fetch reviewed handbook for link checks
-        if: steps.changes.outputs.docs_only == 'true'
+      - if: steps.changes.outputs.docs_only != 'true'
+        run: bash .github/checks/core/check.sh static
+      - name: Fetch pinned handbook
+        if: steps.changes.outputs.docs_only == 'true' || github.event_name == 'pull_request'
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: hyperf/hf-docs
@@ -199,8 +201,9 @@ jobs:
       - name: Check handbook links without running examples
         if: steps.changes.outputs.docs_only == 'true'
         run: python3 -I handbook/scripts/check-links.py --framework .
-      - if: steps.changes.outputs.docs_only != 'true'
-        run: bash .github/checks/core/check.sh static
+      - name: Compare handbook examples with tested sources
+        if: github.event_name == 'pull_request'
+        run: python3 -B .github/checks/core/check-handbook.py handbook
 
   applications:
     name: Go 1.27.0 / offline application compatibility
