@@ -28,7 +28,7 @@ if not report["ok"] or not report["compile_checked"] or hooks != [("Title", "rem
 PY
 # A skipped or unwoven test cannot stand in for the cached behavior.
 if go test -mod=readonly -count=1 ./modules/cacheonly > "$work/plain" 2>&1 ||
-   ! grep -Fq 'required binding was not woven' "$work/plain"; then
+   ! grep -Fq 'required weaving was not applied' "$work/plain"; then
     cat "$work/plain" >&2
     exit 1
 fi

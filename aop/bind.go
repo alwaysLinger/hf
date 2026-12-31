@@ -1,50 +1,50 @@
 package aop
 
-// Binding and Hook are compile-time markers. They carry no runtime state.
-type Binding struct{}
-type Hook struct{}
+// Distinct marker types keep listener declarations out of Require and
+// restrict Exclude to matchers. HF validates the form of each option.
+type rule struct{}
+type annotationRule struct{}
+type weaveOption struct{}
 
-// Bind associates a local function, method expression or Match with its hooks.
-// Declare it at package scope as var _ = aop.Bind((*Service).Find, ...).
-// Targets are not required to accept context.Context unless a hook requires it.
-// The weaver validates the function signatures. No registry or init is needed.
-func Bind[T any](target T, hooks ...Hook) Binding { return Binding{} }
+// Weave selects a local function, method expression, exact generic instance
+// or Matcher. Declare it as var _ = aop.Weave(target, aop.WithAspect(...)).
+// Write options directly in the call and include WithAspect or WithAnnotation.
+func Weave[T any](target T, opts ...weaveOption) rule { return rule{} }
 
-// BindWithContext behaves like Bind and additionally requires every selected
-// target to accept context.Context as its first parameter.
-func BindWithContext[T any](target T, hooks ...Hook) Binding { return Binding{} }
+// WithAspect adds one or more aspects in outer-to-inner order at equal
+// priority. HF requires a concrete static type and a directly resolvable
+// Process method or Func. Interface values and nil are invalid.
+func WithAspect(aspects ...Aspect) weaveOption { return weaveOption{} }
 
-// Match selects local declarations by name, e.g. Match("*Service.Get*", "Load*").
-// Use it directly as the target of Bind or BindWithContext. Every constant pattern must match.
-func Match(patterns ...string) Binding { return Binding{} }
+// WithPriority sets the priority of the aspects bound directly by Weave
+// or OnAnnotation. Use at most one integer constant per declaration. Higher
+// values wrap lower ones. The default is zero. Weave requires WithAspect
+// when setting a priority and leaves annotation listeners' priorities intact.
+func WithPriority(priority int) weaveOption { return weaveOption{} }
 
-// Before invokes fn before the next layer. Higher priorities enter first.
-func Before[F any](fn F, priority ...int) Hook { return Hook{} }
+// WithRequireContext requires every target of the declaration to have
+// context.Context as its first non-receiver parameter.
+func WithRequireContext() weaveOption { return weaveOption{} }
 
-// Around invokes typed or Point advice. The optional priority defaults to 0.
-func Around[F any](fn F, priority ...int) Hook { return Hook{} }
+// WithRequireError requires every target of the declaration to return
+// error as its last result.
+func WithRequireError() weaveOption { return weaveOption{} }
 
-// With supplies a named constant to a Before or Around parameter. The weaver
-// checks each value against the corresponding Go parameter before generation.
-func (Hook) With(name string, value any) Hook { return Hook{} }
+// Matcher selects a set of declarations for Weave.
+type Matcher struct{}
 
-// WithFunc supplies a zero-argument provider for a named Before or Around
-// parameter. When the advice parameter has type T, the provider is invoked
-// as the advice layer runs; when it has type Lazy[T] or func() T, the provider
-// is passed into the advice for on-demand evaluation.
-func (Hook) WithFunc(name string, fn any) Hook { return Hook{} }
+// Match selects local declarations by constant patterns such as "Load*" or
+// "Service.Get*". Each pattern must match. A wildcard never crosses a dot.
+// HF skips aspect Process methods.
+func Match(patterns ...string) Matcher { return Matcher{} }
 
-// WithMetaFunc supplies a Meta-aware provider for a named Before or Around
-// parameter. When the advice parameter has type T, the provider is invoked
-// with the target's Meta as the advice layer runs; when it has type Lazy[T],
-// func() T, or func(Meta) T, it is passed into the advice for on-demand evaluation.
-func (Hook) WithMetaFunc(name string, fn any) Hook { return Hook{} }
+// Exclude filters the immediately preceding Match. Each constant pattern
+// must match the original selection and at least one target must remain.
+func (Matcher) Exclude(patterns ...string) Matcher { return Matcher{} }
 
-// Exclude removes targets only from the immediately preceding Match.
-func (Binding) Exclude(patterns ...string) Binding { return Binding{} }
-
-// Require fails at package initialization unless the compiler has validated
-// and woven this binding. Use var _ = aop.Require(aop.Bind(...)).
-func Require(binding Binding) Binding {
-	panic("aop: required binding was not woven; use hf go or hf build")
+// Require guards one or more Weave rules, each activating at least one aspect.
+// Use var _ = aop.Require(aop.Weave(...), ...) to panic at package
+// initialization if the HF compiler did not process the rules.
+func Require(rules ...rule) rule {
+	panic("aop: required weaving was not applied; use hf go, hf test or hf build")
 }

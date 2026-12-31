@@ -17,6 +17,7 @@ import (
 	"regexp"
 	"runtime"
 	"runtime/debug"
+	"slices"
 	"strings"
 
 	"github.com/hyperf/hf"
@@ -97,7 +98,7 @@ func (o *projectOutput) doctor(dir string) error {
 	if err != nil {
 		return assemblyFailure(fmt.Errorf("assembly: %w", err))
 	}
-	if used, err := checkAOP(dir); err != nil {
+	if used, err := o.checkAOP(dir); err != nil {
 		return fmt.Errorf("aop: %w", err)
 	} else if used {
 		fmt.Fprintln(o.text, "aop OK")
@@ -120,7 +121,7 @@ func (o *projectOutput) doctor(dir string) error {
 		Framework      string `json:"framework"`
 		ProfileChecked bool   `json:"profile_checked"`
 		ProfileSource  string `json:"profile_source,omitempty"`
-	}{assemblyResult{dir, len(plan.Entries), len(plan.Construction)}, cliVersion(), mode, plan.UsesProfile(), source}
+	}{assemblyResult{dir, len(plan.Entries), len(plan.Construction), o.warnings}, cliVersion(), mode, plan.UsesProfile(), source}
 	fmt.Fprintln(o.text, "runtime environment OK")
 	_, err = fmt.Fprintf(o.text, "assembly OK (%d declarations, %d constructors)\n", len(plan.Entries), len(plan.Construction))
 	return err
@@ -463,9 +464,9 @@ func makeModule(args []string) error {
 		if err == nil {
 			break
 		}
-		var missing *compiler.MissingBindingError
 		var shared, source string
-		if errors.As(err, &missing) {
+		missing, ok := errors.AsType[*compiler.MissingBindingError](err)
+		if ok {
 			switch {
 			case (kind == "service" || kind == "job" || kind == "consumer") && missing.Type == "*"+hf.Framework+"/queue.Registry":
 				shared, source = "hfjobs", registryTemplate
@@ -488,8 +489,8 @@ func makeModule(args []string) error {
 			}
 			err = errors.Join(err, createErr)
 		}
-		for i := len(created) - 1; i >= 0; i-- {
-			err = errors.Join(err, created[i].rollback())
+		for _, c := range slices.Backward(created) {
+			err = errors.Join(err, c.rollback())
 		}
 		return err
 	}

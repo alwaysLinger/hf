@@ -13,9 +13,13 @@ import (
 )
 
 func TestRuntimePackageLayout(t *testing.T) {
-	for _, version := range []string{"", "v0.1.0"} {
+	for _, opts := range []ProjectOptions{
+		{Preset: "minimal"}, {Preset: "orders"}, {Preset: "service"},
+		{Preset: "minimal", Version: "v0.1.0"},
+	} {
+		version := opts.Version
 		root := filepath.Join(t.TempDir(), "demo")
-		if err := CreateProject(root, "example.org/demo", ProjectOptions{Preset: "minimal", Version: version}); err != nil {
+		if err := CreateProject(root, "example.org/demo", opts); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := os.Stat(filepath.Join(root, "framework", "src")); !os.IsNotExist(err) {
@@ -25,18 +29,26 @@ func TestRuntimePackageLayout(t *testing.T) {
 			t.Fatalf("unexpected runtime layout for %q: %v", version, err)
 		}
 		if version == "" {
-			for _, excluded := range []string{"interop", "async", "data", "cache/cache.go", "modelcache", "orm/modelcache", "web/session", "provider"} {
+			for _, excluded := range []string{"interop", "async", "data", "modelcache", "orm/modelcache", "aop/testdata", "web/session", "provider"} {
 				if _, err := os.Stat(filepath.Join(root, "framework", excluded)); !os.IsNotExist(err) {
-					t.Errorf("unexpected package %s in minimal runtime: %v", excluded, err)
+					t.Errorf("%s: unexpected package %s: %v", opts.Preset, excluded, err)
 				}
 			}
-			for _, pkg := range []string{"hftest", "hftest/factory", "hftest/fake", "database/transaction", "cache/lru", "internal/configpath", "config/provider"} {
+			_, cacheErr := os.Stat(filepath.Join(root, "framework", "cache", "cache.go"))
+			if opts.Preset == "service" {
+				if cacheErr != nil {
+					t.Errorf("service: missing cache package: %v", cacheErr)
+				}
+			} else if !os.IsNotExist(cacheErr) {
+				t.Errorf("%s: unexpected cache package: %v", opts.Preset, cacheErr)
+			}
+			for _, pkg := range []string{"hftest", "hftest/factory", "hftest/fake", "database/transaction", "cache/lru", "internal/configpath", "config/provider", "aop", "aop/runtime", "aop/aoptest"} {
 				files, err := filepath.Glob(filepath.Join(root, "framework", pkg, "*.go"))
 				if err != nil {
 					t.Fatal(err)
 				}
 				if len(files) == 0 {
-					t.Fatalf("missing offline %s package", pkg)
+					t.Errorf("%s: missing offline %s package", opts.Preset, pkg)
 				}
 				for _, file := range files {
 					if strings.HasSuffix(file, "_test.go") {

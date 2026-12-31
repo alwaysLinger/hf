@@ -1,37 +1,20 @@
 package aop
 
-// AnnotationSpec associates a named Go type with static advice.
-type AnnotationSpec[A any] struct{}
+import "github.com/hyperf/hf/aop/runtime"
 
-// Annotate defines a package-level annotation specification.
-func Annotate[A any](hooks ...Hook) AnnotationSpec[A] { return AnnotationSpec[A]{} }
-
-// With attaches a value evaluated at package initialization.
-func (AnnotationSpec[A]) With(value A) Hook { return Hook{} }
-
-// WithFunc attaches a provider evaluated at invocation time.
-func (AnnotationSpec[A]) WithFunc(fn func() A) Hook { return Hook{} }
-
-// WithMetaFunc attaches a provider that receives target metadata.
-func (AnnotationSpec[A]) WithMetaFunc(fn func(Meta) A) Hook { return Hook{} }
-
-// Tag adds metadata without adding advice.
-func Tag[A any](value A) Hook { return Hook{} }
-
-type annotation[A any] struct{ value A }
-
-// Ann supplies a typed metadata slot to a generated invocation.
-func Ann[A any](value A) Slot { return Slot{index: -2, ptr: annotation[A]{value}} }
-
-// Annotation returns the matching annotation while p is live.
-func Annotation[A any](p Point) (A, bool) {
-	if p.live() {
-		for _, s := range p.c.slots {
-			if a, ok := s.ptr.(annotation[A]); ok {
-				return a.value, true
-			}
-		}
-	}
-	var zero A
-	return zero, false
+// OnAnnotation binds a primary aspect to a named struct annotation A.
+// A target sees registrations in its own package and its direct imports.
+// HF permits one visible registration per annotation type. Write WithAspect,
+// WithPriority and signature requirements directly at the call site.
+func OnAnnotation[A any](aspect Aspect, opts ...weaveOption) annotationRule {
+	return annotationRule{}
 }
+
+// WithAnnotation attaches one or more annotations to a Weave rule. Each must
+// be a named struct value A or a non-nil func() A or func(Meta) A provider.
+// A cannot implement Aspect. An annotation can carry metadata without a listener.
+func WithAnnotation(annotations ...any) weaveOption { return weaveOption{} }
+
+// Annotation returns the annotation of type A, or its zero value and false
+// if the target has no such annotation.
+func Annotation[A any](p Point) (A, bool) { return runtime.Annotation[A](p) }

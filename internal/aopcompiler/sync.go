@@ -18,6 +18,15 @@ import (
 // Sync puts one comment block at the end of each active target file.
 // A separate group leaves doc comments, source lines and directives in place.
 func Sync(dir, pattern, mode string, flags []string) error {
+	o, err := NewOverlay(dir, flags, pattern)
+	if err != nil {
+		return err
+	}
+	defer o.Close()
+	flags, err = o.Flags(flags)
+	if err != nil {
+		return err
+	}
 	pkgs, err := listPackages(dir, flags, pattern)
 	if err != nil {
 		return err
@@ -29,6 +38,9 @@ func Sync(dir, pattern, mode string, flags []string) error {
 			return err
 		}
 		for _, p := range plans {
+			if !p.deps.listed[p.pkg.Path()].local {
+				continue
+			}
 			if err = p.snapshots(generated); err != nil {
 				return err
 			}
@@ -41,11 +53,16 @@ func Sync(dir, pattern, mode string, flags []string) error {
 	}
 	var changes []change
 	for _, pkg := range pkgs {
-		if pkg.DepOnly || pkg.Module == nil || !pkg.Module.Main {
+		if pkg.DepOnly || !pkg.local {
 			continue
 		}
+		// A local package may also have external rules. Skip only the
+		// overlay files so its real sources reflect the full advice chain.
 		for _, name := range slices.Concat(pkg.GoFiles, pkg.CgoFiles) {
 			path := filepath.Join(pkg.Dir, name)
+			if pkg.overlay[path] != "" {
+				continue
+			}
 			old, err := os.ReadFile(path)
 			if err != nil {
 				return err
@@ -60,16 +77,26 @@ func Sync(dir, pattern, mode string, flags []string) error {
 			}
 			next := bytes.Clone(base)
 			if b != nil {
+				eol := "\n"
+				if bytes.Contains(base, []byte("\r\n")) || !bytes.Contains(base, []byte("\n")) && bytes.Contains(old, []byte("\r\n")) {
+					eol = "\r\n"
+				}
 				noLF := !bytes.HasSuffix(base, []byte("\n"))
 				if noLF {
-					next = append(next, '\n')
+					next = append(next, eol...)
 				}
-				next = append(next, "\n"+aopcomments.Begin+"\n"...)
+				var block bytes.Buffer
+				block.WriteString("\n" + aopcomments.Begin + "\n")
 				if noLF {
-					next = append(next, "// Original has no final newline\n"...)
+					block.WriteString("// Original has no final newline\n")
 				}
-				next = append(next, b.Bytes()...)
-				next = append(next, aopcomments.End+"\n"...)
+				block.Write(b.Bytes())
+				block.WriteString(aopcomments.End + "\n")
+				if eol == "\r\n" {
+					next = append(next, bytes.ReplaceAll(block.Bytes(), []byte("\n"), []byte("\r\n"))...)
+				} else {
+					next = append(next, block.Bytes()...)
+				}
 			}
 			if bytes.Equal(old, next) {
 				continue
@@ -130,19 +157,31 @@ func stripSnapshots(path string, data []byte) ([]byte, error) {
 		}
 		start := fs.PositionFor(g.Pos(), false).Offset
 		end := fs.PositionFor(g.End(), false).Offset
-		if start < 2 || string(data[start-2:start]) != "\n\n" || len(bytes.TrimSpace(data[end:])) > 0 {
+		prev1, ok1 := trimLineBreak(data[:start])
+		prev2, ok2 := trimLineBreak(prev1)
+		if !ok1 || !ok2 || len(bytes.TrimSpace(data[end:])) > 0 {
 			return nil, fmt.Errorf("unexpected AOP snapshot location in %s", path)
 		}
 		if len(g.List) > 2 && g.List[1].Text == "// Original has no final newline" {
-			return data[:start-2], nil
+			return prev2, nil
 		}
-		return data[:start-1], nil
+		return prev1, nil
 	}
 	return data, nil
 }
 
+func trimLineBreak(b []byte) ([]byte, bool) {
+	if bytes.HasSuffix(b, []byte("\r\n")) {
+		return b[:len(b)-2], true
+	}
+	if bytes.HasSuffix(b, []byte("\n")) {
+		return b[:len(b)-1], true
+	}
+	return nil, false
+}
+
 func (p plan) snapshots(out map[string]*bytes.Buffer) error {
-	targets := slices.DeleteFunc(p.targets, func(t target) bool { return len(t.hooks) == 0 })
+	targets := wovenTargets(p.targets)
 	if len(targets) == 0 {
 		return nil
 	}
@@ -161,36 +200,46 @@ func (p plan) snapshots(out map[string]*bytes.Buffer) error {
 		if !ok {
 			continue
 		}
+		if i == len(targets) { // listener bridges follow the target wrappers
+			break
+		}
 		t := targets[i]
 		i++
-		path := t.file.path
-		if !filepath.IsAbs(path) {
-			return fmt.Errorf("expected absolute source path %s", path)
+		// go list -compiled may identify cgo inputs by a cache hash. Map
+		// the package clause back to an active source, ignoring any //line
+		// directives at the target itself. Never write to the cache.
+		pos, err := p.bindingPosition(t.file.syntax.Package)
+		if err != nil {
+			return fmt.Errorf("cannot sync %s: %w", p.targetName(&t), err)
 		}
-		if strings.HasSuffix(path, ".cgo1.go") {
-			return fmt.Errorf("cannot sync generated cgo input %s", path)
-		}
+		path := pos.Filename
 		if out[path] == nil {
 			out[path] = new(bytes.Buffer)
 		}
 		b := out[path]
-		var names []string
-		for _, h := range t.hooks {
-			names = append(names, fmt.Sprintf("%s (%d, %s)", h.name, h.priority, h.kind))
-		}
-		fmt.Fprintf(b, "// Woven order: %s\n", strings.Join(names, " -> "))
-		var code bytes.Buffer
-		if meta := metadataDecl(f, t.decl.Name.Name+"Meta"); meta != nil {
-			if err := format.Node(&code, fs, meta); err != nil {
-				return err
+		for _, v := range t.variants() {
+			if len(v.hooks) == 0 {
+				continue
 			}
-			code.WriteByte('\n')
+			var names []string
+			for _, h := range v.hooks {
+				names = append(names, fmt.Sprintf("%s (priority=%d)", h.name, h.priority))
+			}
+			fmt.Fprintf(b, "// Target: %s\n// Woven order: %s\n", p.targetName(v), strings.Join(names, " -> "))
+		}
+		var code bytes.Buffer
+		if err := writeMetadata(&code, fs, f, fn); err != nil {
+			return err
 		}
 		if err := format.Node(&code, fs, fn); err != nil {
 			return err
 		}
-		for _, line := range strings.Split(code.String(), "\n") {
-			fmt.Fprintf(b, "// %s\n", line)
+		for line := range strings.SplitSeq(code.String(), "\n") {
+			if line == "" {
+				b.WriteString("//\n")
+			} else {
+				fmt.Fprintf(b, "// %s\n", line)
+			}
 		}
 	}
 	return nil

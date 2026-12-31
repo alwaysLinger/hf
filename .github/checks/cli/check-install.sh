@@ -169,7 +169,13 @@ for mode, ok in (("optional", True), ("strict", False)):
     if [d["code"] for d in r["diagnostics"]] != ["optional_binding"]:
         raise SystemExit(f"unexpected pinned diagnostics: {r}")
 PY
-sed -i 's/^var _ = aop.Bind(\(.*\))$/var _ = aop.Require(aop.Bind(\1))/' policy/reader.go
+python3 -c '
+from pathlib import Path
+p = Path("policy/reader.go")
+s = p.read_text(encoding="utf-8")
+s = s.replace("var _ = aop.Weave(", "var _ = aop.Require(aop.Weave(", 1).replace("aop.WithPriority(100),\n)", "aop.WithPriority(100),\n))", 1)
+p.write_text(s, encoding="utf-8")
+'
 "$hf" aop check --strict ./policy
 "$hf" go test -mod=readonly -count=1 -v ./policy | grep -F -- '--- PASS: TestReadThrough '
 echo "pinned AOP check rejected optional advice and accepted required bindings"

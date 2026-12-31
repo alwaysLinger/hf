@@ -1,215 +1,195 @@
 package aopcompiler
 
 import (
+	"crypto/sha256"
 	"fmt"
 	"go/ast"
 	"go/token"
 	"go/types"
 	"slices"
-	"strings"
 )
 
 type annotation struct {
-	typ                                types.Type
-	spec                               *types.Var
-	value                              *provider
-	mode                               string
-	pos                                token.Pos
-	patterns, excluded                 []string
-	required, requireContext, override bool
+	typ               types.Type
+	registration      *listener
+	pos               token.Pos
+	value             *provider
+	factory           *ast.Ident // local named function, called directly
+	fields            string     // literal fields supplied by //hyperf:annotation
+	dynamic, withMeta bool
+	batch, exact      bool
+	directive         bool
+	required          bool
+}
+
+type listeners []listener
+
+type listener struct {
+	pkg   *types.Package
+	typ   types.Type
+	pos   token.Pos
+	hooks []hook
+}
+
+// Require must be satisfied by this declaration, not an unrelated aspect
+// that happens to apply to the same target.
+type guard struct {
+	pos         token.Pos
+	annotations []*annotation
 }
 
 func annotationType(t types.Type) bool {
-	_, namedType := types.Unalias(t).(*types.Named)
-	_, iface := t.Underlying().(*types.Interface)
-	return namedType && !iface
+	n, ok := types.Unalias(t).(*types.Named)
+	if !ok {
+		return false
+	}
+	if _, ok := n.Underlying().(*types.Struct); !ok {
+		return false
+	}
+	obj, _, _ := types.LookupFieldOrMethod(types.NewPointer(n), false, nil, "Process")
+	fn, ok := obj.(*types.Func)
+	return !ok || !pointAdvice(fn.Signature())
 }
 
-func (u *unit) definitions(used map[*ast.Ident]bool) error {
-	u.specs = map[*types.Var][]hook{}
-	u.exports = nil
-	for _, file := range u.files {
-		for _, decl := range file.syntax.Decls {
-			gen, ok := decl.(*ast.GenDecl)
-			if !ok || gen.Tok != token.VAR {
-				continue
-			}
-			for _, raw := range gen.Specs {
-				v := raw.(*ast.ValueSpec)
-				if len(v.Names) != 1 || len(v.Values) != 1 || v.Names[0].Name == "_" {
-					continue
-				}
-				c, ok := ast.Unparen(v.Values[0]).(*ast.CallExpr)
-				if !ok || u.marker(callee(c.Fun)) != "Annotate" {
-					continue
-				}
-				id := callee(c.Fun)
-				used[id] = true
-				obj := u.info.Defs[v.Names[0]].(*types.Var)
-				if !named(obj.Type(), RuntimePath, "AnnotationSpec") || !annotationType(u.info.Instances[id].TypeArgs.At(0)) || len(c.Args) == 0 || c.Ellipsis.IsValid() {
-					return u.errorf(c.Pos(), "Annotate requires a named non-interface type and static hooks")
-				}
-				for _, arg := range c.Args {
-					h, err := u.hookExpr(file, arg, used)
-					if err != nil {
-						return u.errorf(arg.Pos(), "%v", err)
-					}
-					for i := range h.options {
-						opt := &h.options[i]
-						if obj.Exported() && opt.kind != optConst {
-							if opt.prov == nil {
-								opt.prov = opt.original
-								opt.fn = nil
-							}
-							opt.prov.owner = u.pkg
-							opt.prov.name = fmt.Sprintf("HF_AOP_Provider_%s_%d_%d", obj.Name(), len(u.specs[obj]), i)
-							u.exports = append(u.exports, opt.prov)
-						}
-						if opt.prov != nil {
-							opt.prov.spec = v
-						}
-					}
-					u.specs[obj] = append(u.specs[obj], h)
-				}
-			}
+func (d *declaration) register(id *ast.Ident) error {
+	typ := d.info.Instances[id].TypeArgs.At(0)
+	if !annotationType(typ) {
+		return d.errorf(id.Pos(), "OnAnnotation requires a named struct that is not an Aspect")
+	}
+	if l := d.listeners.find(typ); l != nil {
+		return d.errorf(id.Pos(), "duplicate OnAnnotation for %s; first registered at %s", typ, d.at(l.pos))
+	}
+	// Only compiler inputs see these symbols. Include the qualified type
+	// so two packages can both declare (for example) a Tag.
+	key := sha256.Sum256([]byte(types.TypeString(types.Unalias(typ), nil)))
+	name := types.Unalias(typ).(*types.Named).Obj().Name()
+	for i := range d.hooks {
+		bridge := fmt.Sprintf("HF_AOP_Bridge_%s_%x_%d", name, key[:8], i)
+		if obj := d.pkg.Scope().Lookup(bridge); obj != nil {
+			return d.errorf(obj.Pos(), "%s conflicts with OnAnnotation at %s", bridge, d.at(id.Pos()))
+		}
+		d.hooks[i].bridge = bridge
+	}
+	d.listeners = append(d.listeners, listener{d.pkg, typ, id.Pos(), d.hooks})
+	return nil
+}
+
+func (ls listeners) find(typ types.Type) *listener {
+	for i := range ls {
+		if types.Identical(ls[i].typ, typ) {
+			return &ls[i]
 		}
 	}
 	return nil
 }
 
-func (u *unit) attachment(file *source, v *ast.ValueSpec, expr ast.Expr, used map[*ast.Ident]bool) (*annotation, error) {
-	c, ok := ast.Unparen(expr).(*ast.CallExpr)
-	if !ok || len(c.Args) != 1 {
-		return nil, nil
-	}
-	id := callee(c.Fun)
-	mode := u.marker(id)
-	a := &annotation{mode: mode, pos: c.Pos(), value: &provider{file: file, spec: v, call: c, expr: c.Args[0]}}
-	switch mode {
-	case "Tag":
-		a.typ = u.info.Instances[id].TypeArgs.At(0)
-	case "With", "WithFunc", "WithMetaFunc":
-		sel, ok := ast.Unparen(c.Fun).(*ast.SelectorExpr)
-		if !ok || !named(u.info.TypeOf(sel.X), RuntimePath, "AnnotationSpec") {
-			return nil, nil
+// Registrations are visible through one import edge, including blank
+// imports. Never re-export a listener discovered in another package.
+func (u *unit) visibleListeners() (listeners, error) {
+	visible := slices.Clone(u.listeners)
+	for _, pkg := range u.pkg.Imports() {
+		owner := u.deps.source[pkg.Path()]
+		if owner == nil {
+			continue
 		}
-		ref := callee(sel.X)
-		obj, ok := u.info.Uses[ref].(*types.Var)
-		if !ok || obj.Pkg() == nil || obj.Parent() != obj.Pkg().Scope() || !named(obj.Type(), RuntimePath, "AnnotationSpec") {
-			return nil, u.errorf(c.Pos(), "expected package-level annotation spec")
+		for _, l := range owner.listeners {
+			if prev := visible.find(l.typ); prev != nil {
+				return nil, u.errorf(l.pos, "duplicate OnAnnotation for %s; first registered at %s", l.typ, u.at(prev.pos))
+			}
+			visible = append(visible, l)
 		}
-		used[ref] = true
-		a.spec = obj
-		a.typ = types.Unalias(obj.Type()).(*types.Named).TypeArgs().At(0)
-		if mode != "With" && u.isNilExpr(c.Args[0]) {
-			return nil, u.errorf(c.Pos(), "nil annotation provider")
-		}
-	default:
-		return nil, nil
 	}
-	if err := u.checkEmittedType(a.typ); err != nil {
-		return nil, err
-	}
-	if !annotationType(a.typ) {
-		return nil, u.errorf(c.Pos(), "annotation requires named non-interface type")
-	}
-	used[id] = true
-	return a, nil
+	return visible, nil
 }
 
-// Reject conflicts at each level before applying explicit overrides.
-func (u *unit) expand(t *target) error {
-	var merged []*annotation
-	for i, a := range t.annotations {
-		for _, prev := range t.annotations[:i] {
-			if types.Identical(a.typ, prev.typ) && (len(a.patterns) == 0) == (len(prev.patterns) == 0) {
-				return u.errorf(a.pos, "duplicate annotation %s", a.typ)
+func (d *declaration) addAnnotation(arg *ast.Expr) error {
+	a := &annotation{typ: d.info.TypeOf(*arg), pos: (*arg).Pos()}
+	if d.isNilExpr(*arg) {
+		return d.errorf(a.pos, "nil annotation provider")
+	}
+	if sig, ok := a.typ.Underlying().(*types.Signature); ok {
+		a.withMeta = sig.Params().Len() == 1 && named(sig.Params().At(0).Type(), RuntimePath+"/runtime", "Meta")
+		if sig.Results().Len() != 1 || sig.Params().Len() != 0 && !a.withMeta {
+			return d.errorf(a.pos, "annotation provider must be func() A or func(aop.Meta) A")
+		}
+		a.dynamic = true
+		a.typ = sig.Results().At(0).Type()
+		// A declared function needs neither a nil check nor a package
+		// variable. Hoisting it can introduce a cycle through its body.
+		base, _ := unwrapInstantiation(*arg)
+		if id, ok := base.(*ast.Ident); ok {
+			if fn, ok := d.info.Uses[id].(*types.Func); ok && fn.Pkg() == d.pkg {
+				a.factory = id
 			}
 		}
-		j := slices.IndexFunc(merged, func(b *annotation) bool { return types.Identical(a.typ, b.typ) })
-		if j < 0 {
-			merged = append(merged, a)
-			continue
-		}
-		if a.required && len(a.patterns) > 0 || merged[j].required && len(merged[j].patterns) > 0 {
-			return u.errorf(a.pos, "cannot override a required annotation")
-		}
-		if len(a.patterns) == 0 {
-			merged[j] = a
-		}
-		merged[j].override = true
 	}
-	t.annotations = merged
-	for _, a := range merged {
-		if a.requireContext && !hasContext(t.sig) {
-			return u.errorf(a.pos, "BindWithContext requires first parameter to be context.Context")
-		}
-		if a.spec == nil {
-			continue
-		}
-		owner := u
-		if a.spec.Pkg() != u.pkg {
-			owner = u.deps.source[a.spec.Pkg().Path()]
-		}
-		if owner == nil || len(owner.specs[a.spec]) == 0 {
-			return u.errorf(a.pos, "missing Annotate definition for %s", a.spec.Name())
-		}
-		for _, h := range owner.specs[a.spec] {
-			h.ann = a
-			h.pos = a.pos
-			h.patterns = a.patterns
-			h.excluded = a.excluded
-			if owner != u {
-				if h.fn.Pkg() != owner.pkg {
-					return u.errorf(a.pos, "imported annotation advice must be declared in its defining package")
-				}
-				h.name = owner.pkg.Name() + "." + h.fn.Name()
-			}
-			t.hooks = append(t.hooks, h)
-		}
+	if !annotationType(a.typ) {
+		return d.errorf(a.pos, "WithAnnotation requires a named struct that is not an Aspect")
 	}
+	if a.factory == nil {
+		a.value = d.hoist(arg, "annotation provider")
+	}
+	d.annotations = append(d.annotations, a)
 	return nil
 }
 
 func (a *annotation) detail() string {
-	source := "explicit"
-	if len(a.patterns) > 0 {
-		source = "match=" + strings.Join(a.patterns, "|")
-	} else if a.override {
-		source = "explicit overrides Match"
-	}
-	return fmt.Sprintf("annotation=%s (%s)", a.typ, source)
+	return fmt.Sprintf("annotation %s", a.typ)
 }
 
-// A private advice function stays private in source. Its defining package
-// supplies a compiler-only alias for consumers of exported specs.
-func bridgeName(fn *types.Func) string { return "HF_AOP_Advice_" + fn.Name() }
-func (u *unit) bridges() []*types.Func {
-	var out []*types.Func
-	for _, name := range u.pkg.Scope().Names() {
-		v, ok := u.pkg.Scope().Lookup(name).(*types.Var)
-		if !ok || !v.Exported() {
-			continue
-		}
-		for _, h := range u.specs[v] {
-			if h.fn.Pkg() == u.pkg && !h.fn.Exported() && !slices.Contains(out, h.fn) {
-				out = append(out, h.fn)
+func (u *unit) expandTargets(decls []*target) error {
+	visible, err := u.visibleListeners()
+	if err != nil {
+		return err
+	}
+	for _, t := range decls {
+		for _, v := range t.variants() {
+			if err := u.expand(v, visible); err != nil {
+				return err
 			}
 		}
 	}
-	return out
+	return nil
 }
 
-func (w *wrapper) annotationExpr(a *annotation, lazy bool) string {
-	expr := a.value.name
-	switch a.mode {
-	case "WithFunc":
-		expr += "()"
-	case "WithMetaFunc":
-		expr += "(" + w.metaLiteral() + ")"
+func (u *unit) expand(t *target, visible listeners) error {
+	for _, g := range t.guards {
+		if !slices.ContainsFunc(g.annotations, func(a *annotation) bool { return visible.find(a.typ) != nil }) {
+			return u.errorf(g.pos, "Require needs an active aspect on %s; add WithAspect or register OnAnnotation", t.name())
+		}
 	}
-	if lazy {
-		return fmt.Sprintf("%s.LazyOf(func() %s {return %s})", w.importAs(RuntimePath), w.typeName(a.typ), expr)
+	// Check conflicts before selecting winners. An explicit override must
+	// never hide two conflicting batch rules.
+	var values []*annotation
+	for i, a := range t.annotations {
+		keep := true
+		for j, b := range t.annotations {
+			if i == j || !types.Identical(a.typ, b.typ) {
+				continue
+			}
+			switch {
+			case a.exact == b.exact && a.batch == b.batch:
+				if j < i {
+					return u.errorf(a.pos, "duplicate annotation %s on %s; previous declaration at %s", a.typ, t.name(), u.at(b.pos))
+				}
+			case b.exact || a.batch:
+				keep = false
+			}
+		}
+		if keep {
+			values = append(values, a)
+		}
 	}
-	return expr
+	t.annotations = values
+	for _, a := range values {
+		if l := visible.find(a.typ); l != nil {
+			a.registration = l
+			for _, h := range l.hooks {
+				h.ann = a
+				h.pos = a.pos
+				t.hooks = append(t.hooks, h)
+			}
+		}
+	}
+	return nil
 }

@@ -31,6 +31,7 @@ if [[ $suite == all || $suite == static ]]; then
     python3 .github/checks/core/docs-only-test.py
     python3 .github/checks/core/check-tests.py
     python3 .github/checks/core/race_test.py
+    python3 .github/checks/application/bench-aop-test.py
     python3 .github/checks/skills/check-components.py
     python3 .github/checks/application/check-annotations.py --current
     python3 .github/checks/application/check-annotations-test.py

@@ -9,12 +9,27 @@ import (
 	"go/token"
 	"slices"
 	"strings"
+	"unicode"
 )
 
 const Begin = "//hyperf:aop:generated:begin"
 const End = "//hyperf:aop:generated:end"
 
 const Prefix = "//hyperf:"
+
+// Split separates an HF directive from its arguments without changing
+// whitespace inside quoted values. A space after the colon is optional.
+func Split(comment string) (kind, args string) {
+	text, ok := strings.CutPrefix(comment, Prefix)
+	if !ok {
+		return "", ""
+	}
+	text = strings.TrimSpace(text)
+	if i := strings.IndexFunc(text, unicode.IsSpace); i >= 0 {
+		return text[:i], strings.TrimSpace(text[i:])
+	}
+	return text, ""
+}
 
 // Fields recognizes an HF line comment, including whitespace after the colon.
 func Fields(comment string) []string {
@@ -46,8 +61,8 @@ func HasDirective(data []byte, kinds ...string) bool {
 			continue
 		}
 		for _, comment := range group.List {
-			fields := Fields(comment.Text)
-			if len(fields) > 0 && slices.Contains(kinds, fields[0]) {
+			kind, _ := Split(comment.Text)
+			if kind != "" && slices.Contains(kinds, kind) {
 				return true
 			}
 		}
@@ -75,8 +90,28 @@ func Filter(f *ast.File) (map[*ast.Comment]bool, error) {
 				return nil, fmt.Errorf("malformed AOP snapshot")
 			}
 		}
-
 	}
-
 	return blocks, nil
+}
+
+// Scan skips snapshots and rejects obsolete directives, including detached
+// ones. Cleaning old snapshots only needs Filter and stays usable during migration.
+func Scan(fs *token.FileSet, f *ast.File) (map[*ast.Comment]bool, error) {
+	ignored, err := Filter(f)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", fs.Position(f.Pos()), err)
+	}
+	for _, group := range f.Comments {
+		for _, c := range group.List {
+			if ignored[c] {
+				continue
+			}
+			kind, _ := Split(c.Text)
+			switch kind {
+			case "before", "after", "aspect", "repeat":
+				return nil, fmt.Errorf("%s: %s was removed; use aop.Weave or //hyperf:annotation", fs.Position(c.Pos()), Prefix+kind)
+			}
+		}
+	}
+	return ignored, nil
 }

@@ -39,9 +39,9 @@ func run(args []string) error {
 		}
 		return errors.New(usage)
 	}
-	// Only intercept exact command paths. Arguments of hf run, hf go and
-	// hf watch belong to the child, including literal help flags.
-	if len(args) > 1 && args[0] != "run" && hfIsHelp(args[len(args)-1]) {
+	// Only intercept exact command paths. Arguments of hf run, hf go,
+	// hf test and hf watch belong to the child, including literal help flags.
+	if len(args) > 1 && args[0] != "run" && args[0] != "test" && hfIsHelp(args[len(args)-1]) {
 		if command := args[:len(args)-1]; toolHelpPath(command) {
 			return writeHelp(os.Stdout, command)
 		}
@@ -53,6 +53,8 @@ func run(args []string) error {
 		return runAOPInspect(args[1:])
 	case "go":
 		return runAOPGo(args[1:])
+	case "test":
+		return runAOPGo(args)
 	case "help":
 		return writeHelp(os.Stdout, args[1:])
 	case "list":

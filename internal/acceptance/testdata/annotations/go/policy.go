@@ -8,10 +8,12 @@ import (
 	"github.com/hyperf/hf/aop"
 )
 
-type Label string
+type Label struct {
+	Prefix string
+}
 
-var format = aop.Annotate[Label](aop.Around(normalize, 50))
-var _ = aop.BindWithContext((*Reader).ReadOne, format.With(Label("checked:")))
+var _ = aop.OnAnnotation[Label](aop.Func(normalize), aop.WithPriority(50), aop.WithRequireContext())
+var _ = aop.Weave((*Reader).ReadOne, aop.WithAnnotation(Label{Prefix: "checked:"}))
 
 // The outer audit and inner guard are the same ones used in the handbook.
 // Only a padded key is decorated, so the original contract tests still apply.
@@ -20,24 +22,20 @@ func normalize(ctx context.Context, p aop.Point) error {
 		return err
 	}
 	label, tagged := aop.Annotation[Label](p)
-	key, ok := aop.Arg[string](p, "key")
-	if !ok || !tagged {
-		return errors.New("missing argument or label")
+	if !tagged {
+		return errors.New("missing label")
 	}
+	key := aop.Arg[string](p, "key")
 	trimmed := strings.TrimSpace(key)
-	if err := aop.SetArg(p, "key", trimmed); err != nil {
-		return err
-	}
+	aop.SetArg(p, "key", trimmed)
 	err := p.Proceed()
-	if !errors.Is(p.Proceed(), aop.ErrNextCalled) {
-		return errors.New("second delegation accepted")
-	}
 	if err != nil || key == trimmed {
 		return err
 	}
-	result, ok := aop.Result[string](p, 0)
+	result, ok := aop.Result[string](p)
 	if !ok {
 		return errors.New("missing result")
 	}
-	return aop.SetResult(p, 0, string(label)+result)
+	aop.SetValue(p, label.Prefix+result)
+	return nil
 }

@@ -187,8 +187,7 @@ func (p *changePlan) componentCopy(ctx context.Context, root, tmp string, mod *m
 		}
 		before, err := compiler.Generate(copyRoot, true)
 		if err != nil {
-			var conflict *compiler.ComponentVersionError
-			if errors.As(err, &conflict) {
+			if conflict, ok := errors.AsType[*compiler.ComponentVersionError](err); ok {
 				return conflict
 			}
 			return diagnostic("assembly_failed", "Cannot verify the original assembly.", "Check dependencies and run hf check in the application directory.", nil)

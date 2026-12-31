@@ -10,7 +10,10 @@ import (
 
 func TestAOPActiveApplicationSources(t *testing.T) {
 	root, hf := buildAOPCLI(t, "hf")
-	dir := t.TempDir()
+	dir, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
 	app := filepath.Join(dir, "demo")
 	runCmd(t, root, hf, "new", "--preset", "minimal", app, "example.org/demo")
 	t.Setenv("HF_ENV", "local")
@@ -37,13 +40,13 @@ func TestAOPActiveApplicationSources(t *testing.T) {
 import "context"
 %s
 func ConfigProvider() map[string]any { return map[string]any{} }
-func normalize(value *string) { *value = "normalized" }
+func normalize(_ context.Context, p a.Point) error { a.SetArg(p, "value", "normalized"); return p.Proceed() }
 %s
 func Format(value string) string { return value }
 //hyperf:command probe format
 func Run(context.Context, []string) (string,error) { return Format("raw"),nil }
 `
-	const bind = "a.Bind(Format, a.Before(normalize))"
+	const bind = "a.Weave(Format, a.WithAspect(a.Func(normalize)))"
 	const imports = `import a "github.com/hyperf/hf/aop"`
 	const required = "var _ = a.Require(" + bind + ")"
 	output := func(t *testing.T, want string) {
@@ -103,10 +106,14 @@ func Run(context.Context, []string) (string,error) { return Format("raw"),nil }
 	checkLocal(t, fmt.Sprintf(body, imports, "var _ = "+bind), false)
 	checkLocal(t, fmt.Sprintf(body, imports, required), true)
 	writeTestFile(t, external, "probe.go", `package probe
-func Normalize(value *string) { *value = "normalized" }`)
+import (
+	"context"
+	a "github.com/hyperf/hf/aop"
+)
+func Normalize(_ context.Context, p a.Point) error { a.SetArg(p, "value", "normalized"); return p.Proceed() }`)
 	checkLocal(t, fmt.Sprintf(body, imports+"\n"+`import policy "example.org/probe"`, strings.Replace(required, "normalize", "policy.Normalize", 1)), true)
-	for _, extra := range []string{"", "func BindBook() {}"} {
-		checkLocal(t, fmt.Sprintf(body, `const Hint = "//hyperf:weave"`, extra+"\n//hyperf: before normalize"), false)
+	for _, extra := range []string{"", "func WeaveBook() {}"} {
+		checkLocal(t, fmt.Sprintf(body, imports+"\ntype Mark struct{}\nvar _ = a.OnAnnotation[Mark](a.Func(normalize))\nconst Hint = \"//hyperf:weave\"", extra+"\n//hyperf:annotation Mark"), false)
 	}
 }
 

@@ -68,14 +68,17 @@ func TestProjectPrivateInputs(t *testing.T) {
 		t.Helper()
 		t.Setenv("HF_CONFIG_DIR", profile)
 		t.Setenv("HF_SECRETS_DIR", secrets)
-		files, err := devInputs(root)
+		files, err := devInputs(root, root)
 		planMust(t, err)
 		if _, ok := files[filepath.Join(root, "profiles/fixture.json")]; !ok {
 			t.Fatal("selected profile was not watched")
 		}
 		for _, dir := range []string{"profiles", "keys", "profiles-extra"} {
 			writeTestFile(t, root, "main.go", "package main\nimport _ \"embed\"\n//go:embed "+dir+"/fixture.json\nvar probe string\nfunc main(){}\n")
-			_, err := checkBuildInputs(root, false)
+			ov, err := checkBuildInputs(root, false)
+			if ov != nil {
+				ov.Close()
+			}
 			if dir == "profiles-extra" {
 				planMust(t, err)
 			} else if err == nil || !strings.Contains(err.Error(), "must not be embedded") {
@@ -150,7 +153,7 @@ func TestProfileSymlinkParent(t *testing.T) {
 	if values["selected"] != "sibling" {
 		t.Fatal("loaded the wrong profile")
 	}
-	files, err := devInputs(root)
+	files, err := devInputs(root, root)
 	planMust(t, err)
 	if _, ok := files[filepath.Join(parent, "profiles/local.json")]; !ok {
 		t.Fatal("cleaning the relative path before following the link picked the wrong profile")

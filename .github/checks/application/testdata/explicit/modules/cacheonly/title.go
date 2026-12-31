@@ -31,15 +31,33 @@ func ExplicitTitle(ctx context.Context, c Catalog, tenant, sku string) ([]byte, 
 }
 
 // Only Title opts in. Require prevents an ordinary build silently bypassing the cache.
-type Lifetime time.Duration
+type Lifetime struct {
+	TTL time.Duration
+}
 
-var cached = aop.Annotate[Lifetime](aop.Around(remember))
-var _ = aop.Require(aop.BindWithContext(Title, cached.With(Lifetime(time.Minute))))
+var _ = aop.OnAnnotation[Lifetime](
+	aop.Func(remember),
+	aop.WithRequireContext(),
+	aop.WithRequireError(),
+)
+var _ = aop.Require(aop.Weave(Title, aop.WithAnnotation(Lifetime{TTL: time.Minute})))
 
 func Title(ctx context.Context, c Catalog, tenant, sku string) ([]byte, error) {
 	return c.Load(ctx, tenant, sku)
 }
 
-func remember(ctx context.Context, c Catalog, tenant, sku string, ttl Lifetime, next func(context.Context) ([]byte, error)) ([]byte, error) {
-	return c.Store.Remember(ctx, titleKey(tenant, sku), time.Duration(ttl), next)
+func remember(ctx context.Context, p aop.Point) error {
+	ttl, _ := aop.Annotation[Lifetime](p)
+	c := aop.Arg[Catalog](p, "c")
+	tenant := aop.Arg[string](p, "tenant")
+	sku := aop.Arg[string](p, "sku")
+	val, err := c.Store.Remember(ctx, titleKey(tenant, sku), ttl.TTL, func(ctx context.Context) ([]byte, error) {
+		if err := p.ProceedContext(ctx); err != nil {
+			return nil, err
+		}
+		got, _ := aop.Result[[]byte](p)
+		return got, nil
+	})
+	aop.SetValue(p, val)
+	return err
 }

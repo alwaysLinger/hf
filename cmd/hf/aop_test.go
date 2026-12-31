@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -47,9 +48,7 @@ func TestAOPIntegration(t *testing.T) {
 		t.Fatalf("non-AOP app should not print aop OK:\n%s", nonAOPDoctor)
 	}
 
-	// Add cross-package policy + module exercising //hyperf:before, //hyperf:aspect,
-	// aop.Bind, aop.BindWithContext, aop.Match, With/WithFunc/WithMetaFunc, Lazy[T],
-	// context-free/error-free targets, and coexistence with //hyperf:command & //hyperf:provide.
+	// Exercise explicit cross-package aspects alongside commands and providers.
 	policyDir := filepath.Join(appDir, "modules", "policy")
 	if err := os.MkdirAll(policyDir, 0755); err != nil {
 		t.Fatal(err)
@@ -64,24 +63,33 @@ import (
 )
 
 type Point = aop.Point
+type Prefix struct{ Tag string }
+type Label struct{ Name string }
 
-func Trim(name *string) { *name = strings.TrimSpace(*name) }
+func Trim(_ context.Context, p Point) error {
+	aop.SetArg(p, "name", strings.TrimSpace(aop.Arg[string](p, "name")))
+	return p.Proceed()
+}
 
-func Stamp(ctx context.Context, p Point, tag string, label aop.Lazy[string]) error {
+func Stamp(_ context.Context, p Point) error {
+	tag, _ := aop.Annotation[Prefix](p)
+	label, _ := aop.Annotation[Label](p)
 	if err := p.Proceed(); err != nil {
 		return err
 	}
-	if out, ok := aop.Result[string](p, 0); ok {
-		return aop.SetResult(p, 0, tag+":"+label.Get()+":"+out)
+	if out, ok := aop.Result[string](p); ok {
+		aop.SetValue(p, tag.Tag+":"+label.Name+":"+out)
 	}
 	return nil
 }
 
-func VoidLog(p Point, meta string) {
-	if v, ok := aop.Arg[string](p, "v"); ok {
-		_ = aop.SetArg(p, "v", meta+"("+v+")")
-	}
-	_ = p.Proceed()
+type VoidLog struct{}
+
+func (VoidLog) Process(_ context.Context, p Point) error {
+	meta, _ := aop.Annotation[Label](p)
+	v := aop.Arg[string](p, "v")
+	aop.SetArg(p, "v", meta.Name+"("+v+")")
+	return p.Proceed()
 }
 `)
 
@@ -104,26 +112,27 @@ type Service struct{}
 //hyperf:provide
 func NewService() *Service { return &Service{} }
 
-//hyperf:before policy.Trim priority=20
+//hyperf:annotation policy.Prefix Tag="v1"
 func (s *Service) Greet(ctx context.Context, name string) (string, error) {
 	return "hi " + name, nil
 }
 
 func (s *Service) Pure(v string) string { return v }
 
-func makeTag() string { return "v1" }
-func metaLabel(m aop.Meta) string { return m.Method }
+func metaLabel(m aop.Meta) policy.Label { return policy.Label{Name: m.Method} }
 
-var _ = aop.BindWithContext(
+var _ = aop.Weave((*Service).Greet, aop.WithAspect(aop.Func(policy.Trim)), aop.WithPriority(20))
+var _ = aop.Weave(
 	aop.Match("Service.Greet"),
-	aop.Around(policy.Stamp, 10).
-		WithFunc("tag", makeTag).
-		WithMetaFunc("label", metaLabel),
+	aop.WithAspect(aop.Func(policy.Stamp)), aop.WithPriority(10),
+	aop.WithRequireContext(), aop.WithAnnotation(metaLabel),
 )
 
-var _ = aop.Bind(
-	(*Service).Pure,
-	aop.Around(policy.VoidLog).WithMetaFunc("meta", func(m aop.Meta) string { return m.Receiver + "." + m.Method }),
+var _ = aop.Weave(
+	(*Service).Pure, aop.WithAspect(policy.VoidLog{}),
+	aop.WithAnnotation(func(m aop.Meta) policy.Label {
+		return policy.Label{Name: m.Receiver + "." + m.Method}
+	}),
 )
 
 //hyperf:command demo greet
@@ -143,9 +152,16 @@ func GreetCmd(ctx context.Context, args []string, svc *Service) (string, error) 
 	// Also attach compile-time AOP directly in package main so hf build exercises
 	// weaving package main alongside 000_hf_app_help.go (whose summary contains "Bind").
 	writeTestFile(t, appDir, "main_aop.go", `package main
-func mainTag(s *string) { *s = "main:" + *s }
-//hyperf:before mainTag
+import (
+	"context"
+	"github.com/hyperf/hf/aop"
+)
+func mainTag(_ context.Context, p aop.Point) error {
+	aop.SetArg(p, "s", "main:"+aop.Arg[string](p, "s"))
+	return p.Proceed()
+}
 func mainProbe(s string) string { return s }
+var _ = aop.Weave(mainProbe, aop.WithAspect(aop.Func(mainTag)))
 `)
 	writeTestFile(t, appDir, "main_aop_test.go", `package main
 import "testing"
@@ -182,7 +198,7 @@ func TestWoven(t *testing.T) {
 
 	// 3. hf aop explain / usages / preview.
 	explainOut := runCmd(t, appDir, hfBin, "aop", "explain", "./modules/greeter", "Service.Greet")
-	for _, want := range []string{"policy.Trim", "policy.Stamp", "match=Service.Greet", "tag=call(makeTag)", "label=lazy-meta(metaLabel)"} {
+	for _, want := range []string{"policy.Trim", "policy.Stamp", "match=Service.Greet", "policy.Prefix", "policy.Label", "name string", "[0] string"} {
 		if !strings.Contains(explainOut, want) {
 			t.Fatalf("explain missing %q:\n%s", want, explainOut)
 		}
@@ -192,7 +208,7 @@ func TestWoven(t *testing.T) {
 		t.Fatalf("usages missing Greet:\n%s", usagesOut)
 	}
 	previewOut := runCmd(t, appDir, hfBin, "aop", "preview", "./modules/greeter", "Service.Pure")
-	for _, want := range []string{"InvokeVoid(", "// Extracted body", "// Provider"} {
+	for _, want := range []string{".Process(", "// Extracted body", "// Provider", "// Annotation"} {
 		if !strings.Contains(previewOut, want) {
 			t.Fatalf("preview missing %q:\n%s", want, previewOut)
 		}
@@ -305,10 +321,17 @@ func TestWoven(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeTestFile(t, subDir, "main.go", `package main
-import "fmt"
-func Add(n *int){*n++}
-//hyperf:before Add
-func val(n int) int {return n}
+import (
+	"context"
+	"fmt"
+	"github.com/hyperf/hf/aop"
+)
+func Add(_ context.Context, p aop.Point) error {
+	aop.SetArg(p, "n", aop.Arg[int](p, "n")+1)
+	return p.Proceed()
+}
+func val(n int) int { return n }
+var _ = aop.Weave(val, aop.WithAspect(aop.Func(Add)))
 func main(){fmt.Println(val(1))}
 `)
 	if got := strings.TrimSpace(runCmd(t, appDir, hfBin, "go", "run", "./standalone/main.go")); got != "2" {
@@ -328,7 +351,8 @@ func main(){fmt.Println(val(1))}
 	if err != nil {
 		t.Fatal(err)
 	}
-	brokenPolicy := strings.Replace(string(origPolicy), `_ = p.Proceed()`, `_, _ = aop.Arg[int](p, "v"); _ = p.Proceed()`, 1)
+	brokenPolicy := strings.Replace(string(origPolicy), `v := aop.Arg[string](p, "v")`,
+		`if false { _ = aop.Arg[int](p, "v") }; v := aop.Arg[string](p, "v")`, 1)
 	if err := os.WriteFile(policyPath, []byte(brokenPolicy), 0644); err != nil {
 		t.Fatal(err)
 	}
@@ -385,8 +409,49 @@ func TestParseAOPGoArgs(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if parsed.dir != "sub" || parsed.modfile != "alt.mod" || len(parsed.prefix) != 2 {
+	if !slices.Equal(parsed.patterns, []string{"."}) || parsed.dir != "sub" || parsed.modfile != "alt.mod" || len(parsed.prefix) != 2 {
 		t.Fatalf("unexpected parsed args: %+v", parsed)
+	}
+	parsed, err = parseAOPGoArgs("run", []string{"-race", "sub/a.go", "sub/b.go", "-tags", "user"})
+	if err != nil || parsed.fileEnd != 3 || !slices.Equal(parsed.patterns, []string{"sub/a.go", "sub/b.go"}) || !slices.Equal(parsed.selection, []string{"-race"}) {
+		t.Fatalf("run files: %+v %v", parsed, err)
+	}
+	parsed, err = parseAOPGoArgs("test", []string{"-run", "Foo", "./a", "./b", "-count", "1", "-args", "input"})
+	if err != nil || !slices.Equal(parsed.patterns, []string{"./a", "./b"}) {
+		t.Fatalf("test packages: %+v %v", parsed, err)
+	}
+	for _, tc := range []struct {
+		cmd            string
+		args, packages []string
+	}{
+		{"build", []string{"--", "./sub"}, []string{"./sub"}},
+		{"run", []string{"--", "sub/main.go", "-o"}, []string{"sub/main.go"}},
+		{"test", []string{"-test.run", "X", "a.go", "a_test.go", "-test.count", "1"}, []string{"a.go", "a_test.go"}},
+		{"test", []string{"-v", "-fruit", "apple"}, []string{"."}},
+		{"test", []string{"./p", "--", "./q"}, []string{"./p"}},
+		{"test", []string{"-test.v", "-test.run", "-args", "./p"}, []string{"./p"}},
+		{"test", []string{"-test.overlay=fixture", "./p"}, []string{"."}},
+		{"build", []string{"-ldflags", "-overlay=literal", "./p"}, []string{"./p"}},
+		{"run", []string{"./p", "input.go", "-toolexec=literal"}, []string{"./p"}},
+	} {
+		got, err := parseAOPGoArgs(tc.cmd, tc.args)
+		if err != nil || !slices.Equal(got.patterns, tc.packages) {
+			t.Errorf("%s %v: got %v, %v", tc.cmd, tc.args, got.patterns, err)
+		}
+	}
+	parsed, err = parseAOPGoArgs("test", []string{"--C=sub", "./p", "-test.tags", "fixture", "--tags", "dev", "--args", "-overlay=literal"})
+	if err != nil || parsed.dir != "sub" || !slices.Equal(parsed.prefix, []string{"--C=sub"}) ||
+		!slices.Equal(parsed.patterns, []string{"./p"}) || !slices.Equal(parsed.selection, []string{"-tags=dev"}) {
+		t.Fatalf("test binary flags: %+v %v", parsed, err)
+	}
+	for _, value := range []string{"-", "-=x", "--=x", "---x"} {
+		parsed, err = parseAOPGoArgs("test", []string{"-fruit", value, "-tags", "dev"})
+		if err != nil || !slices.Equal(parsed.selection, []string{"-tags=dev"}) {
+			t.Errorf("flag value %q: %+v %v", value, parsed, err)
+		}
+	}
+	if _, err := parseAOPGoArgs("test", []string{"-fruit", "-", "-overlay=bad"}); err == nil {
+		t.Fatal("expected conflicting -overlay after a single dash value")
 	}
 	if _, err := parseAOPGoArgs("build", []string{"-C=sub", "--", "-toolexec=ok"}); err != nil {
 		t.Fatalf("unexpected error after --: %v", err)
@@ -399,16 +464,34 @@ func TestParseAOPGoArgs(t *testing.T) {
 func TestAOPCompilerInputs(t *testing.T) {
 	root, bin := buildAOPCLI(t, "hf.exe")
 	dir := t.TempDir()
+	for _, flag := range []string{"-h", "--help"} {
+		// Some Go versions print usage and exit with status 2.
+		help := func(bin string) (string, int) {
+			t.Helper()
+			cmd := exec.Command(bin, "test", flag)
+			cmd.Dir = dir
+			output, err := cmd.CombinedOutput()
+			if cmd.ProcessState == nil {
+				t.Fatal(err)
+			}
+			return string(output), cmd.ProcessState.ExitCode()
+		}
+		want, status := help("go")
+		if got, code := help(bin); got != want || code != status {
+			t.Fatalf("hf test %s: %d %q, want %d %q", flag, code, got, status, want)
+		}
+	}
 	writeTestFile(t, dir, "go.mod", fmt.Sprintf("module example.org/inputs\ngo 1.26.0\nrequire github.com/hyperf/hf v0.0.0\nreplace github.com/hyperf/hf => %q\n", filepath.ToSlash(root)))
 	t.Run("initializer order", func(t *testing.T) {
 		writeTestFile(t, dir, "main.go", `package main
-import "github.com/hyperf/hf/aop"
-func record(s string) func() string { print(s); return func() string { return s } }
+import ("context"; "github.com/hyperf/hf/aop")
+type log struct{ tag string }
+func record(s string) log {print(s); return log{s}}
+func (l log) Process(_ context.Context, p aop.Point) error {print(l.tag);return p.Proceed()}
 var (
- _ = aop.Bind(Target,aop.Before(Log).WithFunc("tag",record("A")))
+ _ = aop.Weave(Target, aop.WithAspect(record("A")))
  _ = record("B")
 )
-func Log(tag string){print(tag)}
 func Target(){}
 func main(){Target()}
 `)
@@ -416,11 +499,53 @@ func main(){Target()}
 			t.Fatalf("initialization and advice: %q", got)
 		}
 	})
+	t.Run("go command arguments", func(t *testing.T) {
+		sub := filepath.Join(dir, "target")
+		if err := os.Mkdir(sub, 0755); err != nil {
+			t.Fatal(err)
+		}
+		writeTestFile(t, sub, "main.go", `package main
+import ("context"; "os"; "github.com/hyperf/hf/aop")
+func run() int { return 1 }
+func set(_ context.Context,p aop.Point) error {aop.SetValue(p,42);return nil}
+var _=aop.Require(aop.Weave(run,aop.WithAspect(aop.Func(set))))
+func main(){
+	if len(os.Args) > 1 { print(run(), ":", os.Args[1]); return }
+	print(run())
+}
+`)
+		writeTestFile(t, sub, "other.go", "package main\nfunc init() { panic(\"other file compiled\") }\n")
+		writeTestFile(t, sub, "main_test.go", `package main
+import ("flag";"testing")
+var _ = flag.String("fruit", "", "")
+var _ = flag.String("test.overlay", "", "")
+func TestRun(t *testing.T){if run()!=42{t.Fatal("missing weaving")}}
+`)
+		if got := runCmd(t, dir, bin, "go", "run", "--", "./target/main.go", "hello"); got != "42:hello" {
+			t.Fatal(got)
+		}
+		if err := os.Remove(filepath.Join(sub, "other.go")); err != nil {
+			t.Fatal(err)
+		}
+		output := filepath.Join(dir, "target.exe")
+		runCmd(t, dir, bin, "go", "build", "-o", output, "--", "./target")
+		if got := runCmd(t, dir, output); got != "42" {
+			t.Fatal(got)
+		}
+		runCmd(t, sub, bin, "test", "-test.run", "TestRun", "main.go", "main_test.go", "-test.count", "1")
+		runCmd(t, sub, bin, "test", "-v", "-fruit", "apple", "-test.overlay=fixture")
+		runCmdFail(t, sub, bin, "hf go: -overlay", "test", "-fruit", "-", "-overlay=bad")
+		link := filepath.Join(dir, "linked")
+		if err := os.Symlink(sub, link); err == nil {
+			runCmd(t, dir, bin, "test", "-C", link, "-count=1", ".")
+		}
+	})
 	t.Run("overlay", func(t *testing.T) {
 		writeTestFile(t, dir, "overlay.json", `{"Replace":{}}`)
 		runCmdFail(t, dir, bin, "-overlay", "go", "build", "-overlay=overlay.json", ".")
 		t.Setenv("GOFLAGS", "-overlay=overlay.json")
 		runCmdFail(t, dir, bin, "-overlay", "go", "build", ".")
+		runCmdFail(t, dir, bin, "-overlay", "aop", "explain", ".", "Target")
 	})
 	t.Run("cgo only", func(t *testing.T) {
 		if strings.TrimSpace(runCmd(t, dir, "go", "env", "CGO_ENABLED")) != "1" {
@@ -432,8 +557,9 @@ func main(){Target()}
 		}
 		writeTestFile(t, sub, "main.go", `package main
 import "C"
-func Log(){print("woven")}
-//hyperf:before Log
+import ("context"; "github.com/hyperf/hf/aop")
+func Log(_ context.Context, p aop.Point) error {print("woven"); return p.Proceed()}
+var _ = aop.Weave(Target, aop.WithAspect(aop.Func(Log)))
 func Target(){print(C.int(3))}
 func main(){Target()}
 `)
@@ -455,30 +581,56 @@ func TestAOPAnnotations(t *testing.T) {
 		t.Fatal(err)
 	}
 	const source = `package policy
-import a "github.com/hyperf/hf/aop"
-type Role struct{ Name string }
+import (
+	"context"
+	a "github.com/hyperf/hf/aop"
+)
+type Role struct { Name string; Label func() string }
 type Public struct{}
-func wrap(p a.Point, role a.Lazy[Role]){
- print(role.Get().Name)
- if _,ok:=a.Annotation[Public](p);ok{print("!")}
- _=p.Proceed()
- _=a.ClearError(p)
- _=a.SetValue(p,7)
+type guard struct { a.RequireError; calls int }
+
+func (g *guard) Process(_ context.Context, p a.Point) error {
+	role, _ := a.Annotation[Role](p)
+	g.calls++
+	print(g.calls, role.Name)
+	if _, ok := a.Annotation[Public](p); ok { print("!") }
+	if role.Label != nil { print(role.Label()) }
+	_ = p.Proceed()
+	a.SetValue(p, 7)
+	return nil
 }
-func log(label string){print(label)}
-var Spec=a.Annotate[Role](a.Around(wrap,10),a.Before(log,5).WithFunc("label",func()string{return "L"}))
+func audit(_ context.Context, p a.Point) error { print("+"); return p.Proceed() }
+var _ = a.OnAnnotation[Role](&guard{}, a.WithAspect(a.Func(audit)), a.WithPriority(10))
 `
 	writeTestFile(t, policy, "policy.go", source)
 	writeTestFile(t, dir, "main.go", `package main
-import ("example.org/app/policy"; a "github.com/hyperf/hf/aop")
-func GetA()(int,error){return 1,nil}
-func GetB()(int,error){return 2,nil}
-func GetSkip(){}
-var _=a.Bind(a.Match("Get*").Exclude("GetSkip"),policy.Spec.With(policy.Role{Name:"default"}))
-var _=a.Bind(GetA,policy.Spec.WithMetaFunc(func(m a.Meta)policy.Role{return policy.Role{Name:m.Method}}),a.Tag(policy.Public{}))
-func main(){x,_:=GetA();print(x);y,_:=GetB();print(y)}
+import (
+	"context"
+	"errors"
+	"example.org/app/policy"
+	a "github.com/hyperf/hf/aop"
+)
+func GetA() (int, error) { return 1, errors.New("recovered by guard") }
+func GetB() (int, error) { return 2, nil }
+func GetC() (int, error) { return 3, nil }
+func GetSkip() {}
+func log(_ context.Context, p a.Point) error { print("L"); return p.Proceed() }
+var _ = a.Require(a.Weave(a.Match("Get*").Exclude("GetSkip"), a.WithAnnotation(policy.Role{Name:"default"})))
+var _ = a.Weave(a.Match("Get*").Exclude("GetSkip"), a.WithAspect(a.Func(log)))
+var _ = a.Weave(GetA, a.WithAnnotation(func(m a.Meta) policy.Role {
+	return policy.Role{Name:m.Method, Label:func() string { return "?" }}
+}, policy.Public{}))
+var _ = a.Weave(GetC, a.WithAnnotation(func() policy.Role { return policy.Role{Name:"dynamic"} }))
+func main() {
+	for _, get := range []func() (int,error){GetA, GetB, GetC} {
+		x, err := get()
+		if err != nil { panic(err) }
+		print(x)
+	}
+	GetSkip()
+}
 `)
-	if got := runCmd(t, dir, bin, "go", "run", "."); got != "GetA!L7defaultL7" {
+	if got := runCmd(t, dir, bin, "go", "run", "."); got != "1GetA!?+L72default+L73dynamic+L7" {
 		t.Fatal(got)
 	}
 	for cmd, q := range map[string]string{"explain": "GetA", "usages": "Role", "preview": "GetA"} {
@@ -487,32 +639,53 @@ func main(){x,_:=GetA();print(x);y,_:=GetB();print(y)}
 			t.Fatal(got)
 		}
 	}
-	writeTestFile(t, policy, "policy.go", strings.Replace(source, "log,5", "log,20", 1))
-	if got := runCmd(t, dir, bin, "go", "run", "."); got != "LGetA!7Ldefault7" {
+	writeTestFile(t, policy, "policy.go", strings.Replace(source, "WithPriority(10)", "WithPriority(-1)", 1))
+	if got := runCmd(t, dir, bin, "go", "run", "."); got != "L1GetA!?+7L2default+7L3dynamic+7" {
 		t.Fatal(got)
 	}
 }
 
 func TestAOPGen(t *testing.T) {
-	root, bin := buildAOPCLI(t, "hf.exe")
-	dir := t.TempDir()
-	writeTestFile(t, dir, "go.mod", fmt.Sprintf("module example.org/generate\ngo 1.26.0\nrequire github.com/hyperf/hf v0.0.0\nreplace github.com/hyperf/hf => %q\n", filepath.ToSlash(root)))
+	bin, dir, _ := aopPolicyModules(t)
 	writeTestFile(t, dir, "main.go", `package main
 import "context"
 type S struct{}
-func (*S) Run(ctx context.Context,n int)(int,error){return n,nil}
-func main(){v,_:=new(S).Run(context.Background(),3);print(v)}
+func (*S) Run(ctx context.Context, n ...int) (int, error) { return n[0], nil }
+func Load[T any](v T) T { return v }
+func main() { v, _ := new(S).Run(context.Background(), Load(3)); print(v) }
 `)
-	for _, kind := range []string{"point", "guard", "before", "around"} {
-		args := []string{"aop", "gen", "--kind", kind, "S.Run"}
-		out := runCmd(t, dir, bin, "aop", "gen", "--dry-run", "--kind", kind, "S.Run")
-		if !strings.Contains(out, ".Bind(") {
-			t.Fatal(out)
+	for _, tc := range []struct {
+		args []string
+		name string
+		want []string
+	}{
+		{[]string{"S.Run"}, "hfAspect_S_Run", []string{"type hfAspect_S_Run struct", "aop.RequireContext", "aop.RequireError", "aop.Weave((*S).Run"}},
+		{[]string{"--style", "func", "--name", "Trace", ".", "Load[int]"}, "Trace", []string{"func Trace(", "aop.Weave(Load[int], aop.WithAspect(aop.Func(Trace)))"}},
+	} {
+		preview := runCmd(t, dir, bin, append([]string{"aop", "gen", "--dry-run"}, tc.args...)...)
+		for _, want := range append(tc.want, "return p.Proceed()") {
+			if !strings.Contains(preview, want) {
+				t.Fatalf("missing %q in preview:\n%s", want, preview)
+			}
 		}
-		runCmd(t, dir, bin, args...)
-		runCmdFail(t, dir, bin, "exists", args...)
+		path := filepath.Join(dir, "aop_"+tc.name+"_aspect.go")
+		if _, err := os.Stat(path); !os.IsNotExist(err) {
+			t.Fatalf("dry-run created %s", path)
+		}
+		runCmd(t, dir, bin, append([]string{"aop", "gen"}, tc.args...)...)
+		for _, args := range [][]string{{"aop", "gen"}, {"aop", "gen", "--dry-run"}} {
+			runCmdFail(t, dir, bin, "--name "+tc.name+"2", append(args, tc.args...)...)
+		}
+		if data, err := os.ReadFile(path); err != nil || string(data) != preview {
+			t.Fatalf("generated file differs from preview: %v\n%s", err, data)
+		}
+		// Make the generated advice observable. Ordinary uninstrumented Go
+		// would print only the number, even with both templates present.
+		body := strings.Replace(preview, "return p.Proceed()", `print("`+tc.name+` "); return p.Proceed()`, 1)
+		writeTestFile(t, dir, filepath.Base(path), body)
 	}
-	if got := runCmd(t, dir, bin, "go", "run", "."); got != "3" {
+	runCmdFail(t, dir, bin, "struct or func", "aop", "gen", "--style", "before", "S.Run")
+	if got := runCmd(t, dir, bin, "go", "run", "."); got != "Trace hfAspect_S_Run 3" {
 		t.Fatal(got)
 	}
 }
@@ -522,12 +695,13 @@ func TestAOPRequire(t *testing.T) {
 	dir := t.TempDir()
 	writeTestFile(t, dir, "go.mod", fmt.Sprintf("module example.org/require\ngo 1.26.0\nrequire github.com/hyperf/hf v0.0.0\nreplace github.com/hyperf/hf => %q\n", filepath.ToSlash(root)))
 	writeTestFile(t, dir, "main.go", `package main
-func Trace(){print("woven")}
+import ("context"; a "github.com/hyperf/hf/aop")
+func Trace(_ context.Context, p a.Point) error {print("woven"); return p.Proceed()}
 func main(){}
 `)
 	writeTestFile(t, dir, "bind.go", `package main
 import a "github.com/hyperf/hf/aop"
-var _=a.Require(a.Bind(main,a.Before(Trace)))
+var _=a.Require(a.Weave(main,a.WithAspect(a.Func(Trace))))
 `)
 	writeTestFile(t, dir, "main_test.go", `package main
 import "testing"
@@ -535,8 +709,8 @@ func TestMainCall(t *testing.T){main()}
 `)
 	app := filepath.Join(dir, "app.exe")
 	runCmd(t, dir, "go", "build", "-o", app, ".")
-	runCmdFail(t, dir, app, "required binding")
-	runCmdFail(t, dir, "go", "required binding", "test", "-count=1", ".")
+	runCmdFail(t, dir, app, "required weaving")
+	runCmdFail(t, dir, "go", "required weaving", "test", "-count=1", ".")
 	if got := runCmd(t, dir, bin, "go", "run", "."); got != "woven" {
 		t.Fatal(got)
 	}
@@ -544,22 +718,61 @@ func TestMainCall(t *testing.T){main()}
 }
 
 func TestAOPExternalPointStamp(t *testing.T) {
-	root, bin := buildAOPCLI(t, "hf.exe")
-	dir, ext := t.TempDir(), t.TempDir()
-	writeTestFile(t, dir, "go.mod", fmt.Sprintf("module example.org/app\ngo 1.26.0\nrequire github.com/hyperf/hf v0.0.0\nreplace github.com/hyperf/hf => %q\nrequire example.org/policy v0.0.0\nreplace example.org/policy => %q\n", filepath.ToSlash(root), filepath.ToSlash(ext)))
-	writeTestFile(t, ext, "go.mod", "module example.org/policy\ngo 1.26.0\nrequire github.com/hyperf/hf v0.0.0\n")
+	bin, dir, ext := aopPolicyModules(t)
 	writeTestFile(t, dir, "main.go", `package main
-import ("example.org/policy"; a "github.com/hyperf/hf/aop")
-func Run(x int){}
-var _=a.Bind(Run,a.Around(policy.Wrap))
-func main(){Run(1)}
+import (
+	"example.org/policy"
+	a "github.com/hyperf/hf/aop"
+)
+func Run(x int) {}
+var _ = a.Weave(Run, a.WithAspect(a.Func(policy.Wrap)))
+func main() { Run(1) }
 `)
 	const src = `package policy
-import a "github.com/hyperf/hf/aop"
-func Wrap(p a.Point){if false{_,_=a.Arg[int](p,"x")};_=p.Proceed()}
+import (
+	"context"
+	a "github.com/hyperf/hf/aop"
+)
+func Wrap(_ context.Context, p a.Point) error {
+	if false { _ = a.Arg[int](p, "x") }
+	return p.Proceed()
+}
 `
 	writeTestFile(t, ext, "policy.go", src)
 	runCmd(t, dir, bin, "go", "build", ".")
 	writeTestFile(t, ext, "policy.go", strings.Replace(src, `"x"`, `"y"`, 1))
 	runCmdFail(t, dir, bin, `missing parameter "y"`, "go", "build", ".")
+}
+
+func TestAOPAliasPointStamp(t *testing.T) {
+	bin, dir, ext := aopPolicyModules(t)
+	if err := os.Mkdir(filepath.Join(ext, "alias"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	writeTestFile(t, ext, "alias/alias.go", "package alias\nimport a \"github.com/hyperf/hf/aop\"\ntype Point = a.Point\n")
+	writeTestFile(t, dir, "main.go", `package main
+import (
+	"example.org/policy"
+	a "github.com/hyperf/hf/aop"
+)
+type Tag struct{}
+var _ = a.OnAnnotation[Tag](a.Func(policy.Wrap))
+//hyperf:annotation Tag
+func main() {}
+`)
+	const src = `package policy
+import (
+	"context"
+	"example.org/policy/alias"
+)
+//go:noinline
+func Wrap(_ context.Context, p alias.Point) error {
+	if false {    p.Proceed() }
+	return p.Proceed()
+}
+`
+	writeTestFile(t, ext, "policy.go", src)
+	runCmd(t, dir, bin, "go", "build", ".")
+	writeTestFile(t, ext, "policy.go", strings.Replace(src, "   p.Proceed()", "go p.Proceed()", 1))
+	runCmdFail(t, dir, bin, "synchronous", "go", "build", ".")
 }

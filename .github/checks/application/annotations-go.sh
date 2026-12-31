@@ -33,7 +33,8 @@ core = {
     "rpc": ["TestTypedContract", "TestTypedInvoke"],
     "weaving": ["TestM20RuleCalls", "TestM20RuleValidation"],
     "aspect": ["TestShortCircuit", "TestM15InvokeOnce", "TestM15ConcurrentNext"],
-    "aop": ["TestPoint", "TestShortCircuit", "TestPanicAndError", "TestOnceConcurrent", "TestPointFrameLifetime"],
+    "aop": ["TestRequireWithoutWeaving", "TestFuncProcess", "TestPointAccessors"],
+    "aop/runtime": ["TestFrameLifetime", "TestContextRetry", "TestNestedAttempts", "TestUnhandledError", "TestLazyAnnotation"],
     "internal/aopcompiler": ["TestAnnotationRules"],
 }
 redis = {
@@ -145,20 +146,27 @@ cp "$src"/policy{,_test}.go modules/catalog/
 import json,sys
 r = json.load(sys.stdin)
 hooks = [(b["priority"],b["source"],b["required"]) for b in r["compile"] if b["target"] == "Reader.ReadOne"]
-if not r["ok"] or r["weave"] or hooks != [(100,"bind",False),(50,"annotation",False),(10,"bind",True)]:
+if not r["ok"] or r["weave"] or hooks != [(100,"weave",False),(50,"annotation",False),(10,"weave",True)]:
     raise SystemExit(f"unexpected binding provenance: {r}")
 print("compile: Reader.ReadOne", hooks)'
 reject 'optional_binding' "$hf" aop check --strict --json ./modules/catalog
 "$hf" aop usages ./modules/catalog Label | grep -F 'example.org/demo/modules/catalog.Reader.ReadOne'
 "$hf" aop explain ./modules/catalog Reader.ReadOne | tee "$work/explain"
-[[ $(awk '$1 ~ /^[0-9]+$/ {print $1,$2,$3}' "$work/explain") == $'100 point audit\n50 point normalize\n10 guard guard' ]]
+[[ $(awk '$1 ~ /^[0-9]+$/ {print $1,$2,$3}' "$work/explain") == $'100 with-priority audit\n50 with-priority normalize\n10 with-priority guard' ]]
 "$hf" aop preview ./modules/catalog Reader.ReadOne >"$work/preview"
-for marker in 'InvokeContext(' 'normalize,' 'guard(' 'Label("checked:")'; do grep -Fq "$marker" "$work/preview"; done
+for marker in 'Start(' 'normalize(' 'guard(' 'audit('; do grep -Fq "$marker" "$work/preview"; done
 # Require is a runtime guard. Compilation alone cannot prove the binding was woven.
 go build -mod=readonly -o "$work/plain" .
-reject 'required binding was not woven' "$work/plain" catalog read private
-reject 'required binding was not woven' go test -mod=readonly -count=1 ./modules/catalog
-sed -i 's/aop.Require(\(aop.Bind.*\))$/\1/' modules/catalog/reader.go
+reject 'required weaving was not applied' "$work/plain" catalog read private
+reject 'required weaving was not applied' go test -mod=readonly -count=1 ./modules/catalog
+python3 -c '
+from pathlib import Path
+p = Path("modules/catalog/reader.go")
+s = p.read_text(encoding="utf-8")
+s = s.replace("var _ = aop.Require(aop.Weave(", "var _ = aop.Weave(", 1).replace("\t),\n)\n\nfunc (r *Reader) ReadOne", "\t)\n)\n\nfunc (r *Reader) ReadOne", 1)
+s = s.replace("aop.WithRequireError(),\n))", "aop.WithRequireError(),\n)")
+p.write_text(s, encoding="utf-8")
+'
 reject 'guard: "item:private", <nil>' go test -mod=readonly -count=1 -run '^TestReadThrough$' ./modules/catalog
 cp "$guide"/after.go modules/catalog/reader.go
 mv modules/catalog/policy.go "$work/"

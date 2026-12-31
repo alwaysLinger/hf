@@ -75,7 +75,19 @@ func runAOPCheck(w io.Writer, args []string) error {
 	if r.Pattern == "" {
 		r.Pattern = "./..."
 	}
-	err := withOfflineQueryGo(".", r.inspect)
+	// Keep workspace binding selection, but resolve it offline. Package
+	// discovery stays in module mode so Go cannot write go.work.sum.
+	work := applicationWork()
+	err := withOfflineQueryGo(".", func() error {
+		if work == "off" {
+			return r.inspect(nil)
+		}
+		roots, err := aopcompiler.BindingRoots(".", work)
+		if err != nil {
+			return err
+		}
+		return r.inspect(roots)
+	})
 	if err != nil {
 		r.problem("analysis", err.Error())
 	}
@@ -98,7 +110,7 @@ func (r *aopCheckReport) problem(code, message string) {
 	r.Diagnostics = append(r.Diagnostics, aopDiagnostic{"error", code, message})
 }
 
-func (r *aopCheckReport) inspect() error {
+func (r *aopCheckReport) inspect(roots []string) error {
 	cwd, err := os.Getwd()
 	if err != nil {
 		return err
@@ -187,7 +199,7 @@ func (r *aopCheckReport) inspect() error {
 			r.Diagnostics = append(r.Diagnostics, aopDiagnostic{"warning", "dependency_binding", b.Message})
 		}
 	}
-	hooks, err := aopcompiler.Bindings(cwd, nil, r.Pattern)
+	hooks, err := aopcompiler.BindingsAt(cwd, nil, roots, r.Pattern)
 	if err != nil {
 		return err
 	}
@@ -207,7 +219,7 @@ func (r *aopCheckReport) inspect() error {
 	}
 	r.CompileChecked = true
 	if optional > 0 {
-		msg := fmt.Sprintf("Optional bindings without aop.Require = %d. Plain Go skips compile-time advice. Use hf go test and hf build. For mandatory advice, wrap Bind or BindWithContext in aop.Require.", optional)
+		msg := fmt.Sprintf("Optional bindings without aop.Require = %d. Plain Go skips compile-time advice. Use hf test and hf build. For mandatory advice, wrap Weave in aop.Require.", optional)
 		if r.Strict {
 			r.problem("optional_binding", msg)
 		} else {

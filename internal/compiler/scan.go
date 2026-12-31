@@ -302,9 +302,9 @@ func scan(root string) (*Plan, error) {
 			if e != nil {
 				return nil, e
 			}
-			consumed, e := aopcomments.Filter(f)
+			consumed, e := aopcomments.Scan(fs, f)
 			if e != nil {
-				return nil, fmt.Errorf("%s: %w", path, e)
+				return nil, e
 			}
 			for _, decl := range f.Decls {
 				var doc *ast.CommentGroup
@@ -348,7 +348,7 @@ func scan(root string) (*Plan, error) {
 							if len(fields) == 0 {
 								return nil, fmt.Errorf("%s: empty directive", source)
 							}
-							if !isType && (fields[0] == "before" || fields[0] == "aspect") {
+							if !isType && fields[0] == "annotation" {
 								// Validated and woven by internal/aopcompiler.
 								continue
 							}

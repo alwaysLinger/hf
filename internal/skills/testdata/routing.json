@@ -620,10 +620,11 @@
       "aop usages",
       "aop sync",
       "aop clean",
-      "go"
+      "go",
+      "test"
     ],
     "topics": [
-      "core/aop-examples"
+      "core/aop"
     ],
     "components": [],
     "negative": "已有切面如何迁移又不改变调用行为"
@@ -640,7 +641,7 @@
       "weave-check"
     ],
     "topics": [
-      "core/aop",
+      "core/aspect",
       "core/aop-migration"
     ],
     "components": [

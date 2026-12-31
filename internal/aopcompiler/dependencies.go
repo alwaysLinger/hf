@@ -1,11 +1,14 @@
 package aopcompiler
 
 import (
+	"bytes"
 	"fmt"
 	"go/token"
 	"go/types"
+	"os"
 	"slices"
 	"strconv"
+	"strings"
 )
 
 // Keep binary imports shared between the target and the source of each
@@ -35,50 +38,132 @@ func (d *dependencies) add(pkgs []listedPackage) {
 	for i := range pkgs {
 		p := &pkgs[i]
 		d.listed[p.ImportPath] = p
+	}
+	for _, p := range d.listed {
 		if p.Export != "" && d.archives[p.ImportPath] == "" {
 			d.archives[p.ImportPath] = p.Export
 		}
 	}
 }
 
+// An external test imports the package built with its internal tests.
+// Only ask for that test graph; -test on every import would introduce
+// unrelated variants. Later entries replace their production equivalents.
+func listImports(dir string, flags []string, paths ...string) ([]listedPackage, error) {
+	_, suffix, _ := strings.Cut(os.Getenv("TOOLEXEC_IMPORTPATH"), " [")
+	test, ok := strings.CutSuffix(suffix, ".test]")
+	if !ok || test == "command-line-arguments" {
+		return listPackages(dir, flags, paths...)
+	}
+	pkgs, err := listPackages(dir, append(slices.Clone(flags), "-test"), test)
+	if err != nil {
+		return nil, err
+	}
+	for i := range pkgs {
+		p := &pkgs[i]
+		p.ImportPath, _, _ = strings.Cut(p.ImportPath, " [")
+		for j, path := range p.Imports {
+			p.Imports[j], _, _ = strings.Cut(path, " [")
+		}
+	}
+	return pkgs, nil
+}
+
 func (u *unit) loadAdvice(targets []*target) error {
 	advice := make(map[string]bool)
-	for _, t := range targets {
-		for _, a := range t.annotations {
-			if a.spec != nil && a.spec.Pkg() != u.pkg {
-				advice[a.spec.Pkg().Path()] = true
-			}
-		}
-		for _, h := range t.hooks {
-			if h.fn != nil && h.fn.Pkg() != u.pkg {
+	add := func(hooks []hook) {
+		for _, h := range hooks {
+			if h.fn.Pkg() != u.pkg {
 				advice[h.fn.Pkg().Path()] = true
 			}
 		}
 	}
-	if len(advice) == 0 {
+	annotated := false
+	for _, t := range targets {
+		for _, v := range t.variants() {
+			add(v.hooks)
+			annotated = annotated || len(v.annotations) > 0
+		}
+	}
+	for _, l := range u.listeners {
+		add(l.hooks)
+	}
+	if len(advice) == 0 && !annotated {
 		return nil
 	}
 	d := u.deps
 	var missing []string
 	for _, pkg := range u.pkg.Imports() {
-		if d.listed[pkg.Path()] == nil && pkg.Path() != "unsafe" {
+		if d.listed[pkg.Path()] == nil && advicePackage(pkg.Path()) {
 			missing = append(missing, pkg.Path())
 		}
 	}
 	if len(missing) > 0 {
-		pkgs, err := listPackages(d.dir, d.flags, missing...)
+		pkgs, err := listImports(d.dir, d.flags, missing...)
 		if err != nil {
 			return err
 		}
 		d.add(pkgs)
 	}
+	if annotated {
+		if err := u.findListeners(advice); err != nil {
+			return err
+		}
+	}
+	// A listener can forward to an implementation in a third package.
+	// Recheck importers only when a new source package is discovered.
+	for len(advice) > 0 {
+		count := len(advice)
+		clear(d.source)
+		if err := u.loadSources(advice); err != nil {
+			return err
+		}
+		for _, pkg := range u.pkg.Imports() {
+			if owner := d.source[pkg.Path()]; owner != nil {
+				for _, l := range owner.listeners {
+					add(l.hooks)
+				}
+			}
+		}
+		if len(advice) == count {
+			break
+		}
+	}
+	return nil
+}
+
+func advicePackage(path string) bool {
+	return path != "unsafe" && path != "C" && path != "context" && !runtimePackage(path)
+}
+
+// Only a direct import of aop can declare a listener. The name check is
+// a prefilter; collect resolves the actual Go symbol.
+func (u *unit) findListeners(advice map[string]bool) error {
+	for _, pkg := range u.pkg.Imports() {
+		p := u.deps.listed[pkg.Path()]
+		if p == nil || advice[p.ImportPath] || !slices.Contains(p.Imports, RuntimePath) || !advicePackage(p.ImportPath) {
+			continue
+		}
+		files, err := p.sources()
+		if err != nil {
+			return err
+		}
+		if slices.ContainsFunc(files, func(f *source) bool { return bytes.Contains(f.data, []byte("OnAnnotation")) }) {
+			advice[p.ImportPath] = true
+		}
+	}
+	return nil
+}
+
+func (u *unit) loadSources(advice map[string]bool) error {
+	d := u.deps
 	// A named type must have one identity in the entire import graph. If
 	// package B exposes a type from advice package A, check B from source
 	// against that same A, even when B itself supplies no advice.
 	visited := map[string]bool{}
 	var visit func(string) error
 	visit = func(path string) error {
-		if visited[path] || path == "unsafe" || path == "C" {
+		if visited[path] || !advicePackage(path) {
 			return nil
 		}
 		visited[path] = true
@@ -102,13 +187,27 @@ func (u *unit) loadAdvice(targets []*target) error {
 		if err != nil {
 			return err
 		}
-		owner := &unit{fset: u.fset, files: files}
+		owner := &unit{fset: u.fset, files: files, dependency: !p.local, binding: p.bindingFile()}
 		if err := owner.check(path, d); err != nil {
 			return err
 		}
 		if advice[path] {
-			if _, err := owner.collect(); err != nil {
+			decls, err := owner.collect()
+			if err != nil {
 				return err
+			}
+			// An imported function can itself be woven by a listener visible
+			// only in its own package. Such a function cannot be advice.
+			if slices.ContainsFunc(decls, func(t *target) bool { return len(t.annotations) != 0 || len(t.instances) != 0 }) {
+				count := len(advice)
+				if err := owner.findListeners(advice); err != nil {
+					return err
+				}
+				if len(advice) == count {
+					if err := owner.expandTargets(decls); err != nil {
+						return err
+					}
+				}
 			}
 		}
 		d.source[path] = owner
@@ -138,7 +237,7 @@ func (u *unit) publicImports(path string, flags []string) error {
 	if len(imports) == 0 {
 		return fmt.Errorf("no public imports for %s", path)
 	}
-	pkgs, err := listPackages("", flags, imports...)
+	pkgs, err := listImports("", flags, imports...)
 	if err != nil {
 		return err
 	}

@@ -17,7 +17,7 @@ import (
 
 func importConfig(t *testing.T) string {
 	t.Helper()
-	cmd := exec.CommandContext(t.Context(), "go", "list", "-export", "-f", "packagefile {{.ImportPath}}={{.Export}}", "context", RuntimePath)
+	cmd := exec.CommandContext(t.Context(), "go", "list", "-export", "-f", "packagefile {{.ImportPath}}={{.Export}}", "context", RuntimePath, RuntimePath+"/runtime")
 	data, err := cmd.Output()
 	if err != nil {
 		t.Fatal(err)
@@ -29,210 +29,59 @@ func importConfig(t *testing.T) string {
 	return cfg
 }
 
-const sample = `package sample
-import (
- "context"
- a "github.com/hyperf/hf/aop"
-)
-type ID int64
-func Check(c context.Context,p a.Point)error{
- _,_=a.Arg[ID](p,"id")
- _,_=a.Result[string](p,0)
- return p.Proceed()
-}
-//hyperf:aspect Check
-func Read(ctx context.Context,id ID)(string,error){return "",nil}
-`
-
-func TestBadBindings(t *testing.T) {
-	cfg := importConfig(t)
-	for _, tc := range []struct{ name, from, to, want string }{
-		{"renamed", "id ID)", "tenant ID)", `missing parameter "id"`},
-		{"named", "id ID)", "id int64)", `parameter "id" has type int64`},
-		{"returns", "Result[string]", "Result[bool]", "result 0 has type string, got bool"},
-		{"index", "p,0", "p,1", "business result 1 is out of range"},
-		{"negative", "p,0", "p,-1", "business result -1 is out of range"},
-		{"read type", "Arg[ID]", "Arg[string]", "got string"},
-		{"wrong key", `p,"id"`, `p,"tenant"`, `missing parameter "tenant"`},
-		{"context", `p,"id"`, `p,"ctx"`, `missing parameter "ctx"`},
-		{"dynamic arg", `_,_=a.Arg[ID](p,"id")`, `k:="id"; _,_=a.Arg[ID](p,k)`, "constant parameter name"},
-		{"dynamic result", `_,_=a.Result[string](p,0)`, `i:=0; _,_=a.Result[string](p,i)`, "constant result index"},
-		{"dynamic write", `_,_=a.Arg[ID](p,"id")`, `k:="id"; _=a.SetArg(p,k,ID(3))`, "constant parameter name"},
-		{"dynamic output", `_,_=a.Result[string](p,0)`, `i:=0; _=a.SetResult(p,i,"")`, "constant result index"},
-		{"alias", `_,_=a.Arg[ID](p,"id")`, `q:=p; _,_=a.Arg[ID](q,"id")`, "use Point directly"},
-		{"capture", `_,_=a.Arg[ID](p,"id")`, `func(){k:="id"; _,_=a.Arg[ID](p,k)}()`, "constant parameter name"},
-		{"helper", `_,_=a.Arg[ID](p,"id")`, `func(q a.Point){_,_=a.Arg[ID](q,"id")}(p)`, "use Point directly"},
-		{"function value", `_,_=a.Arg[ID](p,"id")`, `get:=a.Arg[ID]; _,_=get(p,"id")`, "use Point directly"},
-		{"method value", "return p.Proceed()", "next:=p.Proceed; return next()", "direct synchronous call"},
-		{"async method", "return p.Proceed()", "go p.Proceed(); return nil", "direct synchronous call"},
-		{"async setter", "return p.Proceed()", `go a.SetArg(p,"id",ID(1)); return nil`, "synchronous"},
-		{"async capture", "return p.Proceed()", "go func(){p.Proceed()}(); return nil", "synchronous"},
-		{"saved capture", "return p.Proceed()", "next:=func(){p.Proceed()}; next(); return nil", "synchronous"},
-		{"no receiver", `_,_=a.Arg[ID](p,"id")`, `_,_=a.Receiver[ID](p)`, "no receiver"},
-		{"conflict", `_,_=a.Arg[ID](p,"id")`, `_,_=a.Arg[ID](p,"id"); _=a.SetArg(p,"id","bad")`, "got string"},
-		{"inferred type", `_,_=a.Arg[ID](p,"id")`, `_=a.SetArg(p,"id",1)`, "got int"},
-		{"write type", `_,_=a.Arg[ID](p,"id")`, `_=a.SetResult(p,0,1)`, "got int"},
-		{"orphan", "//hyperf:aspect Check", "//hyperf:aspect Check\n", "must precede"},
-		{"missing name", "//hyperf:aspect Check", "//hyperf:aspect", "needs a package function name"},
-		{"before point", "//hyperf:aspect Check", "//hyperf:before Check", "Point advice requires Around or //hyperf:aspect"},
-		{"direct recover", "return \"\",nil", "_=(recover)(); return \"\",nil", "direct recover"},
-		{"typo", "aspect Check", "aspect Chekc", "expected a different function"},
-		{"twice", "//hyperf:aspect Check", "//hyperf:aspect Check\n//hyperf:aspect Check", "duplicate advice"},
-		{"priority", "aspect Check", "aspect Check priority=high", "expected priority"},
-		{"generic", "func Read(", "func Read[T any](", "generic or variadic"},
-		{"variadic", "id ID)", "id ...ID)", "generic or variadic"},
-		{"no ctx", "ctx context.Context,", "", "first parameter"},
-		{"no error", "(string,error){return \"\",nil}", "string{return \"\"}", "last result"},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			data := strings.Replace(sample, tc.from, tc.to, 1)
-			badSource(t, cfg, data, tc.want)
-		})
+// go list -export supplies go/types data. Starting in Go 1.28 the
+// compiler itself requires separate, private archives. Build those only
+// for tests that invoke go tool compile, without depending on cache paths.
+func compilerConfig(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	var cfg strings.Builder
+	for _, path := range []string{"context", RuntimePath, RuntimePath + "/runtime"} {
+		file := filepath.Join(dir, filepath.Base(path)+".a")
+		cmd := exec.CommandContext(t.Context(), "go", "build", "-o", file, path)
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("build %s: %v\n%s", path, err, out)
+		}
+		cfg.WriteString("packagefile " + path + "=" + file + "\n")
 	}
-	badSource(t, cfg, sample+`
-//hyperf:aspect Check
-func Other(ctx context.Context, id ID)(bool,error){return true,nil}
-`, "Check on Other")
-	badSource(t, cfg, sample+`
-func CheckReceiver(ctx context.Context, p a.Point) error {
- _,_=a.Receiver[*ID](p)
- return p.Proceed()
-}
-//hyperf:aspect CheckReceiver
-func (ID) Value(ctx context.Context)error{return nil}
-`, "receiver has type")
-}
-
-func TestCoexistsWithOtherHyperfDirectives(t *testing.T) {
-	const src = `package sample
-type Svc struct{}
-//hyperf:provide
-func NewSvc() *Svc { return &Svc{} }
-
-func Trim(name *string) {}
-
-//hyperf:route GET /users
-//hyperf:before Trim
-func (s *Svc) List(name string) string { return name }
-`
-	file := filepath.Join(t.TempDir(), "coexist.go")
-	if err := os.WriteFile(file, []byte(src), 0600); err != nil {
+	file := filepath.Join(dir, "importcfg")
+	if err := os.WriteFile(file, []byte(cfg.String()), 0600); err != nil {
 		t.Fatal(err)
 	}
-	var generated string
-	err := Compile("sample", moduleRoot(t, file), []string{file}, func(args []string) error {
-		data, err := os.ReadFile(args[len(args)-1])
-		if err != nil {
-			return err
-		}
-		generated = string(data)
-		return nil
-	})
-	if err != nil {
-		t.Fatalf("unexpected error coexisting with //hyperf:provide and //hyperf:route: %v", err)
-	}
-	if !strings.Contains(generated, "Trim(&") || strings.Contains(generated, "NewSvc") {
-		t.Fatalf("unexpected generated wrapper:\n%s", generated)
-	}
+	return file
 }
 
-func TestBadTypedAdvice(t *testing.T) {
-	cfg := importConfig(t)
-	for _, tc := range []struct{ sig, kind, want string }{
-		{"(other int)", "before", "missing parameter"},
-		{"(left, right context.Context)", "before", "multiple context.Context"},
-		{"(id string)", "before", "cannot bind"},
-		{"(id int) bool", "before", "before must return"},
-		{"(id int) error", "aspect", "Around advice needs a next"},
-		{"(next func(int) error) error", "aspect", "next must accept"},
-		{"(next a.Next) int", "aspect", "Around results"},
-		{"(id int,next a.Next) error", "aspect", "missing parameter"},
-	} {
-		decl := `package sample
+const sample = `package sample
 import ("context"; a "github.com/hyperf/hf/aop")
-var _ a.Next
-func Hook` + tc.sig + `{panic("unreachable")}
-//hyperf:` + tc.kind + ` Hook
-func Run(ctx context.Context,id int)error{return nil}
+func Trace(_ context.Context,p a.Point)error{return p.Proceed()}
+func Run(s string) string {return s}
+var _ = a.Require(a.Weave(Run,a.WithAspect(a.Func(Trace))))
 `
-		if tc.want == "missing parameter" && tc.kind == "aspect" {
-			decl = strings.Replace(decl, "ctx context.Context,id", "ctx context.Context,key", 1)
-		}
-		badSource(t, cfg, decl, tc.want)
-	}
-}
-
-func TestUnsafeTargets(t *testing.T) {
-	badSource(t, "", `package sample
-var nil error
-func Guard() error {return nil}
-//hyperf:before Guard
-func Run() error {return nil}
-`, "shadows predeclared nil")
-	badSource(t, "", `package sample
-//hyperf:before B
-func A(){}
-//hyperf:before A
-func B(){}
-`, "woven function as advice")
-}
 
 func TestShadowedSignatureBuiltins(t *testing.T) {
-	const shadowedLocal = `package sample
-type string int
-type byte = string
-func Hook(x *string, y *byte){}
-//hyperf:before Hook
-func Run(x string, y byte) (string, byte) { return x, y }
-`
-	src := filepath.Join(t.TempDir(), "local.go")
-	if err := os.WriteFile(src, []byte(shadowedLocal), 0600); err != nil {
-		t.Fatal(err)
-	}
-	if err := Compile("sample", moduleRoot(t, src), []string{src}, func([]string) error { return nil }); err != nil {
-		t.Fatalf("unexpected error for local named/alias type shadowing builtin: %v", err)
-	}
-
-	const unnamedIface = `package sample
-func Hook(c *interface{ Close() error }){}
-//hyperf:before Hook
-func Run(c interface{ Close() error }) error { return c.Close() }
-`
-	ifaceSrc := filepath.Join(t.TempDir(), "iface.go")
-	if err := os.WriteFile(ifaceSrc, []byte(unnamedIface), 0600); err != nil {
-		t.Fatal(err)
-	}
-	if err := Compile("sample", moduleRoot(t, ifaceSrc), []string{ifaceSrc}, func(args []string) error {
-		cmd := exec.CommandContext(t.Context(), "go", append([]string{"tool", "compile", "-o", filepath.Join(t.TempDir(), "sample.a")}, args...)...)
-		if out, err := cmd.CombinedOutput(); err != nil {
-			t.Fatalf("compiled unnamed interface wrapper failed: %v\n%s", err, out)
+	cfg := compilerConfig(t)
+	for _, body := range []string{
+		"type string int;type byte=string;func Run(x string,y byte)(string,byte){return x,y}",
+		"func Run(c interface{ Close() error })error{return c.Close()}",
+		`import u "unsafe"; var unsafe=1;func Run(p u.Pointer)[]u.Pointer{return []u.Pointer{p}}`,
+	} {
+		code := strings.Replace(sample, "func Run(s string) string {return s}", "", 1)
+		code = strings.Replace(code, "func Trace", body+"\nfunc Trace", 1)
+		src := filepath.Join(t.TempDir(), "input.go")
+		if err := os.WriteFile(src, []byte(code), 0600); err != nil {
+			t.Fatal(err)
 		}
-		return nil
-	}); err != nil {
-		t.Fatalf("weaving unnamed interface failed: %v", err)
-	}
-
-	const unsafeTarget = `package sample
-import u "unsafe"
-var unsafe = 1
-func Hook(p *u.Pointer){}
-//hyperf:before Hook
-func Run(p u.Pointer) []u.Pointer { return []u.Pointer{p} }
-`
-	unsafeSrc := filepath.Join(t.TempDir(), "unsafe_ok.go")
-	if err := os.WriteFile(unsafeSrc, []byte(unsafeTarget), 0600); err != nil {
-		t.Fatal(err)
-	}
-	if err := Compile("sample", moduleRoot(t, unsafeSrc), []string{unsafeSrc}, func(args []string) error {
-		cmd := exec.CommandContext(t.Context(), "go", append([]string{"tool", "compile", "-o", filepath.Join(t.TempDir(), "sample.a")}, args...)...)
-		if out, err := cmd.CombinedOutput(); err != nil {
-			t.Fatalf("compiled unsafe.Pointer wrapper failed: %v\n%s", err, out)
+		err := Compile("sample", moduleRoot(t, src), []string{"-importcfg", cfg, src}, func(args []string) error {
+			cmd := exec.CommandContext(t.Context(), "go", append([]string{"tool", "compile", "-o", filepath.Join(t.TempDir(), "sample.a")}, args...)...)
+			if out, err := cmd.CombinedOutput(); err != nil {
+				t.Fatalf("%v\n%s", err, out)
+			}
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
 		}
-		return nil
-	}); err != nil {
-		t.Fatalf("weaving unsafe.Pointer failed: %v", err)
 	}
-
 	fset := token.NewFileSet()
 	file, err := parser.ParseFile(fset, "shadow.go", `package sample
 type Box[T interface{}] struct{}
@@ -300,7 +149,7 @@ var unsafe = 5
 	}
 }
 
-func badSource(t *testing.T, cfg, data, want string) {
+func badSource(t *testing.T, cfg, data string, want ...string) {
 	t.Helper()
 	src := filepath.Join(t.TempDir(), "bad.go")
 	if err := os.WriteFile(src, []byte(data), 0600); err != nil {
@@ -310,8 +159,10 @@ func badSource(t *testing.T, cfg, data, want string) {
 		t.Fatal("compiler received invalid bindings")
 		return nil
 	})
-	if err == nil || !strings.Contains(err.Error(), "bad.go:") || !strings.Contains(err.Error(), want) {
-		t.Fatalf("want %q, got %v\n%s", want, err, data)
+	for _, fragment := range append(want, "bad.go:") {
+		if err == nil || !strings.Contains(err.Error(), fragment) {
+			t.Fatalf("want %q, got %v\n%s", fragment, err, data)
+		}
 	}
 }
 
@@ -339,52 +190,6 @@ func TestWorkspaceOwnership(t *testing.T) {
 
 func TestMalformedSnapshot(t *testing.T) {
 	badSource(t, "", "package sample\n//hyperf:aop:generated:begin\n", "malformed AOP snapshot")
-}
-
-func TestBeforeNeedsNoRuntime(t *testing.T) {
-	const data = `package rename
-type service struct{}
-
-func Trim(name *string){}
-//hyperf:before Trim
-func (*service) Run(name string)string{return name}
-`
-	src := filepath.Join(t.TempDir(), "input.go")
-	if err := os.WriteFile(src, []byte(data), 0600); err != nil {
-		t.Fatal(err)
-	}
-	var staged string
-	err := Compile("rename", moduleRoot(t, src), []string{src}, func(args []string) error {
-		files := args[2:]
-		if len(files) != 2 || files[0] == src {
-			t.Fatal(files)
-		}
-		staged = files[0]
-		for _, file := range files {
-			f, err := parser.ParseFile(token.NewFileSet(), file, nil, 0)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if len(f.Imports) > 0 {
-				t.Fatal("unexpected runtime dependency")
-			}
-			for n := range ast.Preorder(f) {
-				if fn, ok := n.(*ast.FuncDecl); ok && fn.Recv != nil && fn.Name.Name != "Run" {
-					t.Fatal("extra method", fn.Name)
-				}
-			}
-		}
-		return nil
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err = os.Stat(staged); !os.IsNotExist(err) {
-		t.Fatal("leftover source", err)
-	}
-	if got, err := os.ReadFile(src); err != nil || !bytes.Equal(got, []byte(data)) {
-		t.Fatal("original changed", err)
-	}
 }
 
 func TestHashModuleScope(t *testing.T) {
@@ -526,16 +331,21 @@ func TestHasUsageAndOverlayOwnership(t *testing.T) {
 	writeFile("submod/a.go", "package submod\n//hyperf:before X\nfunc F(){}\n")
 	writeFile("pkg/a_test.go", "package pkg\n//hyperf:before X\nfunc F(){}\n")
 
-	if used, err := HasUsage(root, false); err != nil || used {
-		t.Fatalf("HasUsage(includeTests=false) = (%v, %v), want (false, nil)", used, err)
+	checkUsage := func(tests, want bool) {
+		t.Helper()
+		o, err := BuildOverlay(root, nil, []string{"./..."}, tests)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer o.Close()
+		if o.UsesAOP != want {
+			t.Fatalf("tests=%t: UsesAOP = %t, want %t", tests, o.UsesAOP, want)
+		}
 	}
-	if used, err := HasUsage(root, true); err != nil || !used {
-		t.Fatalf("HasUsage(includeTests=true) = (%v, %v), want (true, nil)", used, err)
-	}
+	checkUsage(false, false)
+	checkUsage(true, true)
 	writeFile("pkg/real.go", "package pkg\n//hyperf:before X\nfunc Real(){}\n")
-	if used, err := HasUsage(root, false); err != nil || !used {
-		t.Fatalf("HasUsage with real directive = (%v, %v), want (true, nil)", used, err)
-	}
+	checkUsage(false, true)
 
 	// An overlaid temp file sorting before a local Go file must not cause
 	// Compile to skip weaving even when the overlaid file contains "Bind".
@@ -544,9 +354,9 @@ func TestHasUsageAndOverlayOwnership(t *testing.T) {
 	if err := os.WriteFile(overlayFile, []byte("package sample\nconst helpSummary = \"Bind routes\"\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	localSrc := writeFile("main.go", "package sample\nfunc Trim(s *string){}\n//hyperf:before Trim\nfunc Run(s string) string { return s }\n")
+	localSrc := writeFile("main.go", sample)
 	woven := false
-	err := Compile("sample", root, []string{overlayFile, localSrc}, func(args []string) error {
+	err := Compile("sample", root, []string{"-importcfg", importConfig(t), overlayFile, localSrc}, func(args []string) error {
 		for _, arg := range args {
 			if filepath.Base(arg) == "hf_entries.go" {
 				woven = true
@@ -567,32 +377,14 @@ func TestHasUsageAndOverlayOwnership(t *testing.T) {
 	}
 }
 
-func TestShadowedBooleanOption(t *testing.T) {
-	badSource(t, "", `package sample
-const true = false
-func Hook(flag bool) {}
-//hyperf:before Hook flag=true
-func Run() {}
-`, "shadows boolean literal true")
-}
-
-// Request public type data, which may be separate from the compiler archive.
-func helperExport(t *testing.T, dir string) string {
+func testModule(t *testing.T, dir string) {
 	t.Helper()
 	root, err := filepath.Abs("../..")
 	if err != nil {
 		t.Fatal(err)
 	}
-	data := "module sample/helper\ngo 1.26.0\nrequire github.com/hyperf/hf v0.0.0\nreplace github.com/hyperf/hf => " + strconv.Quote(filepath.ToSlash(root)) + "\n"
+	data := "module sample\ngo 1.26.0\nrequire github.com/hyperf/hf v0.0.0\nreplace github.com/hyperf/hf => " + strconv.Quote(filepath.ToSlash(root)) + "\n"
 	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte(data), 0600); err != nil {
 		t.Fatal(err)
 	}
-	cmd := exec.CommandContext(t.Context(), "go", "list", "-export", "-f", "{{.Export}}", ".")
-	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), "GOWORK=off")
-	out, err := cmd.Output()
-	if err != nil {
-		t.Fatal(err)
-	}
-	return strings.TrimSpace(string(out))
 }
