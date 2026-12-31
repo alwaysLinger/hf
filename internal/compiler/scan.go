@@ -21,7 +21,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/hyperf/hf/internal/aopcompilercomments"
+	"github.com/hyperf/hf/internal/aopcomments"
 	"github.com/hyperf/hf/provider"
 	"github.com/hyperf/hf/weaving"
 )
