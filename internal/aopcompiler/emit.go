@@ -23,10 +23,11 @@ func (u *unit) emit(dir string, args *[]string, targets []target) error {
 	}
 	for _, src := range u.files {
 		changed := slices.ContainsFunc(targets, func(t target) bool { return t.file == src })
-		for spec, inners := range u.required {
-			if spec.Pos() >= src.syntax.Pos() && spec.End() <= src.syntax.End() {
+		// Match by declaration identity. Rewriting a trailing typed Require
+		// adds a positionless literal and can change the file's End().
+		for spec, outer := range bindingCalls(src.syntax) {
+			if inners, ok := u.required[spec]; ok {
 				// Keep the original qualifier and any declared type expression live.
-				outer := ast.Unparen(spec.Values[0]).(*ast.CallExpr)
 				typ := spec.Type
 				spec.Type = nil
 				n := 1 + len(inners)
