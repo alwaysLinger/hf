@@ -146,7 +146,8 @@ func TestOutboxBundle(t *testing.T) {
 func TestM16StarterSelection(t *testing.T) {
 	for _, opts := range []ProjectOptions{
 		{Preset: "unknown"}, {Preset: "orders", With: []string{"rpc"}}, {Preset: "service", With: []string{"orm"}},
-		{With: []string{"fake"}}, {With: []string{"rpc", "rpc"}}, {With: []string{""}},
+		{With: []string{"schedule-local", "schedule"}}, {With: []string{"schedule", "schedule-local"}},
+		{With: []string{"queue-core", "queue-core"}}, {With: []string{"fake"}}, {With: []string{"rpc", "rpc"}}, {With: []string{""}},
 	} {
 		root := filepath.Join(t.TempDir(), "app")
 		if err := CreateProject(root, "example.org/test", opts); err == nil {
@@ -162,6 +163,14 @@ func TestM16StarterSelection(t *testing.T) {
 	}{
 		{ProjectOptions{Preset: "minimal"}, "http"},
 		{ProjectOptions{With: []string{"cache"}}, "http,orm,cache"},
+		{ProjectOptions{With: []string{"cache-store"}}, "http,cache-store"},
+		{ProjectOptions{With: []string{"cache-store", "orm"}}, "http,orm,cache"},
+		{ProjectOptions{With: []string{"queue-core"}}, "http,queue-core"},
+		{ProjectOptions{With: []string{"queue-redis"}}, "http,queue-redis"},
+		{ProjectOptions{With: []string{"schedule-local"}}, "http,schedule-local"},
+		{ProjectOptions{With: []string{"queue-core", "queue-redis", "cache-store", "schedule-local"}}, "http,cache-store,queue-redis,schedule-local"},
+		{ProjectOptions{With: []string{"schedule-local", "queue"}}, "http,queue,schedule-local"},
+		{ProjectOptions{With: []string{"schedule", "queue-redis", "queue-core"}}, "http,queue,schedule"},
 		{ProjectOptions{With: []string{"redis"}}, "http,redis"},
 		{ProjectOptions{With: []string{"database"}}, "http,database"},
 		{ProjectOptions{With: []string{"schedule"}}, "http,queue,schedule"},
@@ -181,16 +190,23 @@ func TestM16StarterSelection(t *testing.T) {
 		for path, want := range map[string]bool{
 			"framework/starter/catalog": st.ORM, "framework/queue/redisjob/transition.lua": st.Queue,
 			"framework/queue/rabbit": st.Rabbit, "modules/app/rabbit.go": st.Rabbit,
-			"framework/macro":          true,
-			"framework/queue/redisjob": st.Queue,
-			"framework/codec/json":     true,
-			"framework/view/blade":     true,
-			"framework/rpc/wire":       true,
-			"framework/openapi":        true, "framework/httpserver": true,
+			"framework/macro":                     true,
+			"framework/queue/redisjob":            st.Queue,
+			"framework/queue/redisstream":         st.Streams(),
+			"framework/starter/tasks":             st.Queue,
+			"framework/starter/tasks/schedule.go": st.Schedule,
+			"framework/components/queue":          st.Streams(),
+			"framework/components/redis":          st.Redis(),
+			"modules/app/queue.go":                st.Streams(),
+			"modules/app/schedule.go":             st.Scheduler(),
+			"framework/codec/json":                true,
+			"framework/view/blade":                true,
+			"framework/rpc/wire":                  true,
+			"framework/openapi":                   true, "framework/httpserver": true,
 			"framework/counter":                st.Redis(),
 			"framework/poolguard/mysqlsession": true,
 			"framework/cache/lru/cache.go":     true,
-			"framework/cache/cache.go":         st.Cache, "framework/schedule": st.Schedule,
+			"framework/cache/cache.go":         st.Cache, "framework/schedule": st.Scheduler(),
 			"modules/app/rpc.go": st.RPC, "modules/app/redis.go": st.Redis(), "modules/orders": false,
 			"modules/app/metrics.go": st.Metrics, ".dockerignore": true,
 		} {

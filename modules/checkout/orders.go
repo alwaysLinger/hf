@@ -19,10 +19,10 @@ import (
 	"os"
 )
 
-//hyperf:provide
+// Database remains callable by older assemblies. New ones use shopresources.
 func Database() (*sql.DB, func() error, error) { return orderstore.Open() }
 
-//hyperf:provide
+// Cache remains callable by older assemblies. New ones use shopresources.
 func Cache() (*redis.Client, func() error, error) { return orderstore.Cache() }
 
 type Service struct {

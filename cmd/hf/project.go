@@ -256,7 +256,7 @@ func checkStarterComponents(root string, data []byte) error {
 		return err
 	}
 	for _, pkg := range app.Imports {
-		if !strings.HasPrefix(pkg, hf.Framework+"/components/") {
+		if !strings.HasPrefix(pkg, hf.Framework+"/") {
 			continue
 		}
 		dir := filepath.Join(mod.Dir, filepath.FromSlash(strings.TrimPrefix(pkg, hf.Framework+"/")))
@@ -264,11 +264,18 @@ func checkStarterComponents(root string, data []byte) error {
 		if err != nil && !os.IsNotExist(err) {
 			return dependencyFailure(err)
 		}
-		if err != nil || !info.IsDir() {
-			const hint = "Choose a compatible version or omit --require to use the bundled runtime."
-			return diagnostic("framework_incompatible", "The pinned framework lacks a required starter component.", hint,
-				fmt.Errorf("pinned framework %s does not provide %s. %s", mod.Version, pkg, hint))
+		if err == nil && info.IsDir() {
+			p, err := build.ImportDir(dir, 0)
+			if err == nil && len(p.GoFiles)+len(p.CgoFiles) > 0 {
+				continue
+			}
+			if _, empty := errors.AsType[*build.NoGoError](err); err != nil && !empty {
+				return dependencyFailure(err)
+			}
 		}
+		const hint = "Choose a compatible version or omit --require to use the bundled runtime."
+		return diagnostic("framework_incompatible", "The pinned framework lacks a required starter component.", hint,
+			fmt.Errorf("pinned framework %s does not provide %s. %s", mod.Version, pkg, hint))
 	}
 	return nil
 }

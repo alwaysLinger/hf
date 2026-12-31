@@ -60,7 +60,7 @@ var toolCommands = []toolCommand{
 	{"make request", "hf make request [--patch] [--pkg PACKAGE] NAME [DIR]"},
 	{"make rpc", "hf make rpc [--pkg PACKAGE] NAME [DIR]"},
 	{"make service", "hf make service [--pkg PACKAGE] NAME [DIR]"},
-	{"new", "hf new [--json] [--preset orders|minimal|service] [--with rpc,orm,cache,queue,schedule,metrics,database,redis,sentry,rabbit] [--require VERSION] DIR [MODULE]"},
+	{"new", "hf new [--json] [--preset orders|minimal|service] [--with rpc,orm,cache,queue,schedule,metrics,database,redis,sentry,rabbit,cache-store,queue-core,queue-redis,schedule-local] [--require VERSION] DIR [MODULE]"},
 	{"run", "hf run COMMAND [ARG...]"},
 	{"serve", "hf serve [address]"},
 	{"skills", skillsUsage},
@@ -134,6 +134,15 @@ func writeHelp(w io.Writer, args []string) error {
 			text += "\n\nUse --pkg before the business name to choose a Go package and its modules/ directory. Routes, commands and configuration keys keep the business name. Existing directories are never overwritten."
 		}
 		switch cmd.Name {
+		case "new":
+			text += `
+
+Without options, create the orders example. --with selects minimal unless a preset is given.
+Use cache-store for Redis caching, queue-core for a driverless registry, queue-redis for
+Redis Streams and schedule-local for local ticks. Redis clients are shared.
+cache adds the ORM catalog, queue adds example and durable jobs, and schedule includes queue.
+Repeat --with or separate names with commas. Do not repeat names or combine schedule with
+schedule-local. The orders and service presets do not accept --with.`
 		case "help":
 			text += "\n" + toolHelpUsage + "\n" + appHelpUsage
 		case "list":

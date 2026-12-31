@@ -17,7 +17,7 @@
         "grpc"
       ],
       "inputs": [
-        "*database/sql.DB \u003c- github.com/hyperf/hf/modules/checkout.Database"
+        "*database/sql.DB \u003c- github.com/hyperf/hf/modules/shopresources.Database"
       ]
     },
     {
@@ -30,8 +30,8 @@
       "symbol": "github.com/hyperf/hf/modules/checkout.NewJobs",
       "source": "modules/checkout/jobs.go:78",
       "inputs": [
-        "*database/sql.DB \u003c- github.com/hyperf/hf/modules/checkout.Database",
-        "*github.com/redis/go-redis/v9.Client \u003c- github.com/hyperf/hf/modules/checkout.Cache",
+        "*database/sql.DB \u003c- github.com/hyperf/hf/modules/shopresources.Database",
+        "*github.com/redis/go-redis/v9.Client \u003c- github.com/hyperf/hf/modules/shopresources.Cache",
         "*github.com/hyperf/hf/config.Repository \u003c- config.Repository"
       ]
     },
@@ -84,7 +84,7 @@
         "job-status"
       ],
       "inputs": [
-        "*database/sql.DB \u003c- github.com/hyperf/hf/modules/checkout.Database"
+        "*database/sql.DB \u003c- github.com/hyperf/hf/modules/shopresources.Database"
       ]
     },
     {
@@ -95,7 +95,7 @@
         "replay"
       ],
       "inputs": [
-        "*database/sql.DB \u003c- github.com/hyperf/hf/modules/checkout.Database"
+        "*database/sql.DB \u003c- github.com/hyperf/hf/modules/shopresources.Database"
       ]
     },
     {
@@ -107,19 +107,9 @@
       ],
       "inputs": [
         "*github.com/hyperf/hf/modules/checkout.OrderRPC \u003c- github.com/hyperf/hf/modules/checkout.NewOrderRPC",
-        "*database/sql.DB \u003c- github.com/hyperf/hf/modules/checkout.Database",
-        "*github.com/redis/go-redis/v9.Client \u003c- github.com/hyperf/hf/modules/checkout.Cache"
+        "*database/sql.DB \u003c- github.com/hyperf/hf/modules/shopresources.Database",
+        "*github.com/redis/go-redis/v9.Client \u003c- github.com/hyperf/hf/modules/shopresources.Cache"
       ]
-    },
-    {
-      "kind": "provide",
-      "symbol": "github.com/hyperf/hf/modules/checkout.Database",
-      "source": "modules/checkout/orders.go:23"
-    },
-    {
-      "kind": "provide",
-      "symbol": "github.com/hyperf/hf/modules/checkout.Cache",
-      "source": "modules/checkout/orders.go:26"
     },
     {
       "kind": "bind",
@@ -130,7 +120,7 @@
         "OrderWriter"
       ],
       "inputs": [
-        "*database/sql.DB \u003c- github.com/hyperf/hf/modules/checkout.Database",
+        "*database/sql.DB \u003c- github.com/hyperf/hf/modules/shopresources.Database",
         "*github.com/hyperf/hf/event.NamedDispatcher \u003c- event.NamedDispatcher"
       ]
     },
@@ -157,7 +147,7 @@
         "20"
       ],
       "inputs": [
-        "*github.com/redis/go-redis/v9.Client \u003c- github.com/hyperf/hf/modules/checkout.Cache"
+        "*github.com/redis/go-redis/v9.Client \u003c- github.com/hyperf/hf/modules/shopresources.Cache"
       ],
       "matches": [
         "github.com/hyperf/hf/modules/checkout.Committed"
@@ -203,7 +193,7 @@
       "symbol": "github.com/hyperf/hf/modules/checkout.PortalForOrders",
       "source": "modules/checkout/portal.go:36",
       "inputs": [
-        "*database/sql.DB \u003c- github.com/hyperf/hf/modules/checkout.Database"
+        "*database/sql.DB \u003c- github.com/hyperf/hf/modules/shopresources.Database"
       ]
     },
     {
@@ -234,8 +224,8 @@
       "symbol": "github.com/hyperf/hf/modules/checkout.OrderQueue",
       "source": "modules/checkout/queue.go:20",
       "inputs": [
-        "*database/sql.DB \u003c- github.com/hyperf/hf/modules/checkout.Database",
-        "*github.com/redis/go-redis/v9.Client \u003c- github.com/hyperf/hf/modules/checkout.Cache"
+        "*database/sql.DB \u003c- github.com/hyperf/hf/modules/shopresources.Database",
+        "*github.com/redis/go-redis/v9.Client \u003c- github.com/hyperf/hf/modules/shopresources.Cache"
       ]
     },
     {
@@ -288,7 +278,7 @@
       "symbol": "github.com/hyperf/hf/modules/checkout.NewOrderRPC",
       "source": "modules/checkout/rpc.go:107",
       "inputs": [
-        "*database/sql.DB \u003c- github.com/hyperf/hf/modules/checkout.Database"
+        "*database/sql.DB \u003c- github.com/hyperf/hf/modules/shopresources.Database"
       ]
     },
     {
@@ -364,8 +354,8 @@
       "symbol": "github.com/hyperf/hf/modules/products.NewCatalog",
       "source": "modules/products/products.go:50",
       "inputs": [
-        "*database/sql.DB \u003c- github.com/hyperf/hf/modules/checkout.Database",
-        "*github.com/redis/go-redis/v9.Client \u003c- github.com/hyperf/hf/modules/checkout.Cache"
+        "*database/sql.DB \u003c- github.com/hyperf/hf/modules/shopresources.Database",
+        "*github.com/redis/go-redis/v9.Client \u003c- github.com/hyperf/hf/modules/shopresources.Cache"
       ]
     },
     {
@@ -439,11 +429,21 @@
       "inputs": [
         "*github.com/hyperf/hf/modules/products.Catalog \u003c- github.com/hyperf/hf/modules/products.NewCatalog"
       ]
+    },
+    {
+      "kind": "provide",
+      "symbol": "github.com/hyperf/hf/modules/shopresources.Database",
+      "source": "modules/shopresources/resources.go:14"
+    },
+    {
+      "kind": "provide",
+      "symbol": "github.com/hyperf/hf/modules/shopresources.Cache",
+      "source": "modules/shopresources/resources.go:17"
     }
   ],
   "construction": [
-    "github.com/hyperf/hf/modules/checkout.Database",
-    "github.com/hyperf/hf/modules/checkout.Cache",
+    "github.com/hyperf/hf/modules/shopresources.Database",
+    "github.com/hyperf/hf/modules/shopresources.Cache",
     "github.com/hyperf/hf/modules/checkout.NewJobs",
     "github.com/hyperf/hf/modules/checkout.NewService",
     "github.com/hyperf/hf/modules/checkout.NewRequest",

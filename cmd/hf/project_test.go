@@ -2,6 +2,8 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -32,6 +34,54 @@ func TestInvalidScaffold(t *testing.T) {
 		if err := run([]string{"make", "command", name, t.TempDir()}); err == nil || !strings.Contains(err.Error(), "invalid module name") {
 			t.Fatalf("accepted invalid command %q: %v", name, err)
 		}
+	}
+}
+
+func TestPinnedStarterImports(t *testing.T) {
+	root := t.TempDir()
+	app := filepath.Join(root, "modules", "app")
+	if err := os.MkdirAll(app, 0700); err != nil {
+		t.Fatal(err)
+	}
+	// A local schedule imports a runtime package, not a component.
+	src := []byte("package app\nimport _ \"" + hf.Framework + "/schedule\"\n")
+	if err := os.WriteFile(filepath.Join(app, "entry.go"), src, 0600); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name, file string
+	}{
+		{"missing", ""}, {"empty", ""}, {"test_only", "job_test.go"}, {"provided", "job.go"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			pkg := filepath.Join(dir, "schedule")
+			if tc.name != "missing" {
+				if err := os.Mkdir(pkg, 0700); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if tc.file != "" {
+				if err := os.WriteFile(filepath.Join(pkg, tc.file), []byte("package schedule\n"), 0600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			data, err := json.Marshal(map[string]string{"Dir": dir, "Version": "v0.0.1"})
+			if err != nil {
+				t.Fatal(err)
+			}
+			err = checkStarterComponents(root, data)
+			if tc.name == "provided" {
+				if err != nil {
+					t.Fatal(err)
+				}
+				return
+			}
+			d, ok := errors.AsType[*commandDiagnostic](err)
+			if !ok || d.Code != "framework_incompatible" || !strings.Contains(err.Error(), "v0.0.1 does not provide "+hf.Framework+"/schedule") {
+				t.Fatal("missing pinned package diagnostic:", err)
+			}
+		})
 	}
 }
 

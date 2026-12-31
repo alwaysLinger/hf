@@ -8,7 +8,10 @@ import (
 )
 
 // ProjectOptions selects the starter and optional components. The zero value
-// preserves the offline orders application.
+// preserves the offline orders application. With selects features on minimal
+// (also implicit when With is non-empty). cache, queue and schedule include
+// examples. Use cache-store, queue-core, queue-redis or schedule-local for
+// independent capabilities. schedule-local and schedule are mutually exclusive.
 type ProjectOptions struct {
 	Version string
 	Preset  string
@@ -19,6 +22,7 @@ type starter struct {
 	Module, Version                                   string
 	Orders, RPC, ORM, Cache, Queue, Schedule, Metrics bool
 	Database, RedisOnly, Sentry, Rabbit               bool
+	QueueCore, QueueRedis, ScheduleLocal              bool
 }
 
 func selectStarter(name string, opts ProjectOptions) (starter, error) {
@@ -59,23 +63,39 @@ func selectStarter(name string, opts ProjectOptions) (starter, error) {
 			s.ORM = true
 		case "cache":
 			s.ORM, s.Cache = true, true
+		case "cache-store":
+			s.Cache = true
+		case "queue-core":
+			s.QueueCore = true
+		case "queue-redis":
+			s.QueueRedis = true
 		case "queue":
 			s.Queue = true
 		case "rabbit":
 			s.Rabbit = true
 		case "schedule":
 			s.Queue, s.Schedule = true, true
+		case "schedule-local":
+			s.ScheduleLocal = true
 		case "metrics":
 			s.Metrics = true
 		default:
 			return s, fmt.Errorf("unknown component %q", feature)
 		}
 	}
+	if s.Schedule && s.ScheduleLocal {
+		return s, fmt.Errorf("schedule and schedule-local both define the schedule command")
+	}
 	return s, nil
 }
 
-func (s starter) DB() bool    { return s.Database || s.ORM }
-func (s starter) Redis() bool { return s.RedisOnly || s.Cache || s.Queue }
+func (s starter) DB() bool        { return s.Database || s.ORM }
+func (s starter) Redis() bool     { return s.RedisOnly || s.Cache || s.Streams() }
+func (s starter) Scheduler() bool { return s.Schedule || s.ScheduleLocal }
+func (s starter) Streams() bool   { return s.Queue || s.QueueRedis }
+
+// The Streams component already provides the registry.
+func (s starter) RegistryOnly() bool { return s.QueueCore && !s.Streams() }
 
 func (s starter) Features() string {
 	list := []string{"http"}
@@ -83,7 +103,9 @@ func (s starter) Features() string {
 		name    string
 		enabled bool
 	}{
-		{"rpc", s.RPC}, {"orm", s.ORM}, {"cache", s.Cache}, {"queue", s.Queue}, {"schedule", s.Schedule}, {"metrics", s.Metrics},
+		{"rpc", s.RPC}, {"orm", s.ORM}, {"cache", s.Cache && s.ORM}, {"cache-store", s.Cache && !s.ORM},
+		{"queue", s.Queue}, {"queue-core", s.RegistryOnly()}, {"queue-redis", s.QueueRedis && !s.Queue},
+		{"schedule", s.Schedule}, {"schedule-local", s.ScheduleLocal}, {"metrics", s.Metrics},
 		{"database", s.Database}, {"redis", s.RedisOnly}, {"sentry", s.Sentry}, {"rabbit", s.Rabbit},
 	} {
 		if f.enabled {
@@ -106,17 +128,17 @@ func (s starter) includes(path string) bool {
 		}
 		switch strings.TrimPrefix(path, "scaffold/modules/app/") {
 		case "components.go.tmpl":
-			return s.DB() || s.Queue || s.Sentry
+			return s.DB() || s.Streams() || s.RegistryOnly() || s.Sentry
 		case "orm.go.tmpl":
 			return s.ORM
 		case "redis.go.tmpl":
 			return s.Redis()
 		case "queue.go.tmpl":
-			return s.Queue
+			return s.Streams()
 		case "rabbit.go.tmpl":
 			return s.Rabbit
 		case "schedule.go.tmpl":
-			return s.Schedule
+			return s.Scheduler()
 		case "rpc.go.tmpl":
 			return s.RPC
 		case "metrics.go.tmpl":
@@ -126,8 +148,8 @@ func (s starter) includes(path string) bool {
 		return s.DB()
 	case strings.HasPrefix(path, "components/redis/"), strings.HasPrefix(path, "counter/"):
 		return s.Redis()
-	case strings.HasPrefix(path, "components/queue/"):
-		return s.Queue
+	case strings.HasPrefix(path, "components/queue/"), strings.HasPrefix(path, "queue/redisstream/"):
+		return s.Streams()
 	case strings.HasPrefix(path, "components/sentry/"), strings.HasPrefix(path, "sentry/"):
 		return s.Sentry
 	case strings.HasPrefix(path, "starter/catalog/"):
@@ -138,9 +160,11 @@ func (s starter) includes(path string) bool {
 		return s.Cache
 	case strings.HasPrefix(path, "queue/rabbit/"):
 		return s.Rabbit
-	case strings.HasPrefix(path, "schedule/"), path == "starter/tasks/schedule.go":
+	case strings.HasPrefix(path, "schedule/"):
+		return s.Scheduler()
+	case path == "starter/tasks/schedule.go":
 		return s.Schedule
-	case strings.HasPrefix(path, "starter/tasks/"), strings.HasPrefix(path, "queue/redisstream/"), strings.HasPrefix(path, "queue/redisjob/"):
+	case strings.HasPrefix(path, "starter/tasks/"), strings.HasPrefix(path, "queue/redisjob/"):
 		return s.Queue
 	}
 	return true
@@ -164,10 +188,11 @@ func (s starter) requirements() string {
 	if s.DB() {
 		req += "\nrequire github.com/go-sql-driver/mysql v1.9.3\n\nrequire filippo.io/edwards25519 v1.1.0 // indirect\n"
 	}
-	if s.Redis() {
+	// schedule.Config mentions a Redis client even for jobs without leases.
+	if s.Redis() || s.ScheduleLocal {
 		req += "\nrequire github.com/redis/go-redis/v9 v9.17.3\n\nrequire (\n\tgithub.com/cespare/xxhash/v2 v2.3.0 // indirect\n\tgithub.com/dgryski/go-rendezvous v0.0.0-20200823014737-9f7001d12a5f // indirect\n)\n"
 	}
-	if s.Schedule {
+	if s.Scheduler() {
 		req += "\nrequire github.com/robfig/cron/v3 v3.0.1\n"
 	}
 	if s.Rabbit {

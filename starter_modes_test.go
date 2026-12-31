@@ -16,6 +16,11 @@ func TestStarterClientComponents(t *testing.T) {
 	}{
 		{"cache", ProjectOptions{With: []string{"cache"}}, []string{"database", "redis"}},
 		{"cache and sentry", ProjectOptions{With: []string{"cache", "sentry"}}, []string{"database", "redis", "sentry"}},
+		{"standalone cache", ProjectOptions{With: []string{"cache-store"}}, []string{"redis"}},
+		{"registry", ProjectOptions{With: []string{"queue-core"}}, nil},
+		{"streams", ProjectOptions{With: []string{"queue-redis"}}, []string{"queue"}},
+		{"local schedule", ProjectOptions{With: []string{"schedule-local"}}, nil},
+		{"combined", ProjectOptions{With: []string{"queue-redis", "cache-store", "schedule-local", "redis", "sentry"}}, []string{"queue", "redis", "sentry"}},
 		{"queue", ProjectOptions{With: []string{"queue"}}, []string{"queue"}}, // imports Redis transitively
 		{"service", ProjectOptions{Preset: "service"}, []string{"database", "queue", "redis"}},
 	} {

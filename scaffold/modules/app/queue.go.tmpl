@@ -2,20 +2,23 @@ package app
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
+[[if .Queue -]]
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/url"
 	"os"
 	"regexp"
 	"strconv"
+[[end -]]
 	"time"
 
-	"github.com/hyperf/hf/config"
 	"github.com/hyperf/hf/queue"
-	"github.com/hyperf/hf/queue/redisjob"
 	"github.com/hyperf/hf/queue/redisstream"
+[[if .Queue -]]
+	"github.com/hyperf/hf/config"
+	"github.com/hyperf/hf/queue/redisjob"
 [[if .ORM]]
 	"github.com/hyperf/hf/starter/catalog"
 [[end]]
@@ -23,8 +26,10 @@ import (
 	"github.com/hyperf/hf/telemetry"
 	"github.com/hyperf/hf/web"
 	"github.com/redis/go-redis/v9"
+[[end]]
 )
 
+[[if .Queue]]
 //hyperf:provide
 func NewTasks(client *redis.Client, cfg *config.Repository, rec *telemetry.Recorder) (*tasks.Tasks, error) {
 	prefix, _ := cfg.Get("redis.prefix", nil).(string)
@@ -103,6 +108,7 @@ func SubmitItemJob(r *http.Request, items *catalog.Catalog, jobs *tasks.Tasks) (
 }
 [[end]]
 
+[[end]]
 func loopResult(ctx context.Context, err error, failure string) (string, error) {
 	if err == nil || (ctx.Err() == context.Canceled && errors.Is(err, context.Canceled)) {
 		return "", nil
@@ -110,6 +116,7 @@ func loopResult(ctx context.Context, err error, failure string) (string, error) 
 	return "", errors.New(failure)
 }
 
+[[if .Queue]]
 //hyperf:command worker
 //hf:summary Process tasks submitted by the HTTP API and scheduler.
 //hf:usage worker
@@ -127,6 +134,7 @@ func Worker(ctx context.Context, args []string, jobs *tasks.Tasks) (string, erro
 	return loopResult(ctx, err, "worker failed")
 }
 
+[[end]]
 //hyperf:command jobs publish
 //hf:summary Publish a JSON message of up to 64 KiB for jobs work.
 //hf:usage jobs publish MESSAGE
@@ -163,6 +171,7 @@ func WorkJobs(ctx context.Context, args []string, registry *queue.Registry, driv
 	return loopResult(ctx, worker.Run(ctx, driver), "job worker failed")
 }
 
+[[if .Queue]]
 // The durable stream carries delivery tickets, never jobs publish envelopes.
 // The Redis job queue owns the retry budget across deliveries.
 //
@@ -286,3 +295,4 @@ func ReplayJob(ctx context.Context, args []string, q *redisjob.Queue) (string, e
 	}
 	return durableResult(map[string]string{"status":"scheduled"}, q.ReplayAt(ctx, args[0], generation))
 }
+[[end]]

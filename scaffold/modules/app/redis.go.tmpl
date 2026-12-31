@@ -6,7 +6,7 @@ import (
  "github.com/hyperf/hf/cache"
 )
 [[end]]
-[[if or (not .Queue) .RedisOnly .Cache]]
+[[if or (not .Streams) .RedisOnly .Cache]]
 //hyperf:component
 import _ "github.com/hyperf/hf/components/redis"
 [[else]]

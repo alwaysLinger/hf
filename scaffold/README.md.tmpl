@@ -20,17 +20,20 @@ See [AGENTS.md](AGENTS.md) for the project layout and verification commands.
 - `GET /healthz` checks the process. `GET /readyz` checks readiness.[[if .ORM]]
 - `POST /items` accepts `{"id":"7","name":"example"}`. Read it at `GET /items/7`.[[end]][[if .RPC]]
 - `POST /rpc` accepts JSON-RPC 2.0 methods `/app/ping` with `{}`[[if .ORM]] and `/catalog/find` with `{"id":"7"}`[[end]].[[end]][[if .Redis]]
-- Configure `HF_CFG__REDIS__ADDR`, optional `HF_CFG__REDIS__PASSWORD` and an isolated `HF_CFG__REDIS__PREFIX` (1–64 alphanumeric, underscore or dash).[[end]][[if .Queue]]
+- Configure `HF_CFG__REDIS__ADDR`, optional `HF_CFG__REDIS__PASSWORD` and an isolated `HF_CFG__REDIS__PREFIX` (1–64 alphanumeric, underscore or dash).[[end]][[if and .Cache (not .ORM)]]
+- Inject `*cache.Store` for Redis-backed `Set`, `Get` and `Delete`. Use a positive TTL of at least one millisecond.[[end]][[if .Queue]]
 - Start `go run . worker` separately. `POST /jobs/demo` with `{"value":"go"}`, then poll `GET /jobs/demo`.[[if .ORM]] `POST /items/7/jobs` schedules the stored name as `item-7`.[[end]][[end]][[if .Schedule]]
-- Inspect `hf run schedule list` without dispatching. Run `go run . schedule` for UTC cron or `go run . schedule --once` to queue the current second immediately.[[end]][[if .Metrics]]
+- Inspect `hf run schedule list` without dispatching. Run `go run . schedule` for UTC cron or `go run . schedule --once` to queue the current second immediately.[[else if .ScheduleLocal]]
+- `go run . schedule --once` runs one local tick. Review `go run . schedule list` and set `HF_CFG__SCHEDULE__RULE` for `go run . schedule`. Each process runs the UTC rule independently, without a lease or queue.[[end]][[if .Metrics]]
 - `GET /metrics` exposes the HTTP process's counters. [[if not .Sentry]]Each process logs spans to stderr.[[end]][[end]][[if .Sentry]]
 - Sentry is off by default. Configure `HF_CFG__SENTRY__DSN`, `HF_CFG__SENTRY__ENVIRONMENT`, `HF_CFG__SENTRY__RELEASE` and `HF_CFG__SENTRY__ENABLED=true` at runtime. Mount a trusted CA bundle for HTTPS in minimal images.[[end]][[if .Rabbit]]
 - `modules/app/rabbit.go` provides `OpenRabbitPublisher(ctx, url, exchange)`. Pass a secret AMQP URL and an existing exchange when you need a publisher. Startup does not connect to RabbitMQ. The example waits for broker confirmation but permits unroutable messages. Reuse the publisher and call `Close` after the last send.[[end]]
 
-Use `hf make service greeting` to add a typed service with HTTP, RPC, command and job handlers.[[if .Queue]]
-Use `jobs publish` and `jobs work` for registered jobs. They use a separate stream from `worker`.
+Use `hf make service greeting` to add a typed service with HTTP, RPC, command and job handlers.[[if .RegistryOnly]]
+The shared `*queue.Registry` has no driver. Run `hf make consumer inbox` to handle a JSON message with `go run . consume inbox MESSAGE`, or pass a driver to the generated consumer's `Run` method.[[end]][[if .Streams]]
+Use `jobs publish` and `jobs work` for registered jobs.[[if .Queue]] They use a separate stream from `worker`.
 For durable retries, pipe a message to `jobs dispatch` and run `jobs run`. Check
-`jobs stats`, `jobs dead` and `jobs status ID` before `jobs replay ID GENERATION`.[[end]]
+`jobs stats`, `jobs dead` and `jobs status ID` before `jobs replay ID GENERATION`.[[end]][[end]]
 
 Run `hf generate .` after editing declarations. `HF_ENV` selects local (default),
 test, prod or production. Mount both app.json and the selected profile.

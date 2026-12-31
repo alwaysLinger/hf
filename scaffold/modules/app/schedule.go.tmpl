@@ -4,22 +4,47 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"strings"
+	[[if .ScheduleLocal]]"fmt"
+	[[end]]"strings"
 
 	"github.com/hyperf/hf/config"
 	"github.com/hyperf/hf/schedule"
-	"github.com/hyperf/hf/starter/tasks"
+	[[if .Schedule]]"github.com/hyperf/hf/starter/tasks"[[end]]
 )
 
 //hyperf:command schedule
-//hf:summary Run the scheduler or dispatch one task immediately with --once.
+//hf:summary Run the scheduler or [[if .ScheduleLocal]]run one local tick[[else]]dispatch one task[[end]] immediately with --once.
 //hf:usage schedule [--once]
 //hf:example schedule --once
-func Schedule(ctx context.Context, args []string, jobs *tasks.Tasks, cfg *config.Repository) (string, error) {
+func Schedule(ctx context.Context, args []string, [[if .Schedule]]jobs *tasks.Tasks, [[end]]cfg *config.Repository) (string, error) {
 	if len(args) > 1 || (len(args) == 1 && args[0] != "--once") {
 		return "", errors.New("usage: schedule [--once]")
 	}
 	rule, _ := cfg.Get("schedule.rule", nil).(string)
+[[if .ScheduleLocal -]]
+	spec := schedule.Config{Name: "tick", Zone: "UTC", Rule: rule}
+	var result string
+	job, err := schedule.New(spec, func(context.Context) error {
+		if len(args) != 0 {
+			result = spec.Name
+			return nil
+		}
+		_, err := fmt.Println(spec.Name)
+		return err
+	})
+	if err != nil {
+		return "", errors.New("invalid schedule rule")
+	}
+	if len(args) != 0 {
+		err = job.RunOnce(ctx)
+		return result, err
+	}
+	err = job.Run(ctx)
+	if ctx.Err() == context.Canceled && errors.Is(err, context.Canceled) {
+		return "", nil
+	}
+	return "", err
+[[else -]]
 	if len(args) == 0 {
 		return loopResult(ctx, jobs.Schedule(ctx, rule, false), "schedule failed")
 	}
@@ -28,6 +53,7 @@ func Schedule(ctx context.Context, args []string, jobs *tasks.Tasks, cfg *config
 		return loopResult(ctx, err, "schedule dispatch failed")
 	}
 	return id, nil
+[[end -]]
 }
 
 //hyperf:command schedule list

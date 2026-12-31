@@ -4,6 +4,6 @@
   "shutdown": {"grace": "5s"}[[if .DB]],
   "database": {"dsn": "hf@tcp(127.0.0.1:3306)/hf"}[[end]][[if .Redis]],
   "redis": {"addr": "127.0.0.1:6379", "password": "", "prefix": "app"}[[end]][[if .Sentry]],
-  "sentry": {"enabled": false, "dsn": "", "environment": "local", "release": "dev"}[[end]][[if .Schedule]],
+  "sentry": {"enabled": false, "dsn": "", "environment": "local", "release": "dev"}[[end]][[if .Scheduler]],
   "schedule": {"rule": "0 * * * * *"}[[end]]
 }

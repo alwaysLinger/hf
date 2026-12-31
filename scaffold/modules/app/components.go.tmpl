@@ -4,11 +4,17 @@ package app
 //hyperf:component
 import _ "github.com/hyperf/hf/components/database"
 [[end]]
-[[if .Queue]]
+[[if .Streams]]
 //hyperf:component
 import _ "github.com/hyperf/hf/components/queue"
 [[end]]
 [[if .Sentry]]
 //hyperf:component
 import _ "github.com/hyperf/hf/components/sentry"
+[[end]]
+[[if .RegistryOnly]]
+import "github.com/hyperf/hf/queue"
+
+//hyperf:provide
+func Registry() *queue.Registry { return new(queue.Registry) }
 [[end]]

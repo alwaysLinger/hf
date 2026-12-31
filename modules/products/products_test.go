@@ -1,6 +1,7 @@
 package products_test
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -11,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -22,7 +24,7 @@ import (
 )
 
 func TestCatalogBorrowsPool(t *testing.T) {
-	// The full shop in wired deliberately loads MySQL for checkout. Inspect
+	// The shop's resource providers deliberately load MySQL. Inspect
 	// the standalone catalog so that registration cannot mask a dependency.
 	cmd := exec.Command("go", "list", "-mod=readonly", "-deps", ".")
 	cmd.Env = append(os.Environ(), "GOWORK=off", "GOPROXY=off")
@@ -35,6 +37,25 @@ func TestCatalogBorrowsPool(t *testing.T) {
 		case "github.com/hyperf/hf/interop/orderstore", "github.com/hyperf/hf/interop/orderqueue", "github.com/go-sql-driver/mysql":
 			t.Errorf("catalog should use the caller's SQL pool without importing %s", dep)
 		}
+	}
+}
+
+// Fail just the first post-commit deletion. The lease and replay still use Redis.
+type failDelete struct {
+	err    error
+	failed atomic.Bool
+}
+
+func (h *failDelete) DialHook(next redis.DialHook) redis.DialHook { return next }
+func (h *failDelete) ProcessPipelineHook(next redis.ProcessPipelineHook) redis.ProcessPipelineHook {
+	return next
+}
+func (h *failDelete) ProcessHook(next redis.ProcessHook) redis.ProcessHook {
+	return func(ctx context.Context, cmd redis.Cmder) error {
+		if cmd.Name() == "del" && h.failed.CompareAndSwap(false, true) {
+			return h.err
+		}
+		return next(ctx, cmd)
 	}
 }
 
@@ -168,8 +189,17 @@ func TestLiveProducts(t *testing.T) {
 	if _, err = app.Call(ctx, "product-restore", id); !errors.Is(err, sql.ErrNoRows) {
 		t.Fatal("unexpected restore", err)
 	}
-	if _, err = db.ExecContext(ctx, "INSERT INTO shop_product_invalidations (event_id,cache_key) VALUES (UUID(),?)", id); err != nil {
-		t.Fatal(err)
+	failed := errors.New("injected cache deletion failure")
+	rc.AddHook(&failDelete{err: failed})
+	if _, err = app.Call(ctx, "product-put", id, "广州"); !errors.Is(err, failed) {
+		t.Fatal("expected post-commit error", err)
+	}
+	var title string
+	if err = db.QueryRowContext(ctx, "SELECT title FROM shop_products WHERE id=?", id).Scan(&title); err != nil || title != "广州" {
+		t.Fatal("write did not commit", title, err)
+	}
+	if _, hit, e := store.Get(ctx, id); e != nil || !hit {
+		t.Fatal("expected stale cache until repair", e)
 	}
 	for _, want := range []string{"1", "0"} {
 		if got, err := app.Call(ctx, "product-cache-repair"); err != nil || got != want {
@@ -179,6 +209,7 @@ func TestLiveProducts(t *testing.T) {
 	if _, hit, e := store.Get(ctx, id); hit || e != nil {
 		t.Fatal("repair did not remove stale product", e)
 	}
+	visit(path, 200, "广州", 3)
 	t.Log("shop repair acknowledged one pending event, repeated repair empty")
 	t.Log("product-delete evicted cache, hidden row refused put, product-restore returned original title")
 	t.Log("schema applied twice, busy writer refused, SQL commit evicted cache, TLS sessions 1/2/3 and 1, legacy 404 preserved")

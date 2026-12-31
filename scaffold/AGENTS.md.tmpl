@@ -20,7 +20,7 @@
 - 需要在进程重启后补发消息时，先核对项目是否提供 [事务 Outbox](https://github.com/hyperf/hf-docs/blob/main/services/queue.md#用事务-outbox-补发通知)。通过迁移创建 `hf_jobs`，在业务事务里调用 `outbox.Enqueue`，独立验证中继和消费回执。
 [[end -]]
 [[if .Redis -]]
-- Redis 测试使用独立实例及专用键前缀。[[if .Queue]]仅在隔离队列中测试消费、重试和消息确认。[[end]]
+- Redis 测试使用独立实例及专用键前缀。[[if .Streams]]仅在隔离队列中测试消费、重试和消息确认。[[end]]
 [[end -]]
 [[if .Rabbit -]]
 - `modules/app/rabbit.go` 按需创建 RabbitMQ 发布器。用隔离交换机验证路由，发布完成后关闭连接。
