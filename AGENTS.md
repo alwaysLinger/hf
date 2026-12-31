@@ -15,7 +15,7 @@
 | 框架实现 | 仓库根目录下的 `<能力>/`。在单一主线增量修改，同包或相邻测试包补回归，禁止按阶段复制运行时 |
 | 装配 | `internal/compiler/` 解析声明和生成装配，`weaving/` 生成方法，`kernel/` 持有运行时。检查兼容已有应用的生成结果 |
 | CLI 与模板 | `cmd/hf/`、`scaffold/`、`templates/`、`bundle.go`。新增依赖要验证随附运行时、独立消费项目与固定模块安装 |
-| 测试输入 | `fixtures/` 放可执行的测试夹具，`labs/` 放隔离协议实验，`archive/` 只服务历史回放 |
+| 测试输入 | `fixtures/` 放可执行的测试夹具，`labs/` 放隔离协议实验，`php/runtime/` 固定 PHP 对照环境，`snowflake/testdata/` 保存 ID 向量与对照程序 |
 | 面向开发者 | 根 `README.md` 只给简介和上手入口。[hyperf/hf-docs](https://github.com/hyperf/hf-docs/blob/main/README.md) 按主题维护 Go 开发手册，索引为该仓库的 `README.md`。示例从真实应用验证，写清前置条件、输出和限制。禁止阶段目录、迁移结论、验证日志及 AI 指令 |
 | 阶段记录 | 在对应 GitHub Issue 维护目标、范围、判据、证据、阻塞和后续动作。保留历史提交的原模块路径、原始数据和校验清单。只将当前需要的契约和最小夹具放在能力包的 `testdata/` |
 | 检查 | `.github/checks/`、`Makefile`、`.github/workflows/ci.yml`。阶段能力应有可独立运行的命令，区分离线回归和需要外部依赖的验证 |
@@ -65,12 +65,26 @@ python3 "$HF_DOCS/scripts/check-links.py" --framework .
 - 在新建的独占 MySQL 8.4 实例（回环地址 `127.0.0.1:13306`，使用 CI 数据服务的测试配置）串行执行 `make skills-orders` 和 `make test-refunds`。前者检查退款回滚和支付重放，后者生成独立应用，检查事务提交前后的通知、工厂批次失败及 PATCH 的实际写入列。均会创建并清理测试表，禁止对业务库运行。
 - 在空的独占 MySQL 8.4（`127.0.0.1:13306`）与 Redis 8（`127.0.0.1:16379`）上先运行 `make test-outbox`。使用 CI 测试配置，提前完成 `GOWORK=off GOTOOLCHAIN=local go mod download`。离线和固定模块应用都会显式建表，模拟提交及消费后进程退出，检查重投、重放和清理。已有表时停止，禁止连接业务库。
 - 综合验收用同样的全新隔离服务运行 `make test-order-flow`，已包含 `make test-outbox` 场景。在临时生成的离线应用内逐个注入并恢复五处错误，再对离线和固定模块应用执行退款、账本对账与跨进程恢复。仅按约定断言失败才算检测出错误。
-- 先执行 `GOWORK=off GOTOOLCHAIN=local go mod download` 预热依赖。设置 `HF_BASE=$(mktemp -d)`，用 `git worktree add --detach "$HF_BASE" 10de0a0dfe7514deb86b77adf61aee9f32fefea8` 检出引进前的提交。运行 `make test-app-compat HF_BASE="$HF_BASE"` 检查三种离线骨架和两个独立本地模块代理，确认生产入口不依赖测试包。完成后用 `git worktree remove "$HF_BASE"` 清理。此检查不发布模块。主线推送和 PR 在影响应用时由 Go 1.27.0 自动执行，变更基线不可用时也执行。纯文档变更跳过此项。其余变更按 `.github/checks/cli/app-compat-paths.sh` 判断，保留对归档、实验模块和历史检查的豁免。手动 data/all 专项保留三版工具链。
+- 先执行 `GOWORK=off GOTOOLCHAIN=local go mod download` 预热依赖。设置 `HF_BASE=$(mktemp -d)`，用 `git worktree add --detach "$HF_BASE" 10de0a0dfe7514deb86b77adf61aee9f32fefea8` 检出引进前的提交。运行 `make test-app-compat HF_BASE="$HF_BASE"` 检查三种离线骨架和两个独立本地模块代理，确认生产入口不依赖测试包。完成后用 `git worktree remove "$HF_BASE"` 清理。此检查不发布模块。主线推送和 PR 在影响应用时由 Go 1.27.0 自动执行，变更基线不可用时也执行。纯文档变更跳过此项。其余变更按 `.github/checks/cli/app-compat-paths.sh` 判断，保留对实验模块和历史检查的豁免。手动 data/all 专项保留三版工具链。
 - 用 `make consul-interop` 和 `make nacos-interop` 分别验证 PHP Hyperf 与 Go 经真实注册中心发现后双向调用 JSON-RPC。Nacos 1.4.7 HTTP v1 使用 JDK 21，另测权重、命名空间、分组、心跳恢复和常驻客户端在查询失败、有效空表及回补时的实际去向。通过 `php/runtime/setup.sh` 准备独立的 `HYPERF_PHP_HOME`。检查会在临时目录安装额外的锁定依赖，在回环地址启动对应的单机服务，核对健康状态、实际接收端和退出清理。
 - 用 `make orders-interop` 验证独立 Go 消费模块、两个 PHP 报价进程与 Nacos 策略回退、Redis 共享限流和链路实收。需要相同的 PHP 环境、JDK 21、`redis-server` 和 `redis-cli`，回环端口 16379 必须空闲。脚本只操作本次启动的 Redis，另跑共享配额与遥测专项。
 - 用 `make multiplex-interop` 单独验证 PHP Hyperf 与 Go 互为多路复用 RPC 客户端和服务端。按[双向互通说明](https://github.com/hyperf/hf-docs/blob/main/services/rpc.md#在本机验证双向互通)准备隔离的 `HYPERF_PHP_HOME`。两个方向都要实际执行，`php/m5.php` 的手工回包仅验证编解码。
 - `make history` 从固定提交在临时目录校验文件和复算历史。浅检出须先按 `python3 .github/checks/history/replay-history.py -h` 准备对象。需要旧版构建和故障脚本时，在完整克隆执行 `python3 .github/checks/history/replay-history.py --verify-only --worktree /new/external/path`。历史短测从独立的 HF historical checks 工作流启动。历史回放不能替代当前验收，不得由短测自动启动正式长测。
 - 发行核查只运行 `verify`。原始 Beta 包的离线校验使用 `python3 .github/checks/release/original.py --archive /path/to/original.zip`。下载失败、缺卷或校验不一致时停止，保留现场。
+
+## 恢复早期验证材料
+
+主线不再随附 `archive/`。需要查看早期评估和 M1–M3 原始文件时，先获取固定提交对象，在仓库根目录执行下列命令。请为输出选择仓库外尚不存在的目录。校验会读取原始 Git 对象并核对整份快照的 SHA-256 清单。恢复结果在 `$dest/src/archive`，保留原始模块路径和文件模式。
+
+~~~sh
+rev=605c4902d67394b73957589905a822fc78899ff1
+dest="$(mktemp -d)/snapshot"
+test "$(git --no-replace-objects rev-parse "$rev:src/archive")" = 151c531a5a44867a121e09da8dd4c79077762ed6 &&
+  python3 -B .github/checks/history/replay-history.py --verify-only --output "$dest" &&
+  (cd "$dest" && sha256sum -c --quiet SHA256SUMS)
+~~~
+
+恢复只覆盖原提交收录的材料。旧脚本另需的服务、工具链或当时未提交的文件须单独核对。当前 PHP 对照环境用 `bash php/runtime/setup.sh` 初始化。后续运行 `bash .github/checks/application/parity-php.sh` 会校验 Snowflake 上游源码，再按同一批向量和状态转换对照 Go 与 PHP。
 
 ## 注解与切面对照
 

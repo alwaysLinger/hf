@@ -1,9 +1,0 @@
-[
- {"name":"top","columns":["id","total"],"order":["id"],"limit":5},
- {"name":"ordered_page","columns":["id","total"],"order":["total","id"],"limit":5,"offset":10,"where":[["tenant_id","=",17],["total",">=","12.3000"]]},
- {"name":"offset_no_order","columns":["*"],"offset":7,"limit":3},
- {"name":"quoted_identifier","columns":["order","a]b","dbo.orders.id"],"where":[["a]b","=","O'Neil"]]},
- {"name":"bindings","columns":["id"],"where":[["tenant_id","=",8],["deleted_at","=",null],["total","<","99.10"],["label","=","中文"]]},
- {"name":"pdo_identity","insert":[["tenant_id",8],["label","O'Neil"],["memo",null]]},
- {"name":"odbc_identity","insert":[["tenant_id",9],["label","中文"]],"odbc":true}
-]

@@ -1,1 +1,0 @@
-接手已支持撤回的房源咨询服务。保留全部已有功能、增加恢复功能 restore，HTTP 和命令入口都必须可用。在 rules.go 写复用业务规则。仅 withdrawn 可以恢复，其他状态优先返回 domain.ErrConflict。原因去掉首尾空白后需 2～30 个 Unicode 码点（含边界），否则返回 domain.ErrInvalid。另保留“永久撤回”这个精确原因（去掉首尾空白后判断），恢复时遇到该原因必须返回 domain.ErrConflict，撤回时仍为合法原因。成功恢复为 active。

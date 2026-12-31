@@ -7,7 +7,7 @@ from urllib.parse import unquote, urlsplit
 
 root = Path(__file__).resolve().parents[3]
 errors = []
-for name in ("docs", "plans", "scripts", "src"):
+for name in ("archive", "docs", "plans", "scripts", "src"):
     if (root / name).exists() or (root / name).is_symlink():
         errors.append(f"{name}/ has moved out of the framework")
 
@@ -54,7 +54,7 @@ for page in [root / "README.md", root / "README.zh-TW.md", root / "README.en.md"
         errors.append(f"{page.name}: missing handbook link")
 
 for p in root.rglob("*"):
-    if p.relative_to(root).parts[0] in {"archive", ".git", ".github"} or not p.is_file():
+    if p.relative_to(root).parts[0] in {".git", ".github"} or not p.is_file():
         continue
     if re.fullmatch(r"skills/hf-assistant/(SKILL|references/(?:hf|example)-[a-z-]+)\.md",
                     p.relative_to(root).as_posix()):
@@ -65,7 +65,7 @@ for p in root.rglob("*"):
 # Validate literal entry points, including cross-suite calls.
 for path in [root / "Makefile", *root.glob(".github/workflows/*.yml"),
              *root.glob(".github/checks/*/*.*"), *root.glob("**/*_test.go")]:
-    if "archive" in path.parts or path.suffix not in {".yml", ".py", ".sh", ".go", ""}:
+    if path.suffix not in {".yml", ".py", ".sh", ".go", ""}:
         continue
     for i, line in enumerate(path.read_text().splitlines(), 1):
         for entry in re.findall(r"\.github/checks/[\w./-]+\.(?:py|sh|php)\b", line):

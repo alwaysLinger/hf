@@ -1,1 +1,0 @@
-行为按隐藏用例，首稿整题须全部通过。结构单独评分，A 用 post 注册两条路由，NewService 一次，Consume 直接用方法值；B 使用 StoreFunc；C 使用 ObserverFuncs。按 Go 格式化非空非纯注释行另计。

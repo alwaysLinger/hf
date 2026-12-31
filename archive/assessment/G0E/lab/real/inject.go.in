@@ -1,9 +1,0 @@
-package plugin
-
-import "github.com/gotify/server/v3/plugin/compat"
-
-// Expose a synthetic sender connected to the real manager's private channel.
-func (m *Manager) ProbeSend(uid, aid uint) error {
-	send := redirectToChannel{ApplicationID: aid, UserID: uid, Messages: m.messages}
-	return send.SendMessage(compat.Message{Title: "job", Message: "plugin", Priority: 2})
-}

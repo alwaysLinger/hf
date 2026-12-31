@@ -1,6 +1,0 @@
-[
- ["view_and_wrap",1,"var s Service = c; return dispatch(wrapped{next:s},r)"],
- ["assign_after_var",0,"var s Service; s=c; return dispatch(s,r)"],
- ["field_to_local",0,"s:=c.self; return s.Submit(r)"],
- ["safe_field_to_local",1,"s:=c.safe; return s.Submit(r)"]
-]

@@ -54,7 +54,7 @@ if [[ $suite == all || $suite == workspace ]];then
 import json, pathlib, subprocess
 go = json.loads(subprocess.check_output(["go","work","edit","-json"]))
 members = {pathlib.Path(m["DiskPath"]) for m in go["Use"]}
-expected = {pathlib.Path(".")} | {p.parent for p in pathlib.Path(".").rglob("go.mod") if not {".git", "archive", "vendor"}.intersection(p.parts)}
+expected = {pathlib.Path(".")} | {p.parent for p in pathlib.Path(".").rglob("go.mod") if not {".git", "vendor"}.intersection(p.parts)}
 if expected != members:
     raise SystemExit(f"go.work membership drift: {members ^ expected}")
 framework = "github.com/hyperf/hf"

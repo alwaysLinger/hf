@@ -821,7 +821,7 @@ jobs:
           git diff --check "$base" HEAD
           mkdir "$RUNNER_TEMP/pre-governance"
           git archive "$base" | tar -x -C "$RUNNER_TEMP/pre-governance"
-          git diff --name-only --diff-filter=ACMR -z "$base" HEAD -- '*.go' ':!archive/' | xargs -0 -r gofmt -d | tee "$RUNNER_TEMP/format.diff"
+          git diff --name-only --diff-filter=ACMR -z "$base" HEAD -- '*.go' | xargs -0 -r gofmt -d | tee "$RUNNER_TEMP/format.diff"
       - run: bash .github/checks/services/governance.sh core
       - run: bash .github/checks/services/governance.sh live
       - name: Compare public declarations and type contracts after package moves
@@ -858,7 +858,7 @@ jobs:
           git diff --check "$base" HEAD
           mkdir "$RUNNER_TEMP/pre-queue"
           git archive "$base" | tar -x -C "$RUNNER_TEMP/pre-queue"
-          git diff --name-only --diff-filter=ACMR -z "$base" HEAD -- '*.go' ':!archive/' | xargs -0 -r gofmt -d | tee "$RUNNER_TEMP/format.diff"
+          git diff --name-only --diff-filter=ACMR -z "$base" HEAD -- '*.go' | xargs -0 -r gofmt -d | tee "$RUNNER_TEMP/format.diff"
       - run: bash .github/checks/messaging/reliable-queue.sh core
       - run: bash .github/checks/messaging/reliable-queue.sh live
       - name: Compare public declarations and type contracts after package moves
@@ -895,7 +895,7 @@ jobs:
           git diff --check "$base" HEAD
           mkdir "$RUNNER_TEMP/pre-brokers"
           git archive "$base" | tar -x -C "$RUNNER_TEMP/pre-brokers"
-          git diff --name-only --diff-filter=ACMR -z "$base" HEAD -- '*.go' ':!archive/' | xargs -0 -r gofmt -d | tee "$RUNNER_TEMP/format.diff"
+          git diff --name-only --diff-filter=ACMR -z "$base" HEAD -- '*.go' | xargs -0 -r gofmt -d | tee "$RUNNER_TEMP/format.diff"
       - run: bash .github/checks/messaging/brokers.sh core
       - run: bash .github/checks/messaging/brokers.sh live
       - name: Compare public declarations and type contracts after package moves
@@ -932,7 +932,7 @@ jobs:
           git diff --check "$base" HEAD
           mkdir "$RUNNER_TEMP/pre-observe"
           git archive "$base" | tar -x -C "$RUNNER_TEMP/pre-observe"
-          git diff --name-only --diff-filter=ACMR -z "$base" HEAD -- '*.go' ':!archive/' | xargs -0 -r gofmt -d | tee "$RUNNER_TEMP/format.diff"
+          git diff --name-only --diff-filter=ACMR -z "$base" HEAD -- '*.go' | xargs -0 -r gofmt -d | tee "$RUNNER_TEMP/format.diff"
       - run: bash .github/checks/services/telemetry.sh core
       - run: bash .github/checks/services/telemetry.sh live
       - name: Compare public declarations and type contracts after package moves
@@ -972,7 +972,7 @@ jobs:
           git diff --check "$base" HEAD
           mkdir "$RUNNER_TEMP/pre-sentry"
           git archive "$base" | tar -x -C "$RUNNER_TEMP/pre-sentry"
-          git diff --name-only --diff-filter=ACMR -z "$base" HEAD -- '*.go' ':!archive/' | xargs -0 -r gofmt -d | tee "$RUNNER_TEMP/format.diff"
+          git diff --name-only --diff-filter=ACMR -z "$base" HEAD -- '*.go' | xargs -0 -r gofmt -d | tee "$RUNNER_TEMP/format.diff"
       - run: bash .github/checks/services/sentry.sh core
       - run: bash .github/checks/services/sentry.sh live
       - name: Compare public declarations and type contracts after package moves
@@ -1012,7 +1012,7 @@ jobs:
           git diff --check "$base" HEAD
           mkdir "$RUNNER_TEMP/pre-components"
           git archive "$base" | tar -x -C "$RUNNER_TEMP/pre-components"
-          git diff --name-only --diff-filter=ACMR -z "$base" HEAD -- '*.go' ':!archive/' | xargs -0 -r gofmt -d | tee "$RUNNER_TEMP/format.diff"
+          git diff --name-only --diff-filter=ACMR -z "$base" HEAD -- '*.go' | xargs -0 -r gofmt -d | tee "$RUNNER_TEMP/format.diff"
       - run: bash .github/checks/application/wiring.sh core
       - run: bash .github/checks/application/wiring.sh live
       - name: Compare public declarations and type contracts after package moves
@@ -1049,7 +1049,7 @@ jobs:
           git diff --check "$base" HEAD
           mkdir "$RUNNER_TEMP/pre-publish"
           git archive "$base" | tar -x -C "$RUNNER_TEMP/pre-publish"
-          git diff --name-only --diff-filter=ACMR -z "$base" HEAD -- '*.go' ':!archive/' | xargs -0 -r gofmt -d | tee "$RUNNER_TEMP/format.diff"
+          git diff --name-only --diff-filter=ACMR -z "$base" HEAD -- '*.go' | xargs -0 -r gofmt -d | tee "$RUNNER_TEMP/format.diff"
       - run: bash .github/checks/application/components.sh core
       - run: bash .github/checks/application/components.sh live
       - name: Compare public declarations and type contracts after package moves
