@@ -212,6 +212,23 @@ config	type OptionsError struct
 config	type Repository struct
 config	type Runtime struct
 config	var ErrInvalidOptions error
+config/provider	field Component.Load func(context.Context) (map[string]any, error)
+config/provider	field Component.Name string
+config/provider	field Component.Path string
+config/provider	field Source.Load func() map[string]any
+config/provider	field Source.Name string
+config/provider	func (PriorityDefinition).GetDefinition() string
+config/provider	func (PriorityDefinition).GetDependencies() map[string]int
+config/provider	func (PriorityDefinition).Merge(other PriorityDefinition) PriorityDefinition
+config/provider	func Assemble(sources ...Source) (map[string]any, error)
+config/provider	func AssembleContext(ctx context.Context, components ...Component) (map[string]any, error)
+config/provider	func LoadProviders(providers ...func() map[string]any) (map[string]any, error)
+config/provider	func Merge(configs ...map[string]any) (map[string]any, error)
+config/provider	func NewPriorityDefinition(class string, priority int) PriorityDefinition
+config/provider	func ValidMount(path string) bool
+config/provider	type Component struct
+config/provider	type PriorityDefinition struct
+config/provider	type Source struct
 configcenter	field Apollo.AppID string
 configcenter	field Apollo.Client *net/http.Client
 configcenter	field Apollo.Cluster string
@@ -923,23 +940,6 @@ process	field Report.Starts int
 process	func Run(ctx context.Context, c Config) (Report, error)
 process	type Config struct
 process	type Report struct
-provider	field Component.Load func(context.Context) (map[string]any, error)
-provider	field Component.Name string
-provider	field Component.Path string
-provider	field Source.Load func() map[string]any
-provider	field Source.Name string
-provider	func (PriorityDefinition).GetDefinition() string
-provider	func (PriorityDefinition).GetDependencies() map[string]int
-provider	func (PriorityDefinition).Merge(other PriorityDefinition) PriorityDefinition
-provider	func Assemble(sources ...Source) (map[string]any, error)
-provider	func AssembleContext(ctx context.Context, components ...Component) (map[string]any, error)
-provider	func LoadProviders(providers ...func() map[string]any) (map[string]any, error)
-provider	func Merge(configs ...map[string]any) (map[string]any, error)
-provider	func NewPriorityDefinition(class string, priority int) PriorityDefinition
-provider	func ValidMount(path string) bool
-provider	type Component struct
-provider	type PriorityDefinition struct
-provider	type Source struct
 queue	field Failure.Attempts int
 queue	field Failure.Cause error
 queue	field Failure.Message Message

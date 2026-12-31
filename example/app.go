@@ -10,10 +10,10 @@ import (
 	"time"
 
 	"github.com/hyperf/hf/config"
+	configprovider "github.com/hyperf/hf/config/provider"
 	"github.com/hyperf/hf/contextx"
 	"github.com/hyperf/hf/di"
 	"github.com/hyperf/hf/event"
-	configprovider "github.com/hyperf/hf/provider"
 	"github.com/hyperf/hf/web"
 )
 

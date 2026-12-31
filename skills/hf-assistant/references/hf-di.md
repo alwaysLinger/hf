@@ -12,7 +12,7 @@ Resolve ambiguous HF dependency injection and scope factories.
 
 用 `hf explain` 对照处理函数和入参的模块、工厂及生命周期。Go 类型别名沿用原类型身份。用两次实际调用和清理记录区分共享对象、单次取值和显式句柄。
 
-区分配置合并和服务注册。`provider.Assemble` 接收配置数据，`di.Provider` 注册服务。两者同用时可将配置包导入为 `configprovider`，不要把 PHP 的 `dependencies` 放进启动配置。
+区分配置合并和服务注册。`github.com/hyperf/hf/config/provider` 的 `provider.Assemble` 接收配置数据，`di.Provider` 注册服务。两者同用时可将配置包导入为 `configprovider`，不要把 PHP 的 `dependencies` 放进启动配置。
 
 ## 核验
 

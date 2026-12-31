@@ -57,6 +57,9 @@ func projectDiagnostic(err error) error {
 	if err == nil {
 		return nil
 	}
+	if errors.Is(err, compiler.ErrMissingProvider) {
+		return diagnostic("framework_incompatible", "The selected HF runtime lacks config/provider.", "Use a matching CLI and runtime, then run hf generate.", err)
+	}
 	if errors.Is(err, exec.ErrNotFound) {
 		return diagnostic("go_unavailable", "Go was not found.", "Install Go 1.26.0 or newer and check PATH.", err)
 	}

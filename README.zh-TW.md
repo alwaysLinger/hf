@@ -57,7 +57,7 @@ curl -fsS http://127.0.0.1:9501/
 
 重新建置時，可用 [`hf build --force`](https://github.com/hyperf/hf-docs/blob/main/quick-start/cli.md#覆盖构建) 覆寫通過驗證的舊版建置產物。如需保留舊版本，請先將 `dist/` 移到其他位置。
 
-需要自訂 Go 套件名稱時，可用 [`hf make service --pkg billingapi billing`](https://github.com/hyperf/hf-docs/blob/main/quick-start/cli.md#单独指定生成包名) 保留原服務名稱。主線的 Elasticsearch 模型投影已移到 `elasticsearch/projection`。升級前請核對[套件名稱遷移表](https://github.com/hyperf/hf-docs/blob/main/api/go/README.md#迁移已更名的包)。
+需要自訂 Go 套件名稱時，可用 [`hf make service --pkg billingapi billing`](https://github.com/hyperf/hf-docs/blob/main/quick-start/cli.md#单独指定生成包名) 保留原服務名稱。主線的模型投影、HTTP 工作階段與設定組裝分別移到 `elasticsearch/projection`、`web/session` 和 `config/provider`。請一併更新 CLI 和執行環境，重新產生組裝程式碼。升級前請核對[套件名稱遷移表](https://github.com/hyperf/hf-docs/blob/main/api/go/README.md#迁移已更名的包)。
 
 ## AI 程式設計助手
 

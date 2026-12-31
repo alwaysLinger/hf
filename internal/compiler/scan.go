@@ -21,13 +21,18 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/hyperf/hf/config/provider"
 	"github.com/hyperf/hf/internal/aopcomments"
-	"github.com/hyperf/hf/provider"
 	"github.com/hyperf/hf/weaving"
 )
 
 const core = "github.com/hyperf/hf/"
 const marker = aopcomments.Prefix
+const providerPackage = "config/provider"
+
+// ErrMissingProvider identifies a resolved runtime that predates the
+// configuration package move. It is distinct from a failed download.
+var ErrMissingProvider = errors.New("HF runtime lacks config/provider: use a matching CLI and runtime, then run hf generate")
 
 // A binding still depends on the selected constructor, even when the
 // lookup key is an independently cached interface. Keep both on the edge.
@@ -113,7 +118,7 @@ func detectRuntime(loaded map[string]*types.Package, invocation bool) runtimeCap
 	}
 	return runtimeCapabilities{
 		buildContext:     contextual,
-		componentContext: contextual && has("provider", "AssembleContext"),
+		componentContext: contextual && has(providerPackage, "AssembleContext"),
 		commandPaths:     has("kernel", "ResolveCommand"),
 		componentProfile: has("config", "LoadProfileWithComponents"),
 		decode:           has("config", "Decode"),
@@ -147,6 +152,22 @@ func run(root string, args ...string) ([]byte, error) {
 	}
 	return out, nil
 }
+
+// Diagnose version skew only if Go resolved an installed module. A proxy
+// failure or compilation error must keep its original diagnostic.
+func missingProvider(root string) bool {
+	dir, err := run(root, "list", "-mod=readonly", "-m", "-f", "{{.Dir}}", strings.TrimSuffix(core, "/"))
+	base := strings.TrimSpace(string(dir))
+	if err != nil || !filepath.IsAbs(base) {
+		return false
+	}
+	if _, err := os.Stat(filepath.Join(base, "go.mod")); err != nil {
+		return false
+	}
+	_, err = os.Stat(filepath.Join(base, providerPackage))
+	return os.IsNotExist(err)
+}
+
 func list(root string, compiled bool) ([]SourcePackage, error) {
 	fields := "-json=ImportPath,Dir,Name,GoFiles,CgoFiles,Export,Module"
 	if compiled {
@@ -154,11 +175,14 @@ func list(root string, compiled bool) ([]SourcePackage, error) {
 	}
 	args := []string{"list", "-deps", fields}
 	if compiled {
-		args = append(args, "-export", core+"config", core+"event", core+"di", core+"web", core+"kernel", core+"provider")
+		args = append(args, "-export", core+"config", core+"event", core+"di", core+"web", core+"kernel", core+providerPackage)
 	}
 	args = append(args, "./modules/...")
 	out, err := run(root, args...)
 	if err != nil {
+		if strings.Contains(err.Error(), core+providerPackage) && missingProvider(root) {
+			return nil, ErrMissingProvider
+		}
 		return nil, err
 	}
 	var units []SourcePackage
@@ -207,7 +231,7 @@ func scan(root string) (*Plan, error) {
 	})
 	plan := &Plan{Catalog: map[string]ComponentInfo{}, Format: "hf/v1", aliases: map[string][]string{}}
 	loaded := map[string]*types.Package{}
-	packages := []string{"config", "event", "di", "web", "kernel", "provider"}
+	packages := []string{"config", "event", "di", "web", "kernel", providerPackage}
 	// Read reserved names from the target queue's own wire dependency.
 	// Older queues can coexist with other packages importing jobwire.
 	if queueWire {

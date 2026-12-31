@@ -81,7 +81,7 @@ def check_location(source, marker):
 
 def build(write, current=False):
     source = DATA.parent / 'components/inventory.csv'
-    check(sha256(source.read_bytes()).hexdigest() == 'feed16b702d478928a03aec21820c3fff0595f85d253469e82c4d8aabb137682',
+    check(sha256(source.read_bytes()).hexdigest() == 'e994ce4b3363cd440fd32f415449c08e2de8ca25848aadf694094edc9218ff1d',
           'review the parent package inventory first')
     inventory = read('../components/inventory.csv', 'name')
     matrix = read('matrix.csv', 'package')

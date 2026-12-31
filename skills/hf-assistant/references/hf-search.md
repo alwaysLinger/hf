@@ -6,7 +6,7 @@ Project committed HF changes with elasticsearch/projection and rebuild Elasticse
 
 ## 实施步骤
 
-1. `elasticsearch.New` 管理索引、Bulk 与查询，逐条核对 Result。`projection.Projector` 以 `scout.Change` 的 ID 和递增 Version 投影，删除和恢复也递增，保留字段 hf_deleted 不给业务使用。
+1. `elasticsearch.New` 管理索引、Bulk 与查询，逐条核对 Result。`projection.Projector` 以 `projection.Change` 的 ID 和递增 Version 投影，删除和恢复也递增，保留字段 hf_deleted 不给业务使用。
 2. 事务内 `projector.AfterCommit(tx, change)` 登记，返回错误需处理。回调失败不会撤销 SQL，跨崩溃恢复另建持久记录。重建从静止且有界的快照写新物理索引，确认别名切换再核对可见内容。
 
 ## 核验

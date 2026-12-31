@@ -1,5 +1,5 @@
 {
-  "digest": "86a9f9ed95f11a905945701a459af68df8f8f2b9bfc0222e4808805270f079ce",
+  "digest": "7e957ac60125bec8ca8cd1e65dbef093c6a69cdcf24d0af27bc0af3533273d31",
   "files": {
     "hf-assistant/SKILL.md": "126e0494a921b4e5a76ebb960565644221c46971fc4390343946f31aa774f9a7",
     "hf-assistant/references/example-database.md": "18d4377cba32b9d1c076b49fd668417efb53cfbd2d1e924e611b6674bb7a90b3",
@@ -23,7 +23,7 @@
     "hf-assistant/references/hf-debug.md": "15219415e32f645c1804a1896df0e0e69883c4a3508286e1c0b49836dfe1a9d9",
     "hf-assistant/references/hf-deployment.md": "5cfe97310168ebd13e45417f6b0e6b16ed53ff1ce0c72b3fee1fe6a3c0de7e5a",
     "hf-assistant/references/hf-dev.md": "bee03fea5d0a312d62d14ad49d2adbe93b76923b4dffaf4258adc8d201d86171",
-    "hf-assistant/references/hf-di.md": "aaa555a88c4036d20a5b7576d8315b3cce34698a850ab7c26ed7c64e203c5d30",
+    "hf-assistant/references/hf-di.md": "fb1f210d33eba8a1ef24d44bf4e3b1017fa533c6a4d3855ff6cd6335173fe38a",
     "hf-assistant/references/hf-discovery.md": "3781396846ae767502e0e45215f1c61ceed9c314aac3fff1268070f0f6017853",
     "hf-assistant/references/hf-events.md": "5f5b4475be67be3816fd4259af7fcfd4a8d1ed2b00d1b3c8ae37eb319450b1ef",
     "hf-assistant/references/hf-files.md": "10b31e075aa80d491f66faa1822d86674406ecd1c2eb6fcee07ae2f6b6b8b552",
@@ -48,7 +48,7 @@
     "hf-assistant/references/hf-response.md": "1288b05dcce8823d21b469185b1bf5472561836ae160a207bae74adf5204cd3a",
     "hf-assistant/references/hf-rpc.md": "861833f7073e8d513af5fd88773e1e182f23f151ebbaeb8cc0fcaeaf1c8b00b3",
     "hf-assistant/references/hf-schedule.md": "f9fed78102ce10a36cb23045c5688d31e9ed6e5de68b275fe00dcaa87d1f049b",
-    "hf-assistant/references/hf-search.md": "7152467913d2430b06d5ea9a48438d133deea8c55a68d8ba00b56936a408d0ab",
+    "hf-assistant/references/hf-search.md": "cb5d66432d27de2829e66317767c0f9600b96bb7181edbacc227a8031571725f",
     "hf-assistant/references/hf-sentry.md": "8cc7dbc95b341fed64834c79c6411faf60b77a0fa6a07d10acc1f916519022f2",
     "hf-assistant/references/hf-testing.md": "00d987f8f3327e7cbdda6eca4d4ef2b9907d6ac42a7965ee3b10194440ddfd61",
     "hf-assistant/references/hf-toolkit.md": "1a23008215f82cd3e513353d5ee3f8870a6728a0ac704cc918917527b834ef56",

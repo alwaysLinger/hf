@@ -20,7 +20,7 @@ command,P1,src/command/src/Command.php,Command,command,23,kernel/app.go,kernel/s
 devtool,P1,src/devtool/src/VendorPublishCommand.php,VendorPublishCommand,devtool,26,cmd/hf/project.go,cmd/hf/project_test.go,TestProjectWorkflow,离线
 testing,—,src/testing/src/Client.php,Client,testing,26,net/http/httptest,internal/acceptance/native_test.go,TestM19NativeRequest,离线
 logger,P1,src/logger/src/Logger.php,Logger,logger,6,logger/logger.go,logger/logger_test.go,TestChannels,离线
-support,P1,src/support/src/Composer.php,Composer,component-guide/configprovider,27,provider/source.go,provider/source_test.go,TestAssemble,离线
+support,P1,src/support/src/Composer.php,Composer,component-guide/configprovider,27,config/provider/source.go,config/provider/source_test.go,TestAssemble,离线
 stdlib,P2,src/stdlib/src/SplPriorityQueue.php,SplPriorityQueue,aop,1,aspect/rules.go,aspect/rules_test.go,TestM19AspectRules,离线
 collection,P1,src/collection/src/Collection.php,Collection,support,9,collection/collection.go,collection/collection_test.go,TestM19Collection,离线
 stringable,P2,src/stringable/src/Stringable.php,Stringable,support,5,stringable/value.go,stringable/value_test.go,TestUnicode,离线
