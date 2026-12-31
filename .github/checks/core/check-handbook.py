@@ -34,6 +34,16 @@ for source, names in snippets.items():
         if (fixtures / "guide" / name).read_bytes() != code.encode():
             raise SystemExit(f"{source}: review changed example and update guide/{name}")
 
+# The core matrix runs this consumer natively and woven. Keep the
+# handbook's standalone probe and binding identical to those tested files.
+clients = root / "aop/testdata/clients"
+redis_examples = ("probe/probe.go", ".hf/aop/github.com/redis/go-redis/v9/bind.go")
+aop = (manual / "core/aop.md").read_text(encoding="utf-8")
+for name in redis_examples:
+    code = (clients / name).read_text(encoding="utf-8")
+    if aop.count(f"~~~go\n{code}~~~\n") != 1:
+        raise SystemExit(f"core/aop.md: expected one exact copy of {name}")
+
 support = (manual / "core/support.md").read_text(encoding="utf-8")
 rows = [[cell.strip() for cell in line.split("|")[1:-1]]
         for line in support.splitlines() if line.startswith("| `")]
@@ -43,4 +53,4 @@ if (len(rows) != 15 or any(len(row) != 4 or not all(row) for row in rows)
     raise SystemExit("core/support.md: incomplete or reordered support table")
 if (root / "VERSION").read_text().strip() not in (manual / "quick-start/install.md").read_text():
     raise SystemExit("quick-start/install.md: missing candidate version")
-print(f"Handbook matches {sum(map(len, snippets.values()))} executable examples, 15 support rows and the candidate version")
+print(f"Handbook matches {sum(map(len, snippets.values())) + len(redis_examples)} executable examples, 15 support rows and the candidate version")

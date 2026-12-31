@@ -15,11 +15,15 @@ Generate, explain and test HF compile-time AOP bindings and Match exclusions.
 
 同一个独立组件包里，仅织入应用明确声明的外部规则。默认使用模块的 `.hf/aop`。显式设置 `GOWORK=auto` 或 `go.work` 绝对路径时，也检查工作区的绑定目录。两个不同目录都有 `bind.go` 时先消除冲突，再检查和构建。
 
-用 `aop.SetValue(p, value)` 写首项，用 `aop.SetResult(p, index, value)` 写指定项。不要用参数、结果槽或闭包具名返回值传出 `Point`，也不要把捕获它的闭包交给无法确认同步执行的回调。`defer` 可调用能确认只读的跨包泛型辅助函数，禁止写入或继续调用下游。`aoptest.WithArg("ctx", &arg)` 独立于 `Run` 的上下文，改写上下文后重试的行为要用 `hf test` 验证。
+用 `aop.SetValue(p, value)` 写首项，用 `aop.SetResult(p, index, value)` 写指定项。不要用参数、结果槽或闭包具名返回值传出 `Point`，也不要把捕获它的闭包交给无法确认同步执行的回调。`defer` 可调用能确认只读的跨包泛型辅助函数，禁止写入或继续调用下游。函数变量或接口无法静态追踪时，由调用者保证同步执行和只读约束。`aoptest.WithArg("ctx", &arg)` 独立于 `Run` 的上下文，改写上下文后重试的行为要用 `hf test` 验证。
 
 `aop.Weave` 是编译期标记，`aspect.Bind` 返回可立即调用的方法。`hf make aspect note` 使用 `//hyperf:weave` 生成公开方法。先按项目已有构建方式选一条路径，再验证实际调用次数。
 
 ## 核验
+
+若 CLI 提示应用仍在使用旧版绑定，先用 `hf version` 与 `go list -f '{{.Dir}}' github.com/hyperf/hf/aop` 核对应用实际使用的版本。同步迁移旧规则、CLI 和运行时，或暂时用匹配的旧 CLI。保留一条能观察切面效果的业务断言，并分别验证首次构建和只改跨包辅助函数后的增量构建。
+
+绑定嵌入类型提升的方法时，选择声明该方法的接收者。go-redis v9.17.3 使用 `cmdable.Get`，可用 `hf aop explain github.com/redis/go-redis/v9 cmdable.Get` 核对，注意流水线同样会命中。检查含 cgo 的本地文件要核对真实源文件的快照，并在 `-coverpkg=./...` 下确认独立模块没有误织入。
 
 先用 `hf help aop check` 和 `hf help aop gen` 确认目标版本支持相应开关。静态检查仅覆盖当前构建条件选中的本地包与激活的 `.hf/aop` 绑定。用实际产物测试放行和拒绝路径。
 
