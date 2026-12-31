@@ -38,6 +38,7 @@ type Overlay struct {
 	UsesAOP     bool     `json:"-"`
 	HasToolExec bool     `json:"-"`
 	namedDir    string
+	nonlocal    []string
 	targets     []string
 	bound       []boundPackage
 	original    map[string]string

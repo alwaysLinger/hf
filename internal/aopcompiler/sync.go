@@ -38,6 +38,9 @@ func Sync(dir, pattern, mode string, flags []string) error {
 			return err
 		}
 		for _, p := range plans {
+			if !p.deps.listed[p.pkg.Path()].local {
+				continue
+			}
 			if err = p.snapshots(generated); err != nil {
 				return err
 			}
@@ -202,13 +205,14 @@ func (p plan) snapshots(out map[string]*bytes.Buffer) error {
 		}
 		t := targets[i]
 		i++
-		path := t.file.path
-		if !filepath.IsAbs(path) {
-			return fmt.Errorf("expected absolute source path %s", path)
+		// go list -compiled may identify cgo inputs by a cache hash. Map
+		// the package clause back to an active source, ignoring any //line
+		// directives at the target itself. Never write to the cache.
+		pos, err := p.bindingPosition(t.file.syntax.Package)
+		if err != nil {
+			return fmt.Errorf("cannot sync %s: %w", p.targetName(&t), err)
 		}
-		if strings.HasSuffix(path, ".cgo1.go") {
-			return fmt.Errorf("cannot sync generated cgo input %s", path)
-		}
+		path := pos.Filename
 		if out[path] == nil {
 			out[path] = new(bytes.Buffer)
 		}

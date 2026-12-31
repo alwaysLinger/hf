@@ -45,14 +45,19 @@ func (o *Overlay) runtimeImports(dir string, flags, patterns []string, tests boo
 	}
 	for _, p := range pkgs {
 		named := p.ImportPath == "command-line-arguments"
-		if (!p.local && !named) || p.Dir == "" || p.Name == "" || p.ForTest != "" || runtimePackage(p.ImportPath) {
+		if p.Dir == "" || p.Name == "" || p.ForTest != "" || runtimePackage(p.ImportPath) {
+			continue
+		}
+		// The test driver is a synthetic main package stored in GOCACHE.
+		if p.Name == "main" && strings.HasSuffix(p.ImportPath, ".test") && len(p.GoFiles) == 1 && filepath.IsAbs(p.GoFiles[0]) {
 			continue
 		}
 		if named {
 			o.namedDir = p.Dir
-		}
-		// The test driver is a synthetic main package stored in GOCACHE.
-		if p.Name == "main" && strings.HasSuffix(p.ImportPath, ".test") && len(p.GoFiles) == 1 && filepath.IsAbs(p.GoFiles[0]) {
+		} else if !p.local {
+			if p.Module != nil {
+				o.nonlocal = append(o.nonlocal, p.ImportPath)
+			}
 			continue
 		}
 		add := func(pkg, name string, files []string) error {
@@ -89,18 +94,30 @@ func (o *Overlay) runtimeImports(dir string, flags, patterns []string, tests boo
 	return nil
 }
 
-// NamedDependency resolves the directory of the explicit source files before
-// cmd/go replaces inputs with overlay, coverage or cgo files in TMPDIR.
-func (o *Overlay) NamedDependency(root string) (bool, error) {
-	if o.namedDir == "" {
-		return false, nil
+// DependencyPaths returns exceptions to the proxy's import-path scope.
+// Resolve ownership before cmd/go stages overlay, coverage or cgo inputs.
+func (o *Overlay) DependencyPaths(module, root string) ([]string, error) {
+	var paths []string
+	for _, path := range o.nonlocal {
+		if strings.HasPrefix(path, module+"/") {
+			paths = append(paths, path)
+		}
 	}
-	dir, err := filepath.EvalSymlinks(o.namedDir)
-	if err != nil {
-		return false, err
+	if o.namedDir != "" {
+		dir, err := filepath.EvalSymlinks(o.namedDir)
+		if err != nil {
+			return nil, err
+		}
+		local, err := ownsDirectory(root, dir)
+		if err != nil {
+			return nil, err
+		}
+		if !local {
+			paths = append(paths, "command-line-arguments")
+		}
 	}
-	local, err := ownsDirectory(root, dir)
-	return !local, err
+	slices.Sort(paths)
+	return slices.Compact(paths), nil
 }
 
 // Explicit Go file lists ignore virtual files in the same directory.
