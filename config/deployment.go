@@ -9,6 +9,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/hyperf/hf/internal/configpath"
 )
 
 var errSecret = errors.New("config: missing or invalid mounted secret")
@@ -46,14 +48,9 @@ func mountSecrets(values map[string]any, lookup func(string) (string, bool)) err
 		if !ok || len(name) > 255 {
 			return errSecret
 		}
-		parts := strings.Split(name, ".")
-		if parts[0] == "hf_deployment" || len(parts) > profileDepth {
+		parts, err := configpath.Parse(name)
+		if err != nil || parts[0] == "hf_deployment" {
 			return errSecret
-		}
-		for _, part := range parts {
-			if !profileKey.MatchString(part) {
-				return errSecret
-			}
 		}
 		obj := values
 		for _, part := range parts[:len(parts)-1] {

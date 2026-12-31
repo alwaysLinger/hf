@@ -30,7 +30,7 @@ func TestRuntimePackageLayout(t *testing.T) {
 					t.Errorf("unexpected package %s in minimal runtime: %v", excluded, err)
 				}
 			}
-			for _, pkg := range []string{"hftest", "hftest/factory", "hftest/fake", "database/transaction", "cache/lru"} {
+			for _, pkg := range []string{"hftest", "hftest/factory", "hftest/fake", "database/transaction", "cache/lru", "internal/configpath"} {
 				files, err := filepath.Glob(filepath.Join(root, "framework", pkg, "*.go"))
 				if err != nil {
 					t.Fatal(err)

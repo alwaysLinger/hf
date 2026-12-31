@@ -16,17 +16,14 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/hyperf/hf/internal/configpath"
 )
 
-const (
-	profileBytes = 1 << 20
-	profileDepth = 32
-)
+const profileBytes = 1 << 20
 
 var (
-	profileName = regexp.MustCompile(`^[a-z][a-z0-9_-]{0,63}$`)
-	// One underscore joins words. Two underscores separate path segments.
-	profileKey     = regexp.MustCompile(`^[a-z][a-z0-9]*(_[a-z0-9]+)*$`)
+	profileName    = regexp.MustCompile(`^[a-z][a-z0-9_-]{0,63}$`)
 	errProfileJSON = errors.New("invalid JSON configuration")
 )
 
@@ -89,13 +86,13 @@ func LoadProfileWithComponents(defaults map[string]any, dir, env string, lookup 
 // expansion of cycles and trees containing references to shared subtrees.
 func validDefaults(v any, depth int, budget *int) bool {
 	*budget--
-	if depth > profileDepth || *budget < 0 {
+	if depth > configpath.MaxDepth || *budget < 0 {
 		return false
 	}
 	switch x := v.(type) {
 	case map[string]any:
 		for key, value := range x {
-			if !profileKey.MatchString(key) || !validDefaults(value, depth+1, budget) {
+			if !configpath.ValidSegment(key) || !validDefaults(value, depth+1, budget) {
 				return false
 			}
 		}
@@ -161,7 +158,7 @@ func ParseProfile(b []byte) (map[string]any, error) {
 // Token decoding lets us reject duplicate keys before a map loses them.
 // Decoder and conversion errors can contain user data. Do not propagate them.
 func profileValue(d *json.Decoder, depth int) (any, error) {
-	if depth > profileDepth {
+	if depth > configpath.MaxDepth {
 		return nil, errors.New("profile too deep")
 	}
 	t, err := d.Token()
@@ -177,7 +174,7 @@ func profileValue(d *json.Decoder, depth int) (any, error) {
 			for d.More() {
 				key, e := d.Token()
 				k, ok := key.(string)
-				if e != nil || !ok || !profileKey.MatchString(k) {
+				if e != nil || !ok || !configpath.ValidSegment(k) {
 					return nil, errors.New("expected lowercase snake_case key")
 				}
 				if _, exists := obj[k]; exists {

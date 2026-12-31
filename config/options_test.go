@@ -153,3 +153,14 @@ func TestM17OptionsValidation(t *testing.T) {
 	}
 	t.Log("Validate ran once, sentinel retained, input and panic text redacted")
 }
+
+func TestDecodeBeyondMountDepth(t *testing.T) {
+	// A repository assembled in memory is not constrained by the file mount limit.
+	path := strings.Repeat("app.", 32) + "options"
+	var repo config.Repository
+	repo.Set(path+".value", "live")
+	got, err := config.Decode[optionValue[string]](&repo, path)
+	if err != nil || got.Value != "live" {
+		t.Fatalf("decoded %v, err=%v", got, err)
+	}
+}

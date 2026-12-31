@@ -7,6 +7,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/hyperf/hf/internal/configpath"
 )
 
 // ErrInvalidOptions identifies all failures returned by Decode.
@@ -41,7 +43,7 @@ func (e *OptionsError) Is(target error) bool {
 // method on *T runs once. A failed call never returns partial options.
 func Decode[T any](r *Repository, path string) (options *T, err error) {
 	for part := range strings.SplitSeq(path, ".") {
-		if !profileKey.MatchString(part) {
+		if !configpath.ValidSegment(part) {
 			return nil, &OptionsError{Reason: "invalid path"}
 		}
 	}
@@ -85,7 +87,7 @@ func decodeObject(dst reflect.Value, raw any, path string) error {
 	for i := range dst.NumField() {
 		field := dst.Type().Field(i)
 		key := field.Tag.Get("config")
-		if !field.IsExported() || field.Anonymous || !profileKey.MatchString(key) || seen[key] {
+		if !field.IsExported() || field.Anonymous || !configpath.ValidSegment(key) || seen[key] {
 			return &OptionsError{Path: path, Reason: "expected exported fields with unique config tags"}
 		}
 		seen[key] = true
