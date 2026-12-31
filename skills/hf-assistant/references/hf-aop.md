@@ -13,6 +13,10 @@ Generate, explain and test HF compile-time AOP bindings and Match exclusions.
 
 外部组件能注册入口，并不保证其内部目标可以织入。检查 `dependency_binding`，按最近的 `go.mod` 核对模块归属。需要无侵入织入第三方或外部包时，在应用根目录的 `.hf/aop/<import-path>/bind.go` 声明绑定，或让组件显式调用切面逻辑。保持构建标签与 `CGO_ENABLED` 一致，实际运行构建产物核对业务输出。
 
+同一个独立组件包里，仅织入应用明确声明的外部规则。默认使用模块的 `.hf/aop`。显式设置 `GOWORK=auto` 或 `go.work` 绝对路径时，也检查工作区的绑定目录。两个不同目录都有 `bind.go` 时先消除冲突，再检查和构建。
+
+用 `aop.SetValue(p, value)` 写首项，用 `aop.SetResult(p, index, value)` 写指定项。不要在 `defer` 中改写结果，也不要把捕获 `Point` 的闭包交给无法确认同步执行的回调。`aoptest.WithArg("ctx", &arg)` 独立于 `Run` 的上下文，改写上下文后重试的行为要用 `hf test` 验证。
+
 `aop.Weave` 是编译期标记，`aspect.Bind` 返回可立即调用的方法。`hf make aspect note` 使用 `//hyperf:weave` 生成公开方法。先按项目已有构建方式选一条路径，再验证实际调用次数。
 
 ## 核验
