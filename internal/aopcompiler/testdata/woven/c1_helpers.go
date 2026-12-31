@@ -67,7 +67,7 @@ func addGenericInferred[T ~int](p a.Point, d T) {
 
 func addGenericExplicit[T ~int](p a.Point, d T) {
 	if v, ok := a.Result[T](p); ok {
-		a.SetResult(p, v+d)
+		a.SetValue(p, v+d)
 	}
 }
 
@@ -114,7 +114,7 @@ func fastOuter(_ context.Context, p a.Point) error {
 		return err
 	}
 	v, _ := a.Result[int](p, 0)
-	a.SetResult(p, v+1, 0)
+	a.SetResult(p, 0, v+1)
 	exthelper.Record("layer:fast-outer:after")
 	return nil
 }
@@ -153,7 +153,7 @@ func (dynHandlerImpl) Run(p a.Point) error {
 	idx := 1
 	s, ok := a.Result[string](p, idx)
 	if ok {
-		a.SetResult(p, s+"!", idx)
+		a.SetResult(p, idx, s+"!")
 	}
 	return nil
 }
@@ -215,7 +215,7 @@ func dynRetryOuter(ctx context.Context, p a.Point) error {
 }
 
 func dynRetryInner(ctx context.Context, p a.Point) error {
-	a.SetResult(p, 777)
+	a.SetValue(p, 777)
 	if ctx.Value(scopeKey{}) == 4 {
 		panic("boom")
 	}
@@ -241,7 +241,7 @@ func NoErrorTarget(swallow bool) int { return 7 }
 func noErrOuter(_ context.Context, p a.Point) error {
 	err := exthelper.Reenter(p)
 	if err != nil && a.Arg[bool](p, "swallow") {
-		a.SetResult(p, 42)
+		a.SetValue(p, 42)
 		return nil
 	}
 	return err

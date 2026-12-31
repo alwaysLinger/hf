@@ -40,7 +40,7 @@ var (
 	_ = mark("C")
 )
 
-func fail(_ context.Context, p aop.Point) error { aop.SetResult(p, 0); return failure }
+func fail(_ context.Context, p aop.Point) error { aop.SetValue(p, 0); return failure }
 
 func catch(_ context.Context, p aop.Point) error {
 	if p.Proceed() != failure {
@@ -49,7 +49,7 @@ func catch(_ context.Context, p aop.Point) error {
 	if n, ok := aop.Result[int](p); n != 0 || !ok {
 		panic("lost zero")
 	}
-	aop.SetResult(p, 7)
+	aop.SetValue(p, 7)
 	return nil
 }
 

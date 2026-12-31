@@ -27,6 +27,6 @@ func Double[T ~int](_ context.Context, p aop.Point) error {
 	if !ok || err == nil {
 		panic("partial result")
 	}
-	aop.SetResult(p, 2*n)
+	aop.SetValue(p, 2*n)
 	return nil
 }

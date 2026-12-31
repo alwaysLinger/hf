@@ -104,7 +104,7 @@ func main() {println(lib.Value())}
 		}
 		writeTestFile(t, path, "bind.go", `package lib
 import ("context";"github.com/hyperf/hf/aop")
-func override(_ context.Context,p aop.Point)error{aop.SetResult(p,`+value+`);return nil}
+func override(_ context.Context,p aop.Point)error{aop.SetValue(p,`+value+`);return nil}
 var _=aop.Require(aop.Weave(Value,aop.WithAspect(aop.Func(override))))
 `)
 	}

@@ -60,9 +60,9 @@ func results(n int) int {
 	f := rt.Start(&target, written[:], func() error { return nil }, rt.Output(0, &out[0]), rt.Output(1, &out[1]))
 	defer f.Close()
 	p := f.Point()
-	aop.SetResult(p, n)
+	aop.SetValue(p, n)
 	v, _ := aop.Result[int](p)
-	aop.SetResult(p, v+1, 1)
+	aop.SetResult(p, 1, v+1)
 	v, _ = aop.Result[int](p, 1)
 	return v
 }
@@ -201,7 +201,7 @@ func BenchmarkIndex(b *testing.B) {
 	b.Run("Default", func(b *testing.B) {
 		n, written[0] = 0, false
 		for b.Loop() {
-			aop.SetResult(p, 42)
+			aop.SetValue(p, 42)
 			if v, ok := aop.Result[int](p); !ok || v != 42 {
 				b.Fatal(v, ok)
 			}
@@ -210,7 +210,7 @@ func BenchmarkIndex(b *testing.B) {
 	b.Run("Explicit", func(b *testing.B) {
 		n, written[0] = 0, false
 		for b.Loop() {
-			aop.SetResult(p, 42, 0)
+			aop.SetResult(p, 0, 42)
 			if v, ok := aop.Result[int](p, 0); !ok || v != 42 {
 				b.Fatal(v, ok)
 			}

@@ -36,6 +36,6 @@ func normalize(ctx context.Context, p aop.Point) error {
 	if !ok {
 		return errors.New("missing result")
 	}
-	aop.SetResult(p, label.Prefix+result)
+	aop.SetValue(p, label.Prefix+result)
 	return nil
 }

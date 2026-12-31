@@ -78,7 +78,7 @@ func Stamp(_ context.Context, p Point) error {
 		return err
 	}
 	if out, ok := aop.Result[string](p); ok {
-		aop.SetResult(p, tag.Tag+":"+label.Name+":"+out)
+		aop.SetValue(p, tag.Tag+":"+label.Name+":"+out)
 	}
 	return nil
 }
@@ -507,7 +507,7 @@ func main(){Target()}
 		writeTestFile(t, sub, "main.go", `package main
 import ("context"; "os"; "github.com/hyperf/hf/aop")
 func run() int { return 1 }
-func set(_ context.Context,p aop.Point) error {aop.SetResult(p,42);return nil}
+func set(_ context.Context,p aop.Point) error {aop.SetValue(p,42);return nil}
 var _=aop.Require(aop.Weave(run,aop.WithAspect(aop.Func(set))))
 func main(){
 	if len(os.Args) > 1 { print(run(), ":", os.Args[1]); return }
@@ -596,7 +596,7 @@ func (g *guard) Process(_ context.Context, p a.Point) error {
 	if _, ok := a.Annotation[Public](p); ok { print("!") }
 	if role.Label != nil { print(role.Label()) }
 	_ = p.Proceed()
-	a.SetResult(p, 7)
+	a.SetValue(p, 7)
 	return nil
 }
 func audit(_ context.Context, p a.Point) error { print("+"); return p.Proceed() }

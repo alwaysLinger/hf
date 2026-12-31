@@ -77,7 +77,7 @@ var _ = aop.Require(aop.Weave(hidden, aop.WithAspect(aop.Func(double))))
 	const binding = `package shared
 import ("context"; "github.com/hyperf/hf/aop")
 func wrap(_ context.Context, p aop.Point) error {
-	aop.SetResult(p, map[string]any{"ok": true})
+	aop.SetValue(p, map[string]any{"ok": true})
 	return nil
 }
 var _ = aop.Require(aop.Weave(ConfigProvider, aop.WithAspect(aop.Func(wrap))))
@@ -359,7 +359,7 @@ var _ = aop.Require(aop.Weave(Add, aop.WithAspect(aop.Func(Trace))))
 package sub
 import ("context"; "github.com/hyperf/hf/aop")
 func Bump(_ context.Context, p aop.Point) error {
-	aop.SetResult(p, 99)
+	aop.SetValue(p, 99)
 	return nil
 }
 var _ = aop.Weave(Val, aop.WithAspect(aop.Func(Bump)))
@@ -448,7 +448,7 @@ func TestAOPVersionedReproducibleBuild(t *testing.T) {
 	writeTestFile(t, bindDir, "bind.go", `package shared
 import ("context"; "github.com/hyperf/hf/aop")
 func wrap(_ context.Context, p aop.Point) error {
-	aop.SetResult(p, map[string]any{"ok": true})
+	aop.SetValue(p, map[string]any{"ok": true})
 	return nil
 }
 var _ = aop.Require(aop.Weave(ConfigProvider, aop.WithAspect(aop.Func(wrap))))

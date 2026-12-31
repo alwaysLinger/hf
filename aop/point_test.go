@@ -84,8 +84,8 @@ func TestPointAccessors(t *testing.T) {
 		t.Fatalf("Arg = %q, key = %q", got, key)
 	}
 
-	aop.SetResult(p, 7)
-	aop.SetResult(p, 0, 1)
+	aop.SetValue(p, 7)
+	aop.SetResult(p, 1, 0)
 	if got, ok := aop.Result[int](p); !ok || got != 7 {
 		t.Fatalf("default result = %d, %v", got, ok)
 	}

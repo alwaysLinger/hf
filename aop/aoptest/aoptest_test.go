@@ -22,14 +22,14 @@ func TestRunDefaults(t *testing.T) {
 		if v, ok := aop.Result[int](p); ok || v != 0 || out != 0 {
 			t.Fatalf("initial result = %d, %t, out = %d", v, ok, out)
 		}
-		aop.SetResult(p, 7)
+		aop.SetValue(p, 7)
 		if err := p.Proceed(); err != nil {
 			return err
 		}
 		if v, ok := aop.Result[int](p); !ok || v != 0 {
 			t.Fatalf("default callback result = %d, %t", v, ok)
 		}
-		aop.SetResult(p, 9)
+		aop.SetValue(p, 9)
 		return nil
 	})
 	for range 2 {
@@ -74,7 +74,7 @@ func TestShortCircuit(t *testing.T) {
 		if rule, ok := aop.Annotation[policy](p); !ok || rule.Blocked != aop.Arg[string](p, "key") {
 			t.Fatal("missing policy or key")
 		}
-		aop.SetResult(p, 3, 1)
+		aop.SetResult(p, 1, 3)
 		return denied
 	}), aoptest.WithMeta(meta), aoptest.WithReceiver(recv),
 		aoptest.WithArg("key", &key), aoptest.WithAnnotation(policy{Blocked: key}),
@@ -196,7 +196,7 @@ func TestInvalidBindings(t *testing.T) {
 func TestWrongResultType(t *testing.T) {
 	if catchPanic(func() {
 		aoptest.Run(t.Context(), aop.Func(func(ctx context.Context, p aop.Point) error {
-			aop.SetResult(p, "wrong type")
+			aop.SetValue(p, "wrong type")
 			return nil
 		}), aoptest.WithResult(0, new(int)))
 	}) == nil {

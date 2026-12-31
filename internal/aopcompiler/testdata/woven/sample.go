@@ -24,7 +24,7 @@ func Outer(_ context.Context, p a.Point) error {
 	if p.Meta().Receiver != "*Store[int]" {
 		panic(p.Meta().Receiver)
 	}
-	a.SetResult(p, 8)
+	a.SetValue(p, 8)
 	if err := p.Proceed(); err != nil {
 		panic(err)
 	}
@@ -54,7 +54,7 @@ type Inner struct{}
 
 func (Inner) Process(_ context.Context, p a.Point) error {
 	if a.Arg[[]int](p, "keys")[0] == 2 {
-		a.SetResult(p, 0, 1)
+		a.SetResult(p, 1, 0)
 		return nil
 	}
 	a.SetArg(p, "keys", []int{4})
@@ -154,7 +154,7 @@ func Retry(ctx context.Context, p a.Point) error {
 }
 
 func BeforePanic(ctx context.Context, p a.Point) error {
-	a.SetResult(p, 8)
+	a.SetValue(p, 8)
 	if ctx.Value(scopeKey{}) == 4 {
 		panic("retry")
 	}
@@ -171,7 +171,7 @@ func BeforePanic(ctx context.Context, p a.Point) error {
 
 var _ = a.Weave(Read, a.WithAspect(a.Func(Retry), a.Func(BeforePanic)))
 
-// Regression for SetResult(p, value, index...) order on two integer results.
+// Regression for SetResult(p, index, value) order on two integer results.
 func PairInts(writeSecond bool) (int, int, error) { return 40, 50, nil }
 
 func editPair(_ context.Context, p a.Point) error {
@@ -179,9 +179,9 @@ func editPair(_ context.Context, p a.Point) error {
 		return err
 	}
 	if a.Arg[bool](p, "writeSecond") {
-		a.SetResult(p, 0, 1) // writes 0 into index 1 -> (40, 0)
+		a.SetResult(p, 1, 0) // writes 0 into index 1 -> (40, 0)
 	} else {
-		a.SetResult(p, 1) // writes 1 into default index 0 -> (1, 50)
+		a.SetValue(p, 1) // writes 1 into default index 0 -> (1, 50)
 	}
 	return nil
 }
@@ -213,6 +213,6 @@ func offsetFirst(_ context.Context, p a.Point) error {
 		return err
 	}
 	n, _ := a.Result[int](p)
-	a.SetResult(p, n+cfg.ID)
+	a.SetValue(p, n+cfg.ID)
 	return nil
 }

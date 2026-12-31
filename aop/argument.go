@@ -21,8 +21,13 @@ func Result[T any](p Point, index ...int) (T, bool) {
 	return runtime.Result[T](p, index)
 }
 
-// SetResult writes a business result and marks it written even for a zero
-// value or nil. The same index and type constraints as Result apply.
-func SetResult[T any](p Point, value T, index ...int) {
-	runtime.SetResult(p, value, index)
+// SetResult writes the zero-based business result at index. Keep the
+// index before the value so calls with two integer arguments are unambiguous.
+func SetResult[T any](p Point, index int, value T) {
+	runtime.SetResult(p, value, []int{index})
+}
+
+// SetValue writes the first business result, including a zero value or nil.
+func SetValue[T any](p Point, value T) {
+	runtime.SetResult(p, value, nil)
 }

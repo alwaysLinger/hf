@@ -121,7 +121,7 @@ func InspectAndScale(p aop.Point, argName string, resIdx int) error {
 	if p.Meta().Receiver != "" {
 		scale = aop.Receiver[Recv](p).Scale()
 	}
-	aop.SetResult(p, res*scale, resIdx)
+	aop.SetResult(p, resIdx, res*scale)
 	Record("ext:after:" + p.Meta().Method)
 	return nil
 }
@@ -137,7 +137,7 @@ func DeferRead(p aop.Point) {
 
 // RetryFlow exercises SetArg(ctx), ProceedContext(C/D), panic recovery (including inner defer
 // reading a business defer-modified result before panicking), ProceedContext(nil),
-// normal Proceed() restoring B, and short-circuit SetResult(0) across a dynamic boundary.
+// normal Proceed() restoring B, and short-circuit SetValue(p, 0) across a dynamic boundary.
 func RetryFlow(ctx context.Context, p aop.Point, key any, scopeB context.Context, panicScopes []context.Context, shortCircuit bool) error {
 	if err := p.Proceed(); err != nil {
 		panic(err)
@@ -167,7 +167,7 @@ func RetryFlow(ctx context.Context, p aop.Point, key any, scopeB context.Context
 		panic("dynamic ProceedContext(nil) did not use Background")
 	}
 	if shortCircuit {
-		aop.SetResult(p, 0)
+		aop.SetValue(p, 0)
 		return nil
 	}
 	return p.Proceed()

@@ -58,6 +58,6 @@ func remember(ctx context.Context, p aop.Point) error {
 		got, _ := aop.Result[[]byte](p)
 		return got, nil
 	})
-	aop.SetResult(p, val)
+	aop.SetValue(p, val)
 	return err
 }

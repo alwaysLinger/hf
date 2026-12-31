@@ -222,7 +222,7 @@ func (b *pointBinder) accessorUse(call *ast.CallExpr, stack []ast.Node, op strin
 		if op == "SetArg" && s.index == 0 && hasContext(t.original) {
 			h.setContext = true
 		}
-	case "Result", "SetResult":
+	case "Result", "SetResult", "SetValue":
 		count := -1
 		if t != nil {
 			count = businessResults(t.original)
@@ -390,17 +390,14 @@ func appendType(list []types.Type, typ types.Type) []types.Type {
 }
 
 func (u *unit) resultIndex(call *ast.CallExpr, op string, count int) (int, bool, error) {
-	// SetResult(p, value, index...) always takes the value before the index.
-	first := 1
-	if op == "SetResult" {
-		first++
-	}
-	if call.Ellipsis.IsValid() || len(call.Args) > first+1 {
+	// Result has an optional index. SetResult uses the same position but
+	// requires the index, while SetValue always addresses the first slot.
+	if op == "Result" && (call.Ellipsis.IsValid() || len(call.Args) > 2) {
 		return 0, false, fmt.Errorf("%s accepts at most one result index, without slice expansion", op)
 	}
 	var index int64
-	if len(call.Args) > first {
-		key := u.info.Types[call.Args[first]].Value
+	if op == "SetResult" || (op == "Result" && len(call.Args) > 1) {
+		key := u.info.Types[call.Args[1]].Value
 		if key == nil {
 			return 0, true, nil
 		}

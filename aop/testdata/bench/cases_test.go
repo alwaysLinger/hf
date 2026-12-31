@@ -32,7 +32,7 @@ func bumpDefault(_ context.Context, p aop.Point) error {
 	if !ok {
 		panic("missing first result")
 	}
-	aop.SetResult(p, v+1)
+	aop.SetValue(p, v+1)
 	return nil
 }
 
@@ -45,7 +45,7 @@ func bumpFirst(_ context.Context, p aop.Point) error {
 	if !ok {
 		panic("missing first result")
 	}
-	aop.SetResult(p, v+1, 0)
+	aop.SetResult(p, 0, v+1)
 	return nil
 }
 
@@ -58,7 +58,7 @@ func bumpSecond(_ context.Context, p aop.Point) error {
 	if !ok {
 		panic("missing second result")
 	}
-	aop.SetResult(p, v+1, 1)
+	aop.SetResult(p, 1, v+1)
 	return nil
 }
 

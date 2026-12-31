@@ -32,7 +32,7 @@ func Edit(n int) int {return n}
 type edit struct{}
 func (*edit) Process(_ context.Context,p a.Point) error {
 	a.SetArg(p, "n", a.Arg[int](p, "n"))
-	a.SetResult(p, 4)
+	a.SetValue(p, 4)
 	return nil
 }
 var _=a.Weave(Edit,a.WithAspect(&edit{}))

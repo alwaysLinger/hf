@@ -16,7 +16,8 @@ aop	func Receiver[T any](p Point) T
 aop	func Require(rules ...rule) rule
 aop	func Result[T any](p Point, index ...int) (T, bool)
 aop	func SetArg[T any](p Point, name string, value T)
-aop	func SetResult[T any](p Point, value T, index ...int)
+aop	func SetResult[T any](p Point, index int, value T)
+aop	func SetValue[T any](p Point, value T)
 aop	func Weave[T any](target T, opts ...weaveOption) rule
 aop	func WithAnnotation(annotations ...any) weaveOption
 aop	func WithAspect(aspects ...Aspect) weaveOption

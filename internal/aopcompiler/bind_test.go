@@ -32,11 +32,11 @@ func TestInvalidPointAccess(t *testing.T) {
 		{`_ = a.Arg[ID](p, "id"); a.SetArg(p, "id", 1)`, "got int"},
 		{`_, _ = a.Result[string](p)`, "result 0 has type int, got string"},
 		{`a.SetResult(p, 1, 1)`, "result 1 has type string, got int"},
-		{`a.SetResult(p, 0, -1)`, "business result -1 is out of range"},
+		{`a.SetResult(p, -1, 0)`, "business result -1 is out of range"},
 		{`_, _ = a.Result[error](p, 2)`, "business result 2 is out of range"},
 		{`_, _ = a.Result[int](p, 0, 1)`, "at most one"},
-		{`a.SetResult(p, 0, 0, 1)`, "at most one"},
-		{`a.SetResult(p, 0, []int{0}...)`, "at most one"},
+		{`a.SetResult(p, 0, 0, 1)`, "too many arguments"},
+		{`a.SetResult(p, 0, []int{0}...)`, "non-variadic"},
 		{`_, _ = a.Result[int](p, []int{0}...)`, "at most one"},
 		{`_ = a.Receiver[any](p)`, "no receiver"},
 		{`_, _ = a.Annotation[int](p)`, "named struct"},
@@ -44,7 +44,7 @@ func TestInvalidPointAccess(t *testing.T) {
 		{`_ = []a.Point{p}`, "use Point directly"},
 		{`_ = any(p)`, "use Point directly"},
 		{`q := a.Point(p); go q.Proceed()`, "use Point directly"},
-		{`defer a.SetResult(a.Point(p), 1)`, "use Point directly"},
+		{`defer a.SetValue(a.Point(p), 1)`, "use Point directly"},
 		{`var s []a.Point; s = append(s, p); _ = s`, "use Point directly"},
 		{`_ = new(p)`, "use Point directly"},
 		{`panic(p)`, "use Point directly"},
@@ -54,7 +54,7 @@ func TestInvalidPointAccess(t *testing.T) {
 		{`var x any = p; _ = x`, "cannot assign Point"},
 		{`q := p; _ = &q`, "use Point directly"},
 		{`q := p; go q.Proceed()`, "synchronous"},
-		{`q := p; defer a.SetResult(q, 0)`, "defer"},
+		{`q := p; defer a.SetValue(q, 0)`, "defer"},
 		{`var q a.Point; f := func() { q.Proceed() }; q = p; f()`, "synchronous"},
 		{`next := p.Proceed; next()`, "direct synchronous"},
 		{`go p.Proceed()`, "synchronous"},
@@ -69,10 +69,10 @@ func TestInvalidPointAccess(t *testing.T) {
 		{`defer (p.Proceed)()`, "defer"},
 		{`defer func(){ p.ProceedContext(ctx) }()`, "defer"},
 		{`defer a.SetArg(p, "id", ID(2))`, "defer"},
-		{`defer func(){ func(){ a.SetResult(p, 0) }() }()`, "defer"},
-		{`defer func(q a.Point){ a.SetResult(q, 0) }(p)`, "defer"},
+		{`defer func(){ func(){ a.SetValue(p, 0) }() }()`, "defer"},
+		{`defer func(q a.Point){ a.SetValue(q, 0) }(p)`, "defer"},
 		{`k := "id"; defer a.SetArg(p, k, ID(0))`, "defer"},
-		{`i := 0; defer a.SetResult(p, 0, i)`, "defer"},
+		{`i := 0; defer a.SetResult(p, i, 0)`, "defer"},
 	} {
 		t.Run(tc.body, func(t *testing.T) {
 			badSource(t, cfg, strings.Replace(accessSample, "// access", tc.body, 1), tc.want)
@@ -101,7 +101,7 @@ func (*Observe[T]) Process(ctx context.Context, p a.Point) error {
 	a.SetArg(p, "ctx", ctx)
 	type Batch = []T
 	func(){ _ = (a.Arg[Batch])((p), "values") }()
-	a.SetResult(p, []*Item[T]{})
+	a.SetValue(p, []*Item[T]{})
 	_, _ = a.Result[Items[T]](p, 0)
 	return p.ProceedContext(ctx)
 }
@@ -215,18 +215,18 @@ var _ = a.OnAnnotation[Trace](a.Func(Watch))
 	for _, tc := range []struct{ body, want string }{
 		{`go p.Proceed()`, "synchronous"},
 		{`defer a.SetArg(p, "id", 1)`, "defer"},
-		{`defer a.SetResult(p, 1)`, "defer"},
+		{`defer a.SetValue(p, 1)`, "defer"},
 		{`q := p; go q.Proceed()`, "synchronous"},
-		{`q := p; defer a.SetResult(q, 1)`, "defer"},
+		{`q := p; defer a.SetValue(q, 1)`, "defer"},
 		{`_ = struct{ P a.Point }{p}`, "use Point directly"},
 		{`_, _ = a.Annotation[int](p)`, "named struct"},
 		{`_ = a.Arg[int](p, "")`, `missing parameter ""`},
 		{`a.SetArg(p, "_", 1)`, `missing parameter "_"`},
 		{`_, _ = a.Result[int](p, -1)`, "out of range"},
 		{`_, _ = a.Result[int](p, 0, 1)`, "at most one"},
-		{`a.SetResult(p, 1, []int{0}...)`, "at most one"},
+		{`a.SetResult(p, 1, []int{0}...)`, "non-variadic"},
 		{`k := "id"; defer a.SetArg(p, k, 1)`, "defer"},
-		{`i := 0; defer a.SetResult(p, 1, i)`, "defer"},
+		{`i := 0; defer a.SetResult(p, i, 1)`, "defer"},
 	} {
 		t.Run(tc.body, func(t *testing.T) {
 			badSource(t, cfg, strings.Replace(tmpl, "// body", tc.body, 1), tc.want)
@@ -240,7 +240,7 @@ var _ = a.OnAnnotation[Trace](a.Func(Watch))
 	_ = a.Arg[string](p, "id")
 	a.SetArg(p, "id", "ok")
 	_, _ = a.Annotation[Trace](p)
-	a.SetResult(p, "v", 0)
+	a.SetResult(p, 0, "v")
 `, 1))
 
 	// Generic aspect standalone listener validates substituted types without targets.
@@ -301,7 +301,8 @@ func MakeHidden() hidden { return hidden{} }
 		{"Arg", `_ = a.Arg[int](p, "id")`, "use a.Arg[UserID]"},
 		{"SetArg", `a.SetArg(p, "id", 1)`, "use a.SetArg[UserID]"},
 		{"Result", `_, _ = a.Result[int](p)`, "use a.Result[UserID]"},
-		{"SetResult", `a.SetResult(p, 1)`, "use a.SetResult[UserID]"},
+		{"SetResult", `a.SetResult(p, 0, 1)`, "use a.SetResult[UserID]"},
+		{"SetValue", `a.SetValue(p, 1)`, "use a.SetValue[UserID]"},
 	} {
 		t.Run("local/"+tc.name, func(t *testing.T) {
 			pkgDir := filepath.Join(dir, "diag_"+tc.name)
@@ -483,7 +484,7 @@ func step1(p a.Point) { step2(p) }
 func step2(p a.Point) { _, _ = a.Annotation[Tag](p) }
 func both(p1, p2 a.Point) {
 	_ = a.Arg[int](p1, "id")
-	a.SetResult(p2, "ok")
+	a.SetValue(p2, "ok")
 }
 func recA(p a.Point, n int) {
 	if n > 0 {
@@ -497,7 +498,7 @@ func recB(p a.Point, n int) {
 	}
 }
 func readGeneric[T any](p a.Point, _ T) { _ = a.Arg[T](p, "id") }
-func writeGeneric[T any](p a.Point)     { a.SetResult(p, *new(T)) }
+func writeGeneric[T any](p a.Point)     { a.SetValue(p, *new(T)) }
 func genericAlias[P interface{ Proceed() error }](x P) {
 	q := x
 	_ = q
@@ -562,7 +563,7 @@ var _ = a.Weave((*Service).Work, a.WithAspect(&Audit[string]{}), a.WithAnnotatio
 	for _, tc := range []struct{ name, extra, want string }{
 		{"missing_param", `func bad(p a.Point) { _ = a.Arg[int](p, "nope") }`, `missing parameter "nope"`},
 		{"wrong_type", `func bad(p a.Point) { _ = a.Arg[string](p, "id") }`, `use a.Arg[int]`},
-		{"defer_write", `func bad(p a.Point) { a.SetResult(p, 1) }`, `cannot defer SetResult`},
+		{"defer_write", `func bad(p a.Point) { a.SetResult(p, 0, 1) }`, `cannot defer SetResult`},
 		{"defer_proceed", `func bad(p a.Point) { _ = p.Proceed() }`, `cannot defer Proceed`},
 		{"go_helper", `func bad(p a.Point) { go p.Proceed() }`, `synchronous`},
 		{"return_point", `func bad(p a.Point) a.Point { return p }`, `use Point directly`},
@@ -618,7 +619,7 @@ func rec(p a.Point, n int) {
 		defer rec(p, n-1)
 		return
 	}
-	a.SetResult(p, 1)
+	a.SetResult(p, 0, 1)
 }
 func Trace(_ context.Context, p a.Point) error {
 	rec(p, 1)
@@ -660,7 +661,7 @@ func TestPointDynamicFallbackAndExplain(t *testing.T) {
 		{"var_arg_name", "", `k := "id"; _ = a.Arg[ID](p, k)`, "Arg variable name"},
 		{"var_setarg_name", "", `k := "id"; a.SetArg(p, k, ID(1))`, "SetArg variable name"},
 		{"var_result_index", "", `i := 0; _, _ = a.Result[int](p, i)`, "Result variable index"},
-		{"var_setresult_index", "", `i := 1; a.SetResult(p, "x", i)`, "SetResult variable index"},
+		{"var_setresult_index", "", `i := 1; a.SetResult(p, i, "x")`, "SetResult variable index"},
 		{"func_var", `func take(p a.Point) { _ = p.Meta() }`, `fn := take; fn(p)`, "fn"},
 		{"iface_method", `type H interface{ Handle(a.Point) }; var h H`, `h.Handle(p)`, "h.Handle"},
 		{"variadic_helper", `func many(ps ...a.Point) { _ = ps }`, `many(p)`, "many"},
