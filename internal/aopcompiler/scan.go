@@ -153,6 +153,11 @@ func (u *unit) plan() ([]target, error) {
 		return nil, err
 	}
 	// A listener is an aspect declaration even without local subscribers.
+	if len(u.listeners) > 0 {
+		if err := u.checkPredeclared("error"); err != nil {
+			return nil, err
+		}
+	}
 	for _, l := range u.listeners {
 		for i := range l.hooks {
 			if err := u.checkAspect(&l.hooks[i], nil); err != nil {

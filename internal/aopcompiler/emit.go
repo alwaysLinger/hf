@@ -25,13 +25,26 @@ func (u *unit) emit(dir string, args *[]string, targets []target) error {
 		changed := slices.ContainsFunc(targets, func(t target) bool { return t.file == src })
 		for spec, inners := range u.required {
 			if spec.Pos() >= src.syntax.Pos() && spec.End() <= src.syntax.End() {
-				// Keep the original qualifier live even if only Require uses it.
+				// Keep the original qualifier and any declared type expression live.
 				outer := ast.Unparen(spec.Values[0]).(*ast.CallExpr)
-				spec.Names = make([]*ast.Ident, 1+len(inners))
-				spec.Values = make([]ast.Expr, 1+len(inners))
+				typ := spec.Type
+				spec.Type = nil
+				n := 1 + len(inners)
+				if typ != nil {
+					n++
+				}
+				spec.Names = make([]*ast.Ident, n)
+				spec.Values = make([]ast.Expr, n)
 				spec.Names[0], spec.Values[0] = ast.NewIdent("_"), outer.Fun
 				for i, inner := range inners {
 					spec.Names[i+1], spec.Values[i+1] = ast.NewIdent("_"), inner
+				}
+				if typ != nil {
+					spec.Names[n-1] = ast.NewIdent("_")
+					spec.Values[n-1] = &ast.FuncLit{
+						Type: &ast.FuncType{Params: &ast.FieldList{List: []*ast.Field{{Type: typ}}}},
+						Body: &ast.BlockStmt{},
+					}
 				}
 				changed = true
 			}

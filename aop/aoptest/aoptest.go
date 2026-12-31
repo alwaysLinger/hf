@@ -47,9 +47,8 @@ func checkStorage[T any](c *config, ptr *T) {
 	if size == 0 {
 		return
 	}
-	start := uintptr(unsafe.Pointer(ptr))
 	for _, b := range c.storage {
-		other := uintptr(b.base)
+		start, other := uintptr(unsafe.Pointer(ptr)), uintptr(b.base)
 		if start < other+b.size && other < start+size {
 			panic("aoptest: use a distinct variable for each argument and result")
 		}

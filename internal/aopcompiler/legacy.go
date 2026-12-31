@@ -10,7 +10,11 @@ import (
 // Match and Require exist in both APIs, and Annotate may initialize a named var.
 func (u *unit) checkLegacyBindings(file *ast.File) error {
 	for _, spec := range file.Imports {
-		pkg := u.info.PkgNameOf(spec).Imported()
+		imp := u.info.PkgNameOf(spec)
+		if imp == nil {
+			continue
+		}
+		pkg := imp.Imported()
 		if pkg.Path() != RuntimePath || pkg.Scope().Lookup("Weave") != nil {
 			continue
 		}
