@@ -103,10 +103,16 @@ func (p listedPackage) sources() ([]*source, error) {
 	return files, nil
 }
 
+func (p *listedPackage) bindingFile() string {
+	if !p.bound {
+		return ""
+	}
+	return p.overlay[filepath.Join(p.Dir, virtualBinding)]
+}
+
 type plan struct {
 	*unit
 	targets []target
-	binding string
 }
 
 func inspectPlans(dir string, flags []string, patterns ...string) ([]plan, error) {
@@ -161,7 +167,10 @@ func selectedPlans(dir string, flags []string, pkgs []listedPackage, selected fu
 		}) {
 			continue
 		}
-		u := &unit{files: files, fset: token.NewFileSet()}
+		// ComponentBindings inspects the component's own rules without an
+		// overlay for diagnostics. An overlaid dependency must instead use
+		// the same source boundary as CompileExternal.
+		u := &unit{files: files, fset: token.NewFileSet(), dependency: pkg.bound && !pkg.local, binding: pkg.bindingFile()}
 		deps := newDependencies(u.fset, index.archives, nil)
 		deps.listed = index.listed
 		deps.dir = dir
@@ -174,7 +183,7 @@ func selectedPlans(dir string, flags []string, pkgs []listedPackage, selected fu
 			return nil, err
 		}
 		if !pkg.DepOnly && len(targets) > 0 {
-			plans = append(plans, plan{unit: u, targets: targets, binding: pkg.overlay[filepath.Join(pkg.Dir, virtualBinding)]})
+			plans = append(plans, plan{unit: u, targets: targets})
 		}
 	}
 	return plans, nil

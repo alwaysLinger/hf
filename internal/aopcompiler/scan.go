@@ -95,12 +95,15 @@ func (u *unit) collect() ([]*target, error) {
 				attached[fn.Doc] = t
 			}
 		}
-		if u.dependency {
+		if u.dependency && u.binding == "" {
 			continue
 		}
 		ignored, err := aopcomments.Scan(u.fset, f.syntax)
 		if err != nil {
 			return nil, err
+		}
+		if u.dependency && f.path != u.binding {
+			continue
 		}
 		for _, group := range f.syntax.Comments {
 			if ignored[group.List[0]] {

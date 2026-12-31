@@ -76,9 +76,10 @@ func (u *unit) declarations(all []*target) error {
 	u.providers = nil
 	u.listeners = nil
 	for _, file := range u.files {
+		listenersOnly := u.dependency && file.path != u.binding
 		used := make(map[*ast.Ident]bool)
 		for spec, call := range bindingCalls(file.syntax) {
-			if u.dependency && u.marker(callee(call.Fun)) != "OnAnnotation" {
+			if listenersOnly && u.marker(callee(call.Fun)) != "OnAnnotation" {
 				continue
 			}
 			if err := u.parseBinding(file, spec, call, used, all); err != nil {
@@ -86,7 +87,7 @@ func (u *unit) declarations(all []*target) error {
 			}
 		}
 		for n := range ast.Preorder(file.syntax) {
-			if id, ok := n.(*ast.Ident); ok && !used[id] && u.marker(id) != "" && (!u.dependency || u.marker(id) == "OnAnnotation") {
+			if id, ok := n.(*ast.Ident); ok && !used[id] && u.marker(id) != "" && (!listenersOnly || u.marker(id) == "OnAnnotation") {
 				return u.errorf(id.Pos(), "use %s directly in a package-level var _ = aop.Weave(...) or aop.OnAnnotation declaration", id)
 			}
 		}

@@ -187,7 +187,7 @@ func (u *unit) loadSources(advice map[string]bool) error {
 		if err != nil {
 			return err
 		}
-		owner := &unit{fset: u.fset, files: files, dependency: !p.local && !p.bound}
+		owner := &unit{fset: u.fset, files: files, dependency: !p.local, binding: p.bindingFile()}
 		if err := owner.check(path, d); err != nil {
 			return err
 		}

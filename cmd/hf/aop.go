@@ -449,7 +449,7 @@ func aopProxy(module, root, tool string, args, flags []string) error {
 	path, _, variant := strings.Cut(os.Getenv("TOOLEXEC_IMPORTPATH"), " [")
 	compile := func(updated []string) error { return forwardTool(tool, updated) }
 	if slices.Contains(targets, path) {
-		return aopcompiler.CompileExternal(path, args, compile, flags...)
+		return aopcompiler.CompileExternal(path, root, args, compile, flags...)
 	}
 	base := path
 	if variant {
