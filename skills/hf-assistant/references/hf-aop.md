@@ -9,13 +9,13 @@ Generate, explain and test HF compile-time AOP bindings and Match exclusions.
 1. 确认 `go doc github.com/hyperf/hf/aop` 与构建工具匹配。先 `hf aop gen --dry-run --style struct --name Audit ./modules/catalog Reader.ReadOne`，核对写入范围后去掉 --dry-run。先用显式 `aop.Weave`，批量 `aop.Match("Reader.Read*")` 须检查误命中及 `Exclude`。泛型可选声明或精确实例，含方括号的参数用单引号包裹。
 2. 用 `hf aop check --json ./modules/catalog` 核对 `compile` 中每条绑定的目标、优先级和 `required`。默认仅提示可选绑定。若项目要求逐条防止漏织入，运行 `hf aop check --strict ./modules/catalog`。业务源码中的 `aop.Require(...)` 支持一次包住多条 `aop.Weave`，未织入时在包初始化触发 panic。原生 `go build` 忽略 `.hf/aop` 下的绑定，外部 `Require` 无法拦截这种遗漏。
 3. 看 `hf aop explain ./modules/catalog Reader.ReadOne` 的优先级、访问槽位与是否 `dynamic` 降档，`hf aop preview ./modules/catalog Reader.ReadOne` 的入口，`hf aop usages ./modules/catalog Audit` 的反向引用。切面统一实现 `Process(ctx, p)`，可用 `p.Proceed()` 继续或串行重试。
-4. 在可回退副本试 `hf aop sync ./modules/catalog`。注释仅供审查，用 `hf test -race -count=1 ./...`（等价于 `hf go test -race -count=1 ./...`）和实际构建验证。
+4. 在可回退副本试 `hf aop sync ./modules/catalog`。本地包同时有源码和外部绑定时，先用 `sync --check` 检查合并后的切面顺序，`sync` 和 `clean` 只更新本模块真实源文件中的注释。注释仅供审查，用 `hf test -race -count=1 ./...`（等价于 `hf go test -race -count=1 ./...`）和实际构建验证。
 
-外部组件能注册入口，并不保证其内部目标可以织入。检查 `dependency_binding`，按最近的 `go.mod` 核对模块归属。需要无侵入织入第三方或外部包时，在应用根目录的 `.hf/aop/<import-path>/bind.go` 声明绑定，或让组件显式调用切面逻辑。保持构建标签与 `CGO_ENABLED` 一致，实际运行构建产物核对业务输出。
+外部组件能注册入口，并不保证其内部目标可以织入。检查 `dependency_binding`，按最近的 `go.mod` 核对模块归属。需要无侵入织入第三方或外部包时，在应用根目录的 `.hf/aop/<import-path>/bind.go` 声明绑定，或让组件显式调用切面逻辑。显式运行 `hf go run -trimpath ./standalone/main.go` 时，先检查 `standalone` 是否有独立的 `go.mod`。源文件的模块归属决定是否应用包内规则，改变 `TMPDIR` 不会改变归属。保持构建标签与 `CGO_ENABLED` 一致，实际运行构建产物核对业务输出。
 
 同一个独立组件包里，仅织入应用明确声明的外部规则。默认使用模块的 `.hf/aop`。显式设置 `GOWORK=auto` 或 `go.work` 绝对路径时，也检查工作区的绑定目录。两个不同目录都有 `bind.go` 时先消除冲突，再检查和构建。
 
-用 `aop.SetValue(p, value)` 写首项，用 `aop.SetResult(p, index, value)` 写指定项。不要在 `defer` 中改写结果，也不要把捕获 `Point` 的闭包交给无法确认同步执行的回调。`aoptest.WithArg("ctx", &arg)` 独立于 `Run` 的上下文，改写上下文后重试的行为要用 `hf test` 验证。
+用 `aop.SetValue(p, value)` 写首项，用 `aop.SetResult(p, index, value)` 写指定项。不要用参数、结果槽或闭包具名返回值传出 `Point`，也不要把捕获它的闭包交给无法确认同步执行的回调。`defer` 可调用能确认只读的跨包泛型辅助函数，禁止写入或继续调用下游。`aoptest.WithArg("ctx", &arg)` 独立于 `Run` 的上下文，改写上下文后重试的行为要用 `hf test` 验证。
 
 `aop.Weave` 是编译期标记，`aspect.Bind` 返回可立即调用的方法。`hf make aspect note` 使用 `//hyperf:weave` 生成公开方法。先按项目已有构建方式选一条路径，再验证实际调用次数。
 
