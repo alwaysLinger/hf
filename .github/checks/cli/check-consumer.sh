@@ -23,7 +23,7 @@ import (
     "github.com/hyperf/hf/graphql"
     "github.com/hyperf/hf/websocket"
     "github.com/hyperf/hf/socketio"
-    "github.com/hyperf/hf/scout"
+    "github.com/hyperf/hf/elasticsearch/projection"
     "github.com/hyperf/hf/elasticsearch"
     "github.com/hyperf/hf/view/blade"
     "net/http"
@@ -51,7 +51,7 @@ import (
 var (
     _ http.Handler = (*websocket.Server)(nil)
     _ http.Handler = (*socketio.Server)(nil)
-    _ scout.Engine = (*elasticsearch.Client)(nil)
+    _ projection.Engine = (*elasticsearch.Client)(nil)
     _ queue.Driver = (*kafka.Driver)(nil)
     _ queue.Driver = (*nats.Driver)(nil)
     _ queue.Driver = (*nsq.Driver)(nil)

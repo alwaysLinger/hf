@@ -184,10 +184,11 @@ func (p *Plan) render() ([]byte, error) {
 	e := &emitter{names: map[string]string{}}
 	// Only the imports actually used by this app are emitted.
 	known := map[string]string{"fmt": "fmt", "context": "context", "net/http": "http", "os": "os"}
-	for _, n := range []string{"kernel", "config", "provider", "di", "event", "web"} {
+	for _, n := range []string{"kernel", "config", "di", "event", "web"} {
 		known[core+n] = n
 	}
-	for _, n := range []string{"kernel", "config", "provider", "di", "event"} {
+	known[core+providerPackage] = "provider"
+	for _, n := range []string{"kernel", "config", providerPackage, "di", "event"} {
 		e.pkg(core + n)
 	}
 	for path := range e.names {

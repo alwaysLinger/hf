@@ -23,10 +23,10 @@ import (
 	"github.com/hyperf/hf/modelcache"
 	"github.com/hyperf/hf/orm"
 	"github.com/hyperf/hf/resource"
-	"github.com/hyperf/hf/session"
 	"github.com/hyperf/hf/stringable"
 	"github.com/hyperf/hf/validation"
 	"github.com/hyperf/hf/web"
+	"github.com/hyperf/hf/web/session"
 )
 
 type product struct {

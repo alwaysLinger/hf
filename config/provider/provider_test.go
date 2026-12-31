@@ -5,7 +5,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/hyperf/hf/provider"
+	"github.com/hyperf/hf/config/provider"
 )
 
 type config = map[string]any

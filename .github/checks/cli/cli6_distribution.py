@@ -95,7 +95,23 @@ class ChecksumMismatch(RuntimeError):
     pass
 
 
-def command(env, cwd, *args, fault=False):
+def check_provider_failure(name, result):
+    require(result.returncode == 1 and "config/provider" in result.stderr,
+            "expected missing config/provider diagnostic")
+    if name == "run":
+        require(not result.stdout, "unexpected application output")
+        return
+    try:
+        row = json.loads(result.stdout)
+    except ValueError:
+        raise ValueError("invalid CLI diagnostic") from None
+    require(name in ("check", "new") and isinstance(row, dict) and row.get("command") == name
+            and row.get("ok") is False and isinstance(error := row.get("error"), dict)
+            and error.get("code") == "framework_incompatible"
+            and "config/provider" in str(error.get("message", "")), "incorrect framework diagnostic")
+
+
+def command(env, cwd, *args, fault=False, missing_provider=False):
     # Never print child diagnostics, download JSON errors, argv or exception
     # strings. Even a timeout can contain the full command and private paths.
     tool = args[0] if args[0] in ("go", "git") else "subprocess"
@@ -106,12 +122,14 @@ def command(env, cwd, *args, fault=False):
         raise RuntimeError(f"{tool} timed out") from None
     except (OSError, ValueError, subprocess.SubprocessError):
         raise RuntimeError(f"cannot run {tool}") from None
-    if fault:
+    if result.returncode and ("checksum mismatch" in result.stdout or "checksum mismatch" in result.stderr):
+        raise ChecksumMismatch("Go checksum mismatch")
+    if missing_provider:
+        check_provider_failure(args[1], result)
+    elif fault:
         require(result.returncode > 0 and "[5/5]" in result.stderr
                 and "hf version self-check failed" in result.stderr, "expected post-replacement failure")
     elif result.returncode:
-        if "checksum mismatch" in result.stdout or "checksum mismatch" in result.stderr:
-            raise ChecksumMismatch("Go checksum mismatch")
         raise RuntimeError(f"{tool} exited with status {result.returncode}")
     return result.stdout.strip()
 
@@ -185,6 +203,22 @@ def fetch(env, work, sha):
 def check_upgrade(source, target):
     require(target and all(re.fullmatch("[0-9a-f]{40}", sha) for sha in (source, target)) and source != target,
             "--upgrade-from requires a full SHA different from --remote")
+
+
+def provider_moved(source, target):
+    # Select the expected behavior from the checked module ZIPs, never from
+    # a failed command. Same-layout upgrades must still run the original app.
+    def layout(file):
+        with zipfile.ZipFile(file) as archive:
+            dirs = {name.rpartition("/")[0] for name in archive.namelist()
+                    if name.endswith(".go") and not name.endswith("_test.go")}
+        matches = [path for path in ("provider", "config/provider") if f"{MODULE}@{file.stem}/{path}" in dirs]
+        require(len(matches) == 1, "missing or ambiguous provider layout")
+        return matches[0]
+
+    before, after = layout(source), layout(target)
+    require(before == after or after == "config/provider", "unexpected provider layout transition")
+    return before != after
 
 
 def rollback(env, app, binary):
@@ -289,14 +323,52 @@ func Owner(context.Context, []string) (string, error) { return "local applicatio
         self.original = snapshot(self.apps)
         self.report["apps_before"] = self.original
 
-    def exercise(self, app, binary):
+    def exercise(self, app, binary, *, missing_provider=False):
         self.run("go", "test", "-mod=readonly", "-count=1", "./...", cwd=app)
-        for cmd in ((binary, "run", "owner"), (app / "dist/app", "owner")):
-            require(self.run(*cmd, cwd=app) == "local application", "custom command changed")
+        if missing_provider:
+            self.run(binary, "check", "--json", ".", cwd=app, missing_provider=True)
+            self.run(binary, "run", "owner", cwd=app, missing_provider=True)
+        else:
+            require(self.run(binary, "run", "owner", cwd=app) == "local application", "custom command changed")
+        require(self.run(app / "dist/app", "owner", cwd=app) == "local application", "deployment changed")
         state = self.project_skills(app, binary)
         require(state["status"] == "installed" and state["scope"] == "project" and
                 state["installed_version"] == self.report["skills"][app.name], "project skills changed")
         require(snapshot(self.apps) == self.original, "application changed during verification")
+
+    def migrate_provider(self, app, binary, first, second):
+        # Keep the two source projects intact for the offline CLI rollback.
+        copy = shutil.copytree(app, self.work / "migrated" / app.name)
+        wired = copy / "wired/zz_hyperf.gen.go"
+        require(f'"{MODULE}/provider"' in wired.read_text(), "expected original assembly")
+        if app.name == "bundled":
+            reference = self.work / "reference"
+            self.run(binary, "new", "--preset", "minimal", reference, "example.org/bundled")
+            (copy / "framework").rename(self.work / "previous-framework")
+            (reference / "framework").rename(copy / "framework")
+        else:
+            rejected = self.work / "rejected"
+            self.run(binary, "new", "--json", "--preset", "minimal", "--require", first, rejected,
+                     "example.org/pinned", missing_provider=True)
+            require(not rejected.exists(), "failed creation left a project")
+            self.run("go", "mod", "edit", "-require=" + MODULE + "@" + second, cwd=copy)
+            self.run("go", "mod", "download", MODULE, cwd=copy)
+        self.run(binary, "generate", ".", cwd=copy)
+        self.run(binary, "check", ".", cwd=copy)
+        dep = json.loads(self.run("go", "list", "-mod=readonly", "-m", "-json", MODULE, cwd=copy))
+        if app.name == "bundled":
+            require(Path(dep["Replace"]["Dir"]) == copy / "framework", "wrong migrated runtime")
+        else:
+            require(dep["Version"] == second and not dep.get("Replace")
+                    and dep["Sum"] == self.report["archives"][second]["sum"], "wrong migrated dependency")
+        code = wired.read_text()
+        require(f'"{MODULE}/config/provider"' in code and f'"{MODULE}/provider"' not in code,
+                "wrong migrated assembly")
+        self.exercise(copy, binary)
+        for path in ("modules", ".agents", "dist"):
+            require(snapshot(copy / path) == snapshot(app / path), "migration changed application files")
+        self.report.setdefault("provider_migrations", {})[app.name] = dict(
+            original="framework_incompatible", migrated="owner passed", assembly_sha256=digest(wired))
 
     def copy_cli(self, name, source):
         binary = self.work / name / "hf"
@@ -335,6 +407,7 @@ func Owner(context.Context, []string) (string, error) { return "local applicatio
         for row in (old, new):
             self.check_zip(row["Version"])
             require(self.report["archives"][row["Version"]]["sum"] == row["Sum"], "download checksum mismatch")
+        moved = provider_moved(self.archive(first), self.archive(second))
         self.install(first)
         original = self.record("remote-pinned", start, first)
         self.applications(first, custom=True)
@@ -351,7 +424,9 @@ func Owner(context.Context, []string) (string, error) { return "local applicatio
             self.run(binary, "update", "--version", second, cwd=app)
             require(digest(backup) == original, "incorrect backup after update")
             current = self.record(name+"-upgrade", start, second, binary=binary, backup_sha256=original)
-            self.exercise(app, binary)
+            self.exercise(app, binary, missing_provider=moved)
+            if moved:
+                self.migrate_provider(app, binary, first, second)
 
             start = time.monotonic()
             isolation = rollback(self.env, app, binary)

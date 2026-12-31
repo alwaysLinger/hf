@@ -132,6 +132,26 @@ func TestJSONProjectWorkflow(t *testing.T) {
 	t.Setenv("HF_HTTP_MAX_JSON_BYTES", privateDiagnostic)
 	invokeJSON(t, root, "invalid_configuration", "doctor", "--json")
 	t.Setenv("HF_HTTP_MAX_JSON_BYTES", "100")
+	// An older bundled runtime lacks config/provider. Report the mismatch
+	// without replacing the assembly or user files, then restore and retry.
+	wire := read("wired/zz_hyperf.gen.go")
+	if !strings.Contains(wire, `"github.com/hyperf/hf/config/provider"`) || strings.Contains(wire, `"github.com/hyperf/hf/provider"`) {
+		t.Fatal("wrong generated provider import")
+	}
+	current := filepath.Join(root, "framework", "config", "provider")
+	previous := filepath.Join(root, "framework", "provider")
+	if err := os.Rename(current, previous); err != nil {
+		t.Fatal(err)
+	}
+	incompatible := discoverySnapshot(t, root)
+	invokeJSON(t, root, "framework_incompatible", "check", "--json")
+	if !maps.Equal(incompatible, discoverySnapshot(t, root)) {
+		t.Fatal("changed files in an incompatible application")
+	}
+	if err := os.Rename(previous, current); err != nil {
+		t.Fatal(err)
+	}
+	invokeJSON(t, root, "", "check", "--json")
 	manifest := read("wired/manifest.json")
 	write("wired/manifest.json", manifest+"\n")
 	for _, command := range []string{"check", "doctor", "build"} {

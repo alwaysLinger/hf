@@ -212,6 +212,23 @@ config	type OptionsError struct
 config	type Repository struct
 config	type Runtime struct
 config	var ErrInvalidOptions error
+config/provider	field Component.Load func(context.Context) (map[string]any, error)
+config/provider	field Component.Name string
+config/provider	field Component.Path string
+config/provider	field Source.Load func() map[string]any
+config/provider	field Source.Name string
+config/provider	func (PriorityDefinition).GetDefinition() string
+config/provider	func (PriorityDefinition).GetDependencies() map[string]int
+config/provider	func (PriorityDefinition).Merge(other PriorityDefinition) PriorityDefinition
+config/provider	func Assemble(sources ...Source) (map[string]any, error)
+config/provider	func AssembleContext(ctx context.Context, components ...Component) (map[string]any, error)
+config/provider	func LoadProviders(providers ...func() map[string]any) (map[string]any, error)
+config/provider	func Merge(configs ...map[string]any) (map[string]any, error)
+config/provider	func NewPriorityDefinition(class string, priority int) PriorityDefinition
+config/provider	func ValidMount(path string) bool
+config/provider	type Component struct
+config/provider	type PriorityDefinition struct
+config/provider	type Source struct
 configcenter	field Apollo.AppID string
 configcenter	field Apollo.Client *net/http.Client
 configcenter	field Apollo.Cluster string
@@ -520,6 +537,23 @@ elasticsearch	type Hit struct
 elasticsearch	type Result struct
 elasticsearch	var ErrName error
 elasticsearch	var ErrPartial error
+elasticsearch/projection	field Change.Deleted bool
+elasticsearch/projection	field Change.Fields map[string]any
+elasticsearch/projection	field Change.ID string
+elasticsearch/projection	field Change.Version int64
+elasticsearch/projection	field Failed.Items []elasticsearch.Result
+elasticsearch/projection	field Projector.Engine Engine
+elasticsearch/projection	field Projector.Index string
+elasticsearch/projection	func (*Failed).Error() string
+elasticsearch/projection	func (*Failed).Unwrap() error
+elasticsearch/projection	func (Projector).AfterCommit(s *database/transaction.Scope, changes ...Change) error
+elasticsearch/projection	func (Projector).Apply(ctx context.Context, changes ...Change) error
+elasticsearch/projection	func (Projector).Rebuild(ctx context.Context, old string, next string, mapping encoding/json.RawMessage, changes []Change) error
+elasticsearch/projection	func (Projector).Search(ctx context.Context, query encoding/json.RawMessage, size int) ([]elasticsearch.Hit, error)
+elasticsearch/projection	type Change struct
+elasticsearch/projection	type Engine interface{Bulk(context.Context, string, []elasticsearch.Document) ([]elasticsearch.Result, error)}
+elasticsearch/projection	type Failed struct
+elasticsearch/projection	type Projector struct
 event	func (*Dispatcher).Dispatch(ctx context.Context, name string, payload any) error
 event	func (*Dispatcher).DispatchLazy(ctx context.Context, name string, build func() any) error
 event	func (*Dispatcher).On(name string, priority int, listener Listener) error
@@ -906,23 +940,6 @@ process	field Report.Starts int
 process	func Run(ctx context.Context, c Config) (Report, error)
 process	type Config struct
 process	type Report struct
-provider	field Component.Load func(context.Context) (map[string]any, error)
-provider	field Component.Name string
-provider	field Component.Path string
-provider	field Source.Load func() map[string]any
-provider	field Source.Name string
-provider	func (PriorityDefinition).GetDefinition() string
-provider	func (PriorityDefinition).GetDependencies() map[string]int
-provider	func (PriorityDefinition).Merge(other PriorityDefinition) PriorityDefinition
-provider	func Assemble(sources ...Source) (map[string]any, error)
-provider	func AssembleContext(ctx context.Context, components ...Component) (map[string]any, error)
-provider	func LoadProviders(providers ...func() map[string]any) (map[string]any, error)
-provider	func Merge(configs ...map[string]any) (map[string]any, error)
-provider	func NewPriorityDefinition(class string, priority int) PriorityDefinition
-provider	func ValidMount(path string) bool
-provider	type Component struct
-provider	type PriorityDefinition struct
-provider	type Source struct
 queue	field Failure.Attempts int
 queue	field Failure.Cause error
 queue	field Failure.Message Message
@@ -1231,23 +1248,6 @@ schedule	type SlotJob struct
 schedule	var ErrLeaseLost error
 schedule	var ErrOverlap error
 schedule	var ErrSlotDone error
-scout	field Change.Deleted bool
-scout	field Change.Fields map[string]any
-scout	field Change.ID string
-scout	field Change.Version int64
-scout	field Failed.Items []elasticsearch.Result
-scout	field Projector.Engine Engine
-scout	field Projector.Index string
-scout	func (*Failed).Error() string
-scout	func (*Failed).Unwrap() error
-scout	func (Projector).AfterCommit(s *database/transaction.Scope, changes ...Change) error
-scout	func (Projector).Apply(ctx context.Context, changes ...Change) error
-scout	func (Projector).Rebuild(ctx context.Context, old string, next string, mapping encoding/json.RawMessage, changes []Change) error
-scout	func (Projector).Search(ctx context.Context, query encoding/json.RawMessage, size int) ([]elasticsearch.Hit, error)
-scout	type Change struct
-scout	type Engine interface{Bulk(context.Context, string, []elasticsearch.Document) ([]elasticsearch.Result, error)}
-scout	type Failed struct
-scout	type Projector struct
 sentry	field Diagnostics.InAppPrefixes []string
 sentry	field Diagnostics.Summary func(error) string
 sentry	field DropStats.Canceled uint64
@@ -1294,31 +1294,6 @@ sentry	type Diagnostics struct
 sentry	type DropStats struct
 sentry	type Integration struct
 sentry	type Options struct
-session	const Invalidate Action = 3
-session	const Rotate Action = 2
-session	const Save Action = 1
-session	field Options.InsecureHTTP bool
-session	field Options.Name string
-session	field Options.Namespace string
-session	field Options.TTL time.Duration
-session	func (*Manager).Load(r *net/http.Request) (*Session, error)
-session	func (*Session).Commit(ctx context.Context, response *web.Response, action Action) error
-session	func (*Session).Delete(key string)
-session	func (*Session).Flash(key string, value string)
-session	func (*Session).Get(key string) (string, bool)
-session	func (*Session).ID() string
-session	func (*Session).Invalidate(ctx context.Context, w net/http.ResponseWriter) error
-session	func (*Session).Now(key string, value string)
-session	func (*Session).Rotate(ctx context.Context, w net/http.ResponseWriter) error
-session	func (*Session).Save(ctx context.Context, w net/http.ResponseWriter) error
-session	func (*Session).Set(key string, value string)
-session	func New(client github.com/redis/go-redis/v9.Cmdable, opt Options) (*Manager, error)
-session	type Action uint8
-session	type Manager struct
-session	type Options struct
-session	type Session struct
-session	var ErrClosed error
-session	var ErrConflict error
 skills	func Files() io/fs.FS
 snowflake	const EpochMS int64 = 1560960000000
 snowflake	field Meta.DC int64 json:"dc"
@@ -1615,6 +1590,31 @@ web	type UploadForm struct
 web	type UploadLimits struct
 web	type UploadedFile struct
 web	var ErrInvalidToken error
+web/session	const Invalidate Action = 3
+web/session	const Rotate Action = 2
+web/session	const Save Action = 1
+web/session	field Options.InsecureHTTP bool
+web/session	field Options.Name string
+web/session	field Options.Namespace string
+web/session	field Options.TTL time.Duration
+web/session	func (*Manager).Load(r *net/http.Request) (*Session, error)
+web/session	func (*Session).Commit(ctx context.Context, response *web.Response, action Action) error
+web/session	func (*Session).Delete(key string)
+web/session	func (*Session).Flash(key string, value string)
+web/session	func (*Session).Get(key string) (string, bool)
+web/session	func (*Session).ID() string
+web/session	func (*Session).Invalidate(ctx context.Context, w net/http.ResponseWriter) error
+web/session	func (*Session).Now(key string, value string)
+web/session	func (*Session).Rotate(ctx context.Context, w net/http.ResponseWriter) error
+web/session	func (*Session).Save(ctx context.Context, w net/http.ResponseWriter) error
+web/session	func (*Session).Set(key string, value string)
+web/session	func New(client github.com/redis/go-redis/v9.Cmdable, opt Options) (*Manager, error)
+web/session	type Action uint8
+web/session	type Manager struct
+web/session	type Options struct
+web/session	type Session struct
+web/session	var ErrClosed error
+web/session	var ErrConflict error
 websocket	field Client.Header net/http.Header
 websocket	field Client.History int
 websocket	field Client.Key func(Message) string

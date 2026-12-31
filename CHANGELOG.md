@@ -4,6 +4,7 @@
 
 以下功能需要使用当前主线源码，未包含在 `v0.1.0-beta.1` 候选包内。
 
+- **破坏性变更**　Elasticsearch 模型投影从 `scout` 迁到 `elasticsearch/projection`，改用 `projection.Projector`。原索引、外部版本及删除标记不变。HTTP 会话改用完整模块的 `web/session`，Cookie 和 Redis 数据格式不变。配置装配改用 `config/provider`，请配套升级 CLI 与运行时，再执行 `hf generate`。HF Skills 1.2.49 同步更新。
 - **破坏性变更**　事务、保存点和提交回调统一使用 [database/transaction](https://github.com/hyperf/hf-docs/blob/main/data/database.md#选择事务包与驱动)，由应用选择驱动。完整模块的订单示例改用 `interop/orderstore` 和 `interop/orderqueue`。旧 `data`、`data/transaction`、`async` 已移除，使用反射的应用需核对类型声明路径。单进程缓存从 `cache.NewLocal`、`*cache.Local` 迁到 `cache/lru` 的 `lru.New`、`*lru.Cache`。HF Skills 1.2.48 同步更新。
 - **破坏性变更**　[八个包已更名](https://github.com/hyperf/hf-docs/blob/main/api/go/README.md#迁移已更名的包)，旧路径已删除。`application` 改为 `httpserver`，`swagger` 改为 `openapi`，`memory` 改为 `counter`，`serializer` 改为 `codec/json`，`viewengine` 改为 `view/blade`，`protocol` 改为 `rpc/wire`，`queue/reliable` 改为 `queue/redisjob`，`macroable` 改为 `macro`。升级时同步修改导入、调用和反射路径，重新生成装配。将 `viewengine.Blade` 改为 `blade.New`。与标准库并用时用 `hfjson.Decode[T]`。Redis 作业和 RPC 帧的存储与传输格式未变。HF Skills 1.2.47 同步更新。
 - 生成业务模块时可用 [`--pkg`](https://github.com/hyperf/hf-docs/blob/main/quick-start/cli.md#单独指定生成包名) 单独选择 Go 包名，避免多词命令与带下划线的命令占用同一目录。不指定时沿用默认路径。新增 [`poolguard/mysqlsession`](https://github.com/hyperf/hf-docs/blob/main/api/go/database.md#poolguardmysqlsession)，由应用自行选择 MySQL 驱动。

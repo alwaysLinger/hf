@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/hyperf/hf/config"
-	"github.com/hyperf/hf/provider"
+	"github.com/hyperf/hf/config/provider"
 )
 
 func TestRuntimeSources(t *testing.T) {

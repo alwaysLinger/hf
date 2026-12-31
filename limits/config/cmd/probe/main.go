@@ -6,7 +6,7 @@ import (
 	"os"
 
 	"github.com/hyperf/hf/config"
-	"github.com/hyperf/hf/provider"
+	"github.com/hyperf/hf/config/provider"
 )
 
 type observation struct {

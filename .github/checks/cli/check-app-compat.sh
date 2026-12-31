@@ -28,14 +28,14 @@ downloads=$(go env GOMODCACHE)/cache/download
 # Run a generated application with a test-only consumer. On the older module
 # only the original starter tests must be present and runnable.
 check_app() (
-    local name=$1
+    local name=$1 runtime=${2:-$hf}
     cd "$work/$name"
     local required=(TestSameAssembly)
     if [[ $name == minimal || $name == service ]]; then required=(TestApp); fi
 
     # Repeating generation must preserve user edits. A pre-Optional dependency
     # must reject the flag without upgrading or leaving a partial package.
-    if [[ $name != previous ]]; then
+    if [[ $name != previous* ]]; then
         local files=(go.mod)
         if [[ -f go.sum ]]; then files+=(go.sum); fi
         sha256sum "${files[@]}" > "$work/module"
@@ -51,11 +51,11 @@ check_app() (
         exit 1
     fi
     diff -qr "$work/before-$name" .
-    if [[ $name == previous ]]; then
+    if [[ $name == previous* ]]; then
         grep -F 'web.Optional' "$work/rejected"
     fi
 
-    if [[ $name != previous ]]; then
+    if [[ $name != previous* ]]; then
         mkdir -p modules/app
         cp "$guide/patch.go" modules/app/
         cp "$guide/notify_test.go" .
@@ -117,12 +117,16 @@ func TestPatchConsumer(t *testing.T) {
 }
 GO
         required+=(TestPatchConsumer TestNotify TestGeneratedPatch)
-        # The new tests import data through factory. Resolve their additional
+        # The new tests import transaction through factory. Resolve their additional
         # dependencies before switching back to read-only module checks.
         if [[ $name == current ]]; then go list -mod=mod -deps -test ./... > /dev/null; fi
     fi
-    "$hf" generate .
-    "$hf" check .
+    "$runtime" generate .
+    "$runtime" check .
+    if [[ $runtime == "$hf" ]]; then
+        grep -Fq "$module/config/provider" wired/zz_hyperf.gen.go
+        if grep -Fq "$module/provider" wired/zz_hyperf.gen.go; then exit 1; fi
+    fi
     go list -mod=readonly -deps . > "$work/deps"
     if grep -F "$module/hftest" "$work/deps"; then
         echo "$name: production imports test helpers" >&2
@@ -133,7 +137,7 @@ GO
     for test in "${required[@]}"; do
         grep -q "^--- PASS: $test " "$work/tests" || { echo "$name: missing $test" >&2; exit 1; }
     done
-    "$hf" build .
+    "$runtime" build .
     (cd dist && sha256sum -c SHA256SUMS)
 )
 
@@ -146,24 +150,47 @@ for preset in orders minimal service; do
 done
 
 check_pin() (
-    local name=$1 source=$2 version
+    local name=$1 source=$2 version runtime=$hf
     version=$(cat "$source/VERSION")
     "$work/stage" "$source" "$work/$name-proxy" "$version"
     local zip=$module/@v/$version.zip
     python3 -B "$root/.github/checks/cli/check-module.py" --zip "$work/$name-proxy/$zip"
     export GOMODCACHE="$work/$name-cache" GONOSUMDB="$module"
     export GOPROXY="file://$work/$name-proxy,file://$downloads"
-    "$hf" new --require "$version" "$name" example.org/shop
+    if [[ $name == previous ]]; then
+        # The original zip predates config/provider. Verify rejection on the
+        # exact bytes and run that application with its matching CLI.
+        if "$hf" new --json --require "$version" incompatible example.org/shop > "$work/error.json"; then
+            echo "unexpected success with an incompatible runtime" >&2
+            exit 1
+        fi
+        python3 - "$work/error.json" <<'CHECK'
+import json, sys
+with open(sys.argv[1]) as f:
+    error = json.load(f)["error"]
+assert error["code"] == "framework_incompatible" and "config/provider" in error["message"]
+CHECK
+        [[ ! -e incompatible && -z $(find . -maxdepth 1 -name '.hf-new-*' -print) ]]
+        runtime=$work/previous-hf
+    fi
+    "$runtime" new --require "$version" "$name" example.org/shop
     [[ ! -e $name/framework ]]
-    check_app "$name"
+    check_app "$name" "$runtime"
     cd "$name"
     [[ $(go list -mod=readonly -m -f '{{if not .Replace}}{{.Dir}}{{end}}' "$module") == "$GOMODCACHE/$module@$version" ]]
     cmp "$work/$name-proxy/$zip" "$GOMODCACHE/cache/download/$zip"
     go mod verify
-    if [[ $name == previous ]]; then
+    if [[ $name == previous* ]]; then
         [[ ! -e $GOMODCACHE/$module@$version/hftest && ! -e $GOMODCACHE/$module@$version/web/optional.go ]]
     fi
     echo "PASS $name $module@$version from isolated proxy"
 )
 check_pin current "$root"
+(cd "$work/baseline" && go build -mod=readonly -o "$work/previous-hf" ./cmd/hf)
 check_pin previous "$work/baseline"
+
+# Run today's CLI against the same limited surface after moving only the
+# configuration package. Do not add hftest or web.Optional to this fixture.
+cp -R "$work/baseline" "$work/migrated"
+mv "$work/migrated/provider" "$work/migrated/config/provider"
+check_pin previous-migrated "$work/migrated"

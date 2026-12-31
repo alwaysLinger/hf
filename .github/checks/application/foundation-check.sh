@@ -24,7 +24,7 @@ case "${1:-core}" in
         ;;
     live)
         M8_LIVE=1 M3_DB_PORT=13306 go test -mod=readonly -timeout=100s -race -count=1 -v \
-            ./database ./cache ./session ./modules/products
+            ./database ./cache ./web/session ./modules/products
         ;;
     *) echo "usage: bash .github/checks/application/foundation-check.sh [core|php|live]" >&2; exit 2 ;;
 esac

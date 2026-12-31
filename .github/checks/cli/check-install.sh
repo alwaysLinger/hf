@@ -196,8 +196,10 @@ runtime = Path("framework/src")
 for package in runtime.iterdir():
     package.rename(runtime.parent / package.name)
 runtime.rmdir()
+Path("framework/provider").rename("framework/config/provider")
 for path in [*Path(".").rglob("*.go"), *Path(".").rglob("go.mod")]:
-    path.write_bytes(path.read_bytes().replace(old + b"/src/", new + b"/").replace(old, new))
+    body = path.read_bytes().replace(old + b"/src/", new + b"/").replace(old, new)
+    path.write_bytes(body.replace(new + b'/provider"', new + b'/config/provider"'))
 PYTHON
     "$hf" generate .
     "$hf" check .

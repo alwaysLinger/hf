@@ -12,7 +12,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 DATA = ROOT / 'internal/acceptance/testdata/annotations'
 PHP = '111f4122bbd2551726df980a01c040e88bdb4d09'
-HF = '6d4794d1e31d71ed0ca9b93be002eddef8a8156b'
+HF = '479672468f1c9db53d8f56c028ff72b00ea9af20'
 DECISIONS = ['package', 'classification', 'hf_mode', 'assessment', 'hf_path']
 CATEGORIES = ['完整迁移', '部分迁移', 'Go 原生替代', '无需迁移', '尚未实现']
 REQUIRED = set('di http-server event command crontab cache async-queue rate-limit circuit-breaker retry validation rpc-server'.split())
@@ -81,7 +81,7 @@ def check_location(source, marker):
 
 def build(write, current=False):
     source = DATA.parent / 'components/inventory.csv'
-    check(sha256(source.read_bytes()).hexdigest() == 'd46077deabfdddd24dd06a241215a0d7daf476742b03135067deeb7a04a57ee0',
+    check(sha256(source.read_bytes()).hexdigest() == 'e994ce4b3363cd440fd32f415449c08e2de8ca25848aadf694094edc9218ff1d',
           'review the parent package inventory first')
     inventory = read('../components/inventory.csv', 'name')
     matrix = read('matrix.csv', 'package')
