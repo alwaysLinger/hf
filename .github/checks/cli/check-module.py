@@ -21,7 +21,17 @@ FIXTURES = {
 }
 
 
-def check_zip(path):
+# Archives supplied via --zip can predate the move from nested modules.
+# Only a module built from this checkout must match its current parity inputs.
+PARITY_INPUTS = (
+    "php/runtime/LICENSE.hyperf-skeleton", "php/runtime/composer.json",
+    "php/runtime/composer.lock", "php/runtime/setup.sh",
+    "snowflake/testdata/cases.json", "snowflake/testdata/reference.php",
+    "snowflake/testdata/upstream.sha256",
+)
+
+
+def check_zip(path, *, checkout=False):
     prefix = f"{MODULE}@{path.stem}/"
     compressed = path.stat().st_size
     with zipfile.ZipFile(path) as archive:
@@ -39,16 +49,22 @@ def check_zip(path):
         nested = mod.parent.relative_to(ROOT).as_posix() + "/"
         if any(name.startswith(nested) for name in files):
             raise SystemExit(f"nested module included: {nested}")
-    if any(name.startswith(("plans/", "docs/")) for name in files):
+    if any(name.startswith(("archive/", "plans/", "docs/")) for name in files):
         raise SystemExit("archived evidence or handbook included in the main module")
     required = {"go.mod", "go.sum", "LICENSE.hyperf", "cmd/hf/main.go", "bundle.go",
                 "runtime.mod", "templates/go.mod.tmpl", "cmd/hf/app_help.go.tmpl", *FIXTURES}
+    if checkout:
+        required.update(PARITY_INPUTS)
     if missing := required - files:
         raise SystemExit(f"missing module files: {sorted(missing)}")
     if compressed > 8 * MIB or expanded > 16 * MIB:
         raise SystemExit("HF module exceeds the 8 MiB zip or 16 MiB expanded budget")
     # These tests must also work in a module cache without nested labs.
     with zipfile.ZipFile(path) as archive:
+        if checkout:
+            for name in PARITY_INPUTS:
+                if archive.read(prefix + name) != (ROOT / name).read_bytes():
+                    raise SystemExit(f"{name} differs from the checkout")
         for name, expected in FIXTURES.items():
             if sha256(archive.read(prefix + name)).hexdigest() != expected:
                 raise SystemExit(f"{name} differs from the reviewed fixture ({expected})")
@@ -80,7 +96,7 @@ def main():
             version = (ROOT / "VERSION").read_text().strip()
             subprocess.run(["go", "run", "-mod=readonly", "./internal/modproxy", ".", proxy, version],
                            cwd=ROOT, env=GO_ENV, check=True)
-            check_zip(Path(proxy) / MODULE / "@v" / f"{version}.zip")
+            check_zip(Path(proxy) / MODULE / "@v" / f"{version}.zip", checkout=True)
     if args.git:
         check_git()
 

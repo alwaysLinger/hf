@@ -1,8 +1,0 @@
---- original
-+++ wrapped
-@@ -70,3 +70,5 @@
- 	direct("synthetic-closed", true)
- 	save(t, rows)
- }
-+
-+var deleteEntry = watch(model.DeletePrefillGroupByID, note)

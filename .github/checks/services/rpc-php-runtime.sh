@@ -4,14 +4,14 @@ set -euo pipefail
 umask 077
 (( $# )) || { echo "expected a test command" >&2; exit 2; }
 cd "$(dirname "$0")/../../.."
-home=${HYPERF_PHP_HOME:?provide the runtime from archive/m2/verify/php-runtime/setup.sh}
+home=${HYPERF_PHP_HOME:?provide the runtime from php/runtime/setup.sh}
 if [[ $home != /* || ! -f "$home/root/vendor/autoload.php" ]]; then
     echo 'expected absolute HYPERF_PHP_HOME with root/vendor/autoload.php' >&2
     exit 1
 fi
 echo "d4674bd3c4b4d5a298daa55bb7c6670f7ec651f168a1d3887aaf502f492f7acc  $home/bin/php" | sha256sum -c -
 echo "564e8ef1c09f08d3e3244b652e61379ee5153a8ea014debce0490ac9f81ec8de  $home/bin/composer.phar" | sha256sum -c -
-cmp archive/m2/verify/php-runtime/composer.lock "$home/root/composer.lock"
+cmp php/runtime/composer.lock "$home/root/composer.lock"
 python3 -B .github/checks/skills/check-components.py --upstream "$home/hyperf"
 
 work=$(mktemp -d)

@@ -2,7 +2,7 @@
 # Use a disposable Redis endpoint. Without one, start a private loopback instance.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
-: "${HYPERF_PHP_HOME:?set to the runtime built by archive/m2/verify/php-runtime/setup.sh}"
+: "${HYPERF_PHP_HOME:?set to the runtime built by php/runtime/setup.sh}"
 [[ -x "$HYPERF_PHP_HOME/bin/php" && -f "$HYPERF_PHP_HOME/root/vendor/autoload.php" ]]
 tmp=$(mktemp -d)
 pid=

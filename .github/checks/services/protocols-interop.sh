@@ -9,7 +9,7 @@ if (( $# > 1 )) || [[ $# == 1 && $1 != multiplex ]]; then
 fi
 export GOWORK=off GOTOOLCHAIN=local GORACE=atexit_sleep_ms=0
 unset M5_MULTIPLEX_ADDR M3_INJECT HF_AUDIT_JOBS
-home=${HYPERF_PHP_HOME:?provide the isolated runtime from archive/m2/verify/php-runtime/setup.sh}
+home=${HYPERF_PHP_HOME:?provide the isolated runtime from php/runtime/setup.sh}
 if [[ $home != /* || ! -x "$home/bin/php" || ! -f "$home/root/vendor/autoload.php" ]]; then
     echo 'expected an absolute HYPERF_PHP_HOME with bin/php and root/vendor/autoload.php' >&2
     exit 1

@@ -1,5 +1,0 @@
-[
- {"case":"success","method":"POST","path":"/message","body":"{\"message\":\"hello\"}","status":200,"content_type":"application/json; charset=utf-8","raw":"{\"id\":1,\"appid\":1,\"message\":\"hello\",\"title\":\"test\",\"priority\":0,\"date\":\"2020-01-01T00:00:00Z\"}"},
- {"case":"invalid","method":"POST","path":"/message","body":"{}","status":400,"content_type":"application/json; charset=utf-8","raw":"{\"error\":\"Bad Request\",\"errorCode\":400,\"errorDescription\":\"Field 'message' is required\"}"},
- {"case":"failed","method":"POST","path":"/message","body":"{\"message\":\"http-fail\"}","status":500,"content_type":"application/json; charset=utf-8","raw":"{\"error\":\"Internal Server Error\",\"errorCode\":500,\"errorDescription\":\"temporary write failure\"}"}
-]

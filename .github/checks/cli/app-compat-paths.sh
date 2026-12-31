@@ -4,7 +4,7 @@
 set -euo pipefail
 base=${1:-}
 if [[ $base =~ ^[0-9a-f]{40}$ ]] && git cat-file -e "$base^{commit}" 2>/dev/null &&
-    git diff --no-renames --quiet "$base" HEAD -- . ':!archive/' ':!labs/' \
+    git diff --no-renames --quiet "$base" HEAD -- . ':!labs/' \
         ':!.github/checks/history/' ':!README.md' ':!CHANGELOG.md' ':!AGENTS.md'; then
     echo false
 else

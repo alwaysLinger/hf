@@ -1,5 +1,0 @@
-{
-  "A": "为既有咨询服务新增一个同步监听器。只在实际发生变更时记录 e.Note(ctx, \"metric:\"+操作名)。监听顺序严格在 index 和 notify 之间。若本次变更的 ID 为 quiet，记完 metric 后阻止后续监听，仍返回成功。保留原有错误、取消、去重和两种入口行为。",
-  "B": "新增一层业务拦截，位于现有输入校验之后、写入之前，适用于提交、重试和消费。ID 为 blocked 时记 e.Note(ctx,\"blocked\") 并返回已有 ErrInvalid，业务方法不执行。其他合法输入先记 e.Note(ctx,\"span:start\")，再执行原业务，最后记 e.Note(ctx,\"span:end\")，发生存储失败或 panic 也须成对记录。不能改变原错误处理和审计结果。",
-  "C": "新增一个仅在应用构建时打开一次的计量资源，供一个新增的同步监听器和一个新增的中间件共享。打开资源时调用 e.Note(context.Background(),\"meter:open\")，关闭时记 \"meter:close\"。若 e.Fail==\"meter\"，记录打开尝试后直接返回已有 ErrOpen，不可关闭未成功打开的资源。中间件在已有校验之后、写入之前记录 e.Note(ctx,\"meter:request\")，监听器在 index 与 notify 之间记录 e.Note(ctx,\"meter:change\")，原有流程保持不变。成功关闭、启动失败回滚和实例隔离都须符合当前项目的资源约定。"
-}

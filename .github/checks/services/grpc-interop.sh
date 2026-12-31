@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Use the Hyperf runtime installed by archive/m2/verify/php-runtime/setup.sh. Do not mutate its vendor tree.
+# Use the Hyperf runtime installed by php/runtime/setup.sh. Do not mutate its vendor tree.
 set -euo pipefail
 umask 077
 : "${HYPERF_PHP_HOME:?set the absolute Hyperf PHP runtime path}"

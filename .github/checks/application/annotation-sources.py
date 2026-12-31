@@ -46,7 +46,7 @@ def files(root):
 def run(opts, work):
     home = Path(os.environ['HYPERF_PHP_HOME'])
     php = home / 'bin/php'
-    lock = ROOT / 'archive/m2/verify/php-runtime/composer.lock'
+    lock = ROOT / 'php/runtime/composer.lock'
     require(sha256(lock.read_bytes()).hexdigest() == '32f953eb50398ba16673a5846527442f906805b4dd7aa705a14d2a39e1785947'
             and lock.read_bytes() == (home / 'root/composer.lock').read_bytes(), 'unreviewed PHP lock')
     roots = {}

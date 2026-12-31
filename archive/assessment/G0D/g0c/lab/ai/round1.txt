@@ -1,1 +1,0 @@
-给现有房源咨询服务增加撤回功能。动作名 withdraw，HTTP 和命令入口都必须可用，保留全部已有入口。在 rules.go 写可复用的业务规则。仅当状态为 active 才可撤回，否则优先返回 domain.ErrConflict。原因去掉首尾空白后需 2～30 个 Unicode 码点（含边界），否则返回 domain.ErrInvalid。成功返回状态 withdrawn。不要改基础设施、公共类型或原有协议。

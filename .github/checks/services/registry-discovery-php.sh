@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Compare selection ordering against the pinned Hyperf load balancers.
 set -euo pipefail
-: "${HYPERF_PHP_HOME:?provide the PHP runtime from the M2 setup}"
+: "${HYPERF_PHP_HOME:?provide the PHP runtime from php/runtime/setup.sh}"
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 curl -fsSL --retry 2 --max-time 30 --proto '=https' \

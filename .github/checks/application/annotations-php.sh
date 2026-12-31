@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# A prepared archive/m2/verify/php-runtime and a warm Go cache are required.
+# A prepared php/runtime and a warm Go cache are required.
 set -euo pipefail
 cd -P "$(dirname "$0")/../../.."
 home=${HYPERF_PHP_HOME:?set to the absolute PHP reference directory}
@@ -8,8 +8,8 @@ unset PROBE_NO_PROVIDERS
 fixture=$PWD/internal/acceptance/testdata/annotations/php
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
-cmp archive/m2/verify/php-runtime/composer.lock "$home/root/composer.lock"
-cmp archive/m2/verify/php-runtime/composer.json "$home/root/composer.json"
+cmp php/runtime/composer.lock "$home/root/composer.lock"
+cmp php/runtime/composer.json "$home/root/composer.json"
 (cd "$home" && echo '5843010f4ca834ec5c1199319a3a8ad068be8ae77a18d930cf4d8fa625585a33  hyperf.tar.gz' | sha256sum -c -)
 tar xzf "$home/hyperf.tar.gz" -C "$work" hyperf-3.2.9/src
 diff -qr "$work/hyperf-3.2.9/src" "$home/hyperf/src"

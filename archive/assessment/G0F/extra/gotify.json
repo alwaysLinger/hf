@@ -1,4 +1,0 @@
-[
-  {"case":"invalid","key":"errorDescription","mode":"nonblank"},
-  {"case":"failed","key":"errorDescription","mode":"nonblank"}
-]

@@ -18,7 +18,7 @@ permissions:
   contents: read
 
 env:
-  HF_DOCS_SHA: 8a19e30809ffe90f5fd0e4b8c2da8ef1b7a870eb
+  HF_DOCS_SHA: 3ce0cfb44a47477fc054666f028165e82df69b98
 
 concurrency:
   # A later docs-only push must not replace a pending code run for main.
@@ -177,7 +177,7 @@ jobs:
           # Replay the pinned upstream audit when its inputs or probes change.
           if ! git diff --quiet "$BASE_SHA" HEAD -- '.github/checks/application/*annot*' \
               .github/checks/application/swagger-defaults.php internal/acceptance/testdata/{annotations,guide,components} \
-              archive/m2/verify/php-runtime; then
+              php/runtime; then
             echo "annotations=true" >> "$GITHUB_OUTPUT"
           fi
       - name: Check root documentation
@@ -337,7 +337,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && (inputs.suite == 'data' || inputs.suite == 'all')
         run: |
           export HYPERF_PHP_HOME="$RUNNER_TEMP/hf-m8"
-          bash archive/m2/verify/php-runtime/setup.sh
+          bash php/runtime/setup.sh
           bash .github/checks/application/foundation-check.sh php
           bash .github/checks/data/orm-check.sh php
           bash .github/checks/data/migrations-check.sh php
@@ -354,7 +354,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && (inputs.suite == 'data' || inputs.suite == 'all')
         run: |
           export HYPERF_PHP_HOME="$RUNNER_TEMP/hf-m5"
-          bash archive/m2/verify/php-runtime/setup.sh
+          bash php/runtime/setup.sh
           bash .github/checks/services/protocols-interop.sh
           bash .github/checks/services/grpc-interop.sh
           bash .github/checks/services/registry-discovery-php.sh
@@ -364,7 +364,7 @@ jobs:
           M6_CONNECTION_REDIS: '127.0.0.1:16379'
         run: |
           export HYPERF_PHP_HOME="$RUNNER_TEMP/hf-m6"
-          bash archive/m2/verify/php-runtime/setup.sh
+          bash php/runtime/setup.sh
           bash .github/checks/data/storage-connections.sh
           GOWORK=off go test -race -count=1 -v ./view -run '^TestHyperfPresentation$'
 
@@ -466,7 +466,7 @@ jobs:
         run: |
           export HYPERF_PHP_HOME="$RUNNER_TEMP/hf-registry"
           export PATH="$JAVA_HOME_21_X64/bin:$PATH"
-          bash archive/m2/verify/php-runtime/setup.sh
+          bash php/runtime/setup.sh
           make ${{ matrix.target }}-interop
 
   multiplex-interop:
@@ -489,7 +489,7 @@ jobs:
       - name: Run the PHP client and server against Go with the race detector
         run: |
           export HYPERF_PHP_HOME="$RUNNER_TEMP/hf-multiplex"
-          bash archive/m2/verify/php-runtime/setup.sh
+          bash php/runtime/setup.sh
           make multiplex-interop
       - name: Check sequential TCP drain, typed RPC failover and the PHP retry budget
         run: HYPERF_PHP_HOME="$RUNNER_TEMP/hf-multiplex" bash .github/checks/services/services-check.sh php
@@ -520,7 +520,7 @@ jobs:
       - name: Check pinned sources, PHP controls and both Go build paths
         run: |
           export HYPERF_PHP_HOME="$RUNNER_TEMP/hf-annotations"
-          bash archive/m2/verify/php-runtime/setup.sh
+          bash php/runtime/setup.sh
           GOWORK=off GOTOOLCHAIN=local go mod download
           make annotations
       - name: Check cache fills, reliable delivery and scheduled slots
@@ -555,7 +555,7 @@ jobs:
       - name: Compare pinned sources, DI, AOP, ORM, validation, collection and IDs
         run: |
           export HYPERF_PHP_HOME="$RUNNER_TEMP/hf-m19"
-          bash archive/m2/verify/php-runtime/setup.sh
+          bash php/runtime/setup.sh
           python3 .github/checks/skills/check-components.py --upstream "$HYPERF_PHP_HOME/hyperf"
           bash .github/checks/application/extensions-php.sh
           bash .github/checks/application/parity-php.sh
@@ -574,7 +574,7 @@ jobs:
       - name: Build pinned PHP runtime and verify the extension contract
         run: |
           export HYPERF_PHP_HOME="$RUNNER_TEMP/hf-m15"
-          bash archive/m2/verify/php-runtime/setup.sh
+          bash php/runtime/setup.sh
           bash .github/checks/application/extensions-php.sh
 
   config-centers:
@@ -821,7 +821,7 @@ jobs:
           git diff --check "$base" HEAD
           mkdir "$RUNNER_TEMP/pre-governance"
           git archive "$base" | tar -x -C "$RUNNER_TEMP/pre-governance"
-          git diff --name-only --diff-filter=ACMR -z "$base" HEAD -- '*.go' ':!archive/' | xargs -0 -r gofmt -d | tee "$RUNNER_TEMP/format.diff"
+          git diff --name-only --diff-filter=ACMR -z "$base" HEAD -- '*.go' | xargs -0 -r gofmt -d | tee "$RUNNER_TEMP/format.diff"
       - run: bash .github/checks/services/governance.sh core
       - run: bash .github/checks/services/governance.sh live
       - name: Compare public declarations and type contracts after package moves
@@ -858,7 +858,7 @@ jobs:
           git diff --check "$base" HEAD
           mkdir "$RUNNER_TEMP/pre-queue"
           git archive "$base" | tar -x -C "$RUNNER_TEMP/pre-queue"
-          git diff --name-only --diff-filter=ACMR -z "$base" HEAD -- '*.go' ':!archive/' | xargs -0 -r gofmt -d | tee "$RUNNER_TEMP/format.diff"
+          git diff --name-only --diff-filter=ACMR -z "$base" HEAD -- '*.go' | xargs -0 -r gofmt -d | tee "$RUNNER_TEMP/format.diff"
       - run: bash .github/checks/messaging/reliable-queue.sh core
       - run: bash .github/checks/messaging/reliable-queue.sh live
       - name: Compare public declarations and type contracts after package moves
@@ -895,7 +895,7 @@ jobs:
           git diff --check "$base" HEAD
           mkdir "$RUNNER_TEMP/pre-brokers"
           git archive "$base" | tar -x -C "$RUNNER_TEMP/pre-brokers"
-          git diff --name-only --diff-filter=ACMR -z "$base" HEAD -- '*.go' ':!archive/' | xargs -0 -r gofmt -d | tee "$RUNNER_TEMP/format.diff"
+          git diff --name-only --diff-filter=ACMR -z "$base" HEAD -- '*.go' | xargs -0 -r gofmt -d | tee "$RUNNER_TEMP/format.diff"
       - run: bash .github/checks/messaging/brokers.sh core
       - run: bash .github/checks/messaging/brokers.sh live
       - name: Compare public declarations and type contracts after package moves
@@ -932,7 +932,7 @@ jobs:
           git diff --check "$base" HEAD
           mkdir "$RUNNER_TEMP/pre-observe"
           git archive "$base" | tar -x -C "$RUNNER_TEMP/pre-observe"
-          git diff --name-only --diff-filter=ACMR -z "$base" HEAD -- '*.go' ':!archive/' | xargs -0 -r gofmt -d | tee "$RUNNER_TEMP/format.diff"
+          git diff --name-only --diff-filter=ACMR -z "$base" HEAD -- '*.go' | xargs -0 -r gofmt -d | tee "$RUNNER_TEMP/format.diff"
       - run: bash .github/checks/services/telemetry.sh core
       - run: bash .github/checks/services/telemetry.sh live
       - name: Compare public declarations and type contracts after package moves
@@ -972,7 +972,7 @@ jobs:
           git diff --check "$base" HEAD
           mkdir "$RUNNER_TEMP/pre-sentry"
           git archive "$base" | tar -x -C "$RUNNER_TEMP/pre-sentry"
-          git diff --name-only --diff-filter=ACMR -z "$base" HEAD -- '*.go' ':!archive/' | xargs -0 -r gofmt -d | tee "$RUNNER_TEMP/format.diff"
+          git diff --name-only --diff-filter=ACMR -z "$base" HEAD -- '*.go' | xargs -0 -r gofmt -d | tee "$RUNNER_TEMP/format.diff"
       - run: bash .github/checks/services/sentry.sh core
       - run: bash .github/checks/services/sentry.sh live
       - name: Compare public declarations and type contracts after package moves
@@ -1012,7 +1012,7 @@ jobs:
           git diff --check "$base" HEAD
           mkdir "$RUNNER_TEMP/pre-components"
           git archive "$base" | tar -x -C "$RUNNER_TEMP/pre-components"
-          git diff --name-only --diff-filter=ACMR -z "$base" HEAD -- '*.go' ':!archive/' | xargs -0 -r gofmt -d | tee "$RUNNER_TEMP/format.diff"
+          git diff --name-only --diff-filter=ACMR -z "$base" HEAD -- '*.go' | xargs -0 -r gofmt -d | tee "$RUNNER_TEMP/format.diff"
       - run: bash .github/checks/application/wiring.sh core
       - run: bash .github/checks/application/wiring.sh live
       - name: Compare public declarations and type contracts after package moves
@@ -1049,7 +1049,7 @@ jobs:
           git diff --check "$base" HEAD
           mkdir "$RUNNER_TEMP/pre-publish"
           git archive "$base" | tar -x -C "$RUNNER_TEMP/pre-publish"
-          git diff --name-only --diff-filter=ACMR -z "$base" HEAD -- '*.go' ':!archive/' | xargs -0 -r gofmt -d | tee "$RUNNER_TEMP/format.diff"
+          git diff --name-only --diff-filter=ACMR -z "$base" HEAD -- '*.go' | xargs -0 -r gofmt -d | tee "$RUNNER_TEMP/format.diff"
       - run: bash .github/checks/application/components.sh core
       - run: bash .github/checks/application/components.sh live
       - name: Compare public declarations and type contracts after package moves
@@ -1330,7 +1330,7 @@ jobs:
         if: matrix.go == '1.27.0'
         run: |
           export HYPERF_PHP_HOME="$RUNNER_TEMP/hf-m49"
-          bash archive/m2/verify/php-runtime/setup.sh
+          bash php/runtime/setup.sh
           python3 .github/checks/skills/check-components.py --upstream "$HYPERF_PHP_HOME/hyperf"
           bash .github/checks/core/support.sh php
       - name: Recheck in-flight GTID sessions on promotion

@@ -1,5 +1,0 @@
-[{
-  "case":"one-order","method":"GET","path":"/orders/41","body":"",
-  "status":200,"content_type":"application/json",
-  "raw":"{\"order\":{\"items\":[{\"price\":\"19.95\"}]}}"
-}]

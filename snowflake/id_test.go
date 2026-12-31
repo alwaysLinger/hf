@@ -17,7 +17,7 @@ import (
 func TestM19Snowflake(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
-	const base = "../archive/m3/idcheck/"
+	const base = "testdata/"
 	var cases []struct {
 		Name string
 		Meta

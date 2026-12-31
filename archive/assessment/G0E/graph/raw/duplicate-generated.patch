@@ -1,9 +1,0 @@
---- old/resources.go
-+++ new/resources.go
-@@ -38,3 +38,6 @@
- 	submit := chain(s.action("submit"), m)
- 	return &App{Submit: submit, Retry: chain(s.action("retry"), m), Consume: submit}
- }
-+
-+//hf:provide
-+func OtherStore(j *Journal) (*Store, func(), error) { return OpenStore(j) }

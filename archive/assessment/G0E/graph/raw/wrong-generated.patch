@@ -1,9 +1,0 @@
---- old/policies.go
-+++ new/policies.go
-@@ -64,5 +64,5 @@
- 
- //hf:listener 30
- func Notify(e *Env) Listener {
--	return func(c context.Context, v Result) (bool, error) { e.Note(c, "notify:"+v.Operation); return false, nil }
-+	return func(c context.Context, v Result) (bool, error) { e.Note(c, "index:"+v.Operation); return false, nil }
- }

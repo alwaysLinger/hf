@@ -1,1 +1,0 @@
-实现 func Fanout(listeners ...core.Observer) core.Observer。构造时固定列表，跳过 nil 接口，两种回调都按输入顺序同步执行，列表中相同对象出现两次就调用两次。原样传递 context、数据和错误。空列表可用，调用方之后修改原切片不应影响实例。

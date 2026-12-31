@@ -1,9 +1,0 @@
---- old/resources.go
-+++ new/resources.go
-@@ -31,5 +31,5 @@
- 
- func Endpoints(s *Service, m []Middleware) *App {
- 	submit := chain(s.action("submit"), m)
--	return &App{Submit: submit, Retry: chain(s.action("retry"), m), Consume: submit}
-+	return &App{Submit: submit, Retry: chain(s.action("retry"), m), Consume: chain(s.action("retry"), m)}
- }

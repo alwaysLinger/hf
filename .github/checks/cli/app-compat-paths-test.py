@@ -29,13 +29,14 @@ with tempfile.TemporaryDirectory() as tmp:
     base = commit("start")
     expect("0" * 40, "true")
     expect("f" * 40, "true")
-    for name in ("README.md", "labs/db/test.go", "archive/reference.go", ".github/checks/history/replay-history.py"):
+    for name in ("README.md", "labs/db/test.go", ".github/checks/history/replay-history.py"):
         path = root / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("revised guide")
     docs = commit("documentation")
     expect(base, "false")
-    for name in ("cmd/hf/request.go.tmpl", "web/optional.go", "hftest/fake/publisher.go",
+    for name in ("archive/reference.go", "php/runtime/setup.sh", "snowflake/testdata/cases.json",
+                 "cmd/hf/request.go.tmpl", "web/optional.go", "hftest/fake/publisher.go",
                  "templates/go.mod.tmpl", "scaffold/AGENTS.md.tmpl", "runtime.mod",
                  ".github/checks/cli/check-app-compat.sh", ".github/workflows/ci.yml"):
         path = root / name

@@ -1,6 +1,0 @@
-实现 func Fanout(listeners ...core.Observer) core.Observer。构造时固定列表，跳过 nil 接口，两种回调都按输入顺序同步执行，列表中相同对象出现两次就调用两次。原样传递 context、数据和错误。空列表可用，调用方之后修改原切片不应影响实例。
-
-项目约定（只规定实现组织）
-- HTTP 用已有的 post 辅助函数统一注册。构造函数只装配一次 core.NewService，消息入口直接传方法值。
-- 存储装饰器复用已有的 StoreFunc 函数类型，不新增持有请求状态的对象。
-- 组合监听器用已有的 ObserverFuncs，回调变量使用局部闭包。不要另建实现相同接口的结构体。
