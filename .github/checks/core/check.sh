@@ -46,6 +46,11 @@ if [[ $suite == all || $suite == static ]]; then
     python3 .github/checks/cli/cli6-test.py
     python3 .github/checks/cli/app-compat-paths-test.py
     for script in .github/checks/*/*.sh labs/run.sh labs/*/*.sh; do bash -n "$script"; done
+    python3 - <<'PYTHON'
+from pathlib import Path
+for script in Path(".github/checks").glob("*/*.py"):
+    compile(script.read_bytes(), str(script), "exec")
+PYTHON
   )
 fi
 if [[ $suite == all || $suite == workspace ]];then

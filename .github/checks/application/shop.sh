@@ -8,7 +8,8 @@ work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 export GOWORK=off GOTOOLCHAIN=local GOPROXY=off GONOPROXY=none GORACE=atexit_sleep_ms=0
 unset HF_RPC_NODES HF_RPC_ETCD HF_RPC_CONSUL HF_RPC_NACOS HF_PORTAL_TENANT HF_AUDIT_JOBS M3_INJECT
-unset HF_HTTP_ADDR HF_HTTP_MAX_JSON_BYTES HF_SHUTDOWN_GRACE
+unset HF_ENV HF_CONFIG_DIR HF_HTTP_ADDR HF_HTTP_MAX_JSON_BYTES HF_SHUTDOWN_GRACE
+for name in ${!HF_CFG__@}; do unset "$name"; done
 case "${1:-core}" in
     core) live=false ;;
     live)
@@ -20,6 +21,12 @@ case "${1:-core}" in
     *) echo "usage: bash .github/checks/application/shop.sh [core|live]" >&2; exit 2 ;;
 esac
 go build -mod=readonly -o "$work/hf" ./cmd/hf
+
+reject_binding() {
+    if ../hf generate . >failure 2>&1; then echo "expected $1" >&2; exit 1; fi
+    cat failure
+    for message in "$@"; do grep -qF "$message" failure; done
+}
 
 for mode in products checkout both; do
     echo "Shop assembly: $mode"
@@ -34,16 +41,12 @@ for mode in products checkout both; do
         fi
     done
     if [[ $mode == products ]]; then
-        if ../hf generate . >failure 2>&1; then echo 'expected missing provider' >&2; exit 1; fi
-        grep -E 'modules/products/products.go:[0-9]+: missing binding for \*database/sql.DB' failure
+        reject_binding 'missing binding for *database/sql.DB' 'modules/products/products.go:'
     fi
     cp -R "$root/modules/shopresources" modules/
     if [[ $mode == products ]]; then
         cp -R modules/shopresources modules/duplicate
-        if ../hf generate . >failure 2>&1; then echo 'expected duplicate binding' >&2; exit 1; fi
-        grep -F 'duplicate binding *database/sql.DB' failure
-        grep -qF 'modules/shopresources.Database' failure
-        grep -qF 'modules/duplicate.Database' failure
+        reject_binding 'duplicate binding *database/sql.DB' 'modules/shopresources.Database' 'modules/duplicate.Database'
         rm -r modules/duplicate
     fi
     ../hf generate .
@@ -90,7 +93,9 @@ done
 mkdir orderstore
 cp "$checks/testdata/shop/orderstore.go" orderstore/
 cp "$checks/testdata/shop/lifetime_test.go" wired/
-sed -i 's|github.com/hyperf/hf/interop/orderstore|example.org/shop/orderstore|' modules/shopresources/resources.go
+providers=modules/shopresources/resources.go
+sed 's|github.com/hyperf/hf/interop/orderstore|example.org/shop/orderstore|' "$root/$providers" > "$providers"
+grep -qF '"example.org/shop/orderstore"' "$providers"
 ../hf check .
 go test -race -mod=readonly -count=1 -v ./wired | tee lifetime.log
 for path in failure cancel close; do grep -q -- "--- PASS: TestShopLifetime/$path (" lifetime.log; done

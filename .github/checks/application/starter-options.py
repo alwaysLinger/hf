@@ -22,10 +22,10 @@ env.update(GOWORK="off", GOTOOLCHAIN="local", GOFLAGS="", GONOPROXY="none", GOVC
 
 def run(path, *args, **overrides):
     try:
-        return subprocess.check_output(args, cwd=path, env=dict(env, **overrides), text=True)
+        return subprocess.check_output(args, cwd=path, env=dict(env, **overrides), text=True).strip()
     except subprocess.CalledProcessError as exc:
         print(exc.output, file=sys.stderr)
-        raise.strip()
+        raise
 
 
 def check_local(path):
