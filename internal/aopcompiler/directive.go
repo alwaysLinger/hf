@@ -5,11 +5,12 @@ import (
 	"fmt"
 	"go/ast"
 	"go/parser"
+	"go/scanner"
 	"go/token"
 	"go/types"
 	"strings"
-	"text/scanner"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/hyperf/hf/internal/aopcomments"
 )
@@ -50,6 +51,9 @@ func (u *unit) directiveType(file *source, name string) (types.Type, error) {
 		pkg, member = nil, field
 		for _, spec := range file.syntax.Imports {
 			imp := u.info.PkgNameOf(spec)
+			if imp == nil {
+				continue
+			}
 			local := imp.Name()
 			if local == "_" {
 				local = imp.Imported().Name()
@@ -57,7 +61,7 @@ func (u *unit) directiveType(file *source, name string) (types.Type, error) {
 			if local != qualifier {
 				continue
 			}
-			if pkg != nil {
+			if pkg != nil && pkg != imp.Imported() {
 				return nil, fmt.Errorf("ambiguous import %q; use an explicit alias with aop.WithAnnotation", qualifier)
 			}
 			pkg = imp.Imported()
@@ -85,42 +89,59 @@ func (u *unit) directiveFields(typ types.Type, args string) (string, error) {
 	if args == "" {
 		return "", nil
 	}
-	var s scanner.Scanner
-	s.Init(strings.NewReader(args))
-	s.Mode &^= scanner.SkipComments
+	fset := token.NewFileSet()
+	srcFile := fset.AddFile("", fset.Base(), len(args))
 	var lexErr string
-	s.Error = func(_ *scanner.Scanner, msg string) { lexErr = msg }
+	var s scanner.Scanner
+	s.Init(srcFile, []byte(args), func(_ token.Position, msg string) {
+		if lexErr == "" {
+			lexErr = msg
+		}
+	}, scanner.ScanComments)
 	var fields []string
-	for tok := s.Scan(); tok != scanner.EOF; tok = s.Scan() {
-		key := s.TokenText()
-		if tok != scanner.Ident || !token.IsExported(key) || s.Scan() != '=' {
+	for {
+		pos, tok, key := s.Scan()
+		if tok == token.SEMICOLON && key == "\n" {
+			pos, tok, key = s.Scan()
+		}
+		if tok == token.EOF {
+			break
+		}
+		_, eq, _ := s.Scan()
+		if tok != token.IDENT || !token.IsExported(key) || eq != token.ASSIGN {
 			return "", fmt.Errorf("expected exported Field=literal, got %q", key)
 		}
 		if _, path, _ := types.LookupFieldOrMethod(typ, false, u.pkg, key); len(path) != 1 {
 			return "", fmt.Errorf("expected a direct field %s on %s", key, typ)
 		}
 		var sign string
-		tok = s.Scan()
-		if tok == '+' || tok == '-' {
-			sign = s.TokenText()
-			tok = s.Scan()
+		pos, tok, value := s.Scan()
+		if tok == token.ADD || tok == token.SUB {
+			sign = tok.String()
+			pos, tok, value = s.Scan()
 		}
-		value := s.TokenText()
 		switch {
-		case tok == scanner.Int || tok == scanner.Float:
-		case sign == "" && (tok == scanner.String || tok == scanner.RawString):
-		case sign == "" && (value == "true" || value == "false"):
+		case tok == token.INT || tok == token.FLOAT:
+		case sign == "" && (tok == token.CHAR || tok == token.STRING):
+		case sign == "" && tok == token.IDENT && (value == "true" || value == "false"):
 			if err := u.checkPredeclared(value); err != nil {
 				return "", err
 			}
 		default:
+			if lexErr != "" {
+				return "", fmt.Errorf("invalid literal for %s: %s", key, lexErr)
+			}
 			return "", fmt.Errorf("expected a Go literal for %s", key)
 		}
 		if lexErr != "" {
 			return "", fmt.Errorf("invalid literal for %s: %s", key, lexErr)
 		}
-		if r := s.Peek(); r != scanner.EOF && !unicode.IsSpace(r) {
-			return "", fmt.Errorf("expected whitespace after %s literal", key)
+		end := srcFile.Offset(pos) + len(value)
+		if end < len(args) {
+			r, _ := utf8.DecodeRuneInString(args[end:])
+			if !unicode.IsSpace(r) {
+				return "", fmt.Errorf("expected whitespace after %s literal", key)
+			}
 		}
 		fields = append(fields, key+": "+sign+value)
 	}

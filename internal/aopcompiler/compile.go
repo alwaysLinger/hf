@@ -17,6 +17,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/hyperf/hf/internal/aopcomments"
@@ -132,6 +133,9 @@ func compilePackage(path, root string, args []string, compile func([]string) err
 			if err != nil {
 				return err
 			}
+			if local && hasForeignVirtualGoMod(root, dir, overlay) {
+				local = false
+			}
 			u.dependency = !local
 			u.binding = files[i].path
 			break
@@ -157,14 +161,11 @@ func compilePackage(path, root string, args []string, compile func([]string) err
 		}
 	}
 	// An exported aspect can use an alias to Point without directly
-	// importing aop. In this case a source stamp is enough.
-	for _, f := range files {
-		if !mayExportPoint(f.data) {
-			continue
-		}
-		tree, err := parser.ParseFile(token.NewFileSet(), f.path, f.data, parser.PackageClauseOnly)
+	// importing aop, or re-export an aspect from a stamped dependency.
+	if needsFastStamp(files, args) {
+		tree, err := parser.ParseFile(token.NewFileSet(), files[0].path, files[0].data, parser.PackageClauseOnly)
 		if err != nil {
-			return err
+			return compile(args)
 		}
 		return compileExtra("hf_point_inputs.go", pointStamp(tree.Name.Name, files, compilerFlag(args, "-buildid")), args, compile)
 	}
@@ -195,7 +196,11 @@ func (u *unit) compile(path string, args []string, compile func([]string) error,
 		return err
 	}
 	targets = wovenTargets(targets)
-	stamp := u.pointStamp(compilerFlag(args, "-buildid"))
+	buildID := compilerFlag(args, "-buildid")
+	stamp := u.pointStamp(buildID)
+	if stamp == nil && slices.ContainsFunc(u.pkg.Scope().Names(), token.IsExported) && importsStampedArchive(args) {
+		stamp = pointStamp(u.pkg.Name(), u.files, buildID)
+	}
 	emit := len(targets) > 0 || len(u.providers) > 0 || len(u.listeners) > 0
 	if !emit && stamp == nil {
 		return compile(args)
@@ -337,10 +342,11 @@ func mayExportPoint(data []byte) bool {
 			return true
 		}
 		// A deferred helper need not have the signature of an aspect.
-		// A named type (including a local or imported alias) can be Point.
+		// A named type (including a local, imported or generic alias) can be Point.
 		if fn.Recv == nil {
 			for _, param := range fn.Type.Params.List {
-				switch typ := ast.Unparen(param.Type).(type) {
+				base, _ := unwrapInstantiation(param.Type)
+				switch typ := base.(type) {
 				case *ast.SelectorExpr:
 					return true
 				case *ast.Ident:
@@ -352,6 +358,156 @@ func mayExportPoint(data []byte) bool {
 		}
 	}
 	return false
+}
+
+func needsFastStamp(files []*source, args []string) bool {
+	if len(files) == 0 {
+		return false
+	}
+	for _, f := range files {
+		if mayExportPoint(f.data) {
+			return true
+		}
+	}
+	return hasExportedDecl(files) && importsStampedArchive(args)
+}
+
+func importsStampedArchive(args []string) bool {
+	cfg := compilerFlag(args, "-importcfg")
+	if cfg == "" {
+		return false
+	}
+	data, err := os.ReadFile(cfg)
+	if err != nil {
+		return false
+	}
+	for line := range strings.Lines(string(data)) {
+		rest, ok := strings.CutPrefix(strings.TrimSpace(line), "packagefile ")
+		if !ok {
+			continue
+		}
+		path, archive, ok := strings.Cut(rest, "=")
+		if !ok || !advicePackage(path) {
+			continue
+		}
+		if bytes.Contains(archiveExportData(archive), []byte("HF_AOP_Stamp_")) {
+			return true
+		}
+	}
+	return false
+}
+
+// Read only the __.PKGDEF export section of a Go archive so _go_.o machine
+// code and string literals are neither read nor matched.
+func archiveExportData(path string) []byte {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil
+	}
+	defer f.Close()
+	const arMagic = "!<arch>\n"
+	var head [len(arMagic) + 60]byte
+	n, err := io.ReadFull(f, head[:])
+	if err != nil {
+		if errors.Is(err, io.ErrUnexpectedEOF) {
+			return head[:n]
+		}
+		return nil
+	}
+	if string(head[:len(arMagic)]) != arMagic {
+		rest, err := io.ReadAll(f)
+		if err != nil {
+			return nil
+		}
+		return append(head[:n], rest...)
+	}
+	hdr := head[len(arMagic):]
+	if strings.TrimSpace(string(hdr[:16])) != "__.PKGDEF" {
+		return nil
+	}
+	size, err := strconv.ParseInt(strings.TrimSpace(string(hdr[48:58])), 10, 64)
+	if err != nil || size <= 0 || size > 64<<20 {
+		return nil
+	}
+	buf := make([]byte, size)
+	if _, err := io.ReadFull(f, buf); err != nil {
+		return nil
+	}
+	return buf
+}
+
+func hasExportedDecl(files []*source) bool {
+	for _, f := range files {
+		file, err := parser.ParseFile(token.NewFileSet(), "", f.data, parser.SkipObjectResolution)
+		if err != nil {
+			return true
+		}
+		for _, d := range file.Decls {
+			switch decl := d.(type) {
+			case *ast.FuncDecl:
+				if decl.Name.IsExported() {
+					return true
+				}
+			case *ast.GenDecl:
+				if decl.Tok != token.TYPE && decl.Tok != token.VAR {
+					continue
+				}
+				for _, s := range decl.Specs {
+					switch spec := s.(type) {
+					case *ast.TypeSpec:
+						if spec.Name.IsExported() {
+							return true
+						}
+					case *ast.ValueSpec:
+						if slices.ContainsFunc(spec.Names, (*ast.Ident).IsExported) {
+							return true
+						}
+					}
+				}
+			}
+		}
+	}
+	return false
+}
+
+// Pre-module GOMODCACHE copies expose a synthetic go.mod only through the
+// overlay. Treat that virtual file as a foreign module boundary when TMPDIR
+// lies inside the application module.
+func hasForeignVirtualGoMod(root, dir string, overlay map[string]string) bool {
+	if resolved, err := filepath.EvalSymlinks(root); err == nil {
+		root = resolved
+	}
+	if resolved, err := filepath.EvalSymlinks(dir); err == nil {
+		dir = resolved
+	}
+	rootMod := filepath.Join(root, "go.mod")
+	virtualMods := make(map[string]bool)
+	for virtual := range overlay {
+		if filepath.Base(virtual) != "go.mod" {
+			continue
+		}
+		modDir := filepath.Dir(virtual)
+		if resolved, err := filepath.EvalSymlinks(modDir); err == nil {
+			modDir = resolved
+		}
+		modPath := filepath.Join(modDir, "go.mod")
+		if modPath != rootMod {
+			virtualMods[modPath] = true
+		}
+	}
+	if len(virtualMods) == 0 {
+		return false
+	}
+	for {
+		if virtualMods[filepath.Join(dir, "go.mod")] {
+			return true
+		}
+		parent := filepath.Dir(dir)
+		if dir == parent || dir == root {
+			return false
+		}
+		dir = parent
+	}
 }
 
 // SkipScopeDir reports directory names excluded from module-ownership checks
@@ -476,6 +632,9 @@ func ownsDirectory(root, path string) (bool, error) {
 	dir, err := filepath.Abs(path)
 	if err != nil {
 		return false, err
+	}
+	if resolved, err := filepath.EvalSymlinks(dir); err == nil {
+		dir = resolved
 	}
 	for {
 		mod, err := os.Stat(filepath.Join(dir, "go.mod"))

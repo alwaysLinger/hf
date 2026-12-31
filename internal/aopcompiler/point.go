@@ -88,7 +88,7 @@ func (b *pointBinder) pointUse(body *ast.BlockStmt, id *ast.Ident, stack []ast.N
 	parent, outer := enclosing(stack)
 	if sel, ok := parent.(*ast.SelectorExpr); ok && ast.Unparen(sel.X) == id {
 		op := sel.Sel.Name
-		if err := b.checkLifetime(stack, directCall(sel, outer), op, inDefer); err != nil {
+		if err := b.checkLifetime(stack, directCall(sel, outer), op, inDefer, subst); err != nil {
 			return nil, err
 		}
 		if b.target != nil && op == "ProceedContext" {
@@ -125,7 +125,7 @@ func (b *pointBinder) pointUse(body *ast.BlockStmt, id *ast.Ident, stack []ast.N
 		}
 		if argIdx == 0 && path == RuntimePath+"/runtime" && obj.Signature().Recv() != nil {
 			op := obj.Name()
-			if err := b.checkLifetime(stack, call, op, inDefer); err != nil {
+			if err := b.checkLifetime(stack, call, op, inDefer, subst); err != nil {
 				return nil, err
 			}
 			if b.target != nil && op == "ProceedContext" {
@@ -145,7 +145,7 @@ func (b *pointBinder) localAlias(body *ast.BlockStmt, id *ast.Ident, parent ast.
 			return nil, false, nil
 		}
 		if exprIndex(stmt.Lhs, id) >= 0 {
-			_, err := b.callContext(stack, nil)
+			_, err := b.callContext(stack, nil, subst)
 			return nil, true, err
 		}
 		idx := exprIndex(stmt.Rhs, id)
@@ -162,7 +162,7 @@ func (b *pointBinder) localAlias(body *ast.BlockStmt, id *ast.Ident, parent ast.
 	default:
 		return nil, false, nil
 	}
-	if _, err := b.callContext(stack, nil); err != nil {
+	if _, err := b.callContext(stack, nil, subst); err != nil {
 		return nil, true, err
 	}
 	target, ok := lhs.(*ast.Ident)
@@ -184,7 +184,7 @@ func (b *pointBinder) localAlias(body *ast.BlockStmt, id *ast.Ident, parent ast.
 }
 
 func (b *pointBinder) accessorUse(call *ast.CallExpr, stack []ast.Node, op string, rawType types.Type, subst substitution, inDefer bool) error {
-	if err := b.checkLifetime(stack, call, op, inDefer); err != nil {
+	if err := b.checkLifetime(stack, call, op, inDefer, subst); err != nil {
 		return err
 	}
 	typ := subst.apply(rawType)
@@ -275,7 +275,7 @@ func (b *pointBinder) accessorUse(call *ast.CallExpr, stack []ast.Node, op strin
 }
 
 func (b *pointBinder) bindCall(body *ast.BlockStmt, call *ast.CallExpr, argIdx int, stack []ast.Node, subst substitution, inDefer bool) (*types.Var, error) {
-	deferred, err := b.callContext(stack, call)
+	deferred, err := b.callContext(stack, call, subst)
 	if err != nil {
 		return nil, err
 	}
@@ -325,9 +325,17 @@ func (b *pointBinder) helperCall(call *ast.CallExpr, argIdx int, subst substitut
 		if helper := b.u.advice[origin]; helper != nil && helper.decl.Body != nil {
 			paramIdx := b.u.paramIndex(call, argIdx)
 			sig := origin.Signature()
+			helperSubst := b.helperSubstitution(fnIdent, fnObj, sig, subst)
+			// The wrapper can expose the handle to another aspect before the
+			// original body runs. Dynamic slots cannot prove its lifetime.
+			if helper.wovenFor(helperSubst) {
+				if deferNow {
+					return fmt.Errorf("cannot defer %s with Point: woven helper", types.ExprString(call.Fun))
+				}
+				return fmt.Errorf("cannot pass Point to woven helper %s", types.ExprString(call.Fun))
+			}
 			if paramIdx >= 0 && paramIdx < sig.Params().Len() && (!sig.Variadic() || paramIdx < sig.Params().Len()-1) {
 				param := sig.Params().At(paramIdx)
-				helperSubst := b.helperSubstitution(fnIdent, fnObj, sig, subst)
 				if named(helperSubst.apply(param.Type()), RuntimePath+"/runtime", "Point") {
 					if param.Name() == "" || param.Name() == "_" {
 						return nil
@@ -459,7 +467,7 @@ func (u *unit) resultIndex(call *ast.CallExpr, op string, count int) (int, bool,
 
 // Follow only the calls that actually use or capture Point. Arguments of
 // go and defer statements are evaluated synchronously at the call site.
-func (b *pointBinder) callContext(stack []ast.Node, call *ast.CallExpr) (inDefer bool, err error) {
+func (b *pointBinder) callContext(stack []ast.Node, call *ast.CallExpr, subst substitution) (inDefer bool, err error) {
 	for i, n := range slices.Backward(stack) {
 		switch x := n.(type) {
 		case *ast.FuncLit:
@@ -468,7 +476,7 @@ func (b *pointBinder) callContext(stack []ast.Node, call *ast.CallExpr) (inDefer
 				continue
 			}
 			parent, _ := enclosing(stack[:i])
-			if c, ok := parent.(*ast.CallExpr); ok && b.u.synchronousCallback(c, x) {
+			if c, ok := parent.(*ast.CallExpr); ok && b.synchronousCallback(c, x, subst) {
 				call = c
 				continue
 			}
@@ -486,11 +494,11 @@ func (b *pointBinder) callContext(stack []ast.Node, call *ast.CallExpr) (inDefer
 	return inDefer, nil
 }
 
-func (b *pointBinder) checkLifetime(stack []ast.Node, call *ast.CallExpr, op string, inDefer bool) error {
+func (b *pointBinder) checkLifetime(stack []ast.Node, call *ast.CallExpr, op string, inDefer bool, subst substitution) error {
 	if call == nil {
 		return fmt.Errorf("Point.%s requires a direct synchronous call", op)
 	}
-	deferred, err := b.callContext(stack, call)
+	deferred, err := b.callContext(stack, call, subst)
 	if err != nil {
 		return err
 	}

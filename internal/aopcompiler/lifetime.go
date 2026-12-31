@@ -20,7 +20,8 @@ func (u *unit) paramIndex(call *ast.CallExpr, arg int) int {
 // A function argument need not run before its caller returns. Only accept a
 // captured Point when the callback is invoked directly in the callee's body,
 // or is the synchronous loader of HF's concrete cache.Store.
-func (u *unit) synchronousCallback(call *ast.CallExpr, lit *ast.FuncLit) bool {
+func (b *pointBinder) synchronousCallback(call *ast.CallExpr, lit *ast.FuncLit, subst substitution) bool {
+	u := b.u
 	index := exprIndex(call.Args, lit)
 	if index < 0 {
 		return false
@@ -31,18 +32,19 @@ func (u *unit) synchronousCallback(call *ast.CallExpr, lit *ast.FuncLit) bool {
 		body = f.Body
 		sig, _ = u.info.TypeOf(f).(*types.Signature)
 	} else {
-		f, ok := u.info.Uses[callee(call.Fun)].(*types.Func)
+		id := callee(call.Fun)
+		f, ok := u.info.Uses[id].(*types.Func)
 		if !ok {
 			return false
 		}
 		index = u.paramIndex(call, index)
 		sig = f.Origin().Signature()
 		if sig.Recv() != nil && f.Name() == "Remember" && index == 3 {
-			if ptr, ok := types.Unalias(sig.Recv().Type()).(*types.Pointer); ok && named(ptr.Elem(), "github.com/hyperf/hf/cache", "Store") {
-				return true
+			if ptr, ok := types.Unalias(sig.Recv().Type()).(*types.Pointer); ok && named(ptr.Elem(), cachePath, "Store") {
+				return u.synchronousCacheLoader()
 			}
 		}
-		if helper := u.advice[f.Origin()]; helper != nil {
+		if helper := u.advice[f.Origin()]; helper != nil && !helper.wovenFor(b.helperSubstitution(id, f, sig, subst)) {
 			body = helper.decl.Body
 		}
 	}
@@ -92,6 +94,33 @@ func (u *unit) synchronousCallback(call *ast.CallExpr, lit *ast.FuncLit) bool {
 	return safe
 }
 
+const cachePath = "github.com/hyperf/hf/cache"
+
+// Remember forwards the loader to fill on a miss. A wrapper around either
+// method can retain the closure, even when the original calls it inline.
+func (u *unit) synchronousCacheLoader() bool {
+	owner := u
+	if u.pkg.Path() != cachePath {
+		if pkg := u.deps.listed[cachePath]; pkg != nil && !pkg.local && !pkg.bound {
+			return true // Dependencies are woven only through explicit bindings.
+		}
+		var err error
+		owner, err = u.helperUnit(cachePath)
+		if err != nil {
+			return false
+		}
+	}
+	for fn, t := range owner.advice {
+		if (fn.Name() != "Remember" && fn.Name() != "fill") || !t.woven() || t.original.Recv() == nil {
+			continue
+		}
+		if ptr, ok := types.Unalias(t.original.Recv().Type()).(*types.Pointer); ok && named(ptr.Elem(), cachePath, "Store") {
+			return false
+		}
+	}
+	return true
+}
+
 // Opaque calls can use full slots while Process runs. Deferred code, however,
 // must be proven read-only. Load the actual helper body for imported functions
 // and check it without inferring slots from another package's type identities.
@@ -101,33 +130,9 @@ func (b *pointBinder) checkDeferredHelper(call *ast.CallExpr, index int, outer s
 	if !ok || fn.Pkg() == nil || fn.Pkg() == b.u.pkg || fn.Signature().Recv() != nil || !advicePackage(fn.Pkg().Path()) {
 		return fmt.Errorf("only proven read-only helpers are allowed")
 	}
-	path := fn.Pkg().Path()
-	deps := b.u.deps
-	owner := deps.source[path]
-	if owner == nil || owner.advice == nil {
-		pkg := deps.listed[path]
-		if pkg == nil {
-			pkgs, err := listImports(deps.dir, deps.flags, path)
-			if err != nil {
-				return err
-			}
-			deps.add(pkgs)
-			pkg = deps.listed[path]
-		}
-		if pkg == nil {
-			return fmt.Errorf("no source for %s", path)
-		}
-		files, err := pkg.sources()
-		if err != nil {
-			return err
-		}
-		owner = &unit{fset: b.u.fset, files: files, dependency: true}
-		if err := owner.check(path, deps); err != nil {
-			return err
-		}
-		if _, err := owner.collect(); err != nil {
-			return err
-		}
+	owner, err := b.u.helperUnit(fn.Pkg().Path())
+	if err != nil {
+		return err
 	}
 	helper := owner.advice[owner.pkg.Scope().Lookup(fn.Name())]
 	if helper == nil || helper.decl.Body == nil || index >= helper.sig.Params().Len() {
@@ -140,6 +145,9 @@ func (b *pointBinder) checkDeferredHelper(call *ast.CallExpr, index int, outer s
 	// The imported signature and the rechecked source can have distinct
 	// type parameters. Bind the caller's arguments to the source parameters.
 	subst := b.helperSubstitution(id, fn, helper.sig, outer)
+	if helper.wovenFor(subst) {
+		return fmt.Errorf("cannot verify helper body")
+	}
 	nested := newPointBinder(owner, nil, &hook{})
 	return nested.bind(helper.decl.Body, param, subst, true)
 }

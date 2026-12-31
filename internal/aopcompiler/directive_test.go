@@ -15,9 +15,14 @@ type Policy struct {
 	Limit Count
 	Rate float32
 	On bool
+	Max int
+	Mode uint32
+	Bits uint8
+	Hex float64
+	Sep rune
 }
 //hyperf:route GET /demo
-//hyperf:annotation Policy Key="one two" Extra=` + "`raw string`" + ` Limit=-100 Rate=+1.5 On=true
+//hyperf:annotation Policy Key="one two" Extra=` + "`raw string`" + ` Limit=-100 Rate=+1.5 On=true Max=1_000 Mode=0o755 Bits=0b1010 Hex=0x1p2 Sep=','
 func run[T any](x T) {}
 `
 	u := &unit{fset: token.NewFileSet(), files: []*source{{path: "sample.go", data: []byte(sourceText)}}}
@@ -42,6 +47,7 @@ func TestDirectiveImports(t *testing.T) {
 		{`import _ "sample/a"`, "policy.Public", ""},
 		{`import renamed "sample/a"; var _ renamed.Public`, "renamed.Public", ""},
 		{`import "sample/a"; var _ policy.Public`, "policy.Public", ""},
+		{`import "sample/a"; import _ "sample/a"; var _ policy.Public`, "policy.Public", ""},
 		{`import _ "sample/a"; import _ "sample/b"`, "policy.Public", "ambiguous"},
 		{`import _ "sample/a"`, "policy.private", "exported"},
 		{`import _ "sample/a"`, "a.Public", "import"},

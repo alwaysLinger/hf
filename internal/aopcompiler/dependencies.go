@@ -18,13 +18,19 @@ type dependencies struct {
 	archives map[string]string
 	listed   map[string]*listedPackage
 	source   map[string]*unit
+	helpers  map[string]*unit
 	flags    []string
 	dir      string
 }
 
 func newDependencies(fset *token.FileSet, archives, aliases map[string]string) *dependencies {
-	return &dependencies{Importer: archiveImporter(fset, archives, aliases), archives: archives,
-		listed: make(map[string]*listedPackage), source: make(map[string]*unit)}
+	return &dependencies{
+		Importer: archiveImporter(fset, archives, aliases),
+		archives: archives,
+		listed:   make(map[string]*listedPackage),
+		source:   make(map[string]*unit),
+		helpers:  make(map[string]*unit),
+	}
 }
 
 func (d *dependencies) Import(path string) (*types.Package, error) {
@@ -59,14 +65,78 @@ func listImports(dir string, flags []string, paths ...string) ([]listedPackage, 
 	if err != nil {
 		return nil, err
 	}
+	seen := make(map[string]bool, len(pkgs))
 	for i := range pkgs {
 		p := &pkgs[i]
 		p.ImportPath, _, _ = strings.Cut(p.ImportPath, " [")
+		seen[p.ImportPath] = true
 		for j, path := range p.Imports {
 			p.Imports[j], _, _ = strings.Cut(path, " [")
 		}
 	}
-	return pkgs, nil
+	// -coverpkg compiles packages outside test's own import graph with the
+	// same [test.test] suffix; fetch any missing requested paths separately.
+	var missing []string
+	for _, path := range paths {
+		if !seen[path] {
+			missing = append(missing, path)
+		}
+	}
+	if len(missing) == 0 {
+		return pkgs, nil
+	}
+	extra, err := listPackages(dir, flags, missing...)
+	if err != nil {
+		return nil, err
+	}
+	return append(extra, pkgs...), nil
+}
+
+// helperUnit caches source analysis separately from the caller's advice graph.
+// Resolving a helper's own imports may rebuild source, so it cannot share that
+// map with the caller. An advice unit already has its listeners expanded.
+func (u *unit) helperUnit(path string) (*unit, error) {
+	d := u.deps
+	source := d.source[path]
+	if source != nil && source.advice != nil {
+		return source, nil
+	}
+	if owner := d.helpers[path]; owner != nil {
+		return owner, nil
+	}
+	deps := *d
+	deps.source = make(map[string]*unit)
+	var owner unit
+	if source != nil {
+		// A package between an aspect and its consumer is already type-checked.
+		owner = *source
+		owner.deps = &deps
+	} else {
+		if d.listed[path] == nil {
+			pkgs, err := listImports(d.dir, d.flags, path)
+			if err != nil {
+				return nil, err
+			}
+			d.add(pkgs)
+		}
+		pkg := d.listed[path]
+		if pkg == nil {
+			return nil, fmt.Errorf("no source for %s", path)
+		}
+		files, err := pkg.sources()
+		if err != nil {
+			return nil, err
+		}
+		owner = unit{fset: u.fset, files: files, dependency: !pkg.local, binding: pkg.bindingFile()}
+		if err := owner.check(path, &deps); err != nil {
+			return nil, err
+		}
+	}
+	if _, err := owner.resolveTargets(); err != nil {
+		return nil, err
+	}
+	d.helpers[path] = &owner
+	return &owner, nil
 }
 
 func (u *unit) loadAdvice(targets []*target) error {

@@ -156,12 +156,15 @@ func TestPointDeferredImportedHelper(t *testing.T) {
 	t.Setenv("GOWORK", "off")
 	t.Setenv("GOFLAGS", "")
 	writeOverlayFile(t, filepath.Join(dir, "ext/ext.go"), `package ext
-import a "github.com/hyperf/hf/aop"
+import ("context"; a "github.com/hyperf/hf/aop")
 func Read(p a.Point){ _ = p.Meta() }
 func ReadTag[T any](p a.Point){ _, _ = a.Annotation[T](p) }
 func WriteTag[T any](p a.Point){ ReadTag[T](p); a.SetValue(p, 1) }
 func Write(p a.Point){ next(p) }
 func next(p a.Point){ _ = p.Proceed() }
+func WovenRead(p a.Point){ _ = p.Meta() }
+func noop(_ context.Context, p a.Point) error { return p.Proceed() }
+var _ = a.Weave(WovenRead, a.WithAspect(a.Func(noop)))
 `)
 	src := strings.Replace(accessSample, `import (`, `import ("sample/ext"; `, 1) + `
 type Tag struct{ Label string }
@@ -172,6 +175,7 @@ func logTag[T any](p a.Point){ defer ext.ReadTag[T](p) }
 		{"invalid", `defer ext.ReadTag[int](p)`, "Annotation requires a named struct"},
 		{"write", `defer ext.Write(p)`, "cannot defer Proceed"},
 		{"genericwrite", `defer ext.WriteTag[Tag](p)`, "cannot defer SetValue"},
+		{"woven", `defer ext.WovenRead(p)`, "cannot verify helper body"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			writeOverlayFile(t, filepath.Join(dir, tc.name, "app.go"), strings.Replace(src, "// access", tc.body, 1))
@@ -185,4 +189,29 @@ func logTag[T any](p a.Point){ defer ext.ReadTag[T](p) }
 			}
 		})
 	}
+}
+
+func TestWovenHelperCannotBypassLifetimeChecks(t *testing.T) {
+	cfg := importConfig(t)
+	badSource(t, cfg, `package sample
+import ("context"; a "github.com/hyperf/hf/aop")
+func ReadMeta(p a.Point) { _ = p.Meta() }
+func Target() {}
+func aspect(_ context.Context, p a.Point) error {
+	defer ReadMeta(p)
+	return p.Proceed()
+}
+var _ = a.Weave(a.Match("*").Exclude("aspect"), a.WithAspect(a.Func(aspect)))
+`, "cannot defer ReadMeta")
+
+	badSource(t, cfg, `package sample
+import ("context"; a "github.com/hyperf/hf/aop")
+func Run(cb func()) { cb() }
+func Target() {}
+func aspect(_ context.Context, p a.Point) error {
+	Run(func() { _ = p.Meta() })
+	return p.Proceed()
+}
+var _ = a.Weave(a.Match("*").Exclude("aspect"), a.WithAspect(a.Func(aspect)))
+`, "synchronous")
 }

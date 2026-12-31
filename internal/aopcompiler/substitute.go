@@ -11,18 +11,34 @@ func (s substitution) apply(typ types.Type) types.Type {
 	if len(s) == 0 {
 		return typ
 	}
+	return typeMapper{params: s}.apply(typ)
+}
+
+type typeMapper struct {
+	params substitution
+	// When reconciling independently checked packages, resolve aliases
+	// before mapping each named origin and instantiating its arguments.
+	origin func(*types.Named) *types.Named
+}
+
+func (s typeMapper) apply(typ types.Type) types.Type {
 	switch t := typ.(type) {
 	case *types.TypeParam:
-		if arg, ok := s[t]; ok {
+		if arg, ok := s.params[t]; ok {
 			return arg
 		}
 	case *types.Named:
-		if t.TypeArgs().Len() > 0 {
-			return s.instantiate(t.Origin(), t.TypeArgs())
+		origin := t.Origin()
+		if s.origin != nil {
+			origin = s.origin(origin)
 		}
+		if t.TypeArgs().Len() > 0 {
+			return s.instantiate(origin, t.TypeArgs())
+		}
+		return origin
 	case *types.Alias:
 		// Local aliases may refer to parameters of the enclosing function.
-		if obj := t.Obj(); obj.Pkg() != nil && obj.Parent() != obj.Pkg().Scope() {
+		if obj := t.Obj(); s.origin != nil || obj.Pkg() != nil && obj.Parent() != obj.Pkg().Scope() {
 			return s.apply(types.Unalias(t))
 		}
 		if t.TypeArgs().Len() > 0 {
@@ -73,7 +89,7 @@ func (s substitution) apply(typ types.Type) types.Type {
 	return typ
 }
 
-func (s substitution) tuple(t *types.Tuple) *types.Tuple {
+func (s typeMapper) tuple(t *types.Tuple) *types.Tuple {
 	var vars []*types.Var
 	for v := range t.Variables() {
 		vars = append(vars, types.NewParam(v.Pos(), v.Pkg(), v.Name(), s.apply(v.Type())))
@@ -82,7 +98,7 @@ func (s substitution) tuple(t *types.Tuple) *types.Tuple {
 }
 
 // The original program has already passed Go's arity and constraint checks.
-func (s substitution) instantiate(origin types.Type, args *types.TypeList) types.Type {
+func (s typeMapper) instantiate(origin types.Type, args *types.TypeList) types.Type {
 	var list []types.Type
 	for arg := range args.Types() {
 		list = append(list, s.apply(arg))

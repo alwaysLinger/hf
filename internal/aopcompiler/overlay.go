@@ -94,18 +94,23 @@ func BindingRoots(dir, work string) ([]string, error) {
 }
 
 func (env goEnv) bindingRoots(work string) []string {
-	var roots []string
+	var roots, resolved []string
+	add := func(file string) {
+		dir := filepath.Dir(file)
+		phys := dir
+		if p, err := filepath.EvalSymlinks(dir); err == nil {
+			phys = p
+		}
+		if !slices.Contains(resolved, phys) {
+			roots = append(roots, dir)
+			resolved = append(resolved, phys)
+		}
+	}
 	if env.GOMOD != "" && env.GOMOD != os.DevNull {
-		roots = append(roots, filepath.Dir(env.GOMOD))
+		add(env.GOMOD)
 	}
 	if env.GOWORK != "" && env.GOWORK != "off" && (len(roots) == 0 || work != "") {
-		dir := filepath.Dir(env.GOWORK)
-		if resolved, err := filepath.EvalSymlinks(dir); err == nil {
-			dir = resolved
-		}
-		if !slices.Contains(roots, dir) {
-			roots = append(roots, dir)
-		}
+		add(env.GOWORK)
 	}
 	return roots
 }
@@ -429,7 +434,7 @@ func (o *Overlay) inject(path, pkg, dir string, files []string) error {
 		return err
 	}
 	o.Replace[bind] = filepath.Join(o.root, ".hf", "aop", filepath.FromSlash(path), "bind.go")
-	if err := o.runtimeFile(filepath.Join(dir, virtualRuntime), pkg); err != nil {
+	if err := o.runtimeFile(filepath.Join(dir, virtualRuntime), pkg, false); err != nil {
 		return err
 	}
 	info, err := os.Stat(dir)
