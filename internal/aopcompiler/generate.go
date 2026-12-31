@@ -45,7 +45,10 @@ func Generate(pattern, query, style, name string, dry bool) (string, error) {
 	if selected == nil {
 		return "", fmt.Errorf("unknown target %s", query)
 	}
-	if !slices.Contains(targetPkg.GoFiles, filepath.Base(selected.file.path)) {
+	// A binding's backing file can share its base name with a local file.
+	if !slices.ContainsFunc(targetPkg.GoFiles, func(name string) bool {
+		return filepath.Join(targetPkg.Dir, name) == selected.file.path
+	}) {
 		return "", fmt.Errorf("cannot determine build constraints for generated input %s", selected.file.path)
 	}
 	if name == "" {
@@ -100,7 +103,7 @@ func Generate(pattern, query, style, name string, dry bool) (string, error) {
 func templatePackage(pkgs []listedPackage, flags []string) (*listedPackage, *unit, error) {
 	var targetPkg *listedPackage
 	for i, p := range pkgs {
-		if p.bound || p.DepOnly || !p.local || runtimePackage(p.ImportPath) {
+		if p.DepOnly || !p.local || runtimePackage(p.ImportPath) {
 			continue
 		}
 		if targetPkg != nil {

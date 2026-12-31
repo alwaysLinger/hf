@@ -50,9 +50,11 @@ func Sync(dir, pattern, mode string, flags []string) error {
 	}
 	var changes []change
 	for _, pkg := range pkgs {
-		if pkg.bound || pkg.DepOnly || !pkg.local {
+		if pkg.DepOnly || !pkg.local {
 			continue
 		}
+		// A local package may also have external rules. Skip only the
+		// overlay files so its real sources reflect the full advice chain.
 		for _, name := range slices.Concat(pkg.GoFiles, pkg.CgoFiles) {
 			path := filepath.Join(pkg.Dir, name)
 			if pkg.overlay[path] != "" {
