@@ -110,7 +110,11 @@ type plan struct {
 }
 
 func inspectPlans(dir string, flags []string, patterns ...string) ([]plan, error) {
-	o, err := NewOverlay(dir, flags, patterns...)
+	return inspectPlansAt(dir, flags, nil, patterns...)
+}
+
+func inspectPlansAt(dir string, flags, roots []string, patterns ...string) ([]plan, error) {
+	o, err := buildOverlay(dir, flags, patterns, false, roots)
 	if err != nil {
 		return nil, err
 	}
@@ -236,10 +240,16 @@ func (p plan) bindingPosition(at token.Pos) (token.Position, error) {
 // Bindings reports the validated advice chain of each target in entry order.
 // Plain metadata tags have no advice. This does not inspect a compiled binary.
 func Bindings(dir string, flags []string, patterns ...string) ([]Binding, error) {
+	return BindingsAt(dir, flags, nil, patterns...)
+}
+
+// BindingsAt lets offline checking retain the selected binding directories
+// while Go package discovery runs with GOWORK=off to avoid writing go.work.sum.
+func BindingsAt(dir string, flags, roots []string, patterns ...string) ([]Binding, error) {
 	if len(patterns) == 0 {
 		patterns = []string{"./..."}
 	}
-	plans, err := inspectPlans(dir, flags, patterns...)
+	plans, err := inspectPlansAt(dir, flags, roots, patterns...)
 	if err != nil {
 		return nil, err
 	}

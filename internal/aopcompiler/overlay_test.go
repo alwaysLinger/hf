@@ -318,5 +318,8 @@ func testVersionedOverlay(t *testing.T, path string, legacy bool) {
 		if got := goCmd("list", "-f", "{{.Dir}}", "example.org/lib"); got != orig {
 			t.Fatalf("changed original module: %s", got)
 		}
+		if err := os.Remove(filepath.Join(tc.root, ".hf/aop/example.org/lib/bind.go")); err != nil {
+			t.Fatal(err)
+		}
 	}
 }

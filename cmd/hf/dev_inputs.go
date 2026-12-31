@@ -26,38 +26,20 @@ func devSource(name string) bool {
 	return false
 }
 
-// Resolve once at startup, including explicit GOWORK=auto. The application
-// may be in src/ with go.mod (and its bindings) one directory above it.
-func devBindingRoot(root string) (string, error) {
-	work := applicationWork()
-	if filepath.IsAbs(work) {
-		return filepath.Dir(work), nil
-	}
-	if work != "off" {
-		data, err := goOutput(root, "env", "GOWORK")
-		if err != nil {
-			return "", err
-		}
-		if work := strings.TrimSpace(string(data)); work != "" {
-			return filepath.Dir(work), nil
-		}
-	}
-	dir, _, err := nearestModule(root)
-	return dir, err
-}
-
 // Poll contents instead of timestamps so atomic saves, removals and same-size
 // edits have the same semantics. Scan only the selected profile tree for JSON.
-func devInputs(root, bindings string) (map[string][32]byte, error) {
+func devInputs(root string, bindings ...string) (map[string][32]byte, error) {
 	out := map[string][32]byte{}
 	// The source walker deliberately skips dot directories. Reuse the
 	// compiler's ordered binding digest, including its symlink checks.
-	h := sha256.New()
-	if err := aopcompiler.HashBindings(h, bindings); err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return nil, err
-	}
-	if sum := [32]byte(h.Sum(nil)); sum != sha256.Sum256(nil) {
-		out[filepath.Join(bindings, ".hf", "aop")] = sum
+	for _, dir := range bindings {
+		h := sha256.New()
+		if err := aopcompiler.HashBindings(h, dir); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return nil, err
+		}
+		if sum := [32]byte(h.Sum(nil)); sum != sha256.Sum256(nil) {
+			out[filepath.Join(dir, ".hf", "aop")] = sum
+		}
 	}
 	dirs, err := projectRuntimeDirs(root)
 	if err != nil {

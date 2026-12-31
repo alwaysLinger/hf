@@ -4,8 +4,11 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
+
+	"github.com/hyperf/hf/internal/aopcompiler"
 )
 
 func TestDevBindingInputs(t *testing.T) {
@@ -21,12 +24,14 @@ func TestDevBindingInputs(t *testing.T) {
 	}
 	writeTestFile(t, module, "go.mod", "module example.org/app\n\ngo 1.26.0\n")
 	writeTestFile(t, workspace, "go.work", "go 1.26.0\nuse ./app\n")
-	for _, tc := range []struct{ work, want string }{
-		{"", module}, {"off", module}, {"auto", workspace}, {filepath.Join(workspace, "go.work"), workspace},
-	} {
-		t.Setenv("GOWORK", tc.work)
-		if got, err := devBindingRoot(root); err != nil || got != tc.want {
-			t.Fatalf("GOWORK=%q: got %s, %v; want %s", tc.work, got, err, tc.want)
+	for _, work := range []string{"", "off", "auto", filepath.Join(workspace, "go.work")} {
+		t.Setenv("GOWORK", work)
+		want := []string{module}
+		if work != "" && work != "off" {
+			want = append(want, workspace)
+		}
+		if got, err := aopcompiler.BindingRoots(root, applicationWork()); err != nil || !slices.Equal(got, want) {
+			t.Fatalf("GOWORK=%q: got %v, %v; want %v", work, got, err, want)
 		}
 	}
 
@@ -34,7 +39,7 @@ func TestDevBindingInputs(t *testing.T) {
 	t.Setenv("PATH", "")
 	scan := func() map[string][32]byte {
 		t.Helper()
-		files, err := devInputs(root, workspace)
+		files, err := devInputs(root, module, workspace)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -50,10 +55,11 @@ func TestDevBindingInputs(t *testing.T) {
 		return filepath.Join(path, "bind.go")
 	}
 	before := scan()
-	write(module, "ignored")
-	if !maps.Equal(before, scan()) {
-		t.Fatal("watched inactive module bindings")
+	write(module, "module")
+	if maps.Equal(before, scan()) {
+		t.Fatal("missed module binding creation")
 	}
+	before = scan()
 	path := write(workspace, "a")
 	first := scan()
 	if maps.Equal(before, first) {
@@ -113,6 +119,15 @@ var _=aop.Require(aop.Weave(Value,aop.WithAspect(aop.Func(override))))
 		t.Fatalf("default run used %q, want module binding", got)
 	}
 	t.Setenv("GOWORK", filepath.Join(dir, "go.work"))
+	for _, args := range [][]string{{"aop", "check", "--strict"}, {"go", "build", "."}, {"build"}, {"test", "."}, {"serve"}} {
+		runCmdFail(t, app, hf, "conflicting .hf/aop bindings", args...)
+	}
+	if err := os.Remove(filepath.Join(app, ".hf/aop/example.org/lib/bind.go")); err != nil {
+		t.Fatal(err)
+	}
+	if got := runCmd(t, app, hf, "aop", "check", "--strict", "--json"); !strings.Contains(got, `"required":true`) {
+		t.Fatalf("missing workspace binding: %s", got)
+	}
 	if got := strings.TrimSpace(runCmd(t, app, hf, "serve")); got != "2" {
 		t.Fatalf("explicit workspace used %q, want workspace binding", got)
 	}

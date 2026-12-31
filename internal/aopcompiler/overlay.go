@@ -63,35 +63,81 @@ func (o *Overlay) BindingRoot() string { return o.root }
 
 type goEnv struct{ GOWORK, GOMOD, GOMODCACHE, GOFLAGS string }
 
-// The active workspace takes precedence over the invoking module.
-func bindingRoot(dir string) (string, goEnv, error) {
+func bindingEnv(dir, work string) (goEnv, error) {
 	var env goEnv
 	cmd := exec.Command("go", "env", "-json", "GOWORK", "GOMOD", "GOMODCACHE", "GOFLAGS")
 	cmd.Dir = dir
+	if work != "" {
+		cmd.Env = append(cmd.Environ(), "GOWORK="+work)
+	}
 	raw, err := cmd.Output()
 	if err != nil {
-		return "", env, err
+		return env, err
 	}
 	if err := json.Unmarshal(raw, &env); err != nil {
-		return "", env, err
+		return env, err
 	}
-	file := env.GOWORK
-	if file == "" || file == "off" {
-		file = env.GOMOD
+	return env, nil
+}
+
+// BindingRoots returns the directories to watch and inspect. An implicit
+// parent workspace must not change the application's binding policy. An
+// explicitly selected workspace may supply bindings for a member module.
+func BindingRoots(dir, work string) ([]string, error) {
+	env, err := bindingEnv(dir, work)
+	if err != nil {
+		return nil, err
 	}
-	if file == "" || file == os.DevNull {
-		return "", env, nil
+	return env.bindingRoots(work), nil
+}
+
+func (env goEnv) bindingRoots(work string) []string {
+	var roots []string
+	if env.GOMOD != "" && env.GOMOD != os.DevNull {
+		roots = append(roots, filepath.Dir(env.GOMOD))
 	}
-	return filepath.Dir(file), env, nil
+	if env.GOWORK != "" && env.GOWORK != "off" && (len(roots) == 0 || work != "") {
+		dir := filepath.Dir(env.GOWORK)
+		if resolved, err := filepath.EvalSymlinks(dir); err == nil {
+			dir = resolved
+		}
+		if !slices.Contains(roots, dir) {
+			roots = append(roots, dir)
+		}
+	}
+	return roots
+}
+
+// One build has one binding tree, including files excluded by build tags.
+// Never silently drop mandatory rules by choosing one tree over another.
+func walkBindingRoots(roots []string, visit func(path, file string) error) (string, error) {
+	var selected string
+	for _, root := range roots {
+		err := walkBindings(root, func(path, file string) error {
+			if selected != "" && selected != root {
+				return fmt.Errorf("aop: conflicting .hf/aop bindings in %s and %s; consolidate the rules or set GOWORK=off", selected, root)
+			}
+			selected = root
+			if visit == nil {
+				return nil
+			}
+			return visit(path, file)
+		})
+		if err != nil {
+			return "", err
+		}
+	}
+	return selected, nil
 }
 
 // ValidateBindingRoot checks the entire binding tree, including inactive paths.
 func ValidateBindingRoot(dir string) error {
-	root, _, err := bindingRoot(dir)
+	roots, err := BindingRoots(dir, os.Getenv("GOWORK"))
 	if err != nil {
 		return err
 	}
-	return walkBindings(root, nil)
+	_, err = walkBindingRoots(roots, nil)
+	return err
 }
 
 // Lstat the two parents individually. WalkDir does not follow symlinks
@@ -234,12 +280,16 @@ func NewOverlay(dir string, flags []string, patterns ...string) (*Overlay, error
 // BuildOverlay selects external bindings first, then resolves imports added
 // by those bindings. The Go command and its tools share one overlay.
 func BuildOverlay(dir string, flags, patterns []string, tests bool) (*Overlay, error) {
+	return buildOverlay(dir, flags, patterns, tests, nil)
+}
+
+func buildOverlay(dir string, flags, patterns []string, tests bool, roots []string) (*Overlay, error) {
 	for _, pattern := range patterns {
 		if pattern == "" || strings.HasPrefix(pattern, "-") {
 			return nil, fmt.Errorf("expected a Go package pattern, got %q", pattern)
 		}
 	}
-	o, err := bindingOverlay(dir, flags)
+	o, err := bindingOverlay(dir, flags, roots)
 	if err != nil {
 		return nil, err
 	}
@@ -252,7 +302,7 @@ func BuildOverlay(dir string, flags, patterns []string, tests bool) (*Overlay, e
 	return o, nil
 }
 
-func bindingOverlay(dir string, flags []string) (*Overlay, error) {
+func bindingOverlay(dir string, flags, roots []string) (*Overlay, error) {
 	o := &Overlay{
 		Replace:  make(map[string]string),
 		original: make(map[string]string),
@@ -261,9 +311,13 @@ func bindingOverlay(dir string, flags []string) (*Overlay, error) {
 		// The caller has already selected the build's overlay.
 		return o, ValidateBindingRoot(dir)
 	}
-	root, env, err := bindingRoot(dir)
+	work := os.Getenv("GOWORK")
+	env, err := bindingEnv(dir, work)
 	if err != nil {
 		return nil, err
+	}
+	if roots == nil {
+		roots = env.bindingRoots(work)
 	}
 	for arg := range strings.FieldsSeq(env.GOFLAGS) {
 		flag := strings.TrimLeft(arg, "'\"-")
@@ -276,7 +330,7 @@ func bindingOverlay(dir string, flags []string) (*Overlay, error) {
 		}
 	}
 	var ctx *build.Context
-	err = walkBindings(root, func(path, file string) error {
+	root, err := walkBindingRoots(roots, func(path, file string) error {
 		if ctx == nil {
 			var err error
 			ctx, err = bindingContext(dir, flags)
