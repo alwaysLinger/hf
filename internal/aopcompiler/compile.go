@@ -181,7 +181,7 @@ func compilePackage(path, root string, args []string, compile func([]string) err
 		if err != nil {
 			return err
 		}
-		return compileExtra("hf_point_inputs.go", pointStamp(tree.Name.Name, files), args, compile)
+		return compileExtra("hf_point_inputs.go", pointStamp(tree.Name.Name, files, compilerFlag(args, "-buildid")), args, compile)
 	}
 	return compile(args)
 }
@@ -210,7 +210,7 @@ func (u *unit) compile(path string, args []string, compile func([]string) error,
 		return err
 	}
 	targets = wovenTargets(targets)
-	stamp := u.pointStamp()
+	stamp := u.pointStamp(compilerFlag(args, "-buildid"))
 	emit := len(targets) > 0 || len(u.providers) > 0 || len(u.listeners) > 0
 	if !emit && stamp == nil {
 		return compile(args)
@@ -264,7 +264,7 @@ func compileExtra(name string, data []byte, args []string, compile func([]string
 // Point analysis also reads code that the compiler may optimize away. Give
 // that input a compiler-only exported constant. Go 1.28 keys consumer builds
 // on export data alone, so a private symbol no longer invalidates them.
-func (u *unit) pointStamp() []byte {
+func (u *unit) pointStamp(buildID string) []byte {
 	if len(u.listeners) == 0 {
 		for obj := range u.advice {
 			fn := obj.(*types.Func)
@@ -272,12 +272,12 @@ func (u *unit) pointStamp() []byte {
 				continue
 			}
 			if u.potentialAspect(fn.Signature()) {
-				return pointStamp(u.pkg.Name(), u.files)
+				return pointStamp(u.pkg.Name(), u.files, buildID)
 			}
 			// Consumers also inspect the bodies of deferred Point helpers.
 			for param := range fn.Signature().Params().Variables() {
 				if named(param.Type(), RuntimePath+"/runtime", "Point") {
-					return pointStamp(u.pkg.Name(), u.files)
+					return pointStamp(u.pkg.Name(), u.files, buildID)
 				}
 			}
 		}
@@ -296,11 +296,16 @@ func (u *unit) pointStamp() []byte {
 			}
 		}
 	}
-	return pointStamp(u.pkg.Name(), files)
+	return pointStamp(u.pkg.Name(), files, buildID)
 }
 
-func pointStamp(pkg string, files []*source) []byte {
+func pointStamp(pkg string, files []*source, buildID string) []byte {
 	h := sha256.New()
+	// cmd/go's compile action includes the export IDs of direct imports.
+	// Carry that identity through each stamped package: if an indirect
+	// deferred helper changes, the aspect's own source may be unchanged
+	// but its consumer still needs to recheck the helper body.
+	fmt.Fprintf(h, "build:%d:%s\n", len(buildID), buildID)
 	for _, file := range files {
 		fmt.Fprintf(h, "%d:", len(file.data))
 		h.Write(file.data)
