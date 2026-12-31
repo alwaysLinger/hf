@@ -65,14 +65,31 @@ func listImports(dir string, flags []string, paths ...string) ([]listedPackage, 
 	if err != nil {
 		return nil, err
 	}
+	seen := make(map[string]bool, len(pkgs))
 	for i := range pkgs {
 		p := &pkgs[i]
 		p.ImportPath, _, _ = strings.Cut(p.ImportPath, " [")
+		seen[p.ImportPath] = true
 		for j, path := range p.Imports {
 			p.Imports[j], _, _ = strings.Cut(path, " [")
 		}
 	}
-	return pkgs, nil
+	// -coverpkg compiles packages outside test's own import graph with the
+	// same [test.test] suffix; fetch any missing requested paths separately.
+	var missing []string
+	for _, path := range paths {
+		if !seen[path] {
+			missing = append(missing, path)
+		}
+	}
+	if len(missing) == 0 {
+		return pkgs, nil
+	}
+	extra, err := listPackages(dir, flags, missing...)
+	if err != nil {
+		return nil, err
+	}
+	return append(extra, pkgs...), nil
 }
 
 func (u *unit) loadAdvice(targets []*target) error {

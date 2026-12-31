@@ -27,7 +27,25 @@ func (o *Overlay) runtimeImports(dir string, flags, patterns []string, tests boo
 	if err != nil {
 		return err
 	}
-	flags, err = o.Flags(flags)
+	return o.scanRuntimePackages(dir, flags, patterns, tests)
+}
+
+// AddCoverPackages extends runtime overlays and dependency ownership for
+// packages compiled under -coverpkg outside the primary test package graph.
+func (o *Overlay) AddCoverPackages(dir string, flags, patterns []string) error {
+	if len(patterns) == 0 {
+		return nil
+	}
+	for _, pattern := range patterns {
+		if pattern == "" || strings.HasPrefix(pattern, "-") {
+			return fmt.Errorf("expected a Go package pattern, got %q", pattern)
+		}
+	}
+	return o.scanRuntimePackages(dir, flags, patterns, false)
+}
+
+func (o *Overlay) scanRuntimePackages(dir string, flags, patterns []string, tests bool) error {
+	flags, err := o.Flags(flags)
 	if err != nil {
 		return err
 	}
@@ -45,7 +63,14 @@ func (o *Overlay) runtimeImports(dir string, flags, patterns []string, tests boo
 	}
 	for _, p := range pkgs {
 		named := p.ImportPath == "command-line-arguments"
-		if p.Dir == "" || p.Name == "" || p.ForTest != "" || runtimePackage(p.ImportPath) {
+		if p.Dir == "" || p.Name == "" || runtimePackage(p.ImportPath) {
+			continue
+		}
+		basePath, _, _ := strings.Cut(p.ImportPath, " [")
+		if p.ForTest != "" && (basePath == p.ForTest || basePath == p.ForTest+"_test") {
+			continue
+		}
+		if runtimePackage(basePath) {
 			continue
 		}
 		// The test driver is a synthetic main package stored in GOCACHE.
@@ -56,16 +81,27 @@ func (o *Overlay) runtimeImports(dir string, flags, patterns []string, tests boo
 			o.namedDir = p.Dir
 		} else if !p.local {
 			if p.Module != nil {
-				o.nonlocal = append(o.nonlocal, p.ImportPath)
+				o.nonlocal = append(o.nonlocal, basePath)
 			}
 			continue
 		}
 		add := func(pkg, name string, files []string) error {
+			target := filepath.Join(p.Dir, name)
+			if o.runtimeChecked[target] {
+				return nil
+			}
 			needed, err := o.needsRuntime(p.Dir, files)
-			if err != nil || !needed {
+			if err != nil {
 				return err
 			}
-			if err := o.runtimeFile(filepath.Join(p.Dir, name), pkg); err != nil {
+			if o.runtimeChecked == nil {
+				o.runtimeChecked = make(map[string]bool)
+			}
+			o.runtimeChecked[target] = true
+			if !needed {
+				return nil
+			}
+			if err := o.runtimeFile(target, pkg); err != nil {
 				return err
 			}
 			// A Go command given explicit files ignores other directory

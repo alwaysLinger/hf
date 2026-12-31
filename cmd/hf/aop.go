@@ -92,6 +92,7 @@ type aopGoArgs struct {
 	rest      []string
 	selection []string
 	patterns  []string
+	coverpkg  []string
 	fileEnd   int
 	modfile   string
 }
@@ -212,6 +213,13 @@ func (p *aopGoArgs) readFlag(args []string, test bool) (consumed int, custom boo
 		}
 	case "race", "asan", "msan":
 		p.selection = append(p.selection, args[0])
+	case "coverpkg":
+		p.coverpkg = nil
+		for pkg := range strings.SplitSeq(value, ",") {
+			if pkg = strings.TrimSpace(pkg); pkg != "" {
+				p.coverpkg = append(p.coverpkg, pkg)
+			}
+		}
 	}
 	return consumed, custom, nil
 }
@@ -271,6 +279,11 @@ func runAOPGo(args []string) error {
 		return err
 	}
 	defer o.Close()
+	if len(parsed.coverpkg) > 0 {
+		if err := o.AddCoverPackages(parsed.dir, parsed.selection, parsed.coverpkg); err != nil {
+			return err
+		}
+	}
 	if o.HasToolExec {
 		return errors.New("GOFLAGS already selects a tool proxy")
 	}

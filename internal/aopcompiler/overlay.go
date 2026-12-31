@@ -32,17 +32,18 @@ type boundPackage struct {
 // Overlay describes the files passed to cmd/go. No project or dependency
 // sources are edited. Close discards only this invocation's temporary files.
 type Overlay struct {
-	Replace     map[string]string
-	NamedFiles  []string `json:"-"`
-	NamedBound  bool     `json:"-"`
-	UsesAOP     bool     `json:"-"`
-	HasToolExec bool     `json:"-"`
-	namedDir    string
-	nonlocal    []string
-	targets     []string
-	bound       []boundPackage
-	original    map[string]string
-	root, tmp   string
+	Replace        map[string]string
+	NamedFiles     []string `json:"-"`
+	NamedBound     bool     `json:"-"`
+	UsesAOP        bool     `json:"-"`
+	HasToolExec    bool     `json:"-"`
+	namedDir       string
+	nonlocal       []string
+	runtimeChecked map[string]bool
+	targets        []string
+	bound          []boundPackage
+	original       map[string]string
+	root, tmp      string
 }
 
 func (o *Overlay) ensureTempDir() error {
@@ -94,18 +95,23 @@ func BindingRoots(dir, work string) ([]string, error) {
 }
 
 func (env goEnv) bindingRoots(work string) []string {
-	var roots []string
+	var roots, resolved []string
+	add := func(file string) {
+		dir := filepath.Dir(file)
+		phys := dir
+		if p, err := filepath.EvalSymlinks(dir); err == nil {
+			phys = p
+		}
+		if !slices.Contains(resolved, phys) {
+			roots = append(roots, dir)
+			resolved = append(resolved, phys)
+		}
+	}
 	if env.GOMOD != "" && env.GOMOD != os.DevNull {
-		roots = append(roots, filepath.Dir(env.GOMOD))
+		add(env.GOMOD)
 	}
 	if env.GOWORK != "" && env.GOWORK != "off" && (len(roots) == 0 || work != "") {
-		dir := filepath.Dir(env.GOWORK)
-		if resolved, err := filepath.EvalSymlinks(dir); err == nil {
-			dir = resolved
-		}
-		if !slices.Contains(roots, dir) {
-			roots = append(roots, dir)
-		}
+		add(env.GOWORK)
 	}
 	return roots
 }
