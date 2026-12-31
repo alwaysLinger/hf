@@ -1,15 +1,16 @@
 """Offline negative controls for the distribution rehearsal."""
+import json
 import subprocess
 import tempfile
 import traceback
 import unittest
+import zipfile
 from pathlib import Path
 from unittest.mock import patch
 
 from cli6_distribution import (MODULE, PACKAGE, ChecksumMismatch, check_build, check_project_skills,
-                               check_remote,
-                               check_upgrade, checkout, command, environment, fetch, file_hashes,
-                               rollback, snapshot, unpack)
+                               check_remote, check_upgrade, checkout, command, environment, fetch,
+                               file_hashes, provider_moved, rollback, snapshot, unpack)
 
 
 class DistributionTests(unittest.TestCase):
@@ -94,6 +95,50 @@ class DistributionTests(unittest.TestCase):
         for source, target in (("main", second), (first[:12], second), (first, first), (first, "main"), (first, None)):
             with self.subTest(source=source, target=target), self.assertRaises(ValueError):
                 check_upgrade(source, target)
+
+    def test_provider_move_requires_distinct_verified_layouts(self):
+        with tempfile.TemporaryDirectory() as work:
+            def module(version, *paths):
+                file = Path(work) / (version + ".zip")
+                with zipfile.ZipFile(file, "w") as archive:
+                    for path in paths:
+                        archive.writestr(f"{MODULE}@{version}/{path}", "package provider\n")
+                return file
+
+            old = module("v0.0.1", "provider/source.go", "config/provider/example_test.go")
+            new = module("v0.0.2", "config/provider/component.go", "provider/cmd/probe/main.go")
+            self.assertTrue(provider_moved(old, new))
+            self.assertFalse(provider_moved(old, old))
+            self.assertFalse(provider_moved(new, new))
+            for source, target in ((new, old), (old, module("v0.0.3", "web/http.go")),
+                                   (old, module("v0.0.4", "provider/a.go", "config/provider/b.go"))):
+                with self.assertRaisesRegex(ValueError, "provider layout"):
+                    provider_moved(source, target)
+
+    def test_provider_mismatch_is_not_an_arbitrary_command_failure(self):
+        message = "HF runtime lacks config/provider"
+        error = dict(code="framework_incompatible", message=message, hint="Use matching versions")
+        check = dict(command="check", ok=False, error=error)
+
+        def invoke(name, stdout, stderr=message, status=1):
+            result = subprocess.CompletedProcess([], status, stdout=stdout, stderr=stderr)
+            with patch("cli6_distribution.subprocess.run", return_value=result):
+                command({}, ".", "hf", name, missing_provider=True)
+
+        invoke("run", "")
+        invoke("check", json.dumps(check))
+        invoke("new", json.dumps(dict(check, command="new")))
+        for args in (("run", "", message, 0), ("run", "", message, -9), ("run", "local application"),
+                     ("run", "", "module download failed"), ("check", "synthetic-private-value"),
+                     ("check", "[]"), ("check", json.dumps(dict(check, ok=True))),
+                     ("check", json.dumps(dict(check, error=dict(error, code="stale_assembly")))),
+                     ("check", json.dumps(dict(check, error=dict(error, message="other component")))),
+                     ("new", json.dumps(check))):
+            with self.subTest(command=args[0]), self.assertRaises(ValueError) as failure:
+                invoke(*args)
+            self.assertNotIn("synthetic-private-value", str(failure.exception))
+        with self.assertRaises(ChecksumMismatch):
+            invoke("run", "", message + " checksum mismatch")
 
     def test_rollback_needs_network_isolation(self):
         with patch("cli6_distribution.sys.platform", "linux"), \
