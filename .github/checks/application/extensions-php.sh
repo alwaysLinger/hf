@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Read the pinned M2 runtime, with a separate Composer project and proxy cache.
+# Read the pinned PHP runtime, with a separate Composer project and proxy cache.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
 : "${HYPERF_PHP_HOME:?provide an isolated Hyperf runtime}"

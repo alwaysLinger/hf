@@ -13,7 +13,7 @@ foreach (['Nacos' => 'nacos', 'ServiceGovernanceNacos' => 'service-governance-na
     $loader->addPsr4('Hyperf\\' . $class . '\\', $home . '/hyperf/src/' . $path . '/src/');
 }
 
-// Exercise Hyperf's real node mapping. The M2 runtime has no Guzzle, so this
+// Exercise Hyperf's real node mapping. The pinned runtime has no Guzzle, so this
 // narrow adapter fetches the list over native HTTP and returns a PSR-7 response.
 final class NativeInstanceList
 {
