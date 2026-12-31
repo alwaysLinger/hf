@@ -15,7 +15,11 @@ Generate, explain and test HF compile-time AOP bindings and Match exclusions.
 
 同一个独立组件包里，仅织入应用明确声明的外部规则。默认使用模块的 `.hf/aop`。显式设置 `GOWORK=auto` 或 `go.work` 绝对路径时，也检查工作区的绑定目录。两个不同目录都有 `bind.go` 时先消除冲突，再检查和构建。
 
-用 `aop.SetValue(p, value)` 写首项，用 `aop.SetResult(p, index, value)` 写指定项。不要用参数、结果槽或闭包具名返回值传出 `Point`，也不要把捕获它的闭包交给无法确认同步执行的回调。`defer` 可调用能确认只读的跨包泛型辅助函数，禁止写入或继续调用下游。函数变量或接口无法静态追踪时，由调用者保证同步执行和只读约束。`aoptest.WithArg("ctx", &arg)` 独立于 `Run` 的上下文，改写上下文后重试的行为要用 `hf test` 验证。
+用 `aop.SetValue(p, value)` 写首项，用 `aop.SetResult(p, index, value)` 写指定项。不要用参数、结果槽或闭包具名返回值传出 `Point`，也不要把捕获它的闭包交给无法确认同步执行的回调。
+
+不要把 `Point` 传给已织入的同包辅助函数。`defer` 只允许可确认只读的调用，包括跨包泛型函数。沿转调链核对实际命中的泛型实例和注解监听器。只有元数据或只织入其他实例时，仍可调用只读函数。给 `(*cache.Store).Remember` 或内部 `fill` 织入切面后，加载函数不能再捕获 `Point`。先取出 `p.Meta().Method` 等普通值再传递。
+
+函数变量或接口无法静态追踪时，由调用者保证同步执行和只读约束。`aoptest.WithArg("ctx", &arg)` 独立于 `Run` 的上下文，改写上下文后重试的行为要用 `hf test` 验证。
 
 `aop.Weave` 是编译期标记，`aspect.Bind` 返回可立即调用的方法。`hf make aspect note` 使用 `//hyperf:weave` 生成公开方法。先按项目已有构建方式选一条路径，再验证实际调用次数。
 
