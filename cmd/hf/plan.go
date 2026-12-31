@@ -15,14 +15,11 @@ import (
 	"golang.org/x/mod/module"
 )
 
-const previousFramework = "github.com/hyperf/hyperf-go"
-
 type frameworkSource struct {
 	Module      string `json:"module"`
 	Kind        string `json:"kind"`
 	Version     string `json:"version"`
 	Replacement string `json:"replacement,omitempty"`
-	Legacy      bool   `json:"legacy"`
 }
 
 type planChange struct {
@@ -153,8 +150,6 @@ func preparePreview(command string, args []string) (changePlan, error) {
 	p.Notes = []string{"Uses go.mod with GOWORK=off. No application files are written."}
 	if upgrade {
 		err = p.upgrade(root)
-	} else if p.Framework.Legacy {
-		err = diagnostic("legacy_framework", "Legacy framework dependency.", "Run hf upgrade --plan before changing components.", nil)
 	} else {
 		err = p.component(root, mod, strings.TrimPrefix(command, "component "), id, version)
 	}
@@ -169,17 +164,16 @@ func preparePreview(command string, args []string) (changePlan, error) {
 func frameworkDependency(root string, mod *modfile.File) (frameworkSource, error) {
 	var result frameworkSource
 	for _, r := range mod.Require {
-		path := r.Mod.Path
-		if path != hf.Framework && path != previousFramework {
+		if r.Mod.Path != hf.Framework {
 			continue
 		}
 		if result.Module != "" {
-			return result, diagnostic("framework_conflict", "Multiple framework requirements.", "Resolve duplicate or mixed module paths first.", nil)
+			return result, diagnostic("framework_conflict", "Multiple framework requirements.", "Keep a single require directive for "+hf.Framework+" in go.mod.", nil)
 		}
-		result = frameworkSource{Module: path, Version: r.Mod.Version, Legacy: path == previousFramework, Kind: "pinned"}
+		result = frameworkSource{Module: r.Mod.Path, Version: r.Mod.Version, Kind: "pinned"}
 	}
 	if result.Module == "" {
-		return result, diagnostic("missing_framework", "No HF requirement found.", "Use the HF consumer module, not a framework checkout.", nil)
+		return result, diagnostic("missing_framework", "No HF requirement found.", "Use the application module whose go.mod requires "+hf.Framework+".", nil)
 	}
 	replacements := map[module.Version]*modfile.Replace{}
 	for _, r := range mod.Replace {
@@ -201,19 +195,14 @@ func frameworkDependency(root string, mod *modfile.File) (frameworkSource, error
 			}
 			result.Kind = "module-replacement"
 			result.Replacement = match.New.Path + "@" + match.New.Version
-			result.Legacy = result.Legacy || match.New.Path == previousFramework
 		} else {
 			result.Kind = "local-replacement"
 			if filepath.Clean(match.New.Path) == "framework" {
 				path := filepath.Join(root, "framework")
 				if info, err := os.Lstat(path); err == nil && info.IsDir() {
 					dep, err := readDependency(filepath.Join(path, "go.mod"))
-					if err == nil {
-						declared := modfile.ModulePath(dep.data)
-						result.Legacy = result.Legacy || declared == previousFramework
-						if declared == result.Module {
-							result.Kind = "bundled"
-						}
+					if err == nil && modfile.ModulePath(dep.data) == result.Module {
+						result.Kind = "bundled"
 					}
 				}
 			}

@@ -170,7 +170,7 @@ func TestUpdateIdentity(t *testing.T) {
 	for _, change := range []func(*debug.BuildInfo){
 		func(i *debug.BuildInfo) { i.Path = legacyHFPackage },
 		func(i *debug.BuildInfo) { i.Path += "/extra" },
-		func(i *debug.BuildInfo) { i.Main.Path = "github.com/hyperf/hyperf-go" },
+		func(i *debug.BuildInfo) { i.Main.Path = hf.Framework + "/plugin" },
 		func(i *debug.BuildInfo) { i.Main.Replace = &debug.Module{} },
 		func(i *debug.BuildInfo) { i.Main.Version = "v1.0.0" },
 		func(i *debug.BuildInfo) { i.Settings = nil },

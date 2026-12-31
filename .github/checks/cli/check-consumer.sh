@@ -132,8 +132,9 @@ func TestConsumer(t *testing.T) {
 GO
 # Resolve the consumer's own module graph, then require read-only builds.
 go list -mod=mod -deps -test -f '{{.ImportPath}}' ./... > imports.txt
-if grep -E '^github\.com/hyperf/hyperf-go(/|$)' imports.txt; then
-    echo "Unexpected dependency on the former module" >&2
+# Only HF is expected from either framework owner in this isolated consumer.
+if grep -E '^github\.com/(hyperf|huangdijia)/' imports.txt | grep -Ev '^github\.com/hyperf/hf(/|$)'; then
+    echo "Unexpected framework dependency" >&2
     exit 1
 fi
 if grep -E '^github\.com/hyperf/hf/(src|archive|labs)(/|$)' imports.txt; then

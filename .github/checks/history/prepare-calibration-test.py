@@ -35,9 +35,14 @@ class Inputs(unittest.TestCase):
         self.assertTrue(cal.READERS <= manifest.keys())
         self.assertIn("src/queue/reliable/transition.lua", manifest)
         self.assertEqual(len(set(cal.OVERLAY.values())), len(cal.OVERLAY))
+        self.assertEqual(set(cal.ARCHIVED), {"build.sh", "probe-test.sh"})
         for name, path in cal.OVERLAY.items():
             with self.subTest(name=name):
-                self.assertEqual(digest((SOURCE / name).read_bytes()), manifest[path])
+                if name in cal.ARCHIVED:
+                    self.assertFalse((SOURCE / name).exists())
+                    self.assertIn(path, manifest)
+                else:
+                    self.assertEqual(digest((SOURCE / name).read_bytes()), manifest[path])
         self.assertNotIn("scripts/m53-tail.py", manifest)
 
     def test_application_and_coverage(self):
@@ -95,7 +100,8 @@ class Restoration(unittest.TestCase):
         self.target = tmp / "restored"
         self.files = {name: (name + "\n").encode() for name in inventory()}
         for name, relative in cal.OVERLAY.items():
-            (self.source / name).write_bytes(self.files[relative])
+            if name not in cal.ARCHIVED:
+                (self.source / name).write_bytes(self.files[relative])
         (self.source / "tails.py").write_bytes(b"analysis only\n")
         self.patch = b"mock reader update\n"
         (self.source / "readers.patch").write_bytes(self.patch)
@@ -109,6 +115,16 @@ class Restoration(unittest.TestCase):
                                          INPUTS_SHA256=digest(self.manifest.read_bytes()),
                                          PATCH_SHA256=digest(self.patch)))
         self.git = self.enterContext(patch.object(cal.subprocess, "run", side_effect=self.apply))
+        self.objects = self.enterContext(patch.object(cal.subprocess, "check_output", side_effect=self.blob))
+
+    def blob(self, command, *, env):
+        self.assertEqual(command[:-1], ["git", "--no-replace-objects", "-C", str(self.repo), "cat-file", "blob"])
+        self.assertEqual(env["GIT_NO_LAZY_FETCH"], "1")
+        self.assertEqual(env["GIT_ALLOW_PROTOCOL"], "")
+        name = command[-1].split("/")[-1]
+        self.assertIn(name, cal.ARCHIVED)
+        self.assertEqual(command[-1], f"{cal.SCRIPT_COMMIT}:.github/checks/history/calibration/{name}")
+        return self.files[cal.OVERLAY[name]]
 
     def restore_files(self, target):
         for relative, data in self.files.items():
@@ -128,10 +144,28 @@ class Restoration(unittest.TestCase):
 
     def test_restore(self):
         cal.prepare(self.target, False)
+        self.assertEqual(self.objects.call_count, 2)
         self.git.assert_called_once()
         for relative, data in self.files.items():
             self.assertEqual((self.target / relative).read_bytes(), data)
         self.assertEqual((self.target / "scripts/m53-tail.py").read_bytes(), b"analysis only\n")
+
+    def test_missing_commit_does_not_fall_back_to_checkout(self):
+        for name in cal.ARCHIVED:
+            (self.source / name).write_bytes(self.files[cal.OVERLAY[name]])
+        self.objects.side_effect = cal.subprocess.CalledProcessError(128, "git")
+        with self.assertRaisesRegex(SystemExit, f"git fetch --no-tags --depth=1 origin {cal.SCRIPT_COMMIT}"):
+            cal.prepare(self.target, False)
+        self.restore.assert_not_called()
+        self.assertFalse(self.target.exists())
+
+    def test_archived_scripts_checked_before_restore(self):
+        for name in cal.ARCHIVED:
+            with self.subTest(name=name), patch.dict(self.files, {cal.OVERLAY[name]: b"changed\n"}):
+                with self.assertRaisesRegex(ValueError, f"{name}: incorrect SHA-256"):
+                    cal.prepare(self.target, False)
+                self.restore.assert_not_called()
+                self.assertFalse(self.target.exists())
 
     def test_protected_targets(self):
         self.target.mkdir()
@@ -146,6 +180,7 @@ class Restoration(unittest.TestCase):
                 cal.prepare(output, False)
         self.restore.assert_not_called()
         self.git.assert_not_called()
+        self.objects.assert_not_called()
         self.assertEqual(sentinel.read_bytes(), b"untouched")
         self.assertFalse(dangling.exists())
 
@@ -160,7 +195,7 @@ class Restoration(unittest.TestCase):
         occupied.parent.mkdir(parents=True)
         occupied.write_bytes(b"untouched")
         with self.assertRaises(FileExistsError):
-            cal.install(self.target)
+            cal.install(self.target, cal.archived_scripts())
         self.assertEqual(occupied.read_bytes(), b"untouched")
         self.git.assert_not_called()
 

@@ -265,13 +265,13 @@ func main() { fmt.Println("hf", "`+next+`", runtime.Version(), runtime.GOOS+"/"+
 			}
 		}
 	}
-	for _, name := range []string{"old module", "unknown executable", "unsafe permissions"} {
+	for _, name := range []string{"foreign module", "unknown executable", "unsafe permissions"} {
 		t.Run(name, func(t *testing.T) {
 			t.Cleanup(func() { os.Remove(backup) })
 			reason := "unrecognized hf backup"
 			switch name {
-			case "old module":
-				buildBackup(t, "github.com/hyperf/hyperf-go")
+			case "foreign module":
+				buildBackup(t, "example.org/hf")
 			case "unknown executable":
 				if err := os.WriteFile(backup, []byte("#!/bin/sh\necho ran > \"$HF_TEST_LEGACY_MARKER\"\n"), 0700); err != nil {
 					t.Fatal(err)

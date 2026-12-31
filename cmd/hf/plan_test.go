@@ -31,8 +31,7 @@ func planMust(t *testing.T, err error) {
 // not reuse the implementation's JSON types or file diff.
 type observedPlan struct {
 	Framework struct {
-		Module, Kind, Version string
-		Legacy                bool
+		Module, Kind, Version, Replacement string
 	}
 	Changes []struct{ Kind, Name, Action, Before, After, Via string }
 	Notes   []string
@@ -91,29 +90,38 @@ func TestUpgradePlan(t *testing.T) {
 	if out := discoveryQuery(t, filepath.Join(root, "modules"), true, "upgrade", "--plan"); !strings.Contains(out, "bundled") || strings.Contains(out, "not-for-display") {
 		t.Fatal(out)
 	}
-	const current = hf.Framework
-	const old = "github.com/hyperf/hyperf-go"
-	for _, tc := range []struct{ path, replace, kind string }{
-		{current, "", "pinned"}, {old, "", "pinned"},
-		{current, " => ../not-for-display", "local-replacement"},
-		{current, " v1.2.4 => ../not-for-display", "pinned"},
-		{current, " => example.org/mirror v1.3.0", "module-replacement"},
-		{old, " => ../not-for-display", "local-replacement"},
+	for _, tc := range []struct{ replace, kind, replacement string }{
+		{"", "pinned", ""},
+		{" => ../not-for-display", "local-replacement", ""},
+		{" v1.2.4 => ../not-for-display", "pinned", ""},
+		{" => example.org/mirror v1.3.0", "module-replacement", "example.org/mirror@v1.3.0"},
 	} {
-		mod := "module example.org/demo\n\nrequire " + tc.path + " v1.2.3\n"
+		mod := "module example.org/demo\n\nrequire " + hf.Framework + " v1.2.3\n"
 		if tc.replace != "" {
-			mod += "replace " + tc.path + tc.replace + "\n"
+			mod += "replace " + hf.Framework + tc.replace + "\n"
 		}
 		planMust(t, os.WriteFile(filepath.Join(root, "go.mod"), []byte(mod), 0600))
 		p = planQuery(t, root, "", "upgrade", "--plan")
-		if p.Framework.Kind != tc.kind || p.Framework.Module != tc.path || p.Framework.Version != "v1.2.3" || p.Framework.Legacy != (tc.path == old) || len(p.Notes) == 0 {
+		if p.Framework.Kind != tc.kind || p.Framework.Module != hf.Framework || p.Framework.Version != "v1.2.3" || p.Framework.Replacement != tc.replacement || len(p.Notes) == 0 {
 			t.Fatalf("%+v: %+v", tc, p)
 		}
 	}
 	planQuery(t, root, "invalid_arguments", "upgrade")
 	planQuery(t, root, "invalid_arguments", "upgrade", "--plan", "--plan")
 	planQuery(t, root, "invalid_arguments", "component", "remove", "example.org/plugin")
-	mod := "module example.org/demo\nrequire " + current + " v0.1.0\nrequire " + old + " v0.1.0\n"
+}
+
+func TestPreviewFrameworkRequirement(t *testing.T) {
+	root := t.TempDir()
+	planMust(t, os.Mkdir(filepath.Join(root, "modules"), 0700))
+	mod := "module example.org/demo\nrequire example.org/hf v1.0.0\nreplace example.org/hf => github.com/hyperf/hf v1.2.3\n"
+	planMust(t, os.WriteFile(filepath.Join(root, "go.mod"), []byte(mod), 0600))
+	planQuery(t, root, "missing_framework", "upgrade", "--plan")
+	planQuery(t, root, "missing_framework", "component", "remove", "--dry-run", "example.org/plugin")
+	if msg := discoveryQuery(t, root, false, "upgrade", "--plan"); !strings.Contains(msg, hf.Framework) {
+		t.Fatalf("missing required module in guidance: %s", msg)
+	}
+	mod += "require github.com/hyperf/hf v1.0.0\nrequire github.com/hyperf/hf v1.2.3\n"
 	planMust(t, os.WriteFile(filepath.Join(root, "go.mod"), []byte(mod), 0600))
 	planQuery(t, root, "framework_conflict", "upgrade", "--plan")
 }
@@ -140,8 +148,18 @@ replace github.com/hyperf/hf v1.2.3 => example.org/mirror v1.2.4
 replace github.com/hyperf/hf => ../old
 `
 	planMust(t, os.WriteFile(filepath.Join(root, "go.mod"), []byte(mod), 0600))
-	if p := planQuery(t, root, "", "upgrade", "--plan"); p.Framework.Kind != "module-replacement" {
+	if p := planQuery(t, root, "", "upgrade", "--plan"); p.Framework.Kind != "module-replacement" || p.Framework.Replacement != "example.org/mirror@v1.2.4" {
 		t.Fatal("specific replacement ignored", p)
+	}
+	var result struct {
+		Data struct{ Framework map[string]string }
+	}
+	out := discoveryQuery(t, root, true, "upgrade", "--plan", "--json")
+	planMust(t, json.Unmarshal([]byte(out), &result))
+	if !maps.Equal(result.Data.Framework, map[string]string{
+		"module": hf.Framework, "version": "v1.2.3", "kind": "module-replacement", "replacement": "example.org/mirror@v1.2.4",
+	}) {
+		t.Fatalf("unexpected framework metadata: %s", out)
 	}
 	mod += "replace github.com/hyperf/hf => ../another\n"
 	planMust(t, os.WriteFile(filepath.Join(root, "go.mod"), []byte(mod), 0600))
@@ -161,21 +179,13 @@ func TestUpgradePlanReplacement(t *testing.T) {
 		t.Fatal("exposed a private replacement URL")
 	}
 	planQuery(t, root, "invalid_project", "upgrade", "--plan")
-	checkMigration := func() {
-		t.Helper()
-		p := planQuery(t, root, "", "upgrade", "--plan")
-		notes := strings.Join(p.Notes, " ")
-		if !p.Framework.Legacy || !strings.Contains(notes, "hf weave") || !strings.Contains(notes, "go list -m all") || !strings.Contains(notes, "framework/go.mod") {
-			t.Fatal(p)
-		}
-		planQuery(t, root, "legacy_framework", "component", "remove", "--dry-run", "example.org/plugin")
-	}
-	replace(previousFramework + " v1.2.3")
-	checkMigration()
 	replace("./framework")
 	planMust(t, os.Mkdir(filepath.Join(root, "framework"), 0700))
-	planMust(t, os.WriteFile(filepath.Join(root, "framework/go.mod"), []byte("module "+previousFramework+"\n"), 0600))
-	checkMigration()
+	planMust(t, os.WriteFile(filepath.Join(root, "framework/go.mod"), []byte("module example.org/not-for-display\n"), 0600))
+	p := planQuery(t, root, "", "upgrade", "--plan")
+	if p.Framework.Kind != "local-replacement" || !strings.Contains(strings.Join(p.Notes, " "), "framework/go.mod") {
+		t.Fatal("misidentified a different module as bundled", p)
+	}
 }
 
 func TestPreviewCopy(t *testing.T) {

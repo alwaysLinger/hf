@@ -72,7 +72,7 @@ func New(dsn, environment, release string, capacity int) (*Client, error) {
 		return nil, invalid
 	}
 	req.Header.Set("Content-Type", "application/x-sentry-envelope")
-	req.Header.Set("X-Sentry-Auth", "Sentry sentry_version=7, sentry_key="+key+", sentry_client=hyperf-go/1")
+	req.Header.Set("X-Sentry-Auth", "Sentry sentry_version=7, sentry_key="+key+", sentry_client=hf/1")
 	c := &Client{
 		request: req, environment: environment, release: release,
 		// The original budget is capacity waiting plus one in flight. Share

@@ -148,7 +148,11 @@ children:
 }
 
 func compatible(before, after *surface) error {
-	if after.modulePath != module || !slices.Contains(frameworkModules, before.modulePath) {
+	return frameworkHistory().compatible(before, after)
+}
+
+func (h moduleHistory) compatible(before, after *surface) error {
+	if after.modulePath != module || !h.known(before.modulePath) {
 		return fmt.Errorf("unexpected framework comparison %s -> %s", before.modulePath, after.modulePath)
 	}
 	if before.modulePath != after.modulePath && (!slices.Contains(before.lines, frameworkLine(before.modulePath)) ||

@@ -69,8 +69,8 @@ python3 "$HF_DOCS/scripts/check-links.py" --framework .
 - 用 `make consul-interop` 和 `make nacos-interop` 分别验证 PHP Hyperf 与 Go 经真实注册中心发现后双向调用 JSON-RPC。Nacos 1.4.7 HTTP v1 使用 JDK 21，另测权重、命名空间、分组、心跳恢复和常驻客户端在查询失败、有效空表及回补时的实际去向。通过 `php/runtime/setup.sh` 准备独立的 `HYPERF_PHP_HOME`。检查会在临时目录安装额外的锁定依赖，在回环地址启动对应的单机服务，核对健康状态、实际接收端和退出清理。
 - 用 `make orders-interop` 验证独立 Go 消费模块、两个 PHP 报价进程与 Nacos 策略回退、Redis 共享限流和链路实收。需要相同的 PHP 环境、JDK 21、`redis-server` 和 `redis-cli`，回环端口 16379 必须空闲。脚本只操作本次启动的 Redis，另跑共享配额与遥测专项。
 - 用 `make multiplex-interop` 单独验证 PHP Hyperf 与 Go 互为多路复用 RPC 客户端和服务端。按[双向互通说明](https://github.com/hyperf/hf-docs/blob/main/services/rpc.md#在本机验证双向互通)准备隔离的 `HYPERF_PHP_HOME`。两个方向都要实际执行，`php/m5.php` 的手工回包仅验证编解码。
-- `make history` 从固定提交在临时目录校验文件和复算历史。浅检出须先按 `python3 .github/checks/history/replay-history.py -h` 准备对象。需要旧版构建和故障脚本时，在完整克隆执行 `python3 .github/checks/history/replay-history.py --verify-only --worktree /new/external/path`。历史短测从独立的 HF historical checks 工作流启动。历史回放不能替代当前验收，不得由短测自动启动正式长测。
-- 发行核查只运行 `verify`。原始 Beta 包的离线校验使用 `python3 .github/checks/release/original.py --archive /path/to/original.zip`。下载失败、缺卷或校验不一致时停止，保留现场。
+- `make history` 从固定提交在临时目录校验文件和复算历史。浅检出须先按 `python3 .github/checks/history/replay-history.py -h` 准备对象。需要旧版构建和故障脚本时，在完整克隆执行 `python3 .github/checks/history/replay-history.py --verify-only --worktree /new/external/path`。历史校准另需 `605c4902` 和 `04db61fd` 的固定对象，按 `python3 .github/checks/history/prepare-calibration.py -h` 准备，在完整克隆中构建。历史短测从独立的 HF historical checks 工作流启动。历史回放不能替代当前验收，不得由短测自动启动正式长测。
+- 发行核查只运行 `verify`。原始 Beta 包的离线校验使用 `python3 .github/checks/release/original.py --archive /path/to/original.zip`，仅需当前检出与原始 ZIP。使用完整克隆运行同一脚本的 `--module` 或 `--private-notes`，分别从 `427945e1` 的模块声明和 `04db61fd` 的说明恢复原始信息。历史 API 比对还需要 `efcb5545` 的模块声明。下载失败、缺卷或校验不一致时停止，保留现场。
 
 ## 恢复早期验证材料
 

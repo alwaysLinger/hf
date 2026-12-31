@@ -4,7 +4,7 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/../../.." && pwd -P)
 # Keep the module declared by the pinned commit. Fetch it from the renamed repository.
 repo=github.com/hyperf/hf
-module=github.com/hyperf/hyperf-go
+module=$(python3 "$root/.github/checks/release/original.py" --module)
 commit=427945e166552b2499e9e1eb25f88aced9f6989b
 tag=v0.1.0-beta.1
 case ${1:-revision} in

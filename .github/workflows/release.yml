@@ -15,6 +15,7 @@ on:
       - .github/workflows/release.yml
       - .github/checks/release/**
       - .github/checks/cli/cli-demo.py
+      - .github/checks/cli/check-legacy-backup.sh
 
 permissions:
   contents: read
@@ -50,6 +51,7 @@ jobs:
         run: |
           git status --short --branch
           python3 .github/checks/release/original.py
+          python3 .github/checks/release/original.py --private-notes > "$RUNNER_TEMP/private-notes.md"
           base=$(jq -r .candidate.commit .github/checks/release/candidate.json)
           git merge-base --is-ancestor "$base" HEAD
           test "$base" = 427945e166552b2499e9e1eb25f88aced9f6989b
@@ -96,6 +98,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
           go-version: ${{ matrix.go }}
@@ -124,6 +127,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Recheck original archives and private repository before publication
         env:
           GH_TOKEN: ${{ github.token }}
@@ -138,16 +142,18 @@ jobs:
           }
           check_target
           out="$RUNNER_TEMP/distribution"
+          notes="$RUNNER_TEMP/private-notes.md"
+          python3 .github/checks/release/original.py --private-notes > "$notes"
           python3 .github/checks/release/original.py --fetch "$out"
           (cd "$out" && sha256sum -c SHA256SUMS)
           existing=$(gh api --paginate "$repo/releases?per_page=100" --jq '.[] | select(.tag_name == "v0.1.0-beta.1") | .id')
           test -z "$existing" || { echo 'Release already exists. Review it without overwriting.'; exit 1; }
           id=$(gh api -X POST "$repo/releases" -f tag_name="$tag" -f target_commitish="$sha" \
             -f name="HF $tag" -F draft=true -F prerelease=true \
-            -F body=@.github/checks/release/private-notes.md --jq .id)
+            -F "body=@$notes" --jq .id)
           gh release upload "$tag" "$out"/*.tar.gz "$out/SHA256SUMS" "$out/candidate.json"
           gh api "$repo/releases/$id" > "$RUNNER_TEMP/draft.json"
-          python3 - "$RUNNER_TEMP/draft.json" "$out" <<'PY'
+          python3 - "$RUNNER_TEMP/draft.json" "$out" "$notes" <<'PY'
           import hashlib, json, sys
           from pathlib import Path
           release = json.loads(Path(sys.argv[1]).read_text())
@@ -157,7 +163,7 @@ jobs:
           actual = {a["name"]: a["digest"] for a in release["assets"] if a["state"] == "uploaded"}
           if not (release["draft"] and release["prerelease"] and release["tag_name"] == "v0.1.0-beta.1"
                   and len(release["assets"]) == 6 and actual == expected
-                  and release["body"].replace("\r\n", "\n").strip() == Path(".github/checks/release/private-notes.md").read_text().strip()):
+                  and release["body"].replace("\r\n", "\n").strip() == Path(sys.argv[3]).read_text().strip()):
               raise SystemExit("draft or upload mismatch, leaving draft unpublished")
           print("All six draft attachments verified against local SHA-256 digests")
           PY

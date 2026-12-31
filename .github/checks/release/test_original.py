@@ -23,7 +23,9 @@ class OriginalTest(unittest.TestCase):
         for name in candidate["checksums"]:
             self.files[name] = name.encode()
             candidate["checksums"][name] = sha256(self.files[name]).hexdigest()
-        self.files["candidate.json"] = json.dumps(candidate).encode()
+        manifest = candidate | {"module": "example.org/archived"}
+        self.files["candidate.json"] = (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode()
+        self.lock["manifest_sha256"] = sha256(self.files["candidate.json"]).hexdigest()
         self.files["SHA256SUMS"] = "".join(
             f"{digest}  ./{name}\n" for name, digest in sorted(candidate["checksums"].items())).encode()
         notes = patch.object(original, "NOTES_SHA256", sha256(self.files["RELEASE.md"]).hexdigest())
@@ -41,6 +43,19 @@ class OriginalTest(unittest.TestCase):
         self.lock["zip_sha256"] = sha256(raw).hexdigest()
         return raw
 
+    def test_pinned_history(self):
+        candidate = self.lock["candidate"]
+        notes = f"{candidate['commit']} example.org/archived/src/cmd/hf@{candidate['version']}\n".encode()
+        with patch.object(original, "blob", return_value=b"module example.org/other\n"):
+            with self.assertRaisesRegex(SystemExit, "original module"):
+                original.original_module(self.lock)
+        with patch.object(original, "blob", return_value=notes):
+            with self.assertRaisesRegex(SystemExit, "private notes digest"):
+                original.private_notes(self.lock)
+        with patch.object(original, "blob", side_effect=[notes, b"module example.org/archived\n"]), \
+                patch.object(original, "PRIVATE_NOTES_SHA256", sha256(notes).hexdigest()):
+            self.assertEqual(original.private_notes(self.lock), notes.decode())
+
     def test_archive(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "verified"
@@ -49,12 +64,19 @@ class OriginalTest(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 original.verify(self.archive(), self.lock, out)
 
+    def test_preserved_zip_rejects_changed_lock_metadata(self):
+        raw = self.archive()
+        self.lock["candidate"]["commit"] = "0" * 40
+        with self.assertRaisesRegex(SystemExit, "wrong candidate metadata"):
+            original.verify(raw, self.lock)
+
     def test_preserved_zip_offline_read_only(self):
         raw = self.archive()
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "original.zip"
             with patch("sys.argv", ["original.py", "--archive", str(path)]), \
                     patch.object(original, "check", return_value=self.lock), \
+                    patch.object(original, "blob", side_effect=AssertionError("unexpected Git dependency")), \
                     patch.object(original, "api", side_effect=AssertionError("unexpected network access")):
                 with self.assertRaisesRegex(SystemExit, "cannot read.*original.zip"):
                     original.main()
