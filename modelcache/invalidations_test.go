@@ -12,8 +12,9 @@ import (
 	"time"
 
 	"github.com/hyperf/hf/cache"
-	"github.com/hyperf/hf/data"
 	"github.com/hyperf/hf/database"
+	"github.com/hyperf/hf/database/transaction"
+	"github.com/hyperf/hf/interop/orderstore"
 )
 
 func TestInvalidationBounds(t *testing.T) {
@@ -28,7 +29,7 @@ func TestInvalidationBounds(t *testing.T) {
 		t.Fatal("migration must be irreversible", err)
 	}
 	for _, k := range []string{"", strings.Repeat("x", 513)} {
-		if err := q.Enqueue(t.Context(), new(data.Scope), k); err == nil {
+		if err := q.Enqueue(t.Context(), new(transaction.Scope), k); err == nil {
 			t.Fatal("invalid key")
 		}
 	}
@@ -51,11 +52,11 @@ func TestLiveInvalidations(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(t.Context(), 35*time.Second)
 	defer cancel()
-	pool, closeDB, err := data.Open()
+	pool, closeDB, err := orderstore.Open()
 	check(err)
 	defer closeDB()
 	pool.SetMaxOpenConns(1)
-	rc, closeCache, err := data.Cache()
+	rc, closeCache, err := orderstore.Cache()
 	check(err)
 	defer closeCache()
 	suffix := os.Getenv("M10_EXIT_FIXTURE")
@@ -72,7 +73,7 @@ func TestLiveInvalidations(t *testing.T) {
 	if crash {
 		// Another process must be able to recover even if the writer dies
 		// after COMMIT but before the first call to Redis.
-		out := data.Within(ctx, pool, func(tx *data.Scope) error {
+		out := transaction.Within(ctx, pool, func(tx *transaction.Scope) error {
 			if _, e := tx.ExecContext(ctx, "UPDATE "+row+" SET v='new' WHERE id=1"); e != nil {
 				return e
 			}
@@ -98,17 +99,17 @@ func TestLiveInvalidations(t *testing.T) {
 		}
 	}
 	reject := errors.New("reject")
-	out := data.Within(ctx, pool, func(tx *data.Scope) error {
+	out := transaction.Within(ctx, pool, func(tx *transaction.Scope) error {
 		if e := q.Enqueue(ctx, tx, "1"); e != nil {
 			return e
 		}
 		return reject
 	})
-	if out.State != data.RolledBack || !errors.Is(out.Err, reject) {
+	if out.State != transaction.RolledBack || !errors.Is(out.Err, reject) {
 		t.Fatal(out)
 	}
-	out = data.Within(ctx, pool, func(tx *data.Scope) error {
-		err := tx.Nested(ctx, func(s *data.Scope) error {
+	out = transaction.Within(ctx, pool, func(tx *transaction.Scope) error {
+		err := tx.Nested(ctx, func(s *transaction.Scope) error {
 			if e := q.Enqueue(ctx, s, "1"); e != nil {
 				return e
 			}
@@ -119,7 +120,7 @@ func TestLiveInvalidations(t *testing.T) {
 		}
 		return nil
 	})
-	if out.State != data.Committed || out.Err != nil {
+	if out.State != transaction.Committed || out.Err != nil {
 		t.Fatal(out)
 	}
 	count(0)
@@ -154,7 +155,7 @@ func TestLiveInvalidations(t *testing.T) {
 		t.Fatal(n)
 	}
 	t.Log("writer exited after COMMIT: SQL=new Redis=old, replay deleted stale entry once; rollback and savepoint left no work")
-	dead, closeDead, err := data.Cache()
+	dead, closeDead, err := orderstore.Cache()
 	check(err)
 	offline, err := cache.New(dead, "m10_"+suffix)
 	check(err)
@@ -162,8 +163,8 @@ func TestLiveInvalidations(t *testing.T) {
 	unavailable, err := NewInvalidations(pool, table, offline.Delete)
 	check(err)
 	for range 2 {
-		out = data.Within(ctx, pool, func(s *data.Scope) error { return unavailable.Enqueue(ctx, s, "1") })
-		if out.State != data.Committed || out.Err == nil {
+		out = transaction.Within(ctx, pool, func(s *transaction.Scope) error { return unavailable.Enqueue(ctx, s, "1") })
+		if out.State != transaction.Committed || out.Err == nil {
 			t.Fatal("expected committed invalidation error", out)
 		}
 	}

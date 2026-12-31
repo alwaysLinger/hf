@@ -55,7 +55,7 @@ curl -fsS http://127.0.0.1:9501/
 
 再次构建时，可用 [`hf build --force`](https://github.com/hyperf/hf-docs/blob/main/quick-start/cli.md#覆盖构建) 替换校验通过的旧产物。需要保留旧版本时，请先移走 `dist/`。
 
-需要自定义 Go 包名时，可用 [`hf make service --pkg billingapi billing`](https://github.com/hyperf/hf-docs/blob/main/quick-start/cli.md#单独指定生成包名) 保留原服务名。主线已移除八个旧导入路径，升级前请核对[包名迁移表](https://github.com/hyperf/hf-docs/blob/main/api/go/README.md#迁移已更名的包)。
+需要自定义 Go 包名时，可用 [`hf make service --pkg billingapi billing`](https://github.com/hyperf/hf-docs/blob/main/quick-start/cli.md#单独指定生成包名) 保留原服务名。主线已将通用事务迁到 `database/transaction`，单进程缓存改用 `cache/lru`，升级前请核对[包名迁移表](https://github.com/hyperf/hf-docs/blob/main/api/go/README.md#迁移已更名的包)。
 
 ## AI 编程助手
 

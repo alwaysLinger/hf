@@ -11,8 +11,9 @@ import (
 	"time"
 
 	"github.com/hyperf/hf/cache"
-	"github.com/hyperf/hf/data"
 	"github.com/hyperf/hf/database"
+	"github.com/hyperf/hf/database/transaction"
+	"github.com/hyperf/hf/interop/orderstore"
 	"github.com/hyperf/hf/modelcache"
 )
 
@@ -31,7 +32,7 @@ func TestM37InvalidationsPostgreSQL(t *testing.T) {
 	defer reader.Close()
 	router, err := database.NewRouter(db, reader)
 	check(t, err)
-	client, closeRedis, err := data.Cache()
+	client, closeRedis, err := orderstore.Cache()
 	check(t, err)
 	defer closeRedis()
 	name := fmt.Sprintf("pg_pending_%d", time.Now().UnixNano())
@@ -90,13 +91,13 @@ func TestM37InvalidationsPostgreSQL(t *testing.T) {
 	failure := errors.New("injected deletion failure")
 	failed, err := modelcache.NewInvalidationsFor(database.PostgreSQL, db, name, func(context.Context, string) error { return failure })
 	check(t, err)
-	out := data.Within(ctx, db, func(tx *data.Scope) error {
+	out := transaction.Within(ctx, db, func(tx *transaction.Scope) error {
 		if _, err := tx.ExecContext(ctx, "UPDATE "+rows+" SET label='new' WHERE id=1"); err != nil {
 			return err
 		}
 		return failed.Enqueue(ctx, tx, key(1))
 	})
-	if out.State != data.Committed || !errors.Is(out.Err, failure) {
+	if out.State != transaction.Committed || !errors.Is(out.Err, failure) {
 		t.Fatalf("expected committed mutation with pending deletion: %+v", out)
 	}
 	check(t, migrator.MigrateFor(ctx, database.PostgreSQL, history, plan))

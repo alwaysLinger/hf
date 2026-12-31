@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hyperf/hf/data"
 	hfgrpc "github.com/hyperf/hf/grpc"
+	"github.com/hyperf/hf/interop/orderstore"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -21,7 +21,7 @@ import (
 
 // Contract: grpc/testdata/checkout.proto. Both methods use the same
 // identifier validation and SQL reader as POST /rpc's /order/find.
-type orderLookup func(context.Context, string) (*data.Record, error)
+type orderLookup func(context.Context, string) (*orderstore.Record, error)
 
 func (lookup orderLookup) find(ctx context.Context, req *wrapperspb.StringValue) (*structpb.Struct, error) {
 	id, err := validateOrderID(req.GetValue())
@@ -101,8 +101,8 @@ func GRPC(ctx context.Context, args []string, db *sql.DB) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	registerCheckout(server, func(ctx context.Context, id string) (*data.Record, error) {
-		return data.Read(ctx, db, id)
+	registerCheckout(server, func(ctx context.Context, id string) (*orderstore.Record, error) {
+		return orderstore.Read(ctx, db, id)
 	})
 	ln, err := net.Listen("tcp4", args[0])
 	if err != nil {

@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperf/hf/data"
 	"github.com/hyperf/hf/database"
+	"github.com/hyperf/hf/database/transaction"
 	"github.com/hyperf/hf/modelcache"
 )
 
@@ -31,7 +31,7 @@ func TestInvalidationsPostgreSQL(t *testing.T) {
 			return nil
 		})
 		check(t, err)
-		result := data.Within(ctx, db, func(tx *data.Scope) error { return outbox.Enqueue(ctx, tx, key) })
+		result := transaction.Within(ctx, db, func(tx *transaction.Scope) error { return outbox.Enqueue(ctx, tx, key) })
 		t.Fatal("expected child exit", result)
 	}
 	table := fmt.Sprintf("invalidations_%d", time.Now().UnixNano())
@@ -49,13 +49,13 @@ func TestInvalidationsPostgreSQL(t *testing.T) {
 			t.Fatalf("pending %d, want %d", n, want)
 		}
 	}
-	result := data.Within(ctx, db, func(tx *data.Scope) error {
+	result := transaction.Within(ctx, db, func(tx *transaction.Scope) error {
 		if err := q.Enqueue(ctx, tx, key); err != nil {
 			return err
 		}
 		return failed
 	})
-	if result.State != data.RolledBack || !errors.Is(result.Err, failed) {
+	if result.State != transaction.RolledBack || !errors.Is(result.Err, failed) {
 		t.Fatal(result)
 	}
 	count(0)

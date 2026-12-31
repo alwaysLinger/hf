@@ -7,7 +7,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/hyperf/hf/data"
+	"github.com/hyperf/hf/database/transaction"
+	"github.com/hyperf/hf/interop/orderstore"
 	"github.com/redis/go-redis/v9"
 	"os"
 	"strings"
@@ -56,14 +57,14 @@ func model(c context.Context, db *sql.DB, rc *redis.Client) M {
 		defer rc.Del(c, keys(id))
 	}
 	deleted := []string{}
-	obs := func(w data.Reader, step, id string) {
-		row, e := data.Read(c, w, id)
+	obs := func(w orderstore.Reader, step, id string) {
+		row, e := orderstore.Read(c, w, id)
 		must(e)
 		count, e := rc.Exists(c, keys(id)).Result()
 		must(e)
 		log[step] = M{"version": row.Version, "cached": count == 1, "deletes": append([]string{}, deleted...)}
 	}
-	change := func(t *data.Scope, id string) error {
+	change := func(t *transaction.Scope, id string) error {
 		if _, e := t.ExecContext(c, "UPDATE m3_orders SET version=2 WHERE id=?", id); e != nil {
 			return e
 		}
@@ -74,22 +75,22 @@ func model(c context.Context, db *sql.DB, rc *redis.Client) M {
 		return nil
 	}
 	stop := errors.New("rollback")
-	o := data.Within(c, db, func(t *data.Scope) error {
+	o := transaction.Within(c, db, func(t *transaction.Scope) error {
 		if e := change(t, "810"); e != nil {
 			return e
 		}
 		obs(t, "in_tx", "810")
 		return stop
 	})
-	if o.State != data.RolledBack || !errors.Is(o.Err, stop) {
+	if o.State != transaction.RolledBack || !errors.Is(o.Err, stop) {
 		panic(o)
 	}
 	obs(db, "rollback", "810")
-	must(data.Within(c, db, func(t *data.Scope) error { return change(t, "811") }).Err)
+	must(transaction.Within(c, db, func(t *transaction.Scope) error { return change(t, "811") }).Err)
 	obs(db, "next_commit_old", "810")
 	obs(db, "next_commit_new", "811")
-	must(data.Within(c, db, func(t *data.Scope) error {
-		e := t.Nested(c, func(n *data.Scope) error {
+	must(transaction.Within(c, db, func(t *transaction.Scope) error {
+		e := t.Nested(c, func(n *transaction.Scope) error {
 			if e := change(n, "812"); e != nil {
 				return e
 			}
@@ -109,10 +110,10 @@ func model(c context.Context, db *sql.DB, rc *redis.Client) M {
 func main() {
 	c, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	db, close, e := data.Open()
+	db, close, e := orderstore.Open()
 	must(e)
 	defer close()
-	rc, done, e := data.Cache()
+	rc, done, e := orderstore.Cache()
 	must(e)
 	defer done()
 	out := M{"schema": schema(c, db), "model": model(c, db, rc)}

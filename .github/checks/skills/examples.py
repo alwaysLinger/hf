@@ -36,7 +36,7 @@ EXAMPLES = {
         "go test -count=1 -v -run '^TestPreview$' .",
     ],
     "database": [
-        ("reserve_test.go", "f8a52372c62d42eb53157eb6904327cfc4301e3e7fcde3c91f6d980253c61116"),
+        ("reserve_test.go", "60e664dfbbca1f35810979165deed6f0bd2adb65c77497e7c419c32ad0f248e1"),
         "go test -count=1 -v -run '^TestReserve$' .",
     ],
     "queue": [

@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/hyperf/hf/data"
 	"github.com/hyperf/hf/database"
+	"github.com/hyperf/hf/database/transaction"
 	"github.com/hyperf/hf/hftest"
 )
 
@@ -29,7 +29,7 @@ func TestHFTestCountSQLite(t *testing.T) {
 	check(t, err)
 	defer peer.Close()
 	q := database.Query{}.Where("label", "=", "test")
-	write := func(tx *data.Scope) error {
+	write := func(tx *transaction.Scope) error {
 		if err := teams.Insert(ctx, tx, 2, team{Label: "test"}); err != nil {
 			return err
 		}
@@ -38,17 +38,17 @@ func TestHFTestCountSQLite(t *testing.T) {
 		return nil
 	}
 	stop := errors.New("roll back this insert")
-	out := data.Within(ctx, db, func(tx *data.Scope) error {
+	out := transaction.Within(ctx, db, func(tx *transaction.Scope) error {
 		if err := write(tx); err != nil {
 			return err
 		}
 		return stop
 	})
-	if out.State != data.RolledBack || !errors.Is(out.Err, stop) {
+	if out.State != transaction.RolledBack || !errors.Is(out.Err, stop) {
 		t.Fatal(out)
 	}
 	hftest.AssertCount(t, peer, teams, q, 0)
-	if out = data.Within(ctx, db, write); out.State != data.Committed || out.Err != nil {
+	if out = transaction.Within(ctx, db, write); out.State != transaction.Committed || out.Err != nil {
 		t.Fatal(out)
 	}
 	hftest.AssertCount(t, peer, teams, q, 1)

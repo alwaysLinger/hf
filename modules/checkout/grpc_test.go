@@ -15,8 +15,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperf/hf/data"
 	hfgrpc "github.com/hyperf/hf/grpc"
+	"github.com/hyperf/hf/interop/orderstore"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
@@ -32,9 +32,9 @@ const (
 	missingOrder = "9007199254741315"
 )
 
-func orderFixture(id string) *data.Record {
+func orderFixture(id string) *orderstore.Record {
 	note := "双向流"
-	r := &data.Record{ID: id, Tenant: "grpc", Amount: "1234567890123456.7890", PlacedAt: "2024-02-29 23:59:59.123456", Version: 1, Payload: json.RawMessage(`{"ref":9007199254741319}`)}
+	r := &orderstore.Record{ID: id, Tenant: "grpc", Amount: "1234567890123456.7890", PlacedAt: "2024-02-29 23:59:59.123456", Version: 1, Payload: json.RawMessage(`{"ref":9007199254741319}`)}
 	if id == firstOrder {
 		r.Note = &note
 	}
@@ -57,7 +57,7 @@ func checkReply(t *testing.T, msg *structpb.Struct, id string) {
 	fields["payload"] = json.RawMessage(payload)
 	raw, err := json.Marshal(fields)
 	grpcOK(t, err)
-	var row data.Record
+	var row orderstore.Record
 	grpcOK(t, json.Unmarshal(raw, &row))
 	if !ok || !hasNote || len(fields) != 7 || !orderFixture(id).Same(row) {
 		t.Fatalf("order lost precision or shape: %s", raw)
@@ -146,7 +146,7 @@ func TestM13Checkout(t *testing.T) {
 	grpcOK(t, err)
 	s, err := hfgrpc.NewServer(hfgrpc.ServerConfig{Plaintext: true}, grpc.ChainStreamInterceptor(hfgrpc.StreamServer(30*time.Second)))
 	grpcOK(t, err)
-	registerCheckout(s, func(ctx context.Context, id string) (*data.Record, error) {
+	registerCheckout(s, func(ctx context.Context, id string) (*orderstore.Record, error) {
 		if id == missingOrder {
 			return nil, nil
 		}

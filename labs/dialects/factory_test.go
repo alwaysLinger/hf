@@ -8,8 +8,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/hyperf/hf/data"
 	"github.com/hyperf/hf/database"
+	"github.com/hyperf/hf/database/transaction"
 	"github.com/hyperf/hf/hftest/factory"
 	"github.com/hyperf/hf/orm"
 )
@@ -73,7 +73,7 @@ func TestFactorySQLite(t *testing.T) {
 			base := factory.New(func(id uint64) team { return team{int64(id), "control"} })
 			rows, err := base.State(func(v *team) { v.Label = "batch" }).MakeMany(101, 3)
 			check(t, err)
-			out := data.Within(ctx, db, func(tx *data.Scope) error {
+			out := transaction.Within(ctx, db, func(tx *transaction.Scope) error {
 				if err := model.Create(ctx, tx, base.Make(1)); err != nil {
 					return err
 				}
@@ -90,7 +90,7 @@ func TestFactorySQLite(t *testing.T) {
 				}
 				return nil // Commit the earlier write despite the rejected batch.
 			})
-			if out.State != data.Committed || !errors.Is(out.Err, tc.hookErr) {
+			if out.State != transaction.Committed || !errors.Is(out.Err, tc.hookErr) {
 				t.Fatal(out)
 			}
 			want := []team{{1, "control"}, {101, "batch"}, {102, "batch"}, {103, "batch"}}
@@ -114,12 +114,12 @@ func TestFactoryCompositeKeySQLite(t *testing.T) {
 	db, peer := factorySQLite(t, "CREATE TABLE ledger (kind TEXT, event_id TEXT, PRIMARY KEY(kind,event_id))")
 	type entry struct{ kind, id string }
 	var insertErr error
-	create := func(ctx context.Context, tx *data.Scope, e entry) error {
+	create := func(ctx context.Context, tx *transaction.Scope, e entry) error {
 		_, insertErr = tx.ExecContext(ctx, "INSERT INTO ledger VALUES (?,?)", e.kind, e.id)
 		return insertErr
 	}
 	rows := []entry{{"payment", "a"}, {"refund", "a"}, {"payment", "a"}}
-	out := data.Within(ctx, db, func(tx *data.Scope) error {
+	out := transaction.Within(ctx, db, func(tx *transaction.Scope) error {
 		if err := create(ctx, tx, entry{"payment", "control"}); err != nil {
 			return err
 		}
@@ -130,7 +130,7 @@ func TestFactoryCompositeKeySQLite(t *testing.T) {
 		}
 		return nil
 	})
-	if out.State != data.Committed || out.Err != nil {
+	if out.State != transaction.Committed || out.Err != nil {
 		t.Fatal(out)
 	}
 	var count int

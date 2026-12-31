@@ -10,7 +10,7 @@ import (
 	"time"
 
 	_ "github.com/go-sql-driver/mysql"
-	"github.com/hyperf/hf/data"
+	"github.com/hyperf/hf/database/transaction"
 	"github.com/hyperf/hf/hftest/fake"
 	"github.com/hyperf/hf/queue/outbox"
 )
@@ -61,13 +61,13 @@ func TestRefundReceipt(t *testing.T) {
 	if _, err := db.ExecContext(ctx, "INSERT INTO hf_jobs(job_id,envelope,state) VALUES('refund-taken','{}','done')"); err != nil {
 		t.Fatal(err)
 	}
-	if result := recordRefund(ctx, db, "taken", 500); result.State != data.RolledBack || result.Err == nil {
+	if result := recordRefund(ctx, db, "taken", 500); result.State != transaction.RolledBack || result.Err == nil {
 		t.Fatalf("collision: %+v", result)
 	}
 	count("SELECT COUNT(*) FROM refunds", 0)
 	count("SELECT COUNT(*) FROM hf_jobs WHERE job_id='refund-taken' AND state='done' AND envelope='{}'", 1)
 
-	if result := recordRefund(ctx, db, "42", 500); result.State != data.Committed || result.Err != nil {
+	if result := recordRefund(ctx, db, "42", 500); result.State != transaction.Committed || result.Err != nil {
 		t.Fatalf("refund: %+v", result)
 	}
 	count("SELECT COUNT(*) FROM refunds WHERE id='42' AND cents=500", 1)

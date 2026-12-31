@@ -12,7 +12,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/hyperf/hf/data"
+	"github.com/hyperf/hf/database/transaction"
 	"github.com/hyperf/hf/orm"
 )
 
@@ -86,28 +86,28 @@ func TestLiveDirty(t *testing.T) {
 	}
 	db, m := fixture(t, opt)
 	first := entry{ID: 1, Parent: 10, Title: "original"}
-	commit := func(fn func(*data.Scope) error) {
+	commit := func(fn func(*transaction.Scope) error) {
 		t.Helper()
-		out := data.Within(ctx, db, fn)
-		if out.Err != nil || out.State != data.Committed {
+		out := transaction.Within(ctx, db, fn)
+		if out.Err != nil || out.State != transaction.Committed {
 			t.Fatal(out)
 		}
 	}
-	commit(func(tx *data.Scope) error { return m.Create(ctx, tx, first) })
+	commit(func(tx *transaction.Scope) error { return m.Create(ctx, tx, first) })
 	stale, err := m.Find(ctx, db, 1)
 	if err != nil {
 		t.Fatal(err)
 	}
 	other := first
 	other.Parent = 20
-	commit(func(tx *data.Scope) error { return m.Update(ctx, tx, other) })
+	commit(func(tx *transaction.Scope) error { return m.Update(ctx, tx, other) })
 	log, commits = nil, nil
-	commit(func(tx *data.Scope) error { return m.UpdateDirty(ctx, tx, stale, stale) })
+	commit(func(tx *transaction.Scope) error { return m.UpdateDirty(ctx, tx, stale, stale) })
 	if !slices.Equal(log, []orm.Event{orm.Saving, orm.Saved}) || len(commits) != 0 {
 		t.Fatal(log, commits)
 	}
 	log = nil
-	commit(func(tx *data.Scope) error {
+	commit(func(tx *transaction.Scope) error {
 		changed := stale
 		changed.Title = "revert"
 		return m.UpdateDirty(ctx, tx, stale, changed)
@@ -115,7 +115,7 @@ func TestLiveDirty(t *testing.T) {
 	if !slices.Equal(log, []orm.Event{orm.Saving, orm.Updating, orm.Saved}) || len(commits) != 0 {
 		t.Fatal(log, commits)
 	}
-	commit(func(tx *data.Scope) error {
+	commit(func(tx *transaction.Scope) error {
 		for _, name := range []string{"wrong-key", "wrong-delete", "reject"} {
 			changed := stale
 			changed.Title = name
@@ -147,13 +147,13 @@ func TestLiveDirty(t *testing.T) {
 	}
 	modified := merged
 	modified.Title = "fill"
-	commit(func(tx *data.Scope) error { return m.UpdateDirty(ctx, tx, merged, modified) })
+	commit(func(tx *transaction.Scope) error { return m.UpdateDirty(ctx, tx, merged, modified) })
 	if len(commits) != 2 || commits[1].Title != "filled" || commits[1].Parent != 31 {
 		t.Fatal(commits)
 	}
-	commit(func(tx *data.Scope) error { return m.Delete(ctx, tx, 1) })
-	out := data.Within(ctx, db, func(tx *data.Scope) error { return m.WithDeleted().UpdateDirty(ctx, tx, merged, modified) })
-	if out.State != data.RolledBack || !errors.Is(out.Err, sql.ErrNoRows) || len(commits) != 2 {
+	commit(func(tx *transaction.Scope) error { return m.Delete(ctx, tx, 1) })
+	out := transaction.Within(ctx, db, func(tx *transaction.Scope) error { return m.WithDeleted().UpdateDirty(ctx, tx, merged, modified) })
+	if out.State != transaction.RolledBack || !errors.Is(out.Err, sql.ErrNoRows) || len(commits) != 2 {
 		t.Fatal(out, commits)
 	}
 	t.Log("stale snapshot preserved parent=20, clean save skipped UPDATE events, veto rolled back, merged after-commit row and tombstone guard passed")
@@ -161,16 +161,16 @@ func TestLiveDirty(t *testing.T) {
 	// Hold the first transaction's read snapshot while another connection
 	// commits its change. The writer must not reapply the stale parent_id.
 	first.ID = 2
-	commit(func(tx *data.Scope) error { return m.Create(ctx, tx, first) })
-	commit(func(a *data.Scope) error {
+	commit(func(tx *transaction.Scope) error { return m.Create(ctx, tx, first) })
+	commit(func(a *transaction.Scope) error {
 		before, err := m.Find(ctx, a, 2)
 		if err != nil {
 			return err
 		}
 		moved := before
 		moved.Parent = 45
-		out := data.Within(ctx, db, func(b *data.Scope) error { return m.UpdateDirty(ctx, b, before, moved) })
-		if out.Err != nil || out.State != data.Committed {
+		out := transaction.Within(ctx, db, func(b *transaction.Scope) error { return m.UpdateDirty(ctx, b, before, moved) })
+		if out.Err != nil || out.State != transaction.Committed {
 			return fmt.Errorf("second writer: %v", out)
 		}
 		edited := before
@@ -224,7 +224,7 @@ func TestHyperfDirty(t *testing.T) {
 	if err != nil || !slices.Equal(dirty, []string{"title"}) || !slices.Equal(dirty, ref.Dirty) {
 		t.Fatal(dirty, err, string(raw))
 	}
-	out := data.Within(ctx, db, func(tx *data.Scope) error {
+	out := transaction.Within(ctx, db, func(tx *transaction.Scope) error {
 		if err := m.Create(ctx, tx, first); err != nil {
 			return err
 		}
@@ -237,7 +237,7 @@ func TestHyperfDirty(t *testing.T) {
 		}
 		return m.UpdateDirty(ctx, tx, first, next)
 	})
-	if out.State != data.Committed || out.Err != nil {
+	if out.State != transaction.Committed || out.Err != nil {
 		t.Fatal(out)
 	}
 	row, err := m.Find(ctx, db, 1)

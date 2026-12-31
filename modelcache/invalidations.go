@@ -10,8 +10,8 @@ import (
 	"regexp"
 	"strconv"
 
-	"github.com/hyperf/hf/data/transaction"
 	"github.com/hyperf/hf/database"
+	"github.com/hyperf/hf/database/transaction"
 )
 
 // Invalidations records cache keys alongside MySQL or PostgreSQL writes. A table belongs to

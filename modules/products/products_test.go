@@ -32,7 +32,7 @@ func TestCatalogBorrowsPool(t *testing.T) {
 	}
 	for _, dep := range strings.Fields(string(out)) {
 		switch dep {
-		case "github.com/hyperf/hf/data", "github.com/go-sql-driver/mysql":
+		case "github.com/hyperf/hf/interop/orderstore", "github.com/hyperf/hf/interop/orderqueue", "github.com/go-sql-driver/mysql":
 			t.Errorf("catalog should use the caller's SQL pool without importing %s", dep)
 		}
 	}

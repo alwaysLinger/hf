@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/hyperf/hf/cache"
-	"github.com/hyperf/hf/data"
+	"github.com/hyperf/hf/interop/orderstore"
 	"github.com/hyperf/hf/starter/catalog"
 	"github.com/hyperf/hf/telemetry"
 )
@@ -23,12 +23,12 @@ func TestM16CatalogLive(t *testing.T) {
 		t.Skip("requires the isolated MySQL and Redis fixtures")
 	}
 	t.Setenv("M3_DB_PORT", "13306")
-	db, closeDB, err := data.Open()
+	db, closeDB, err := orderstore.Open()
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer closeDB()
-	rc, closeCache, err := data.Cache()
+	rc, closeCache, err := orderstore.Cache()
 	if err != nil {
 		t.Fatal(err)
 	}

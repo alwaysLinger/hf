@@ -132,6 +132,8 @@ func (s starter) includes(path string) bool {
 		return s.Sentry
 	case strings.HasPrefix(path, "starter/catalog/"):
 		return s.ORM
+	case strings.HasPrefix(path, "cache/lru/"):
+		return true
 	case strings.HasPrefix(path, "cache/"):
 		return s.Cache
 	case strings.HasPrefix(path, "queue/rabbit/"):

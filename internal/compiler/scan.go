@@ -325,7 +325,7 @@ func scan(root string) (*Plan, error) {
 								return nil, fmt.Errorf("%s: empty directive", source)
 							}
 							if !isType && (fields[0] == "before" || fields[0] == "aspect") {
-								// Validated and woven by internal/aop.
+								// Validated and woven by internal/aopcompiler.
 								continue
 							}
 							tags = append(tags, fields)

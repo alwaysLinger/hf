@@ -12,7 +12,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/hyperf/hf/data/transaction"
+	"github.com/hyperf/hf/database/transaction"
 )
 
 func TestReserve(t *testing.T) {

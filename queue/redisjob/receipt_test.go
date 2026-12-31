@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperf/hf/data"
+	"github.com/hyperf/hf/interop/orderstore"
 	"github.com/hyperf/hf/queue"
 	"github.com/hyperf/hf/queue/redisjob"
 	"github.com/hyperf/hf/queue/redisstream"
@@ -49,7 +49,7 @@ func TestM23LostReceipts(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	db, closeDB, err := data.Open()
+	db, closeDB, err := orderstore.Open()
 	check(err)
 	defer closeDB()
 	table := fmt.Sprintf("hf_receipt_%d", time.Now().UnixNano())

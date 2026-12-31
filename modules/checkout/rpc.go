@@ -16,9 +16,9 @@ import (
 	"time"
 
 	"github.com/hyperf/hf/configcenter"
-	"github.com/hyperf/hf/data"
 	"github.com/hyperf/hf/discovery"
 	"github.com/hyperf/hf/governance"
+	"github.com/hyperf/hf/interop/orderstore"
 	"github.com/hyperf/hf/rpc"
 	"github.com/hyperf/hf/telemetry"
 	"github.com/hyperf/hf/web"
@@ -125,7 +125,7 @@ func NewOrderRPC(db *sql.DB) (*OrderRPC, func() error, error) {
 		if e != nil {
 			return nil, e
 		}
-		row, e := data.Read(ctx, db, id)
+		row, e := orderstore.Read(ctx, db, id)
 		if e != nil {
 			return nil, e
 		}
@@ -142,7 +142,7 @@ func NewOrderRPC(db *sql.DB) (*OrderRPC, func() error, error) {
 		if e != nil {
 			return nil, e
 		}
-		row, e := data.Read(ctx, db, id)
+		row, e := orderstore.Read(ctx, db, id)
 		if e != nil {
 			return nil, e
 		}

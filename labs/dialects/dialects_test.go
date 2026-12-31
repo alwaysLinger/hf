@@ -12,8 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperf/hf/data"
 	"github.com/hyperf/hf/database"
+	"github.com/hyperf/hf/database/transaction"
+	"github.com/hyperf/hf/interop/orderstore"
 	"github.com/hyperf/hf/orm"
 	_ "github.com/lib/pq"
 	_ "github.com/mattn/go-sqlite3"
@@ -41,7 +42,7 @@ func TestMySQL(t *testing.T) {
 	if os.Getenv("M9_LIVE") != "1" {
 		t.Skip("requires a disposable MySQL instance")
 	}
-	db, closeDB, err := data.Open()
+	db, closeDB, err := orderstore.Open()
 	check(t, err)
 	defer closeDB()
 	exercise(t, db, database.MySQL, "SELECT VERSION()")
@@ -184,7 +185,7 @@ func exercise(t *testing.T, db *sql.DB, d database.Dialect, version string) {
 		AfterCommit: func(_ context.Context, e orm.Event, _ item) error { events = append(events, e); return nil },
 	})
 	check(t, err)
-	result := data.Within(ctx, db, func(s *data.Scope) error {
+	result := transaction.Within(ctx, db, func(s *transaction.Scope) error {
 		if e := m.Update(ctx, s, item{ID: 1, TeamID: 1, Units: -1}); !errors.Is(e, veto) {
 			return fmt.Errorf("expected veto, got %v", e)
 		}
@@ -194,14 +195,14 @@ func exercise(t *testing.T, db *sql.DB, d database.Dialect, version string) {
 		}
 		return m.Delete(ctx, s, 1)
 	})
-	if result.State != data.Committed || result.Err != nil {
+	if result.State != transaction.Committed || result.Err != nil {
 		t.Fatal("delete transaction", result)
 	}
 	if _, err = m.Find(ctx, db, 1); !errors.Is(err, sql.ErrNoRows) {
 		t.Fatal("tombstone visible", err)
 	}
-	result = data.Within(ctx, db, func(s *data.Scope) error { return m.Restore(ctx, s, 1) })
-	if result.State != data.Committed || result.Err != nil || len(events) != 2 || events[0] != orm.Deleted || events[1] != orm.Restored {
+	result = transaction.Within(ctx, db, func(s *transaction.Scope) error { return m.Restore(ctx, s, 1) })
+	if result.State != transaction.Committed || result.Err != nil || len(events) != 2 || events[0] != orm.Deleted || events[1] != orm.Restored {
 		t.Fatal("restore transaction", result, events)
 	}
 	restored, err := m.Find(ctx, db, 1)

@@ -4,7 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"github.com/hyperf/hf/data"
+	"github.com/hyperf/hf/interop/orderstore"
 	"github.com/hyperf/hf/queue"
 	"github.com/hyperf/hf/queue/outbox"
 	"os"
@@ -29,7 +29,7 @@ func TestOutbox(t *testing.T) {
 	if os.Getenv("M4B_LIVE") != "1" {
 		t.Skip("new lab only")
 	}
-	db, closeDB, e := data.Open()
+	db, closeDB, e := orderstore.Open()
 	if e != nil {
 		t.Fatal(e)
 	}

@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperf/hf/data"
+	"github.com/hyperf/hf/interop/orderstore"
 	"github.com/hyperf/hf/queue"
 	"github.com/hyperf/hf/queue/outbox"
 	"github.com/hyperf/hf/queue/redisjob"
@@ -66,7 +66,7 @@ func TestM41LostXACK(t *testing.T) {
 	if os.Getenv("M41_XACK") != "1" || os.Getenv("M3_DB_PORT") != "14000" {
 		t.Skip("run .github/checks/messaging/redis-xack.sh with disposable MySQL and Redis")
 	}
-	db, closeDB, err := data.Open()
+	db, closeDB, err := orderstore.Open()
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -12,7 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperf/hf/data"
+	"github.com/hyperf/hf/database/transaction"
+	"github.com/hyperf/hf/interop/orderstore"
 )
 
 type item struct {
@@ -139,7 +140,7 @@ func TestLiveMySQL(t *testing.T) {
 	if os.Getenv("M8_LIVE") != "1" {
 		t.Skip("requires disposable MySQL")
 	}
-	pool, closeDB, err := data.Open()
+	pool, closeDB, err := orderstore.Open()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -218,28 +219,28 @@ func TestLiveMySQL(t *testing.T) {
 	}
 	sentinel := errors.New("abort")
 	label := "O'Reilly ?"
-	insert := func(scope *data.Scope) error {
+	insert := func(scope *transaction.Scope) error {
 		return r.Insert(ctx, scope, 3, item{Label: "abort"})
 	}
-	out := d.Within(ctx, func(s *data.Scope) error {
+	out := d.Within(ctx, func(s *transaction.Scope) error {
 		if err := insert(s); err != nil {
 			return err
 		}
 		return sentinel
 	})
-	if out.State != data.RolledBack || !errors.Is(out.Err, sentinel) {
+	if out.State != transaction.RolledBack || !errors.Is(out.Err, sentinel) {
 		t.Fatal(out)
 	}
 	if _, err = r.Find(ctx, d, 3); !errors.Is(err, sql.ErrNoRows) {
 		t.Fatal(err)
 	}
-	out = d.Within(ctx, func(s *data.Scope) error {
+	out = d.Within(ctx, func(s *transaction.Scope) error {
 		for _, id := range []int{2, 1} {
 			if err := r.Insert(ctx, s, id, item{Label: label}); err != nil {
 				return err
 			}
 		}
-		if err := s.Nested(ctx, func(n *data.Scope) error {
+		if err := s.Nested(ctx, func(n *transaction.Scope) error {
 			if e := insert(n); e != nil {
 				return e
 			}
@@ -256,7 +257,7 @@ func TestLiveMySQL(t *testing.T) {
 		}
 		return nil
 	})
-	if out.State != data.Committed || out.Err != nil {
+	if out.State != transaction.Committed || out.Err != nil {
 		t.Fatal(out)
 	}
 	rows, err := r.List(ctx, d, Query{}.Where("label", "=", label).Page(1, 1))

@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperf/hf/data"
 	"github.com/hyperf/hf/database"
+	"github.com/hyperf/hf/interop/orderstore"
 )
 
 func TestReverseDDL(t *testing.T) {
@@ -47,7 +47,7 @@ func TestLiveReverseMigration(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	db, closeDB, err := data.Open()
+	db, closeDB, err := orderstore.Open()
 	must(err)
 	defer closeDB()
 	table := fmt.Sprintf("reverse_%d", time.Now().UnixNano())

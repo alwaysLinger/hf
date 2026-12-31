@@ -11,8 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperf/hf/data"
+	"github.com/hyperf/hf/database/transaction"
 	es "github.com/hyperf/hf/elasticsearch"
+	"github.com/hyperf/hf/interop/orderstore"
 )
 
 type sink func(context.Context, string, []es.Document) ([]es.Result, error)
@@ -36,7 +37,7 @@ func TestLiveMySQLAfterCommit(t *testing.T) {
 	if os.Getenv("M3_LIVE") != "1" {
 		t.Skip("requires disposable MySQL")
 	}
-	db, closeDB, err := data.Open()
+	db, closeDB, err := orderstore.Open()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -52,16 +53,16 @@ func TestLiveMySQLAfterCommit(t *testing.T) {
 	}), "orders"}
 	ctx := t.Context()
 	change := Change{"1", 1, map[string]any{"title": "first"}, false}
-	rollback := func(s *data.Scope) error {
+	rollback := func(s *transaction.Scope) error {
 		if err := p.AfterCommit(s, change); err != nil {
 			return err
 		}
 		return errors.New("abort")
 	}
-	if r := data.Within(ctx, db, rollback); r.State != data.RolledBack || len(writes) != 0 {
+	if r := transaction.Within(ctx, db, rollback); r.State != transaction.RolledBack || len(writes) != 0 {
 		t.Fatal(r)
 	}
-	r := data.Within(ctx, db, func(s *data.Scope) error {
+	r := transaction.Within(ctx, db, func(s *transaction.Scope) error {
 		if err := s.Nested(ctx, rollback); err == nil {
 			return errors.New("missing rollback")
 		}
@@ -72,12 +73,12 @@ func TestLiveMySQLAfterCommit(t *testing.T) {
 		}
 		return err
 	})
-	if r.State != data.Committed || r.Err != nil || len(writes) != 1 || !strings.Contains(string(writes[0].Source), "first") {
+	if r.State != transaction.Committed || r.Err != nil || len(writes) != 1 || !strings.Contains(string(writes[0].Source), "first") {
 		t.Fatal(r, writes)
 	}
 	change.Version++
-	r = data.Within(ctx, db, func(s *data.Scope) error { return p.AfterCommit(s, change) })
-	if r.State != data.Committed || !errors.Is(r.Err, failure) || len(writes) != 2 {
+	r = transaction.Within(ctx, db, func(s *transaction.Scope) error { return p.AfterCommit(s, change) })
+	if r.State != transaction.Committed || !errors.Is(r.Err, failure) || len(writes) != 2 {
 		t.Fatal(r)
 	}
 	t.Log("MySQL root/savepoint rollback writes=0, commit snapshot=first, postcommit failure=committed+error")
@@ -180,7 +181,7 @@ func TestLiveElasticsearch(t *testing.T) {
 	}
 	check("b")
 	if os.Getenv("M3_LIVE") == "1" {
-		db, closeDB, err := data.Open()
+		db, closeDB, err := orderstore.Open()
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -189,8 +190,8 @@ func TestLiveElasticsearch(t *testing.T) {
 		if _, err = db.ExecContext(ctx, "CREATE TEMPORARY TABLE hf_scout (id int PRIMARY KEY) ENGINE=InnoDB"); err != nil {
 			t.Fatal(err)
 		}
-		run := func(abort bool) data.Outcome {
-			return data.Within(ctx, db, func(s *data.Scope) error {
+		run := func(abort bool) transaction.Outcome {
+			return transaction.Within(ctx, db, func(s *transaction.Scope) error {
 				if _, err := s.ExecContext(ctx, "INSERT INTO hf_scout VALUES (1)"); err != nil {
 					return err
 				}
@@ -203,11 +204,11 @@ func TestLiveElasticsearch(t *testing.T) {
 				return nil
 			})
 		}
-		if out := run(true); out.State != data.RolledBack {
+		if out := run(true); out.State != transaction.RolledBack {
 			t.Fatal(out)
 		}
 		check("b")
-		if out := run(false); out.State != data.Committed || out.Err != nil {
+		if out := run(false); out.State != transaction.Committed || out.Err != nil {
 			t.Fatal(out)
 		}
 		check("")

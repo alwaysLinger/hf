@@ -13,8 +13,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hyperf/hf/data"
 	"github.com/hyperf/hf/database"
+	"github.com/hyperf/hf/database/transaction"
 	"github.com/hyperf/hf/hftest/fake"
 	"github.com/hyperf/hf/validation"
 	"github.com/hyperf/hf/web"
@@ -142,7 +142,7 @@ func TestOptionalPatchSQLite(t *testing.T) {
 					delete(changes, "enabled")
 				}
 				ctx := r.Context()
-				out := data.Within(ctx, db, func(tx *data.Scope) error {
+				out := transaction.Within(ctx, db, func(tx *transaction.Scope) error {
 					// UpdateColumns filters by primary key only. Scope the lookup
 					// and write together in this SQLite transaction.
 					var id int

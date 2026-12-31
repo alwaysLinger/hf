@@ -180,7 +180,7 @@ func TestCouponRetry(t *testing.T) {
 }
 GO
 scenario data-recovery database queue-recovery
-run_case ./data TestM37CommitOutcomes go
+run_case ./database TestM37CommitOutcomes go
 scenario cache redis observability
 run_case ./modelcache TestM37InvalidationGuards go
 run_case "$work/recovery_test.go" TestLateFill go

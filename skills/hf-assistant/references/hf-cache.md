@@ -8,7 +8,7 @@ Prevent stale HF cache fills and replay durable model invalidations.
 
 1. `cache.New(client, namespace)` 隔离环境，键含租户、权限和数据版本。为 `store.Remember` 指定 TTL 和期限，加载器可重复调用。刷新租约与 TTL 分开，`RememberAhead` 可能向其他请求返回尚未过期的旧值。
 2. 提交后 `store.Delete` 可撤销旧加载资格。仅回调无法抵御崩溃。先用 `go doc github.com/hyperf/hf/modelcache` 核实包可用。用 `modelcache.NewInvalidations` 建队列并按 `q.Migration(version)` 建表，同事务 `q.Enqueue(ctx, tx, key)`，所有强约束读入口用 `memo.WithInvalidations(q)`。队列与路由使用同一主库池，失效键完全一致。漏登记和并发窗口仍需直读主库。
-3. 需要单进程缓存时，使用 `cache.NewLocal(capacity, ttl)`，两个参数必须为正。按条目数淘汰，命中只更新 LRU 顺序，重新写入才重置 TTL。`Set` 和 `Get` 复制字节切片，按 `hit` 区分空值和未命中。实例由进程复用，跨进程失效需另行处理。
+3. 需要单进程缓存时，导入 `github.com/hyperf/hf/cache/lru`，调用 `lru.New(capacity, ttl)` 得到 `*lru.Cache`，两个参数必须为正。按条目数淘汰，命中只更新 LRU 顺序，重新写入才重置 TTL。`Set` 和 `Get` 复制字节切片，按 `hit` 区分空值和未命中。实例由进程复用，跨进程失效需另行处理。
 
 积压量大时，对照 `WithInvalidations` 查询的实际计划，再决定是否用 `q.CacheKeyIndexMigration(version, schema)` 追加非唯一索引。用新版本保留建表历史，MySQL 传空模式名，PostgreSQL 传实际模式名。预留锁等待和磁盘预算，回退只移除新增索引。
 
@@ -16,7 +16,7 @@ Prevent stale HF cache fills and replay durable model invalidations.
 
 在目标版本运行 `go doc github.com/hyperf/hf/cache.Store.Remember`，检查加载回调如何接收取消和报告失败。
 
-在单进程用 `cache.NewLocal(2, 10*time.Second)`，从第 0 秒写 A、B，第 5 秒读 A，第 6 秒写 C。此时 B 应被淘汰，第 10 秒 A 过期、C 仍命中。可用 Go 的 `testing/synctest` 控制时间，无需 Redis。
+在单进程用 `lru.New(2, 10*time.Second)`，从第 0 秒写 A、B，第 5 秒读 A，第 6 秒写 C。此时 B 应被淘汰，第 10 秒 A 过期、C 仍命中。可用 Go 的 `testing/synctest` 控制时间，无需 Redis。
 
 按手册“用切面缓存只读标题”对照显式调用和绑定了 `aop.Require` 的只读函数。两者共用含租户、商品编号的键和相同 TTL。让多个读取同时未命中，核对只加载一次。空标题可命中，错误和取消后的迟到结果不回填，提交后失效再读应得到新标题。
 

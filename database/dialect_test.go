@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperf/hf/data"
+	"github.com/hyperf/hf/interop/orderstore"
 )
 
 func repo(t *testing.T, d Dialect, table string) Repository[item] {
@@ -123,7 +123,7 @@ func TestLiveDialectQuery(t *testing.T) {
 	if os.Getenv("M9_LIVE") != "1" {
 		t.Skip("requires disposable MySQL")
 	}
-	pool, closeDB, err := data.Open()
+	pool, closeDB, err := orderstore.Open()
 	if err != nil {
 		t.Fatal(err)
 	}

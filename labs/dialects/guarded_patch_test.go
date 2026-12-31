@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperf/hf/data"
 	"github.com/hyperf/hf/database"
+	"github.com/hyperf/hf/database/transaction"
 	"github.com/hyperf/hf/validation"
 	"github.com/hyperf/hf/web"
 )
@@ -69,7 +69,7 @@ func TestGuardedPatchSQLite(t *testing.T) {
 			check(t, err)
 			abort := errors.New("abort after registering notification")
 			notified := 0
-			out := data.Within(ctx, db, func(tx *data.Scope) error {
+			out := transaction.Within(ctx, db, func(tx *transaction.Scope) error {
 				var n int64
 				var err error
 				if tc.name == "primary_key_only_control" {
@@ -93,11 +93,11 @@ func TestGuardedPatchSQLite(t *testing.T) {
 			})
 			wantNotifications := 0
 			if tc.name == "rollback" {
-				if out.State != data.RolledBack || !errors.Is(out.Err, abort) {
+				if out.State != transaction.RolledBack || !errors.Is(out.Err, abort) {
 					t.Fatal(out)
 				}
 			} else {
-				if out.State != data.Committed || out.Err != nil {
+				if out.State != transaction.Committed || out.Err != nil {
 					t.Fatal(out)
 				}
 				if tc.wantWrites == 1 {
@@ -123,10 +123,10 @@ func TestGuardedPatchSQLite(t *testing.T) {
 		notified := make(chan int, 2)
 		ready := make(chan struct{}, 2)
 		start := make(chan struct{})
-		done := make(chan data.Outcome, 2)
+		done := make(chan transaction.Outcome, 2)
 		for _, quota := range []int{20, 30} {
 			go func() {
-				done <- data.Within(ctx, db, func(tx *data.Scope) error {
+				done <- transaction.Within(ctx, db, func(tx *transaction.Scope) error {
 					// Hold distinct connections before either writer acquires a lock.
 					ready <- struct{}{}
 					select {
@@ -155,7 +155,7 @@ func TestGuardedPatchSQLite(t *testing.T) {
 		}
 		close(start)
 		for range 2 {
-			if out := <-done; out.State != data.Committed || out.Err != nil {
+			if out := <-done; out.State != transaction.Committed || out.Err != nil {
 				t.Error(out)
 			}
 		}

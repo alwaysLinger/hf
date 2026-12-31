@@ -5,7 +5,7 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/hyperf/hf/data"
+	"github.com/hyperf/hf/database/transaction"
 	"github.com/hyperf/hf/web"
 )
 
@@ -16,7 +16,7 @@ func Payment(r *http.Request, db *sql.DB) (web.Response, error) {
 		return web.Response{}, err
 	}
 	ctx := r.Context()
-	out := data.Within(ctx, db, func(tx *data.Scope) error {
+	out := transaction.Within(ctx, db, func(tx *transaction.Scope) error {
 		// All writers lock this order before inspecting its durable event history.
 		var orderID, amount int64
 		if err := tx.QueryRowContext(ctx, "SELECT id FROM shop_order WHERE id=1 FOR UPDATE").Scan(&orderID); err != nil {

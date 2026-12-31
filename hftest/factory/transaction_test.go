@@ -9,11 +9,11 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/hyperf/hf/data"
+	"github.com/hyperf/hf/database/transaction"
 	"github.com/hyperf/hf/hftest/factory"
 )
 
-// txProbe records data.Scope's control statements for one test connection.
+// txProbe records transaction.Scope's control statements for one test connection.
 // The dialect integration suite checks storage behavior separately.
 type txProbe struct {
 	statements []string
@@ -50,9 +50,9 @@ func TestCreateManySavepointFailure(t *testing.T) {
 			ctx := t.Context()
 			rejected := errors.New("rejected row")
 			rollback := fail == "ROLLBACK TO SAVEPOINT hf_1"
-			out := data.Within(ctx, db, func(tx *data.Scope) error {
+			out := transaction.Within(ctx, db, func(tx *transaction.Scope) error {
 				tx.AfterCommit(func(context.Context) error { t.Error("unexpected commit hook"); return nil })
-				err := factory.CreateMany(ctx, tx.Nested, []int{1}, func(context.Context, *data.Scope, int) error {
+				err := factory.CreateMany(ctx, tx.Nested, []int{1}, func(context.Context, *transaction.Scope, int) error {
 					if rollback {
 						return rejected
 					}
@@ -67,7 +67,7 @@ func TestCreateManySavepointFailure(t *testing.T) {
 				}
 				return nil // The caller cannot swallow a failed savepoint operation.
 			})
-			if out.State != data.RolledBack || !errors.Is(out.Err, p.cause) ||
+			if out.State != transaction.RolledBack || !errors.Is(out.Err, p.cause) ||
 				!slices.Contains(p.statements, "ROLLBACK") || slices.Contains(p.statements, "COMMIT") {
 				t.Fatalf("outcome=%+v statements=%v", out, p.statements)
 			}
@@ -82,7 +82,7 @@ func TestCreateManySQLServer(t *testing.T) {
 	ctx := t.Context()
 	rejected := errors.New("duplicate order")
 	var attempts, hooks []int
-	create := func(_ context.Context, tx *data.Scope, id int) error {
+	create := func(_ context.Context, tx *transaction.Scope, id int) error {
 		attempts = append(attempts, id)
 		tx.AfterCommit(func(context.Context) error { hooks = append(hooks, id); return nil })
 		if id == 103 {
@@ -90,7 +90,7 @@ func TestCreateManySQLServer(t *testing.T) {
 		}
 		return nil
 	}
-	out := data.Within(ctx, db, func(tx *data.Scope) error {
+	out := transaction.Within(ctx, db, func(tx *transaction.Scope) error {
 		err := factory.CreateMany(ctx, tx.NestedSQLServer, []int{101, 102, 103, 104}, create)
 		var row *factory.RowError
 		if !errors.As(err, &row) || row.Row != 3 || !errors.Is(err, rejected) {
@@ -99,7 +99,7 @@ func TestCreateManySQLServer(t *testing.T) {
 		return factory.CreateMany(ctx, tx.NestedSQLServer, []int{201}, create)
 	})
 	want := []string{"BEGIN", "SAVE TRANSACTION hf_1", "ROLLBACK TRANSACTION hf_1", "SAVE TRANSACTION hf_2", "COMMIT"}
-	if out.State != data.Committed || out.Err != nil || !slices.Equal(p.statements, want) ||
+	if out.State != transaction.Committed || out.Err != nil || !slices.Equal(p.statements, want) ||
 		!slices.Equal(attempts, []int{101, 102, 103, 201}) || !slices.Equal(hooks, []int{201}) {
 		t.Fatalf("outcome=%+v statements=%v attempts=%v hooks=%v", out, p.statements, attempts, hooks)
 	}
@@ -110,11 +110,11 @@ func TestCreateManyCommitOutcome(t *testing.T) {
 		name      string
 		commitErr error
 		hookErr   error
-		state     data.State
+		state     transaction.State
 		hooks     int
 	}{
-		{"lost reply", driver.ErrBadConn, nil, data.Unknown, 0},
-		{"observer failed", nil, errors.New("observer failed"), data.Committed, 2},
+		{"lost reply", driver.ErrBadConn, nil, transaction.Unknown, 0},
+		{"observer failed", nil, errors.New("observer failed"), transaction.Committed, 2},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			p := &txProbe{fail: "COMMIT", cause: tc.commitErr}
@@ -122,8 +122,8 @@ func TestCreateManyCommitOutcome(t *testing.T) {
 			defer db.Close()
 			ctx := t.Context()
 			var attempts, hooks int
-			out := data.Within(ctx, db, func(tx *data.Scope) error {
-				return factory.CreateMany(ctx, tx.Nested, []int{1, 2}, func(_ context.Context, s *data.Scope, id int) error {
+			out := transaction.Within(ctx, db, func(tx *transaction.Scope) error {
+				return factory.CreateMany(ctx, tx.Nested, []int{1, 2}, func(_ context.Context, s *transaction.Scope, id int) error {
 					attempts++
 					s.AfterCommit(func(context.Context) error {
 						hooks++

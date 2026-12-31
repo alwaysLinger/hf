@@ -25,7 +25,12 @@ func TestRuntimePackageLayout(t *testing.T) {
 			t.Fatalf("unexpected runtime layout for %q: %v", version, err)
 		}
 		if version == "" {
-			for _, pkg := range []string{"hftest", "hftest/factory", "hftest/fake"} {
+			for _, excluded := range []string{"interop", "async", "data", "cache/cache.go"} {
+				if _, err := os.Stat(filepath.Join(root, "framework", excluded)); !os.IsNotExist(err) {
+					t.Errorf("unexpected package %s in minimal runtime: %v", excluded, err)
+				}
+			}
+			for _, pkg := range []string{"hftest", "hftest/factory", "hftest/fake", "database/transaction", "cache/lru", "internal/configpath"} {
 				files, err := filepath.Glob(filepath.Join(root, "framework", pkg, "*.go"))
 				if err != nil {
 					t.Fatal(err)
@@ -172,7 +177,8 @@ func TestM16StarterSelection(t *testing.T) {
 			"framework/openapi":        true, "framework/httpserver": true,
 			"framework/counter":                st.Redis(),
 			"framework/poolguard/mysqlsession": true,
-			"framework/cache":                  st.Cache, "framework/schedule": st.Schedule,
+			"framework/cache/lru/cache.go":     true,
+			"framework/cache/cache.go":         st.Cache, "framework/schedule": st.Schedule,
 			"modules/app/rpc.go": st.RPC, "modules/app/redis.go": st.Redis(), "modules/orders": false,
 			"modules/app/metrics.go": st.Metrics, ".dockerignore": true,
 		} {
@@ -264,7 +270,8 @@ func TestStarterComponents(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if st.includes("components/database/component.go") != st.DB() ||
+		if !st.includes("cache/lru/cache.go") || st.includes("cache/cache.go") != st.Cache ||
+			st.includes("components/database/component.go") != st.DB() ||
 			st.includes("components/redis/component.go") != st.Redis() ||
 			st.includes("components/queue/component.go") != st.Queue ||
 			st.includes("queue/outbox/schema.sql") != st.DB() ||

@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperf/hf/data"
 	"github.com/hyperf/hf/database"
+	"github.com/hyperf/hf/interop/orderstore"
 )
 
 func TestChunkByIDSQLite(t *testing.T) {
@@ -57,7 +57,7 @@ func TestChunkByIDMySQL(t *testing.T) {
 	if os.Getenv("M27_LIVE") != "1" {
 		t.Skip("requires disposable MySQL")
 	}
-	db, closeDB, err := data.Open()
+	db, closeDB, err := orderstore.Open()
 	check(t, err)
 	defer closeDB()
 	exerciseChunks(t, db, database.MySQL)

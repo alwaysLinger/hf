@@ -10,8 +10,8 @@ import (
 
 	"example.org/shop/modules/app"
 	"github.com/go-sql-driver/mysql"
-	"github.com/hyperf/hf/data"
 	"github.com/hyperf/hf/database"
+	"github.com/hyperf/hf/database/transaction"
 	"github.com/hyperf/hf/hftest/factory"
 	"github.com/hyperf/hf/orm"
 )
@@ -35,10 +35,10 @@ func seedOrders(t *testing.T, db *sql.DB) {
 	rows[50].Tenant = 8
 	rows[51].DeletedAt = sql.NullInt64{Int64: 123, Valid: true}
 	repo := app.OrderRepo()
-	insert := func(ctx context.Context, tx *data.Scope, order app.Order) error {
+	insert := func(ctx context.Context, tx *transaction.Scope, order app.Order) error {
 		return repo.Insert(ctx, tx, order.ID, order)
 	}
-	out := data.Within(ctx, db, func(tx *data.Scope) error {
+	out := transaction.Within(ctx, db, func(tx *transaction.Scope) error {
 		// Reuse the same outer transaction to expose a missing savepoint rollback.
 		bad := []app.Order{rows[0], rows[1], rows[0]}
 		err := factory.CreateMany(ctx, tx.Nested, bad, insert)
@@ -55,7 +55,7 @@ func seedOrders(t *testing.T, db *sql.DB) {
 			('foreign',3,8,9,NULL), ('deleted',4,7,6,123)`)
 		return err
 	})
-	if out.State != data.Committed || out.Err != nil {
+	if out.State != transaction.Committed || out.Err != nil {
 		t.Fatal("order fixtures", out)
 	}
 }

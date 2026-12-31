@@ -6,8 +6,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/hyperf/hf/data"
 	"github.com/hyperf/hf/database"
+	"github.com/hyperf/hf/database/transaction"
 	"github.com/hyperf/hf/orm"
 	"github.com/mattn/go-sqlite3"
 )
@@ -25,19 +25,19 @@ func TestTransactionConflictSQLite(t *testing.T) {
 	for _, tc := range []struct {
 		name, policy string
 		outerErr     error
-		state        data.State
+		state        transaction.State
 	}{
-		{"recover", "ABORT", nil, data.Committed},
-		{"abort_outer", "ABORT", stop, data.RolledBack},
-		{"lost_transaction", "ROLLBACK", stop, data.Unknown},
-		{"swallowed_error", "ROLLBACK", nil, data.Unknown},
+		{"recover", "ABORT", nil, transaction.Committed},
+		{"abort_outer", "ABORT", stop, transaction.RolledBack},
+		{"lost_transaction", "ROLLBACK", stop, transaction.Unknown},
+		{"swallowed_error", "ROLLBACK", nil, transaction.Unknown},
 	} {
 		for _, path := range []string{"model", "exec", "scan", "next"} {
 			t.Run(path+"/"+tc.name, func(t *testing.T) {
 				ctx := t.Context()
 				db, peer := factorySQLite(t, "CREATE TABLE teams (id INTEGER PRIMARY KEY, label TEXT UNIQUE ON CONFLICT "+tc.policy+")")
 				hooks := 0
-				out := data.Within(ctx, db, func(tx *data.Scope) error {
+				out := transaction.Within(ctx, db, func(tx *transaction.Scope) error {
 					_, err := tx.ExecContext(ctx, "INSERT INTO teams VALUES (1,'before')")
 					check(t, err)
 					tx.AfterCommit(func(context.Context) error { hooks++; return nil })
@@ -94,7 +94,7 @@ func TestTransactionConflictSQLite(t *testing.T) {
 					}
 					return tc.outerErr
 				})
-				if out.State != tc.state || (out.Err == nil) != (tc.state == data.Committed) {
+				if out.State != tc.state || (out.Err == nil) != (tc.state == transaction.Committed) {
 					t.Errorf("outcome=%v want %s", out, tc.state)
 				}
 				if tc.outerErr != nil && !errors.Is(out.Err, tc.outerErr) {
@@ -104,7 +104,7 @@ func TestTransactionConflictSQLite(t *testing.T) {
 				check(t, err)
 				var want []team
 				wantHooks := 0
-				if tc.state == data.Committed {
+				if tc.state == transaction.Committed {
 					want = []team{{1, "before"}, {3, "after"}}
 					wantHooks = 1
 				}

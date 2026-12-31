@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	orderqueue "github.com/hyperf/hf/async"
+	"github.com/hyperf/hf/interop/orderqueue"
 	"github.com/redis/go-redis/v9"
 )
 

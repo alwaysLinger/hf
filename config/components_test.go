@@ -75,3 +75,38 @@ func TestComponentMounts(t *testing.T) {
 		}
 	}
 }
+
+func TestComponentMountPolicy(t *testing.T) {
+	deep := strings.Repeat("a.", 31) + "leaf_1"
+	if err := CheckMounts(deep, strings.Repeat("x", 180), "listeners.job", "commands", "aspects", "annotations", "publish", "app.dependencies"); err != nil {
+		t.Fatal(err)
+	}
+	// Size and depth precede reserved roots, then segment syntax. Overlaps
+	// are checked only after all individual mounts pass.
+	const (
+		invalid  = "config: invalid or duplicate component mount"
+		reserved = "config: reserved component mount"
+		syntax   = "config: invalid component path"
+		overlap  = "config: overlapping component mounts"
+	)
+	for _, tc := range []struct {
+		mounts []string
+		want   string
+	}{
+		{[]string{"http." + deep}, invalid},
+		{[]string{"http." + strings.Repeat("x", 176)}, invalid},
+		{[]string{"http..bad"}, reserved},
+		{[]string{"shutdown"}, reserved},
+		{[]string{"hf_deployment.files"}, reserved},
+		{[]string{"dependencies.cache"}, reserved},
+		{[]string{"app.name", "app.name"}, invalid},
+		{[]string{"app", "app.mail.host"}, overlap},
+		{[]string{"app.mail.host", "app"}, overlap},
+		{[]string{"app.mail", "app", "bad__key"}, syntax},
+		{[]string{"app..mail"}, syntax},
+	} {
+		if err := CheckMounts(tc.mounts...); err == nil || err.Error() != tc.want {
+			t.Errorf("CheckMounts(%q) = %v, want %s", tc.mounts, err, tc.want)
+		}
+	}
+}

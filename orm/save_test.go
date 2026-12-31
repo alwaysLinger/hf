@@ -10,8 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperf/hf/data"
 	"github.com/hyperf/hf/database"
+	"github.com/hyperf/hf/database/transaction"
+	"github.com/hyperf/hf/interop/orderstore"
 	"github.com/hyperf/hf/orm"
 )
 
@@ -25,7 +26,7 @@ func TestM22SaveGuards(t *testing.T) {
 	}
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
-	if err := edit.Save(ctx, new(data.Scope)); !errors.Is(err, context.Canceled) {
+	if err := edit.Save(ctx, new(transaction.Scope)); !errors.Is(err, context.Canceled) {
 		t.Fatal(err)
 	}
 	if err := edit.Save(t.Context(), nil); err == nil {
@@ -35,7 +36,7 @@ func TestM22SaveGuards(t *testing.T) {
 		func(dst *entry, src entry) { dst.ID++ },
 		func(dst *entry, src entry) { dst.Title = "invented" },
 	} {
-		if err := edit.SaveExcept(t.Context(), new(data.Scope), keep); err == nil {
+		if err := edit.SaveExcept(t.Context(), new(transaction.Scope), keep); err == nil {
 			t.Fatal("invalid projection")
 		}
 	}
@@ -61,7 +62,7 @@ func TestM22SaveMySQL(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	db, closeDB, err := data.Open()
+	db, closeDB, err := orderstore.Open()
 	check(err)
 	defer func() {
 		if err := closeDB(); err != nil {
@@ -123,7 +124,7 @@ func TestM22SaveMySQL(t *testing.T) {
 	local := initial
 	local.Parent, local.Title = 0, " new "
 	check(edit.Replace(local))
-	save := func(tx *data.Scope) error {
+	save := func(tx *transaction.Scope) error {
 		return edit.SaveExcept(ctx, tx, func(dst *editRow, src editRow) { dst.Parent = src.Parent })
 	}
 	unchanged := func() {
@@ -133,7 +134,7 @@ func TestM22SaveMySQL(t *testing.T) {
 			t.Fatal("leaked save", edit.Original(), edit.Current(), edit.Changes(), committed)
 		}
 	}
-	out := data.Within(ctx, db, func(tx *data.Scope) error {
+	out := transaction.Within(ctx, db, func(tx *transaction.Scope) error {
 		if !errors.Is(save(tx), abort) {
 			return errors.New("expected Updated veto")
 		}
@@ -142,7 +143,7 @@ func TestM22SaveMySQL(t *testing.T) {
 	check(out.Err)
 	unchanged()
 	veto = false
-	out = data.Within(ctx, db, func(tx *data.Scope) error {
+	out = transaction.Within(ctx, db, func(tx *transaction.Scope) error {
 		if err := save(tx); err != nil {
 			return err
 		}
@@ -152,11 +153,11 @@ func TestM22SaveMySQL(t *testing.T) {
 		}
 		return abort
 	})
-	if out.State != data.RolledBack || !errors.Is(out.Err, abort) {
+	if out.State != transaction.RolledBack || !errors.Is(out.Err, abort) {
 		t.Fatal(out)
 	}
 	unchanged()
-	out = data.Within(ctx, db, func(tx *data.Scope) error {
+	out = transaction.Within(ctx, db, func(tx *transaction.Scope) error {
 		// Establish a snapshot, then commit a peer edit on a second connection.
 		if _, err := model.Find(ctx, tx, 1); err != nil {
 			return err
@@ -176,28 +177,28 @@ func TestM22SaveMySQL(t *testing.T) {
 	stored := editRow{1, 9, 11, "normalized", "normalized:9"}
 	pending := stored
 	pending.Parent = 0
-	if out.State != data.Committed || read() != stored || edit.Original() != stored || edit.Current() != pending ||
+	if out.State != transaction.Committed || read() != stored || edit.Original() != stored || edit.Current() != pending ||
 		len(committed) != 1 || committed[0] != stored || !maps.Equal(edit.Dirty(), map[string]any{"parent_id": int64(0)}) ||
 		!maps.Equal(edit.Changes(), map[string]any{"title": stored.Title, "display_name": stored.Label}) {
 		t.Fatal(out, edit.Original(), edit.Current(), edit.Dirty(), edit.Changes(), committed)
 	}
-	saveAll := func(tx *data.Scope) error { return edit.Save(ctx, tx) }
-	out = data.Within(ctx, db, func(tx *data.Scope) error {
+	saveAll := func(tx *transaction.Scope) error { return edit.Save(ctx, tx) }
+	out = transaction.Within(ctx, db, func(tx *transaction.Scope) error {
 		tx.AfterCommit(func(context.Context) error { return abort })
 		return saveAll(tx)
 	})
 	pending.Label = "normalized:0"
-	if out.State != data.Committed || !errors.Is(out.Err, abort) || read() != pending || edit.Original() != pending ||
+	if out.State != transaction.Committed || !errors.Is(out.Err, abort) || read() != pending || edit.Original() != pending ||
 		edit.Current() != pending || edit.IsDirty() || edit.WasChanged("title") || !edit.WasChanged("parent_id") || len(committed) != 2 {
 		t.Fatal(out, edit.Changes(), edit.Dirty(), committed)
 	}
 	_, err = db.ExecContext(ctx, "UPDATE "+table+" SET peer=12 WHERE id=1")
 	check(err)
-	check(data.Within(ctx, db, saveAll).Err)
+	check(transaction.Within(ctx, db, saveAll).Err)
 	if edit.Original().Peer != 12 || edit.WasChanged() || edit.IsDirty() || len(committed) != 2 {
 		t.Fatal("unexpected no-op", edit.Original(), edit.Changes(), committed)
 	}
-	out = data.Within(ctx, db, func(tx *data.Scope) error {
+	out = transaction.Within(ctx, db, func(tx *transaction.Scope) error {
 		if err := saveAll(tx); err != nil {
 			return err
 		}
@@ -205,7 +206,7 @@ func TestM22SaveMySQL(t *testing.T) {
 		later.Title = "later"
 		return edit.Replace(later)
 	})
-	if out.State != data.Committed || out.Err == nil || edit.Current().Title != "later" || !edit.IsDirty("title") {
+	if out.State != transaction.Committed || out.Err == nil || edit.Current().Title != "later" || !edit.IsDirty("title") {
 		t.Fatal("overwrote later edit", out, edit.Current())
 	}
 	t.Log("M22 MySQL: veto, rollback, second connection, generated value, partial save, observer error, refresh, late edit")

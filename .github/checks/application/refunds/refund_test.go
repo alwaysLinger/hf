@@ -17,8 +17,8 @@ import (
 	"example.org/shop/modules/app"
 	"example.org/shop/wired"
 	"github.com/go-sql-driver/mysql"
-	"github.com/hyperf/hf/data"
 	"github.com/hyperf/hf/database"
+	"github.com/hyperf/hf/database/transaction"
 	"github.com/hyperf/hf/di"
 	"github.com/hyperf/hf/hftest"
 	"github.com/hyperf/hf/hftest/factory"
@@ -86,10 +86,10 @@ func openShop(t *testing.T) shop {
 	orders := factory.New(func(id uint64) app.Order {
 		return app.Order{ID: id, Balance: 10000, Enabled: true, Quota: 10, Remark: sql.NullString{String: "old", Valid: true}, Tenant: 7, Version: 1}
 	})
-	out := data.Within(t.Context(), peer, func(tx *data.Scope) error {
+	out := transaction.Within(t.Context(), peer, func(tx *transaction.Scope) error {
 		return factory.CreateMany(t.Context(), tx.Nested, []app.Order{orders.Make(1)}, app.Insert)
 	})
-	if out.State != data.Committed || out.Err != nil {
+	if out.State != transaction.Committed || out.Err != nil {
 		t.Fatal("setup", out)
 	}
 	return shop{c, peer, probe, jobs}
@@ -117,15 +117,15 @@ func TestRefund(t *testing.T) {
 	for _, tc := range []struct {
 		name                string
 		status              int
-		state               data.State
+		state               transaction.State
 		pause               bool
 		attempts, published int
 	}{
-		{"success", 200, data.Committed, true, 1, 1},
-		{"after_write", 500, data.RolledBack, false, 0, 0},
-		{"after_hook", 500, data.RolledBack, true, 0, 0},
-		{"denied", 403, data.NotStarted, false, 0, 0},
-		{"notify_failed", 200, data.Committed, true, 1, 0},
+		{"success", 200, transaction.Committed, true, 1, 1},
+		{"after_write", 500, transaction.RolledBack, false, 0, 0},
+		{"after_hook", 500, transaction.RolledBack, true, 0, 0},
+		{"denied", 403, transaction.NotStarted, false, 0, 0},
+		{"notify_failed", 200, transaction.Committed, true, 1, 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if tc.name == "notify_failed" {
@@ -181,10 +181,10 @@ func TestRefund(t *testing.T) {
 			if out.State != tc.state {
 				t.Fatalf("outcome=%+v", out)
 			}
-			if tc.state == data.RolledBack && !errors.Is(out.Err, app.Injected) {
+			if tc.state == transaction.RolledBack && !errors.Is(out.Err, app.Injected) {
 				t.Fatal("wrong rollback cause", out.Err)
 			}
-			if tc.state != data.Committed {
+			if tc.state != transaction.Committed {
 				if before != 0 {
 					t.Fatalf("rollback leaked an attempt before commit: %d", before)
 				}
@@ -232,7 +232,7 @@ func TestBatch(t *testing.T) {
 	rows[2].ID = 1 // duplicate the committed seed on row three
 	outerHooks, batchHooks := 0, 0
 	var batchErr error
-	out := data.Within(ctx, s.peer, func(tx *data.Scope) error {
+	out := transaction.Within(ctx, s.peer, func(tx *transaction.Scope) error {
 		if err := app.Insert(ctx, tx, orders.Make(9)); err != nil {
 			return err
 		}
@@ -241,7 +241,7 @@ func TestBatch(t *testing.T) {
 		// The caller deliberately keeps the outer write and reports the rejected batch.
 		return nil
 	})
-	if out.State != data.Committed || out.Err != nil || outerHooks != 1 || batchHooks != 0 {
+	if out.State != transaction.Committed || out.Err != nil || outerHooks != 1 || batchHooks != 0 {
 		t.Fatal("outer transaction", out, outerHooks, batchHooks)
 	}
 	var ids string
@@ -317,7 +317,7 @@ func TestGuardedPatch(t *testing.T) {
 	}
 
 	conflict := errors.New("order changed")
-	write := func(tx *data.Scope, quota int) error {
+	write := func(tx *transaction.Scope, quota int) error {
 		n, err := repo.UpdateColumnsWhere(ctx, tx, 1, guard, map[string]any{"quota": quota, "version": 2})
 		if err != nil {
 			return err
@@ -338,7 +338,7 @@ func TestGuardedPatch(t *testing.T) {
 
 	// An independent writer changes exactly one predicate after the initial read.
 	for _, change := range []string{"tenant=8", "deleted_at=100", "version=3"} {
-		out := data.Within(ctx, db, func(tx *data.Scope) error {
+		out := transaction.Within(ctx, db, func(tx *transaction.Scope) error {
 			before, err := repo.Find(ctx, tx, 1)
 			if err != nil {
 				return err
@@ -351,7 +351,7 @@ func TestGuardedPatch(t *testing.T) {
 			}
 			return write(tx, 0)
 		})
-		if out.State != data.RolledBack || !errors.Is(out.Err, conflict) {
+		if out.State != transaction.RolledBack || !errors.Is(out.Err, conflict) {
 			t.Fatal(change, out)
 		}
 		var matches int
@@ -365,11 +365,11 @@ func TestGuardedPatch(t *testing.T) {
 
 	// Rendezvous after both transactions read version 1, before either writes.
 	ready := make(chan struct{})
-	var results [2]data.Outcome
+	var results [2]transaction.Outcome
 	var writers sync.WaitGroup
 	for i, conn := range []*sql.DB{db, s.peer} {
 		writers.Go(func() {
-			results[i] = data.Within(ctx, conn, func(tx *data.Scope) error {
+			results[i] = transaction.Within(ctx, conn, func(tx *transaction.Scope) error {
 				row, err := repo.Find(ctx, tx, 1)
 				if err != nil {
 					return err
@@ -391,8 +391,8 @@ func TestGuardedPatch(t *testing.T) {
 	after, err := repo.Find(ctx, s.peer, 1)
 	must(t, err)
 	win := after.Quota
-	if after.Version != 2 || (win != 0 && win != 1) || results[win].State != data.Committed || results[win].Err != nil ||
-		results[1-win].State != data.RolledBack || !errors.Is(results[1-win].Err, conflict) {
+	if after.Version != 2 || (win != 0 && win != 1) || results[win].State != transaction.Committed || results[win].Err != nil ||
+		results[1-win].State != transaction.RolledBack || !errors.Is(results[1-win].Err, conflict) {
 		t.Fatal(after, results)
 	}
 	s.books(t, 10000, 0, 1, 1)

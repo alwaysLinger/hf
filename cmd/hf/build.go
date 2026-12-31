@@ -11,7 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	internalaop "github.com/hyperf/hf/internal/aop"
+	"github.com/hyperf/hf/internal/aopcompiler"
 	"github.com/hyperf/hf/internal/compiler"
 )
 
@@ -130,7 +130,7 @@ func checkBuildInputs(root string, replacing bool) (bool, error) {
 		if !pkg.DepOnly && pkg.Name == "main" {
 			main = true
 		}
-		if pkg.ImportPath == internalaop.RuntimePath {
+		if pkg.ImportPath == aopcompiler.RuntimePath {
 			usesAOP = true
 		} else if !usesAOP && pkg.InModule(root) {
 			for _, name := range pkg.Files() {
@@ -138,7 +138,7 @@ func checkBuildInputs(root string, replacing bool) (bool, error) {
 				if err != nil {
 					return false, err
 				}
-				if internalaop.HasDirective(data) {
+				if aopcompiler.HasDirective(data) {
 					usesAOP = true
 					break
 				}
@@ -191,7 +191,7 @@ func checkedBuildPlan(root string, replacing bool) (*compiler.Plan, bool, error)
 		return nil, false, diagnostic("invalid_build_inputs", "Build input validation failed.", "Check the main package and keep configuration, secrets and previous artifacts out of embedded files.", err)
 	}
 	if usesAOP {
-		if err := internalaop.Check(root, []string{"-mod=readonly"}, "."); err != nil {
+		if err := aopcompiler.Check(root, []string{"-mod=readonly"}, "."); err != nil {
 			return nil, false, fmt.Errorf("check aop before build: %w", err)
 		}
 	}

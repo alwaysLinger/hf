@@ -13,8 +13,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hyperf/hf/data"
 	"github.com/hyperf/hf/database"
+	"github.com/hyperf/hf/database/transaction"
+	"github.com/hyperf/hf/interop/orderstore"
 	"github.com/hyperf/hf/orm"
 )
 
@@ -30,7 +31,7 @@ func TestCreateEventsMySQL(t *testing.T) {
 	if os.Getenv("M27_LIVE") != "1" {
 		t.Skip("requires disposable MySQL")
 	}
-	db, closeDB, err := data.Open()
+	db, closeDB, err := orderstore.Open()
 	check(t, err)
 	defer closeDB()
 	exerciseCreateEvents(t, db, database.MySQL)
@@ -91,7 +92,7 @@ func exerciseCreateEvents(t *testing.T, db *sql.DB, dialect database.Dialect) {
 	if dialect == database.MySQL {
 		in.Label = "db   "
 	}
-	out := data.Within(ctx, db, func(s *data.Scope) error {
+	out := transaction.Within(ctx, db, func(s *transaction.Scope) error {
 		if err := m.Create(ctx, s, in); err != nil {
 			return err
 		}
@@ -121,7 +122,7 @@ func exerciseCreateEvents(t *testing.T, db *sql.DB, dialect database.Dialect) {
 		// Both a missing target and an existing key must reject an
 		// ignored statement, even when a SELECT by key would succeed.
 		for _, ignored := range []row{{ID: 2, Body: []byte("b")}, {ID: 1, Body: []byte("x")}} {
-			out = data.Within(ctx, db, func(s *data.Scope) error { return m.Create(ctx, s, ignored) })
+			out = transaction.Within(ctx, db, func(s *transaction.Scope) error { return m.Create(ctx, s, ignored) })
 			var rows int
 			check(t, reader.QueryRowContext(ctx, "SELECT COUNT(*) FROM "+table+" WHERE id=2").Scan(&rows))
 			t.Logf("ignored id=%d err=%v rows=%d provisional=%d committed=%d", ignored.ID, out.Err, rows, len(provisional), len(committed))
@@ -133,7 +134,7 @@ func exerciseCreateEvents(t *testing.T, db *sql.DB, dialect database.Dialect) {
 		// A failed readback must undo trigger effects inside the savepoint.
 		_, err = db.ExecContext(ctx, "CREATE TRIGGER move AFTER INSERT ON "+table+" BEGIN UPDATE "+table+" SET id=100 WHERE id=4; END")
 		check(t, err)
-		out = data.Within(ctx, db, func(s *data.Scope) error {
+		out = transaction.Within(ctx, db, func(s *transaction.Scope) error {
 			if err := m.Create(ctx, s, row{ID: 4, Body: []byte("moved")}); !errors.Is(err, sql.ErrNoRows) {
 				return fmt.Errorf("missing target: %v", err)
 			}
@@ -148,7 +149,7 @@ func exerciseCreateEvents(t *testing.T, db *sql.DB, dialect database.Dialect) {
 	}
 	before, beforeOn := len(committed), len(provisional)
 	abort := errors.New("abort")
-	out = data.Within(ctx, db, func(s *data.Scope) error {
+	out = transaction.Within(ctx, db, func(s *transaction.Scope) error {
 		if err := m.Create(ctx, s, row{ID: 3, Body: []byte("z"), Label: "x"}); err != nil {
 			return err
 		}
@@ -158,7 +159,7 @@ func exerciseCreateEvents(t *testing.T, db *sql.DB, dialect database.Dialect) {
 	check(t, reader.QueryRowContext(ctx, "SELECT COUNT(*) FROM "+table).Scan(&count))
 	// On can veto an operation and therefore sees it before the root
 	// transaction resolves. Only the commit observer must remain silent.
-	if out.State != data.RolledBack || !errors.Is(out.Err, abort) || len(committed) != before || count != 1 ||
+	if out.State != transaction.RolledBack || !errors.Is(out.Err, abort) || len(committed) != before || count != 1 ||
 		len(provisional) != beforeOn+1 || provisional[beforeOn].ID != 3 {
 		t.Fatal("rollback", out, provisional, committed, count)
 	}
@@ -176,7 +177,7 @@ func exerciseCreateEvents(t *testing.T, db *sql.DB, dialect database.Dialect) {
 	// The first UPDATE is unchanged, so MySQL can report zero.
 	for i, want := range []string{"b", "d"} {
 		next := row{ID: 1, Body: []byte(want), Label: "db"}
-		out = data.Within(ctx, db, func(s *data.Scope) error {
+		out = transaction.Within(ctx, db, func(s *transaction.Scope) error {
 			err := update.Update(ctx, s, next)
 			next.Body[0] = 'x'
 			return err
@@ -184,7 +185,7 @@ func exerciseCreateEvents(t *testing.T, db *sql.DB, dialect database.Dialect) {
 		check(t, out.Err)
 		var stored row
 		check(t, reader.QueryRowContext(ctx, "SELECT id,body,label FROM "+table+" WHERE id=1").Scan(&stored.ID, &stored.Body, &stored.Label))
-		if out.State != data.Committed || string(stored.Body) != want || stored.Label != "db" || len(updated) != i+1 ||
+		if out.State != transaction.Committed || string(stored.Body) != want || stored.Label != "db" || len(updated) != i+1 ||
 			updated[i].ID != stored.ID || !bytes.Equal(updated[i].Body, stored.Body) || updated[i].Label != stored.Label {
 			t.Fatal("update snapshot", out, stored, updated)
 		}
@@ -232,14 +233,14 @@ func checkWriteKey(t *testing.T, db *sql.DB) {
 	check(t, err)
 	for _, tc := range []struct {
 		want  row
-		write func(*data.Scope, row) error
+		write func(*transaction.Scope, row) error
 	}{
-		{row{1, "created"}, func(s *data.Scope, v row) error { return model.Create(ctx, s, v) }},
-		{row{1, "updated"}, func(s *data.Scope, v row) error { return model.Update(ctx, s, v) }},
-		{row{1, "dirty"}, func(s *data.Scope, v row) error { return model.UpdateDirty(ctx, s, row{1, "updated"}, v) }},
+		{row{1, "created"}, func(s *transaction.Scope, v row) error { return model.Create(ctx, s, v) }},
+		{row{1, "updated"}, func(s *transaction.Scope, v row) error { return model.Update(ctx, s, v) }},
+		{row{1, "dirty"}, func(s *transaction.Scope, v row) error { return model.UpdateDirty(ctx, s, row{1, "updated"}, v) }},
 	} {
 		calls, events = 0, nil
-		out := data.Within(ctx, db, func(s *data.Scope) error { return tc.write(s, tc.want) })
+		out := transaction.Within(ctx, db, func(s *transaction.Scope) error { return tc.write(s, tc.want) })
 		check(t, out.Err)
 		var actual, other string
 		check(t, reader.QueryRowContext(ctx, "SELECT a.body,b.body FROM keyed a, keyed b WHERE a.id=1 AND b.id=2").Scan(&actual, &other))

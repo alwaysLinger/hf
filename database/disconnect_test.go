@@ -7,7 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperf/hf/data"
+	"github.com/hyperf/hf/database/transaction"
+	"github.com/hyperf/hf/interop/orderstore"
 )
 
 // Exercise only the disposable lab. Never retry a transaction whose commit
@@ -18,13 +19,13 @@ func TestLiveConnectionRecovery(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
 	defer cancel()
-	pool, closeDB, err := data.Open()
+	pool, closeDB, err := orderstore.Open()
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer closeDB()
 	pool.SetMaxOpenConns(1)
-	control, closeControl, err := data.Open()
+	control, closeControl, err := orderstore.Open()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -41,7 +42,7 @@ func TestLiveConnectionRecovery(t *testing.T) {
 	}
 	var old, fresh uint64
 	calls, hooks := 0, 0
-	outcome := db.Within(ctx, func(tx *data.Scope) error {
+	outcome := db.Within(ctx, func(tx *transaction.Scope) error {
 		calls++
 		if err := tx.QueryRowContext(ctx, "SELECT CONNECTION_ID()").Scan(&old); err != nil {
 			return err
@@ -56,7 +57,7 @@ func TestLiveConnectionRecovery(t *testing.T) {
 		_, err := control.ExecContext(ctx, fmt.Sprintf("KILL CONNECTION %d", old))
 		return err
 	})
-	if outcome.State != data.Unknown || outcome.Err == nil || calls != 1 || hooks != 0 {
+	if outcome.State != transaction.Unknown || outcome.Err == nil || calls != 1 || hooks != 0 {
 		t.Fatalf("state=%v calls=%d hooks=%d err=%v", outcome.State, calls, hooks, outcome.Err)
 	}
 	if err := db.QueryRowContext(ctx, "SELECT CONNECTION_ID()").Scan(&fresh); err != nil || fresh == old {

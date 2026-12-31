@@ -9,7 +9,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/hyperf/hf/data"
+	"github.com/hyperf/hf/database/transaction"
 )
 
 func TestM22PartialPHP(t *testing.T) {
@@ -31,7 +31,7 @@ func TestM22PartialPHP(t *testing.T) {
 	ctx := t.Context()
 	db, model := fixture(t, options())
 	before := input.Rows[0].entry(t)
-	if out := data.Within(ctx, db, func(tx *data.Scope) error { return model.Create(ctx, tx, before) }); out.Err != nil {
+	if out := transaction.Within(ctx, db, func(tx *transaction.Scope) error { return model.Create(ctx, tx, before) }); out.Err != nil {
 		t.Fatal(out)
 	}
 	edit, err := model.Track(before, cloneEntry)
@@ -41,11 +41,11 @@ func TestM22PartialPHP(t *testing.T) {
 	if err := edit.Replace(input.Rows[1].entry(t)); err != nil {
 		t.Fatal(err)
 	}
-	out := data.Within(ctx, db, func(tx *data.Scope) error {
+	out := transaction.Within(ctx, db, func(tx *transaction.Scope) error {
 		return edit.SaveExcept(ctx, tx, func(dst *entry, src entry) { dst.Parent = src.Parent })
 	})
 	row, err := model.Find(ctx, db, 1)
-	if out.State != data.Committed || out.Err != nil || err != nil || row.Parent != 9 || row.Title != "new" {
+	if out.State != transaction.Committed || out.Err != nil || err != nil || row.Parent != 9 || row.Title != "new" {
 		t.Fatal(out, row, err)
 	}
 	view := trackingView{

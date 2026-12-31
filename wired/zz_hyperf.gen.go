@@ -5,10 +5,10 @@ import (
 	context "context"
 	mod10 "database/sql"
 	fmt "fmt"
-	mod12 "github.com/hyperf/hf/async"
 	config "github.com/hyperf/hf/config"
 	di "github.com/hyperf/hf/di"
 	event "github.com/hyperf/hf/event"
+	mod12 "github.com/hyperf/hf/interop/orderqueue"
 	kernel "github.com/hyperf/hf/kernel"
 	mod9 "github.com/hyperf/hf/modules/checkout"
 	mod13 "github.com/hyperf/hf/modules/products"
@@ -39,13 +39,13 @@ func BuildContext(ctx context.Context) (*kernel.App, error) {
 		return nil, err
 	}
 	return kernel.BuildContext(ctx, config.New(values), bus, []di.Provider{
-		// modules/checkout/orders.go:22
+		// modules/checkout/orders.go:23
 		func(r *di.Registry) error {
 			return di.ProvideResource(r, func(c *di.Container) (*mod10.DB, func() error, error) {
 				return mod9.Database()
 			})
 		},
-		// modules/checkout/orders.go:25
+		// modules/checkout/orders.go:26
 		func(r *di.Registry) error {
 			return di.ProvideResource(r, func(c *di.Container) (*mod11.Client, func() error, error) {
 				return mod9.Cache()
@@ -69,7 +69,7 @@ func BuildContext(ctx context.Context) (*kernel.App, error) {
 				return mod9.NewJobs(dep0, dep1, dep2), nil
 			})
 		},
-		// modules/checkout/orders.go:37
+		// modules/checkout/orders.go:38
 		func(r *di.Registry) error {
 			return di.Provide(r, func(c *di.Container) (*mod9.Service, error) {
 				dep0, err := di.Get[*mod10.DB](c)
@@ -84,7 +84,7 @@ func BuildContext(ctx context.Context) (*kernel.App, error) {
 			})
 		},
 		di.Bind[mod9.OrderWriter, *mod9.Service],
-		// modules/checkout/orders.go:46
+		// modules/checkout/orders.go:47
 		func(r *di.Registry) error {
 			return di.Provide(r, func(c *di.Container) (*di.Scoped[*mod9.Request], error) {
 				service := di.NewScoped(func(ctx context.Context) (*mod9.Request, func() error, error) {
@@ -222,7 +222,7 @@ func BuildContext(ctx context.Context) (*kernel.App, error) {
 				return mod9.Observe(ctx, args, dep0, dep1, dep2)
 			}
 		}
-		// modules/checkout/orders.go:62
+		// modules/checkout/orders.go:63
 		{
 			dep0, err := di.Get[*mod11.Client](app.Container)
 			if err != nil {
@@ -238,7 +238,7 @@ func BuildContext(ctx context.Context) (*kernel.App, error) {
 				return err
 			}
 		}
-		// modules/checkout/orders.go:181
+		// modules/checkout/orders.go:182
 		{
 			dep0, err := di.Get[*mod9.Service](app.Container)
 			if err != nil {
@@ -256,7 +256,7 @@ func BuildContext(ctx context.Context) (*kernel.App, error) {
 				return mod9.Post(r, dep0, local1)
 			}})
 		}
-		// modules/checkout/orders.go:201
+		// modules/checkout/orders.go:202
 		{
 			dep0, err := di.Get[*mod9.Service](app.Container)
 			if err != nil {

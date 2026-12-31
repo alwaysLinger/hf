@@ -4,25 +4,24 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"strings"
+
+	"github.com/hyperf/hf/internal/configpath"
 )
 
 // CheckMounts rejects invalid, overlapping or reserved configuration paths.
 func CheckMounts(mounts ...string) error {
 	seen := make(map[string]bool, len(mounts))
 	for _, mount := range mounts {
-		parts := strings.Split(mount, ".")
-		if len(mount) > 180 || len(parts) > profileDepth || seen[mount] {
+		parts, err := configpath.Parse(mount)
+		if len(mount) > 180 || err == configpath.ErrTooDeep || seen[mount] {
 			return errors.New("config: invalid or duplicate component mount")
 		}
 		switch parts[0] {
 		case "hf_deployment", "dependencies", "http", "shutdown":
 			return errors.New("config: reserved component mount")
 		}
-		for _, part := range parts {
-			if !profileKey.MatchString(part) {
-				return errors.New("config: invalid component path")
-			}
+		if err != nil {
+			return errors.New("config: invalid component path")
 		}
 		seen[mount] = true
 	}
@@ -61,11 +60,7 @@ func loadMounts(root *os.Root, values map[string]any, mounts []string) error {
 		if err != nil {
 			return fmt.Errorf("config: components/%s: %w", file, err)
 		}
-		parts := strings.Split(mount, ".")
-		for i := len(parts) - 1; i >= 0; i-- {
-			data = map[string]any{parts[i]: data}
-		}
-		mergeProfile(values, data)
+		mergeProfile(values, configpath.Nest(mount, data))
 	}
 	return nil
 }

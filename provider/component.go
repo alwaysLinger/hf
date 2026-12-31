@@ -4,9 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/hyperf/hf/internal/configpath"
 )
 
 // Component is a data provider registered by the generated assembly. Path
@@ -28,12 +29,10 @@ type loadFailure struct {
 func (e *loadFailure) Error() string { return e.name + ": config provider failed" }
 func (e *loadFailure) Unwrap() error { return e.cause }
 
-var mountName = regexp.MustCompile(`^[a-z][a-z0-9]*(_[a-z0-9]+)*(\.[a-z][a-z0-9]*(_[a-z0-9]+)*)*$`)
-
 // ValidMount checks a nonempty dotted configuration path used by hf and the runtime.
 func ValidMount(path string) bool {
-	root, _, _ := strings.Cut(path, ".")
-	return mountName.MatchString(path) && strings.Count(path, ".") < 32 && !slices.Contains(executableKeys, root)
+	parts, err := configpath.Parse(path)
+	return err == nil && !slices.Contains(executableKeys, parts[0])
 }
 
 // AssembleContext validates all registrations before executing them, then
@@ -71,10 +70,7 @@ func AssembleContext(ctx context.Context, components ...Component) (map[string]a
 			return nil, err
 		}
 		if c.Path != "" {
-			parts := strings.Split(c.Path, ".")
-			for i := len(parts) - 1; i >= 0; i-- {
-				data = map[string]any{parts[i]: data}
-			}
+			data = configpath.Nest(c.Path, data)
 		}
 		for _, k := range executableKeys {
 			if _, found := data[k]; found {
