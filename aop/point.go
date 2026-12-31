@@ -37,9 +37,9 @@ type Meta = runtime.Meta
 // Point is valid only during the current synchronous Process call. Same-package
 // static helpers, aspect methods and local aliases stay on the zero-allocation
 // fast path; synchronous cross-package, interface, callback or variable-key
-// uses fall back to full dynamic slots for that layer. Retaining Point outside
-// the call, using it in a goroutine, or writing/delegating from deferred code
-// is rejected.
+// uses fall back to full dynamic slots for that layer. Do not retain Point,
+// use it in a goroutine or write/delegate from deferred code. HF checks
+// statically known calls. Callers must enforce these rules for opaque callbacks.
 type Point = runtime.Point
 
 // UnhandledError is the panic value when an error escapes the outermost

@@ -134,7 +134,7 @@ func (b *pointBinder) pointUse(body *ast.BlockStmt, id *ast.Ident, stack []ast.N
 			return nil, nil
 		}
 	}
-	return nil, b.helperCall(call, argIdx, stack, subst, inDefer)
+	return b.bindCall(body, call, argIdx, stack, subst, inDefer)
 }
 
 func (b *pointBinder) localAlias(body *ast.BlockStmt, id *ast.Ident, parent ast.Node, stack []ast.Node, subst substitution) (*types.Var, bool, error) {
@@ -274,29 +274,51 @@ func (b *pointBinder) accessorUse(call *ast.CallExpr, stack []ast.Node, op strin
 	return nil
 }
 
-func (b *pointBinder) helperCall(call *ast.CallExpr, argIdx int, stack []ast.Node, subst substitution, inDefer bool) error {
+func (b *pointBinder) bindCall(body *ast.BlockStmt, call *ast.CallExpr, argIdx int, stack []ast.Node, subst substitution, inDefer bool) (*types.Var, error) {
 	deferred, err := b.callContext(stack, call)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	deferNow := inDefer || deferred
+	callback := b.u.localCallback(body, call.Fun)
+	if callback != nil {
+		// A function value still uses dynamic slots. Check the known body
+		// independently so a later direct call can infer its own bindings.
+		b.hook.markDynamic(types.ExprString(call.Fun))
+		if b.target != nil {
+			b = newPointBinder(b.u, nil, &hook{})
+		}
+		resolved := *call
+		resolved.Fun = callback
+		call = &resolved
+	}
 	if lit, ok := ast.Unparen(call.Fun).(*ast.FuncLit); ok {
 		sig, _ := b.u.info.TypeOf(lit).(*types.Signature)
 		if sig != nil && (!sig.Variadic() || argIdx < sig.Params().Len()-1) && argIdx < sig.Params().Len() {
 			param := sig.Params().At(argIdx)
 			if named(subst.apply(param.Type()), RuntimePath+"/runtime", "Point") {
 				if param.Name() == "" || param.Name() == "_" {
-					return nil
+					return nil, nil
 				}
-				return b.bind(lit.Body, param, subst, deferNow)
+				if callback == nil {
+					// An immediate literal can assign to enclosing locals.
+					// Track its parameter in the same queue so references on
+					// either side retain their full lexical go/defer context.
+					return param, nil
+				}
+				return nil, b.bind(lit.Body, param, subst, deferNow)
 			}
 		}
 		if deferNow {
-			return fmt.Errorf("cannot defer an unverified Point argument to a function literal")
+			return nil, fmt.Errorf("cannot defer an unverified Point argument to a function literal")
 		}
 		b.hook.markDynamic("func literal")
-		return nil
+		return nil, nil
 	}
+	return nil, b.helperCall(call, argIdx, subst, deferNow)
+}
+
+func (b *pointBinder) helperCall(call *ast.CallExpr, argIdx int, subst substitution, deferNow bool) error {
 	fnIdent := callee(call.Fun)
 	if fnObj, ok := b.u.info.Uses[fnIdent].(*types.Func); ok && fnObj.Pkg() == b.u.pkg {
 		origin := fnObj.Origin()

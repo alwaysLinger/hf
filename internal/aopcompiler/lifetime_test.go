@@ -61,6 +61,75 @@ var _ = a.Require(a.Weave(Read, a.WithAspect(a.Func(Trace))))
 	planSample(t, cfg, strings.Replace(src, "// access", `var v Alias; func(){ v = p }(); a.SetValue[any](p, v.Meta())`, 1))
 }
 
+func TestPointImmediateClosureAlias(t *testing.T) {
+	cfg := importConfig(t)
+	const alias = `var r a.Point; func(q a.Point) { r = q }(p); `
+	plans := planSample(t, cfg, strings.Replace(accessSample, "// access", alias+`_ = a.Arg[ID](r, "id")`, 1))
+	h := plans[0].hooks[0]
+	if h.dynamic || len(h.slots) != 1 || h.slots[0].name != "id" {
+		t.Fatalf("enclosing local alias lost the static binding: %+v", h)
+	}
+	for _, tc := range []struct{ body, want string }{
+		{alias + `defer r.Proceed()`, "cannot defer Proceed"},
+		{alias + `go r.Proceed()`, "synchronous"},
+		{alias + `saved = r`, "cannot store Point"},
+		{`defer func(q a.Point) { q.Proceed() }(p)`, "cannot defer Proceed"},
+		{`defer func(){ ` + alias + `r.Proceed() }()`, "cannot defer Proceed"},
+		{`func() (r a.Point){ func(q a.Point){r = q}(p); return }()`, "cannot store Point"},
+	} {
+		badSource(t, cfg, strings.Replace(accessSample, "// access", tc.body, 1)+"\nvar saved a.Point", tc.want)
+	}
+}
+
+func TestPointLocalCallbackLifetime(t *testing.T) {
+	cfg := importConfig(t)
+	const extra = `
+var saved a.Point
+func write(q a.Point) { defer a.SetValue(q, 10) }
+func read(q a.Point) { _ = q.Meta() }
+func readSlot(q a.Point) { _ = a.Arg[string](q, "id") }
+func writeTyped[T any](q a.Point) { defer a.SetValue(q, *new(T)) }
+type observer struct{}
+func (observer) forward(q a.Point) { _ = q.Proceed() }
+type callback func(a.Point)
+func (f *callback) reset() { *f = read }
+`
+	for _, tc := range []struct{ body, want string }{
+		{`cb := func(q a.Point){ defer a.SetValue(q, 10) }; cb(p)`, "cannot defer SetValue"},
+		{`var cb = func(q a.Point){ defer q.Proceed() }; cb(p)`, "cannot defer Proceed"},
+		{`cb := func(q a.Point){ saved = q }; cb(p)`, "cannot store Point"},
+		{`cb := func(q a.Point){ go q.Proceed() }; cb(p)`, "synchronous"},
+		{`cb := write; cb(p)`, "cannot defer SetValue"},
+		{`var cb func(a.Point); cb = write; cb(p)`, "cannot defer SetValue"},
+		{`cb := writeTyped[int]; f := (cb); f(p)`, "cannot defer SetValue"},
+		{`cb := observer.forward; defer cb(observer{}, p)`, "cannot defer Proceed"},
+		{`cb := func(q a.Point){ q.Proceed() }; cb(p); defer cb(p)`, "cannot defer Proceed"},
+		{`cb := read; cb = read; defer cb(p)`, "cannot defer"},
+		{`cb := readSlot; cb(p); readSlot(p)`, "parameter \"id\" has type"},
+	} {
+		t.Run(tc.body, func(t *testing.T) {
+			badSource(t, cfg, strings.Replace(accessSample, "// access", tc.body, 1)+extra, tc.want)
+		})
+	}
+	for _, body := range []string{
+		`cb := func(q a.Point){ defer q.Meta() }; cb(p)`,
+		`cb := func(q a.Point){ _ = q.Meta() }; defer cb(p)`,
+		`cb := read; { cb := write; _ = cb }; defer cb(p)`,
+		`cb := write; cb = read; cb(p)`,
+		`cb := write; func(){ cb = read }(); cb(p)`,
+		`cb := write; for _, cb = range []func(a.Point){read} {}; cb(p)`,
+		`cb := write; ref := &cb; *ref = read; cb(p)`,
+		`var cb callback = write; cb.reset(); cb(p)`,
+		`cb := read; cb(p)`,
+		`cb := readSlot; cb(p)`, // A function value keeps target-specific checks dynamic.
+	} {
+		plans := planSample(t, cfg, strings.Replace(accessSample, "// access", body, 1)+extra)
+		if !plans[0].hooks[0].dynamic {
+			t.Fatalf("function value should keep dynamic slots: %s", body)
+		}
+	}
+}
+
 func TestPointDeferredOpaqueCalls(t *testing.T) {
 	cfg := importConfig(t)
 	for _, tc := range []struct{ body, extra string }{
