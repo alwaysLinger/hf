@@ -39,7 +39,7 @@ func main() {
 	defer close()
 	switch op {
 	case "init":
-		buf, err := os.ReadFile("fixtures/schema.sql")
+		buf, err := os.ReadFile("interop/orderstore/testdata/schema.sql")
 		must(err)
 		for _, q := range strings.Split(string(buf)+";"+outbox.Schema, ";") {
 			if strings.TrimSpace(q) != "" {

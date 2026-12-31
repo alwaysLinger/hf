@@ -33,7 +33,7 @@ go list -mod=readonly -deps ./components/... ./starter/... >/dev/null
 cd "$work"
 mkdir -p addons/audit addons/future addons/broken
 printf 'module example.org/addons\n\ngo 1.26.0\n' > addons/go.mod
-cp "$root/fixtures/m34/audit.go.tmpl" addons/audit/audit.go
+cp "$root/.github/checks/application/testdata/components/audit.go.tmpl" addons/audit/audit.go
 sed -e 's/package audit/package future/' -e 's/v0.1.0-beta.1/v0.1.0/' addons/audit/audit.go > addons/future/future.go
 printf 'package broken\nfunc ConfigProvider() map[string]any {return nil}\n//hyperf:provide\nfunc Invalid() int {return 0}\n' > addons/broken/broken.go
 "$work/stage" addons "$work/proxy" v1.2.3

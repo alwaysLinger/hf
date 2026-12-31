@@ -70,7 +70,7 @@ diff -u expected selected
 cp wired/manifest.json original.json
 ../hf generate .
 cmp original.json wired/manifest.json
-cp "$root/fixtures/m33/components_test.go.tmpl" components_test.go
+cp "$root/.github/checks/application/testdata/wiring/components_test.go.tmpl" components_test.go
 go test -mod=readonly -race -count=1 -v ./... | tee "$work/results"
 for test in TestComponentProfiles TestComponentHTTP ${M33_LIVE:+TestComponentLive}; do
   grep -Fq -- "--- PASS: $test (" "$work/results"

@@ -15,7 +15,7 @@
 | 框架实现 | 仓库根目录下的 `<能力>/`。在单一主线增量修改，同包或相邻测试包补回归，禁止按阶段复制运行时 |
 | 装配 | `internal/compiler/` 解析声明和生成装配，`weaving/` 生成方法，`kernel/` 持有运行时。检查兼容已有应用的生成结果 |
 | CLI 与模板 | `cmd/hf/`、`scaffold/`、`templates/`、`bundle.go`。新增依赖要验证随附运行时、独立消费项目与固定模块安装 |
-| 测试输入 | `fixtures/` 放可执行的测试夹具，`labs/` 放隔离协议实验，`php/runtime/` 固定 PHP 对照环境，`snowflake/testdata/` 保存 ID 向量与对照程序 |
+| 测试输入 | 能力包的 `testdata/` 放专属夹具，`.github/checks/application/testdata/` 放跨包应用检查模板，Go 基准随被测包保存，`labs/` 放隔离协议实验，`php/runtime/` 固定 PHP 对照环境，`snowflake/testdata/` 保存 ID 向量与对照程序 |
 | 面向开发者 | 根 `README.md` 只给简介和上手入口。[hyperf/hf-docs](https://github.com/hyperf/hf-docs/blob/main/README.md) 按主题维护 Go 开发手册，索引为该仓库的 `README.md`。示例从真实应用验证，写清前置条件、输出和限制。禁止阶段目录、迁移结论、验证日志及 AI 指令 |
 | 阶段记录 | 在对应 GitHub Issue 维护目标、范围、判据、证据、阻塞和后续动作。保留历史提交的原模块路径、原始数据和校验清单。只将当前需要的契约和最小夹具放在能力包的 `testdata/` |
 | 检查 | `.github/checks/`、`Makefile`、`.github/workflows/ci.yml`。阶段能力应有可独立运行的命令，区分离线回归和需要外部依赖的验证 |

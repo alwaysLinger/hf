@@ -1,10 +1,9 @@
-// Package aopbench benchmarks the generated wrappers, not hand-written substitutes.
-// Run with hf go test -run '^$' -bench . -benchmem -count=7 ./fixtures/aopbench
-package aopbench
+package aop_test
 
 import (
-	"github.com/hyperf/hf/aop"
 	"testing"
+
+	"github.com/hyperf/hf/aop"
 )
 
 type service struct{ pad [128]byte }
@@ -35,6 +34,8 @@ var _ = aop.Bind(point, aop.Around(proceed))
 var _ = aop.Bind(aop.Match("service.Read"), aop.Around(proceed))
 var _ = aop.Bind(service.Param, aop.Around(inspect).With("label", "bench"))
 
+// BenchmarkAOP measures the generated wrappers.
+// Run with hf go test -run '^$' -bench '^BenchmarkAOP$' -benchmem -count=7 ./aop
 func BenchmarkAOP(b *testing.B) {
 	if before(0) != 1 {
 		b.Fatal("run with hf go test")

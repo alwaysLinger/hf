@@ -8,7 +8,7 @@ go version
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 go build -mod=readonly -o "$work/hf" ./cmd/hf
-cp fixtures/m19/parcel.go.tmpl "$work/parcel.go"
+cp .github/checks/application/testdata/parity/parcel.go.tmpl "$work/parcel.go"
 cd "$work"
 export GOPROXY=off GONOPROXY=none GOMODCACHE="$work/empty"
 ./hf new --preset minimal demo example.org/demo

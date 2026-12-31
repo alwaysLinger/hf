@@ -9,7 +9,7 @@ project="$HYPERF_PHP_HOME/root"
 tmp=$(mktemp -d)
 tmp=$(cd "$tmp" && pwd -P)
 trap 'rm -rf -- "$tmp"' EXIT
-cp -R fixtures/m15/. "$tmp/"
+cp -R di/testdata/extensions/. "$tmp/"
 cp "$project"/composer.{json,lock} "$tmp/"
 ln -s "$project/vendor" "$tmp/vendor"
 mkdir -p "$tmp/config/autoload" "$tmp/runtime"

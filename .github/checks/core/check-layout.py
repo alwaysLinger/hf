@@ -7,7 +7,7 @@ from urllib.parse import unquote, urlsplit
 
 root = Path(__file__).resolve().parents[3]
 errors = []
-for name in ("archive", "docs", "plans", "scripts", "src"):
+for name in ("archive", "docs", "fixtures", "plans", "scripts", "src"):
     if (root / name).exists() or (root / name).is_symlink():
         errors.append(f"{name}/ has moved out of the framework")
 

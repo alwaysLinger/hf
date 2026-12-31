@@ -175,7 +175,7 @@ func hyperfObservations(t *testing.T, input parityInput) parityOutput {
 		t.Fatal("HYPERF_PHP_HOME must be absolute")
 	}
 	project := t.TempDir()
-	if err := os.CopyFS(project, os.DirFS("../fixtures/m19/di")); err != nil {
+	if err := os.CopyFS(project, os.DirFS("testdata/aspects")); err != nil {
 		t.Fatal(err)
 	}
 	for _, name := range []string{"composer.json", "composer.lock"} {

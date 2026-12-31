@@ -4,6 +4,7 @@
 
 以下功能需要使用当前主线源码，未包含在 `v0.1.0-beta.1` 候选包内。
 
+- 测试夹具已移到使用它们的包和应用检查目录。AOP 基准改用 `hf go test -run '^$' -bench '^BenchmarkAOP$' -benchmem ./aop`，订单互通建表脚本位于 `interop/orderstore/testdata/schema.sql`。
 - PHP 互通环境改用 `bash php/runtime/setup.sh` 安装。Snowflake 对照材料随包存放在 `snowflake/testdata/`。主线已移除历史归档，可按 [恢复早期验证材料](AGENTS.md#恢复早期验证材料) 从固定提交复原。
 - **破坏性变更**　Elasticsearch 模型投影从 `scout` 迁到 `elasticsearch/projection`，改用 `projection.Projector`。原索引、外部版本及删除标记不变。HTTP 会话改用完整模块的 `web/session`，Cookie 和 Redis 数据格式不变。配置装配改用 `config/provider`，请配套升级 CLI 与运行时，再执行 `hf generate`。HF Skills 1.2.49 同步更新。
 - **破坏性变更**　事务、保存点和提交回调统一使用 [database/transaction](https://github.com/hyperf/hf-docs/blob/main/data/database.md#选择事务包与驱动)，由应用选择驱动。完整模块的订单示例改用 `interop/orderstore` 和 `interop/orderqueue`。旧 `data`、`data/transaction`、`async` 已移除，使用反射的应用需核对类型声明路径。单进程缓存从 `cache.NewLocal`、`*cache.Local` 迁到 `cache/lru` 的 `lru.New`、`*lru.Cache`。HF Skills 1.2.48 同步更新。
