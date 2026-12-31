@@ -14,7 +14,7 @@ import (
 func migrateBaseline(base *surface) error {
 	moves := map[string]string{
 		"provider":         "config/provider",
-		"modelcache":       "orm/modelcache",
+		"orm/modelcache":   "modelcache",
 		"session":          "web/session",
 		"scout":            "elasticsearch/projection",
 		"application":      "httpserver",
@@ -65,6 +65,16 @@ func migrateBaseline(base *surface) error {
 		contracts[key] = value
 	}
 	base.contracts = contracts
+	// Both historical paths exposed the ORM adapter. Applications now
+	// call Forget from their own hook. Keep checking Forget itself.
+	const hook = "modelcache\tfunc (*Model[T, K]).AfterCommit(ctx context.Context, _ orm.Event, v T) error"
+	const forget = "modelcache\tfunc (*Model[T, K]).Forget(ctx context.Context, id K) error"
+	if i := slices.Index(base.lines, hook); i >= 0 {
+		if !slices.Contains(base.lines, forget) {
+			return fmt.Errorf("historical modelcache.AfterCommit requires %q", forget)
+		}
+		base.lines = slices.Delete(base.lines, i, i+1)
+	}
 	return nil
 }
 

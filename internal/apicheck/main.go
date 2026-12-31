@@ -186,7 +186,7 @@ func run() error {
 	root := flag.String("root", ".", "source checkout to inspect")
 	check := flag.String("check", "", "compare to a committed snapshot")
 	base := flag.String("base-root", "", "require compatibility with an earlier checkout")
-	moves := flag.Bool("historical-renames", false, "compare archived declarations after the documented package moves")
+	moves := flag.Bool("historical-renames", false, "compare archived declarations after documented API migrations")
 	flag.Parse()
 	if *moves && *base == "" {
 		return fmt.Errorf("-historical-renames requires -base-root")
@@ -215,7 +215,7 @@ func run() error {
 			if err := migrateBaseline(before); err != nil {
 				return err
 			}
-			result = "declarations and contracts match after package migration"
+			result = "declarations and contracts match after documented API migrations"
 		}
 		if err := compatible(before, api); err != nil {
 			return err

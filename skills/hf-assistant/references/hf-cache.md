@@ -7,7 +7,7 @@ Prevent stale HF cache fills and replay durable model invalidations.
 ## 实施步骤
 
 1. `cache.New(client, namespace)` 隔离环境，键含租户、权限和数据版本。为 `store.Remember` 指定 TTL 和期限，加载器可重复调用。刷新租约与 TTL 分开，`RememberAhead` 可能向其他请求返回尚未过期的旧值。
-2. 提交后 `store.Delete` 可撤销旧加载资格。仅回调无法抵御崩溃。先用 `go doc github.com/hyperf/hf/orm/modelcache` 核实当前模块提供该包，包名仍为 `modelcache`。用 `modelcache.NewInvalidations` 建队列并按 `q.Migration(version)` 建表，同事务 `q.Enqueue(ctx, tx, key)`，所有强约束读入口用 `memo.WithInvalidations(q)`。队列与路由使用同一主库池，失效键完全一致。漏登记和并发窗口仍需直读主库。
+2. 提交后 `store.Delete` 可撤销旧加载资格。仅回调无法抵御崩溃。先用 `go doc github.com/hyperf/hf/modelcache` 核实完整模块提供顶层包。加载函数可直接执行 SQL。用 ORM 时，在 `orm.Options.AfterCommit` 回调中返回 `memo.Forget(ctx, id(v))`，其中 `id` 提取模型主键。需要持久化失效时，用 `modelcache.NewInvalidations` 建队列并按 `q.Migration(version)` 建表，同事务 `q.Enqueue(ctx, tx, key)`，所有强约束读入口用 `memo.WithInvalidations(q)`。队列与路由使用同一主库池，失效键完全一致。漏登记和并发窗口仍需直读主库。
 3. 需要单进程缓存时，导入 `github.com/hyperf/hf/cache/lru`，调用 `lru.New(capacity, ttl)` 得到 `*lru.Cache`，两个参数必须为正。按条目数淘汰，命中只更新 LRU 顺序，重新写入才重置 TTL。`Set` 和 `Get` 复制字节切片，按 `hit` 区分空值和未命中。实例由进程复用，跨进程失效需另行处理。
 
 积压量大时，对照 `WithInvalidations` 查询的实际计划，再决定是否用 `q.CacheKeyIndexMigration(version, schema)` 追加非唯一索引。用新版本保留建表历史，MySQL 传空模式名，PostgreSQL 传实际模式名。预留锁等待和磁盘预算，回退只移除新增索引。

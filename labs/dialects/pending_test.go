@@ -14,7 +14,7 @@ import (
 	"github.com/hyperf/hf/database"
 	"github.com/hyperf/hf/database/transaction"
 	"github.com/hyperf/hf/interop/orderstore"
-	"github.com/hyperf/hf/orm/modelcache"
+	"github.com/hyperf/hf/modelcache"
 )
 
 func TestM37InvalidationsPostgreSQL(t *testing.T) {

@@ -24,7 +24,7 @@ case ${1:-core} in
     *) echo 'usage: bash .github/checks/data/database-orm.sh [core|live|queries]' >&2; exit 2 ;;
 esac
 packages=(./database ./orm)
-if [[ ${1:-core} != queries ]]; then packages+=(./orm/modelcache ./cmd/hf); fi
+if [[ ${1:-core} != queries ]]; then packages+=(./modelcache ./cmd/hf); fi
 go test -mod=readonly -count=1 -race -v -run "^Test($tests)$" "${packages[@]}" | tee "$work/main"
 (cd labs/dialects && go test -mod=readonly -count=1 -race -v -run "^Test($lab)$" .) | tee "$work/lab"
 IFS='|' read -ra expected <<< "$tests|$lab"

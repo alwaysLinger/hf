@@ -13,7 +13,7 @@ import (
 	"github.com/hyperf/hf/cache"
 	"github.com/hyperf/hf/database"
 	"github.com/hyperf/hf/database/transaction"
-	"github.com/hyperf/hf/orm/modelcache"
+	"github.com/hyperf/hf/modelcache"
 )
 
 type entry struct{ ID, Title string }

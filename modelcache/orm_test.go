@@ -1,4 +1,4 @@
-package modelcache
+package modelcache_test
 
 import (
 	"context"
@@ -11,16 +11,9 @@ import (
 	"github.com/hyperf/hf/database"
 	"github.com/hyperf/hf/database/transaction"
 	"github.com/hyperf/hf/interop/orderstore"
+	"github.com/hyperf/hf/modelcache"
 	"github.com/hyperf/hf/orm"
 )
-
-type entry struct{ ID, Label string }
-
-func TestInvalidMapping(t *testing.T) {
-	if _, err := New[entry, string](nil, time.Minute, nil, nil); err == nil {
-		t.Fatal("missing mapping")
-	}
-}
 
 func TestLiveModelCache(t *testing.T) {
 	if os.Getenv("M9_LIVE") != "1" {
@@ -59,15 +52,21 @@ func TestLiveModelCache(t *testing.T) {
 	must(err)
 	store, err := cache.New(rc, "m9_model")
 	must(err)
+	type entry struct{ ID, Label string }
 	id := func(v entry) string { return v.ID }
-	memo, err := New(store, time.Minute, id, func(k string) string { return k })
+	memo, err := modelcache.New(store, time.Minute, id, func(k string) string { return k })
 	must(err)
 	must(memo.Forget(ctx, "42"))
 	defer memo.Forget(ctx, "42")
 	repo, err := database.NewRepository(database.Model[entry]{Table: "hf_memo", Key: "id", Columns: []string{"label"},
 		Values: func(v entry) []any { return []any{v.Label} }, Dest: func(v *entry) []any { return []any{&v.ID, &v.Label} }})
 	must(err)
-	model, err := orm.New(repo, orm.Options[entry, string]{Key: id, AfterCommit: memo.AfterCommit})
+	model, err := orm.New(repo, orm.Options[entry, string]{
+		Key: id,
+		AfterCommit: func(ctx context.Context, _ orm.Event, v entry) error {
+			return memo.Forget(ctx, id(v))
+		},
+	})
 	must(err)
 	must(repo.Insert(ctx, writer, "42", entry{"42", "base"}))
 	calls := 0
@@ -136,7 +135,7 @@ func TestLiveModelCache(t *testing.T) {
 		t.Fatal(calls)
 	}
 	must(store.Set(ctx, "42", []byte(`{"ID":"43","Label":"wrong"}`), time.Minute))
-	if _, e := memo.Find(ctx, router.Session(), "42", load); !errors.Is(e, ErrIdentity) {
+	if _, e := memo.Find(ctx, router.Session(), "42", load); !errors.Is(e, modelcache.ErrIdentity) {
 		t.Fatal("cross-key cache", e)
 	}
 	check(s, "committed")

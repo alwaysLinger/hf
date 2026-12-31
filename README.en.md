@@ -59,7 +59,7 @@ A request to `/healthz` should return `ok`. Press `Ctrl+C` in the first terminal
 
 To rebuild, use [`hf build --force`](https://github.com/hyperf/hf-docs/blob/main/quick-start/cli.md#覆盖构建) to replace the existing build once it passes validation. To keep the previous build, move `dist/` elsewhere first.
 
-Use [`hf make service --pkg billingapi billing`](https://github.com/hyperf/hf-docs/blob/main/quick-start/cli.md#单独指定生成包名) to choose a Go package name independently of the service name. On main, use `orm/modelcache`, `elasticsearch/projection`, `web/session` and `config/provider`. Update the CLI and runtime together, then regenerate the application wiring. Check the [package migration table](https://github.com/hyperf/hf-docs/blob/main/api/go/README.md#迁移已更名的包) before upgrading.
+Use [`hf make service --pkg billingapi billing`](https://github.com/hyperf/hf-docs/blob/main/quick-start/cli.md#单独指定生成包名) to choose a Go package name independently of the service name. Use the top-level [`modelcache`](https://github.com/hyperf/hf-docs/blob/main/api/go/cache.md#modelcache) package with a SQL loader or an ORM. On main, use `elasticsearch/projection`, `web/session` and `config/provider`. Update the CLI and runtime together, then regenerate the application wiring. Check the [package migration table](https://github.com/hyperf/hf-docs/blob/main/api/go/README.md#迁移已更名的包) before upgrading.
 
 ## AI coding assistant
 

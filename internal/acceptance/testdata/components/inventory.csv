@@ -36,7 +36,7 @@ database-sqlite,P1,src/database-sqlite/src/SQLiteConnection.php,SQLiteConnection
 database-pgsql,P1,src/database-pgsql/src/PostgreSqlConnection.php,PostgreSqlConnection,db/migration,20,database/transactional.go,labs/dialects/migration_test.go,TestMigrationPostgreSQL,PostgreSQL
 database-sqlserver,P2,src/database-sqlserver/src/SqlServerConnection.php,SqlServerConnection,db/quick-start,11,database/dialect.go,database/dialect_test.go,TestDialectSQL,离线
 migration-generator,P1,src/migration-generator/src/MigrationGenerator.php,MigrationGenerator,db/migration,5,cmd/hf/schema.go,cmd/hf/schema_test.go,TestSchemaWorkflow,离线
-model-cache,P1,src/model-cache/src/Manager.php,Manager,db/model-cache,22,orm/modelcache/invalidations.go,orm/modelcache/invalidations_test.go,TestLiveInvalidations,数据服务
+model-cache,P1,src/model-cache/src/Manager.php,Manager,db/model-cache,22,modelcache/invalidations.go,modelcache/invalidations_test.go,TestLiveInvalidations,数据服务
 model-listener,P1,src/model-listener/src/Listener/ModelEventListener.php,ModelEventListener,db/event,6,orm/dirty.go,orm/dirty_test.go,TestHyperfDirty,PHP
 paginator,P1,src/paginator/src/LengthAwarePaginator.php,LengthAwarePaginator,paginator,10,database/query.go,database/dialect_test.go,TestLiveDialectQuery,数据服务
 cache,P0,src/cache/src/CacheManager.php,CacheManager,cache,34,cache/cache.go,cache/cache_test.go,TestLiveCacheLeaseAndFill,数据服务
