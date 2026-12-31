@@ -13,6 +13,7 @@ import (
 // does not mean that an application using the old imports will compile.
 func migrateBaseline(base *surface) error {
 	moves := map[string]string{
+		"scout":            "elasticsearch/projection",
 		"application":      "httpserver",
 		"memory":           "counter",
 		"swagger":          "openapi",

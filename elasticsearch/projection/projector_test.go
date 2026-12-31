@@ -1,4 +1,4 @@
-package scout
+package projection
 
 import (
 	"context"
@@ -215,4 +215,32 @@ func TestLiveElasticsearch(t *testing.T) {
 		t.Log("MySQL -> Elasticsearch: rollback visible b, committed delete hidden")
 	}
 	t.Log("strict mapping bulk=201+400, stale and duplicate after delete ignored, failed rebuild retained old alias, successful cutover preserved tombstone")
+}
+
+func TestApplyPartialResult(t *testing.T) {
+	var stale es.Result
+	if err := json.Unmarshal([]byte(`{"_id":"old","status":409,"error":{"type":"version_conflict_engine_exception"}}`), &stale); err != nil {
+		t.Fatal(err)
+	}
+	results := []es.Result{{ID: "ok", Status: 201}, stale, {ID: "retry", Status: 429}}
+	p := Projector{Index: "catalog", Engine: sink(func(_ context.Context, index string, docs []es.Document) ([]es.Result, error) {
+		if index != "catalog" || len(docs) != 3 {
+			t.Fatalf("unexpected request: %s %v", index, docs)
+		}
+		return results, es.ErrPartial
+	})}
+	changes := []Change{{ID: "ok", Version: 1}, {ID: "old", Version: 2, Deleted: true}, {ID: "retry", Version: 3}}
+	err := p.Apply(t.Context(), changes...)
+	var failed *Failed
+	if !errors.Is(err, es.ErrPartial) || !errors.As(err, &failed) || len(failed.Items) != 1 || failed.Items[0] != results[2] {
+		t.Fatalf("expected only retry in failures, got %v", err)
+	}
+	results[0], results[1] = results[1], results[0]
+	if err := p.Apply(t.Context(), changes...); err == nil || errors.Is(err, es.ErrPartial) {
+		t.Fatalf("out of order results: %v", err)
+	}
+	results = results[:1]
+	if err := p.Apply(t.Context(), changes...); err == nil || errors.Is(err, es.ErrPartial) {
+		t.Fatalf("incomplete results: %v", err)
+	}
 }

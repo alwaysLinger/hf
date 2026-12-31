@@ -20,7 +20,7 @@ go build -race -o "$bin/shop" ./cmd/shop
 python3 .github/checks/application/order-flow.py "$bin/shop"
 python3 .github/checks/messaging/broker-flow.py "$bin/shop"
 python3 .github/checks/services/registry-flow.py "$bin/shop"
-M3_LIVE=1 go test -race -count=1 -v ./scout -run '^TestLiveMySQLAfterCommit$'
+M3_LIVE=1 go test -race -count=1 -v ./elasticsearch/projection -run '^TestLiveMySQLAfterCommit$'
 M6_SHOP="$bin/shop" go test -race -count=1 -timeout=75s -v ./modules/checkout -run '^TestLivePortal$'
 bash .github/checks/application/foundation-check.sh live
 bash .github/checks/data/orm-check.sh live

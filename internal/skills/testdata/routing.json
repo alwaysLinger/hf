@@ -597,7 +597,7 @@
   "hf-search": {
     "group": "服务协作与外部系统",
     "zh": "把已提交的商品数据同步到搜索索引",
-    "en": "Project committed HF changes with Scout and rebuild Elasticsearch aliases",
+    "en": "Project committed HF changes with elasticsearch/projection and rebuild Elasticsearch aliases",
     "exclude": "SQL 提交结果未知选 hf-data-recovery",
     "commands": [],
     "topics": [],

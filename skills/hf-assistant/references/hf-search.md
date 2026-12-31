@@ -2,16 +2,16 @@
 
 把已提交的商品数据同步到搜索索引？SQL 提交结果未知选 [hf-data-recovery](hf-data-recovery.md)。
 
-Project committed HF changes with Scout and rebuild Elasticsearch aliases.
+Project committed HF changes with elasticsearch/projection and rebuild Elasticsearch aliases.
 
 ## 实施步骤
 
-1. `elasticsearch.New` 管理索引、Bulk 与查询，逐条核对 Result。`scout.Projector` 以 `scout.Change` 的 ID 和递增 Version 投影，删除和恢复也递增，保留字段 hf_deleted 不给业务使用。
+1. `elasticsearch.New` 管理索引、Bulk 与查询，逐条核对 Result。`projection.Projector` 以 `scout.Change` 的 ID 和递增 Version 投影，删除和恢复也递增，保留字段 hf_deleted 不给业务使用。
 2. 事务内 `projector.AfterCommit(tx, change)` 登记，返回错误需处理。回调失败不会撤销 SQL，跨崩溃恢复另建持久记录。重建从静止且有界的快照写新物理索引，确认别名切换再核对可见内容。
 
 ## 核验
 
-在目标版本运行 `go doc github.com/hyperf/hf/scout.Projector.Rebuild`，确认索引命名、引擎要求与快照边界。
+在目标版本运行 `go doc github.com/hyperf/hf/elasticsearch/projection.Projector.Rebuild`，确认索引命名、引擎要求与快照边界。
 
 ## 场景一 · 事务与乱序
 

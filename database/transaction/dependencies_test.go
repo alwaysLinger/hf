@@ -29,7 +29,7 @@ func TestDriverIndependentTransactions(t *testing.T) {
 		forbidden []string
 	}{
 		{"transaction", []string{"."}, []string{mysql, redis, root + "database", root + "interop/orderstore", root + "interop/orderqueue"}},
-		{"consumers", []string{root + "database", root + "orm", root + "hftest/factory", root + "scout"}, []string{mysql, redis, root + "interop/orderstore", root + "interop/orderqueue"}},
+		{"consumers", []string{root + "database", root + "orm", root + "hftest/factory", root + "elasticsearch/projection"}, []string{mysql, redis, root + "interop/orderstore", root + "interop/orderqueue"}},
 		{"orderqueue", []string{root + "interop/orderqueue"}, []string{mysql, root + "interop/orderstore"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

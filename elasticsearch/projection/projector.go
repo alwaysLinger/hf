@@ -1,8 +1,8 @@
-// Package scout projects versioned model changes into Elasticsearch.
+// Package projection projects versioned model changes into Elasticsearch.
 // Applications submit changes explicitly with [Projector.Apply] or schedule
 // them at the SQL commit boundary with [Projector.AfterCommit].
 // Use [github.com/hyperf/hf/elasticsearch] for direct index operations.
-package scout
+package projection
 
 import (
 	"context"
@@ -41,13 +41,13 @@ func prepare(changes []Change) ([]es.Document, error) {
 	docs := make([]es.Document, len(changes))
 	for i, ch := range changes {
 		if ch.ID == "" || len(ch.ID) > 512 || !utf8.ValidString(ch.ID) || ch.Version < 1 {
-			return nil, errors.New("scout: invalid id or version")
+			return nil, errors.New("projection: invalid id or version")
 		}
 		fields := map[string]any{tombstone: ch.Deleted}
 		if !ch.Deleted {
 			for k, v := range ch.Fields {
 				if k == tombstone {
-					return nil, errors.New("scout: reserved field hf_deleted")
+					return nil, errors.New("projection: reserved field hf_deleted")
 				}
 				fields[k] = v
 			}
@@ -63,12 +63,12 @@ func prepare(changes []Change) ([]es.Document, error) {
 
 type Failed struct{ Items []es.Result }
 
-func (f *Failed) Error() string { return fmt.Sprintf("scout: %d changes failed", len(f.Items)) }
+func (f *Failed) Error() string { return fmt.Sprintf("projection: %d changes failed", len(f.Items)) }
 func (f *Failed) Unwrap() error { return es.ErrPartial }
 
 func (p Projector) write(ctx context.Context, docs []es.Document) error {
 	if p.Engine == nil || p.Index == "" {
-		return errors.New("scout: missing engine or index")
+		return errors.New("projection: missing engine or index")
 	}
 	if len(docs) == 0 {
 		return nil
@@ -78,12 +78,12 @@ func (p Projector) write(ctx context.Context, docs []es.Document) error {
 		return err
 	}
 	if len(results) != len(docs) {
-		return errors.New("scout: missing bulk results")
+		return errors.New("projection: missing bulk results")
 	}
 	failed := new(Failed)
 	for i, r := range results {
 		if r.ID != docs[i].ID {
-			return errors.New("scout: unexpected bulk result order")
+			return errors.New("projection: unexpected bulk result order")
 		}
 		if !r.OK() && !r.Stale() {
 			failed.Items = append(failed.Items, r)
@@ -105,7 +105,7 @@ func (p Projector) Apply(ctx context.Context, changes ...Change) error {
 // AfterCommit snapshots fields now. A failed post-commit hook does not roll back SQL.
 func (p Projector) AfterCommit(s *transaction.Scope, changes ...Change) error {
 	if p.Engine == nil || p.Index == "" || s == nil {
-		return errors.New("scout: missing engine, index or transaction")
+		return errors.New("projection: missing engine, index or transaction")
 	}
 	docs, err := prepare(changes)
 	if err != nil {
@@ -125,10 +125,10 @@ func (p Projector) Rebuild(ctx context.Context, old, next string, mapping json.R
 		SwapAlias(context.Context, string, string, string) error
 	})
 	if !ok {
-		return errors.New("scout: engine does not support alias rebuild")
+		return errors.New("projection: engine does not support alias rebuild")
 	}
 	if p.Index == "" || next == p.Index || next == old || old == p.Index {
-		return errors.New("scout: expected distinct physical indices and alias")
+		return errors.New("projection: expected distinct physical indices and alias")
 	}
 	docs, err := prepare(changes)
 	if err != nil {
@@ -153,7 +153,7 @@ func (p Projector) Search(ctx context.Context, query json.RawMessage, size int) 
 		Search(context.Context, string, json.RawMessage, int) ([]es.Hit, error)
 	})
 	if !ok {
-		return nil, errors.New("scout: engine does not support search")
+		return nil, errors.New("projection: engine does not support search")
 	}
 	clause, err := json.Marshal(map[string]any{"bool": map[string]any{"must": query, "filter": map[string]any{"term": map[string]bool{tombstone: false}}}})
 	if err != nil {

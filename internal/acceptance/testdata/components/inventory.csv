@@ -89,7 +89,7 @@ socketio-server,P2,src/socketio-server/src/Socket.php,Socket,socketio-server,36,
 graphql,P2,src/graphql/src/GraphQLMiddleware.php,GraphQLMiddleware,graphql,3,graphql/graphql.go,graphql/graphql_test.go,TestBatchAndPartialError,离线
 swagger,P1,src/swagger/src/Generator.php,Generator,swagger,55,openapi/openapi.go,openapi/openapi_test.go,TestServiceIsolation,离线
 elasticsearch,P2,src/elasticsearch/src/ClientBuilderFactory.php,ClientBuilderFactory,elasticsearch,1,elasticsearch/client.go,elasticsearch/client_test.go,TestBulkProtocol,离线
-scout,P2,src/scout/src/ModelObserver.php,ModelObserver,scout,17,scout/projector.go,scout/projector_test.go,TestSnapshot,离线
+scout,P2,src/scout/src/ModelObserver.php,ModelObserver,scout,17,elasticsearch/projection/projector.go,elasticsearch/projection/projector_test.go,TestSnapshot,离线
 filesystem,P1,src/filesystem/src/FilesystemFactory.php,FilesystemFactory,filesystem,15,filesystem/storage.go,filesystem/storage_test.go,TestLocal,离线
 watcher,P2,src/watcher/src/Watcher.php,Watcher,watcher,16,watcher/watcher.go,watcher/watcher_test.go,TestReload,离线
 carbon,P2,src/carbon/src/Carbon.php,Carbon,support,3,carbon/time.go,carbon/time_test.go,TestCalendarDays,离线

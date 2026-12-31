@@ -48,7 +48,7 @@ def run():
             print("S3 endpoint", subprocess.check_output([binary, "--version"],
                   text=True).splitlines()[0], "boto3", boto3.__version__, flush=True)
             subprocess.run(["go", "test", "-race", "-count=1", "-v", "./elasticsearch",
-                            "./scout", "./filesystem"], cwd=package,
+                            "./elasticsearch/projection", "./filesystem"], cwd=package,
                            env=dict(os.environ, M6_OBJECT_URLS=json.dumps(urls)), check=True)
             if s3.list_objects_v2(Bucket=bucket)["KeyCount"]:
                 raise RuntimeError("object not removed")

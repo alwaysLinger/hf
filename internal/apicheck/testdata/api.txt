@@ -520,6 +520,23 @@ elasticsearch	type Hit struct
 elasticsearch	type Result struct
 elasticsearch	var ErrName error
 elasticsearch	var ErrPartial error
+elasticsearch/projection	field Change.Deleted bool
+elasticsearch/projection	field Change.Fields map[string]any
+elasticsearch/projection	field Change.ID string
+elasticsearch/projection	field Change.Version int64
+elasticsearch/projection	field Failed.Items []elasticsearch.Result
+elasticsearch/projection	field Projector.Engine Engine
+elasticsearch/projection	field Projector.Index string
+elasticsearch/projection	func (*Failed).Error() string
+elasticsearch/projection	func (*Failed).Unwrap() error
+elasticsearch/projection	func (Projector).AfterCommit(s *database/transaction.Scope, changes ...Change) error
+elasticsearch/projection	func (Projector).Apply(ctx context.Context, changes ...Change) error
+elasticsearch/projection	func (Projector).Rebuild(ctx context.Context, old string, next string, mapping encoding/json.RawMessage, changes []Change) error
+elasticsearch/projection	func (Projector).Search(ctx context.Context, query encoding/json.RawMessage, size int) ([]elasticsearch.Hit, error)
+elasticsearch/projection	type Change struct
+elasticsearch/projection	type Engine interface{Bulk(context.Context, string, []elasticsearch.Document) ([]elasticsearch.Result, error)}
+elasticsearch/projection	type Failed struct
+elasticsearch/projection	type Projector struct
 event	func (*Dispatcher).Dispatch(ctx context.Context, name string, payload any) error
 event	func (*Dispatcher).DispatchLazy(ctx context.Context, name string, build func() any) error
 event	func (*Dispatcher).On(name string, priority int, listener Listener) error
@@ -1231,23 +1248,6 @@ schedule	type SlotJob struct
 schedule	var ErrLeaseLost error
 schedule	var ErrOverlap error
 schedule	var ErrSlotDone error
-scout	field Change.Deleted bool
-scout	field Change.Fields map[string]any
-scout	field Change.ID string
-scout	field Change.Version int64
-scout	field Failed.Items []elasticsearch.Result
-scout	field Projector.Engine Engine
-scout	field Projector.Index string
-scout	func (*Failed).Error() string
-scout	func (*Failed).Unwrap() error
-scout	func (Projector).AfterCommit(s *database/transaction.Scope, changes ...Change) error
-scout	func (Projector).Apply(ctx context.Context, changes ...Change) error
-scout	func (Projector).Rebuild(ctx context.Context, old string, next string, mapping encoding/json.RawMessage, changes []Change) error
-scout	func (Projector).Search(ctx context.Context, query encoding/json.RawMessage, size int) ([]elasticsearch.Hit, error)
-scout	type Change struct
-scout	type Engine interface{Bulk(context.Context, string, []elasticsearch.Document) ([]elasticsearch.Result, error)}
-scout	type Failed struct
-scout	type Projector struct
 sentry	field Diagnostics.InAppPrefixes []string
 sentry	field Diagnostics.Summary func(error) string
 sentry	field DropStats.Canceled uint64
