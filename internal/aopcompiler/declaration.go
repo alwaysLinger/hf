@@ -77,6 +77,11 @@ func (u *unit) declarations(all []*target) error {
 	u.listeners = nil
 	for _, file := range u.files {
 		listenersOnly := u.dependency && file.path != u.binding
+		if !listenersOnly {
+			if err := u.checkLegacyBindings(file.syntax); err != nil {
+				return err
+			}
+		}
 		used := make(map[*ast.Ident]bool)
 		for spec, call := range bindingCalls(file.syntax) {
 			if listenersOnly && u.marker(callee(call.Fun)) != "OnAnnotation" {

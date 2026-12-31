@@ -284,10 +284,25 @@ func hasBinding(f *ast.File, alias string) bool {
 		} else if alias != "." {
 			continue
 		}
-		if id, ok := fn.(*ast.Ident); ok {
-			switch id.Name {
-			case "Weave", "OnAnnotation", "Require":
-				return true
+		id, ok := fn.(*ast.Ident)
+		if !ok {
+			continue
+		}
+		switch id.Name {
+		case "Weave", "OnAnnotation":
+			return true
+		case "Require":
+			// Only Require(Weave(...), ...) needs the new runtime.
+			// Injecting it for Require(Bind(...)) would obscure the
+			// migration diagnostic with a missing-package error.
+			for _, arg := range call.Args {
+				rule, ok := ast.Unparen(arg).(*ast.CallExpr)
+				if !ok {
+					continue
+				}
+				if name := callee(rule.Fun); name != nil && name.Name == "Weave" {
+					return true
+				}
 			}
 		}
 	}

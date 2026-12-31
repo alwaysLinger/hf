@@ -308,7 +308,7 @@ func marked(data []byte) bool {
 	}
 	// Escaped imports can hide the package path, but not its identifiers.
 	if bytes.IndexByte(data, '\\') >= 0 {
-		for _, name := range []string{"Weave", "Match", "With", "Require", "OnAnnotation"} {
+		for _, name := range []string{"Weave", "Match", "With", "Require", "OnAnnotation", "Bind", "Annotate", "Before", "Around", "Tag"} {
 			if bytes.Contains(data, []byte(name)) {
 				return true
 			}
