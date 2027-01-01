@@ -8,6 +8,8 @@ Refresh HF Apollo, etcd, Nacos or ZooKeeper snapshots and roll back safely.
 
 1. 查 `go doc github.com/hyperf/hf/configcenter`。Apollo 核对 AppID、Cluster、Namespace，Etcd 核对 Key，Nacos 核对 DataID、Group、Tenant，ZooKeeper 需提供 Get 和 Path。阿里云 ACM 专用驱动尚未实现。
 2. `configcenter.NewWithHistory(source, apply, 4)` 在 apply 内先完整校验，再原子换入只读配置。每实例独立保存历史，记录版本和刷新错误。`Rollback` 校验当前版本后本地固定，`Resume` 再取源，重启会丢失本地固定状态。
+3. 接入配置仓库时先成功执行 `Refresh`，再启动业务并托管 `Run`，退出时取消并等待。回调校验整份配置后替换独占子树。一次读取整棵子树，跨多次读取可能遇到不同版本。不要记录配置原文。
+4. Apollo 只有带已接受 releaseKey 的条件读取才能用 304 确认当前版本。`Wait` 收到 304 保持通知游标。无条件请求收到 304 应报错，排查代理或服务端响应，不能据此解除固定。
 
 ## 核验
 
@@ -23,7 +25,7 @@ Refresh HF Apollo, etcd, Nacos or ZooKeeper snapshots and roll back safely.
 ## 场景二 · 坏配置与回退
 
 - 前置 历史中有 v1 和当前 v2。
-- 操作 让源失联再返回非法数据，随后 `center.Rollback(ctx, "v2", "v1")`，修复源后 `center.Resume(ctx, "v1")`。
+- 操作 让源失联再返回非法数据，随后 `center.Rollback(ctx, "v2", "v1")`，模拟一次无条件 304 的恢复失败，再修复源并调用 `center.Resume(ctx, "v1")`。
 - 预期 错误不替换最后有效值。回退期间 Pinned 为真，恢复成功后取消固定。
 - 失败与清理 版本冲突先重读状态，恢复所有测试实例并释放资源。
 

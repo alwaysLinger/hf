@@ -185,14 +185,14 @@ func (c *Center) fetch(ctx context.Context) (bool, error) {
 		fetchAfter(context.Context, string) (Snapshot, error)
 	}); ok && old != nil {
 		next, err = a.fetchAfter(ctx, old.history[0].Version)
+		if errors.Is(err, errUnchanged) {
+			next, err = old.history[0], nil
+		}
 	} else {
 		next, err = c.source.Fetch(ctx)
 	}
 	if ctx.Err() != nil {
 		return false, ctx.Err()
-	}
-	if errors.Is(err, errUnchanged) && old != nil {
-		next, err = old.history[0], nil
 	}
 	if err != nil {
 		return false, err

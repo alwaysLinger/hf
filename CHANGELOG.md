@@ -4,6 +4,7 @@
 
 以下功能需要使用当前主线源码，未包含在 `v0.1.0-beta.1` 候选包内。
 
+- [动态配置](https://github.com/hyperf/hf-docs/blob/main/core/config.md#动态更新业务配置) 补充整棵替换业务配置的示例。无条件读取收到 HTTP 304 时返回 `configcenter.ErrInvalid`，恢复失败会保留固定版本。Apollo 条件读取和长轮询继续支持 304。HF Skills 1.2.65 同步更新。
 - [Carbon 本地化展示](https://github.com/hyperf/hf-docs/blob/main/api/go/utilities.md#carbonlocale) 新增可选的 `locale.Formatter`。按请求指定时钟、地区、语言和“刚刚”阈值，支持中英文相对时间和常用日期模板。HF Skills 1.2.64 同步更新。
 - [Carbon 可空时间](https://github.com/hyperf/hf-docs/blob/main/api/go/utilities.md#carboncarbonsql) 新增可选的 `carbonsql.NullTime`，区分 SQL NULL 与有效时间，按 UTC 微秒读写。保留 `carbon.Time` 原有的 JSON 和 SQL 参数行为。HF Skills 1.2.63 同步更新。
 - [Carbon 日期序列](https://github.com/hyperf/hf-docs/blob/main/api/go/utilities.md#carbon) 新增日历间隔与按需遍历，支持按首期定位或逐期累加，可反向遍历、排除端点、过滤和限制输出。HF Skills 1.2.62 同步更新。
