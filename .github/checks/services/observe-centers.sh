@@ -11,6 +11,8 @@ grep -q 'etcd: A -> B -> pinned A -> C' "$work/etcd"
 bash .github/checks/services/registry-discovery-nacos.sh go test -race -count=1 -v -timeout=60s ./configcenter \
   -run '^TestLive(Nacos|History)$' | tee "$work/nacos"
 grep -q 'Nacos: A -> B -> pinned A -> C' "$work/nacos"
+grep -q '^[[:space:]]*--- PASS: TestLiveNacos/group ' "$work/nacos"
 bash .github/checks/services/registry-config-apollo.sh | tee "$work/apollo"
 grep -q 'Apollo: two namespaces, local pin and resume verified' "$work/apollo"
+grep -q '^[[:space:]]*--- PASS: TestLiveApollo/group ' "$work/apollo"
 echo "M14 config centers passed"

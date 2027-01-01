@@ -11,6 +11,8 @@ Refresh HF Apollo, etcd, Nacos or ZooKeeper snapshots and roll back safely.
 3. 接入配置仓库时先成功执行 `Refresh`，再启动业务并托管 `Run`，退出时取消并等待。回调校验整份配置后替换独占子树。一次读取整棵子树，跨多次读取可能遇到不同版本。不要记录配置原文。
 4. Apollo 只有带已接受 releaseKey 的条件读取才能用 304 确认当前版本。`Wait` 收到 304 保持通知游标。无条件请求收到 304 应报错，排查代理或服务端响应，不能据此解除固定。
 
+多份 JSON 需一起生效时，在支持 `GroupJSON` 的版本给每个 `JSONPart` 指定独立别名。用 `go doc github.com/hyperf/hf/configcenter.GroupJSON` 核对。别名按字节排序，各源串行全量读取。一个分区缺失则整组保留旧值，发布 `{}` 才能清空该分区。总输出最多 4 MiB，原样保留点键、数值和字符串。挂载到严格配置档前另查整组的 1 MiB 限制和键名。跨请求没有远端事务。
+
 ## 核验
 
 在目标版本运行 `go doc github.com/hyperf/hf/configcenter.NewWithHistory`，核对历史保留数与 apply 回调约束。
@@ -27,7 +29,7 @@ Refresh HF Apollo, etcd, Nacos or ZooKeeper snapshots and roll back safely.
 - 前置 历史中有 v1 和当前 v2。
 - 操作 让源失联再返回非法数据，随后 `center.Rollback(ctx, "v2", "v1")`，模拟一次无条件 304 的恢复失败，再修复源并调用 `center.Resume(ctx, "v1")`。
 - 预期 错误不替换最后有效值。回退期间 Pinned 为真，恢复成功后取消固定。
-- 失败与清理 版本冲突先重读状态，恢复所有测试实例并释放资源。
+- 失败与清理 版本冲突先重读状态。组合源另测一项变化、另一项 404，确认应用和历史均未部分更新。恢复所有测试实例并释放资源。
 
 ## PHP 对照边界
 
