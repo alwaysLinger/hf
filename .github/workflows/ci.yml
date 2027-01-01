@@ -378,6 +378,7 @@ jobs:
           bash php/runtime/setup.sh
           bash .github/checks/data/storage-connections.sh
           GOWORK=off go test -race -count=1 -v ./view -run '^TestHyperfPresentation$'
+          GOWORK=off go test -race -count=1 -v ./carbon -run '^TestHyperfCarbonCalendar$'
 
   replica:
     name: MySQL GTID replication and lag
