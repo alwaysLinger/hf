@@ -23,7 +23,7 @@ import (
 //go:embed collection/*.go snowflake/*.go openapi/*.go httpserver/*.go poolguard/mysqlsession/*.go
 //go:embed counter/*.go
 //go:embed hftest/*.go hftest/factory/*.go hftest/fake/*.go
-//go:embed watcher/*.go carbon/*.go constants/*.go rpn/*.go translation/*.go view/*.go view/blade/*.go filesystem/*.go elasticsearch/*.go elasticsearch/projection/*.go database/transaction/*.go
+//go:embed watcher/*.go carbon/*.go carbon/carbonsql/*.go constants/*.go rpn/*.go translation/*.go view/*.go view/blade/*.go filesystem/*.go elasticsearch/*.go elasticsearch/projection/*.go database/transaction/*.go
 //go:embed database/*.go orm/*.go logger/*.go macro/*.go codec/json/*.go stringable/*.go validation/*.go resource/*.go
 //go:embed all:scaffold starter/catalog/*.go starter/tasks/*.go cache/*.go cache/lru/*.go queue/redisstream/*.go queue/redisjob/*.go queue/redisjob/transition.lua schedule/*.go
 //go:embed components/*/*.go sentry/*.go

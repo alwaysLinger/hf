@@ -18,7 +18,7 @@ permissions:
   contents: read
 
 env:
-  HF_DOCS_SHA: 12b2a8bd48a6557362e92ea7183dc1345cbc6096
+  HF_DOCS_SHA: 89642892abdf0ba488932d256516234c70c73714
 
 concurrency:
   # A later docs-only push must not replace a pending code run for main.
@@ -378,7 +378,7 @@ jobs:
           bash php/runtime/setup.sh
           bash .github/checks/data/storage-connections.sh
           GOWORK=off go test -race -count=1 -v ./view -run '^TestHyperfPresentation$'
-          GOWORK=off go test -race -count=1 -v ./carbon -run '^TestHyperfCarbon(Calendar|Differences|Period)$'
+          GOWORK=off go test -race -count=1 -v ./carbon/... -run '^TestHyperfCarbon(Calendar|Differences|Period|SQLTime)$'
 
   replica:
     name: MySQL GTID replication and lag

@@ -157,6 +157,11 @@ carbon	type Interval struct
 carbon	type Period struct
 carbon	type Time struct
 carbon	type WorkCalendar struct
+carbon/carbonsql	field NullTime.Time carbon.Time
+carbon/carbonsql	field NullTime.Valid bool
+carbon/carbonsql	func (*NullTime).Scan(src any) error
+carbon/carbonsql	func (NullTime).Value() (database/sql/driver.Value, error)
+carbon/carbonsql	type NullTime struct
 codec/json	func Decode[T any](data []byte) (T, error)
 codec/json	func Encode(value any) ([]byte, error)
 collection	field Group.Items []T
