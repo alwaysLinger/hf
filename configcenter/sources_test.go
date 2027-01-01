@@ -262,6 +262,57 @@ func TestPrefixBoundary(t *testing.T) {
 	}
 }
 
+func TestEtcdPrefixRange(t *testing.T) {
+	type kv struct {
+		Key      []byte `json:"key"`
+		Revision string `json:"mod_revision"`
+	}
+	rows := make([]kv, 1001)
+	for i := range rows {
+		rows[i] = kv{[]byte(fmt.Sprintf("/shop/%d", i)), "1"}
+	}
+	for _, tc := range []struct {
+		name  string
+		rows  []kv
+		count any
+		valid bool
+	}{
+		{"empty", nil, nil, true},
+		{"omitted", rows[:1], nil, true},
+		{"numeric", rows[:1], 1, true},
+		{"limit", rows[:1000], "1000", true},
+		{"overflow", rows, nil, false},
+		{"duplicate", []kv{rows[0], rows[0]}, "2", false},
+		{"mismatch", rows[:1], "2", false},
+		{"undercount", rows[:1], 0, false},
+		{"malformed", rows[:1], "?", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				body := map[string]any{"header": map[string]string{"revision": "2"}}
+				if tc.rows != nil {
+					body["kvs"] = tc.rows
+				}
+				if tc.count != nil {
+					body["count"] = tc.count
+				}
+				if err := json.NewEncoder(w).Encode(body); err != nil {
+					t.Error(err)
+				}
+			}))
+			defer srv.Close()
+			got, err := (Etcd{URL: srv.URL}).Prefix(t.Context(), "/shop/")
+			if tc.valid {
+				if err != nil || len(got) != len(tc.rows) {
+					t.Fatal("complete range", len(got), err)
+				}
+			} else if got != nil || !errors.Is(err, ErrInvalid) {
+				t.Fatal("invalid range", len(got), err)
+			}
+		})
+	}
+}
+
 func TestZooKeeperAdapter(t *testing.T) {
 	z := ZooKeeper{Get: func(ctx context.Context, path string) ([]byte, int64, error) {
 		if path != "/conf" {

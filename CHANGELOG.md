@@ -4,6 +4,7 @@
 
 以下功能需要使用当前主线源码，未包含在 `v0.1.0-beta.1` 候选包内。
 
+- [etcd 前缀映射](https://github.com/hyperf/hf-docs/blob/main/core/config.md#从-etcd-前缀更新业务配置) 补充用 `SourceFunc` 处理可选键删除和无关写入的示例。`Etcd.Prefix` 现在拒绝超过 1000 行、含重复键或声明条数与实际不符的响应。HF Skills 1.2.68 同步更新。
 - [Apollo 单命名空间长轮询](https://github.com/hyperf/hf-docs/blob/main/core/config.md#等待-apollo-配置变更) 可用 `Center.RunApollo` 管理。配置被接受或确认未变后才推进通知游标，本地回退期间暂停追踪。HF Skills 1.2.67 同步更新。
 - [多份配置一起生效](https://github.com/hyperf/hf-docs/blob/main/core/config.md#一起应用多份-json-配置) 新增 `configcenter.GroupJSON` 和 `JSONPart`，支持把 Nacos 多个 Data ID 或 Apollo 多个命名空间按别名组合。任一项读取失败时保留整份旧配置。HF Skills 1.2.66 同步更新。
 - [动态配置](https://github.com/hyperf/hf-docs/blob/main/core/config.md#动态更新业务配置) 补充整棵替换业务配置的示例。无条件读取收到 HTTP 304 时返回 `configcenter.ErrInvalid`，恢复失败会保留固定版本。Apollo 条件读取和长轮询继续支持 304。HF Skills 1.2.65 同步更新。

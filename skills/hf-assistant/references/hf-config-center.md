@@ -15,9 +15,13 @@ Refresh HF Apollo, etcd, Nacos or ZooKeeper snapshots and roll back safely.
 
 单个 Apollo 命名空间需要长轮询时，先查 `go doc github.com/hyperf/hf/configcenter.Center.RunApollo`。直接传入 `Apollo` 或非空 `*Apollo` 构造中心。用 `center.RunApollo(ctx, time.Second, onError)` 代替 `Run`，由应用管理 goroutine，退出时取消并等它返回。初始刷新成功后从通知 ID `-1` 开始等待。只在配置已生效或确认为当前版本时推进通知 ID。读取失败或回调拒绝时，保留已接受的 releaseKey 和旧通知 ID。失败、无新通知和固定期间均等待指定的正间隔。多空间聚合继续用 `GroupJSON` 和 `Run`。
 
+etcd 同一前缀下的字段要一起生效时，用 `SourceFunc` 每轮只调用一次 `Etcd.Prefix(ctx, "/shop/")`。按完整键选取，检查目标名冲突、必需项和 JSON 值。每次新建映射，删除可选键时整棵替换，不要把它合并到旧值。对按别名稳定编码的最终字节计算 SHA-256，避免仅用最大 `mod_revision` 漏掉较早键的删除，或用全局修订号误判无关写入。完整空范围与截断分开处理。限制 1000 个键，未知键也占额度。遇到 `more=true`、重复键或报告数量不符时保留旧值。
+
 ## 核验
 
 在目标版本运行 `go doc github.com/hyperf/hf/configcenter.NewWithHistory`，核对历史保留数与 apply 回调约束。用 HF 源码执行 `go test -race -count=1 ./configcenter -run '^TestApolloPoll$'` 验证长轮询。
+
+在 HF 源码执行 `go test -race -count=1 ./configcenter -run '^TestEtcd(Mapping|PrefixRange)$'`。用 `bash .github/checks/services/registry-config.sh` 在独立 etcd 验证删除较早的可选键、恢复、同值重写和回退，核对 `TestLiveEtcdMapping` 通过。
 
 ## 场景一 · 多实例版本
 

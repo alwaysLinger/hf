@@ -21,6 +21,7 @@ type reply struct {
 	ID     string
 	TTL    string
 	More   bool
+	Count  json.RawMessage
 	KVs    []struct {
 		Key, Value []byte
 		Revision   string `json:"mod_revision"`
@@ -55,7 +56,9 @@ func (e Etcd) Fetch(ctx context.Context) (Snapshot, error) {
 	return Snapshot{r.KVs[0].Revision, r.KVs[0].Value}, nil
 }
 
-// Prefix reads at most 1000 keys and rejects a truncated range.
+// Prefix reads at most 1000 keys in one request. A complete empty range
+// succeeds. A truncated or oversized range, duplicate keys or a reported
+// count that differs from the number of rows return nil and ErrInvalid.
 func (e Etcd) Prefix(ctx context.Context, prefix string) (map[string]Snapshot, error) {
 	if prefix == "" {
 		return nil, ErrInvalid
@@ -69,9 +72,20 @@ func (e Etcd) Prefix(ctx context.Context, prefix string) (map[string]Snapshot, e
 	} else {
 		end[len(end)-1]++
 	}
-	r, err := e.post(ctx, "kv/range", map[string]any{"key": []byte(prefix), "range_end": end, "limit": "1000"})
+	const limit = 1000
+	r, err := e.post(ctx, "kv/range", map[string]any{"key": []byte(prefix), "range_end": end, "limit": strconv.Itoa(limit)})
 	if err != nil {
 		return nil, err
+	}
+	if len(r.KVs) > limit {
+		return nil, ErrInvalid
+	}
+	if r.Count != nil {
+		// The JSON gateway encodes int64 as a string and may omit zero.
+		var count json.Number
+		if json.Unmarshal(r.Count, &count) != nil || count.String() != strconv.Itoa(len(r.KVs)) {
+			return nil, ErrInvalid
+		}
 	}
 	out := make(map[string]Snapshot, len(r.KVs))
 	for _, row := range r.KVs {
@@ -79,6 +93,9 @@ func (e Etcd) Prefix(ctx context.Context, prefix string) (map[string]Snapshot, e
 			return nil, ErrInvalid
 		}
 		out[string(row.Key)] = Snapshot{row.Revision, row.Value}
+	}
+	if len(out) != len(r.KVs) {
+		return nil, ErrInvalid
 	}
 	return out, nil
 }

@@ -44,6 +44,13 @@ for name in redis_examples:
     if aop.count(f"~~~go\n{code}~~~\n") != 1:
         raise SystemExit(f"core/aop.md: expected one exact copy of {name}")
 
+# The release checks run this example in a separate application with the bundled runtime.
+mapping = (root / "configcenter/etcd_mapping_test.go").read_text(encoding="utf-8")
+shop = re.search(r"^type shopField struct .*?^func shopSource\(.*?^}\n", mapping, re.M | re.S)
+guide = (manual / "core/config.md").read_text(encoding="utf-8")
+if not shop or guide.count(f"~~~go\n{shop[0]}~~~\n") != 1:
+    raise SystemExit("core/config.md: keep the etcd mapping identical to the tested source")
+
 support = (manual / "core/support.md").read_text(encoding="utf-8")
 rows = [[cell.strip() for cell in line.split("|")[1:-1]]
         for line in support.splitlines() if line.startswith("| `")]
@@ -53,4 +60,4 @@ if (len(rows) != 15 or any(len(row) != 4 or not all(row) for row in rows)
     raise SystemExit("core/support.md: incomplete or reordered support table")
 if (root / "VERSION").read_text().strip() not in (manual / "quick-start/install.md").read_text():
     raise SystemExit("quick-start/install.md: missing candidate version")
-print(f"Handbook matches {sum(map(len, snippets.values())) + len(redis_examples)} executable examples, 15 support rows and the candidate version")
+print(f"Handbook matches {sum(map(len, snippets.values())) + len(redis_examples) + 1} executable examples, 15 support rows and the candidate version")
