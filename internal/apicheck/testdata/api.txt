@@ -105,8 +105,16 @@ cache/lru	type Cache struct
 carbon	field Time.Time time.Time embedded
 carbon	func (*Time).UnmarshalJSON(data []byte) error
 carbon	func (Time).AddDays(n int) Time
+carbon	func (Time).AddMonths(n int) Time
+carbon	func (Time).AddMonthsNoOverflow(n int) Time
+carbon	func (Time).AddWeeks(n int) Time
+carbon	func (Time).AddYears(n int) Time
+carbon	func (Time).AddYearsNoOverflow(n int) Time
 carbon	func (Time).MarshalJSON() ([]byte, error)
+carbon	func CreateSafe(year int, month time.Month, day int, hour int, minute int, second int, microsecond int, loc *time.Location) (Time, error)
 carbon	func New(t time.Time) Time
+carbon	func Parse(value string) (Time, error)
+carbon	func ParseInLocation(layout string, value string, loc *time.Location) (Time, error)
 carbon	type Time struct
 codec/json	func Decode[T any](data []byte) (T, error)
 codec/json	func Encode(value any) ([]byte, error)
