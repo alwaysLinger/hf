@@ -9,17 +9,17 @@ trap 'rm -rf -- "$work"' EXIT
 case ${1:-core} in
     core)
         tests='CursorSQL|ChunkByID|ChunkByIDBoundary|GroupKeysSQL|RelationStatsErrors|OutboxDialect|ReverseDDL'
-        lab='CreateEventsSQLite|CursorSQLite|ChunkByIDSQLite|RelationStatsSQLite'
+        lab='CarbonSQLite|CreateEventsSQLite|CursorSQLite|ChunkByIDSQLite|RelationStatsSQLite'
         ;;
     live)
         export M27_LIVE=1 M3_DB_PORT=13306
         tests='LiveConnectionRecovery|LiveReverseMigration'
-        lab='CreateEventsSQLite|CreateEventsMySQL|CursorSQLite|CursorMySQL|CursorPostgreSQL|InvalidationsPostgreSQL|ChunkByIDSQLite|ChunkByIDMySQL|ChunkByIDPostgreSQL|RelationStatsSQLite|RelationStatsMySQL|RelationStatsPostgreSQL'
+        lab='CarbonSQLite|CarbonMySQL|CarbonPostgreSQL|CreateEventsSQLite|CreateEventsMySQL|CursorSQLite|CursorMySQL|CursorPostgreSQL|InvalidationsPostgreSQL|ChunkByIDSQLite|ChunkByIDMySQL|ChunkByIDPostgreSQL|RelationStatsSQLite|RelationStatsMySQL|RelationStatsPostgreSQL'
         ;;
     queries)
         export M27_LIVE=1 M3_DB_PORT=13306
         tests='ChunkByID|ChunkByIDBoundary|GroupKeysSQL|RelationStatsErrors'
-        lab='ChunkByIDSQLite|ChunkByIDMySQL|ChunkByIDPostgreSQL|RelationStatsSQLite|RelationStatsMySQL|RelationStatsPostgreSQL'
+        lab='CarbonSQLite|CarbonMySQL|CarbonPostgreSQL|ChunkByIDSQLite|ChunkByIDMySQL|ChunkByIDPostgreSQL|RelationStatsSQLite|RelationStatsMySQL|RelationStatsPostgreSQL'
         ;;
     *) echo 'usage: bash .github/checks/data/database-orm.sh [core|live|queries]' >&2; exit 2 ;;
 esac
