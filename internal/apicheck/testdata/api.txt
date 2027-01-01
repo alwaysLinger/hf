@@ -162,6 +162,12 @@ carbon/carbonsql	field NullTime.Valid bool
 carbon/carbonsql	func (*NullTime).Scan(src any) error
 carbon/carbonsql	func (NullTime).Value() (database/sql/driver.Value, error)
 carbon/carbonsql	type NullTime struct
+carbon/locale	field Formatter.Clock carbon.Clock
+carbon/locale	field Formatter.JustNow time.Duration
+carbon/locale	field Formatter.Locale string
+carbon/locale	func (Formatter).DiffForHumans(t carbon.Time) (string, error)
+carbon/locale	func (Formatter).ISOFormat(t carbon.Time, pattern string) (string, error)
+carbon/locale	type Formatter struct
 codec/json	func Decode[T any](data []byte) (T, error)
 codec/json	func Encode(value any) ([]byte, error)
 collection	field Group.Items []T
