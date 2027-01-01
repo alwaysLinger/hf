@@ -4,6 +4,7 @@
 
 以下功能需要使用当前主线源码，未包含在 `v0.1.0-beta.1` 候选包内。
 
+- [Carbon 日期序列](https://github.com/hyperf/hf-docs/blob/main/api/go/utilities.md#carbon) 新增日历间隔与按需遍历，支持按首期定位或逐期累加，可反向遍历、排除端点、过滤和限制输出。HF Skills 1.2.62 同步更新。
 - [Carbon 日期差与工作日](https://github.com/hyperf/hf-docs/blob/main/api/go/utilities.md#carbon) 支持按起点地区计算日历日差和完整账月，按工作日加减和统计。默认排除周末，允许自定义假期、补班及扫描上限。HF Skills 1.2.61 同步更新。
 - [Carbon 日历区间](https://github.com/hyperf/hf-docs/blob/main/api/go/utilities.md#carbon) 新增可注入的地区时钟、日周月季年查询范围、日期判断与常用格式。区间包含起点，排除下一周期开头。HF Skills 1.2.60 同步更新。
 - [Carbon 日期与账期](https://github.com/hyperf/hf-docs/blob/main/api/go/utilities.md#carbon) 新增 RFC 3339 解析、指定地区解析和安全构造。按周、月、年加减时保留地区，月末可选进位或截到当月最后一天。原有 UTC 微秒 JSON 和零值规则不变。HF Skills 1.2.59 同步更新。
