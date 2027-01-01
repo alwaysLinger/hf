@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -31,10 +32,33 @@ func local(t *testing.T, key string) string {
 	return addr
 }
 
+func freshNacos(t *testing.T) Nacos {
+	t.Helper()
+	n := Nacos{URL: local(t, "M5_CONFIG_NACOS"), DataID: fmt.Sprintf("m5-%d.json", time.Now().UnixNano()), Group: "M5"}
+	if _, err := n.Fetch(t.Context()); !errors.Is(err, ErrNotFound) {
+		t.Fatal("expected an unused Nacos key", err)
+	}
+	t.Cleanup(func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		publishNacos(t, ctx, n, "")
+	})
+	return n
+}
+
+// An empty body deletes a test key. Acknowledgement can precede visibility,
+// so verify each change independently before asking the Center to refresh.
 func publishNacos(t *testing.T, ctx context.Context, n Nacos, data string) {
 	t.Helper()
-	form := url.Values{"dataId": {n.DataID}, "group": {n.Group}, "content": {data}, "type": {"json"}}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, n.URL+"/nacos/v1/cs/configs", strings.NewReader(form.Encode()))
+	form := url.Values{"dataId": {n.DataID}, "group": {n.Group}}
+	method, endpoint := http.MethodPost, n.URL+"/nacos/v1/cs/configs"
+	if data == "" {
+		method, endpoint, form = http.MethodDelete, endpoint+"?"+form.Encode(), nil
+	} else {
+		form.Set("content", data)
+		form.Set("type", "json")
+	}
+	req, err := http.NewRequestWithContext(ctx, method, endpoint, strings.NewReader(form.Encode()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -46,11 +70,50 @@ func publishNacos(t *testing.T, ctx context.Context, n Nacos, data string) {
 	defer resp.Body.Close()
 	b, err := io.ReadAll(resp.Body)
 	if err != nil || resp.StatusCode != 200 || string(b) != "true" {
-		t.Fatalf("POST status=%d err=%v", resp.StatusCode, err)
+		t.Fatalf("%s status=%d err=%v", method, resp.StatusCode, err)
+	}
+	for {
+		s, err := n.Fetch(ctx)
+		if data == "" && errors.Is(err, ErrNotFound) || data != "" && err == nil && string(s.Data) == data {
+			return
+		}
+		if err != nil && !errors.Is(err, ErrNotFound) {
+			t.Fatal(err)
+		}
+		select {
+		case <-ctx.Done():
+			t.Fatal(ctx.Err())
+		case <-time.After(80 * time.Millisecond):
+		}
 	}
 }
+
+func liveGroup(t *testing.T, ctx context.Context, app, prev Source, applied *[]string) *Center {
+	t.Helper()
+	src, err := GroupJSON(JSONPart{Name: "application", Source: app}, JSONPart{Name: "previous", Source: prev})
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := NewWithHistory(src, func(_ context.Context, s Snapshot) error {
+		*applied = append(*applied, string(s.Data))
+		return nil
+	}, 3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []bool{true, false} {
+		if changed, err := c.Refresh(ctx); err != nil || changed != want {
+			t.Fatal("group refresh", changed, err)
+		}
+	}
+	if !slices.Equal(*applied, []string{`{"application":{"timeout":"100"},"previous":{"timeout":"50"}}`}) {
+		t.Fatal("expected one complete application of both partitions", *applied)
+	}
+	return c
+}
+
 func TestLiveNacos(t *testing.T) {
-	n := Nacos{URL: local(t, "M5_CONFIG_NACOS"), DataID: fmt.Sprintf("m5-%d.json", time.Now().UnixNano()), Group: "M5"}
+	n := freshNacos(t)
 	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
 	defer cancel()
 	seen := []string{}
@@ -63,20 +126,11 @@ func TestLiveNacos(t *testing.T) {
 	})
 	for _, v := range []string{`{"weight":1}`, `{"weight":3}`} {
 		publishNacos(t, ctx, n, v)
-		for {
-			_, err := c.Refresh(ctx)
-			if err != nil && !errors.Is(err, ErrNotFound) {
-				t.Fatal(err)
-			}
-			snap, ok := c.Current()
-			if ok && string(snap.Data) == v {
-				break
-			}
-			select {
-			case <-ctx.Done():
-				t.Fatal(ctx.Err())
-			case <-time.After(80 * time.Millisecond):
-			}
+		if changed, err := c.Refresh(ctx); !changed || err != nil {
+			t.Fatal("update", changed, err)
+		}
+		if snap, ok := c.Current(); !ok || string(snap.Data) != v {
+			t.Fatal("unexpected snapshot")
 		}
 		if changed, err := c.Refresh(ctx); changed || err != nil {
 			t.Fatalf("duplicate: %v %v", changed, err)
@@ -86,6 +140,34 @@ func TestLiveNacos(t *testing.T) {
 		t.Fatal(seen)
 	}
 	t.Log("Nacos HTTP v1: two revisions applied, duplicate reads suppressed")
+	t.Run("group", func(t *testing.T) {
+		ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
+		defer cancel()
+		app, prev := freshNacos(t), freshNacos(t)
+		publishNacos(t, ctx, app, `{"timeout":"100"}`)
+		publishNacos(t, ctx, prev, `{"timeout":"50"}`)
+		var applied []string
+		group := liveGroup(t, ctx, app, prev, &applied)
+		publishNacos(t, ctx, app, `{"timeout":"120"}`)
+		if changed, err := group.Refresh(ctx); err != nil || !changed || len(applied) != 2 ||
+			applied[1] != `{"application":{"timeout":"120"},"previous":{"timeout":"50"}}` {
+			t.Fatal("single-part update", err, applied)
+		}
+		history := group.Versions()
+		publishNacos(t, ctx, prev, "")
+		publishNacos(t, ctx, app, `{"timeout":"130"}`)
+		if changed, err := group.Refresh(ctx); !errors.Is(err, ErrNotFound) || changed {
+			t.Fatal("missing partition", changed, err)
+		}
+		if s, ok := group.Current(); !ok || len(applied) != 2 || string(s.Data) != applied[1] || !slices.Equal(group.Versions(), history) {
+			t.Fatal("partial update reached the application or history")
+		}
+		publishNacos(t, ctx, prev, `{"timeout":"60"}`)
+		if changed, err := group.Refresh(ctx); err != nil || !changed || len(applied) != 3 ||
+			applied[2] != `{"application":{"timeout":"130"},"previous":{"timeout":"60"}}` {
+			t.Fatal("group recovery", err, applied)
+		}
+	})
 }
 
 func TestLiveEtcd(t *testing.T) {
@@ -233,4 +315,10 @@ func TestLiveApollo(t *testing.T) {
 		t.Fatal(next, err)
 	}
 	t.Logf("Apollo Config Service: 200, 304, applied once, notification -1 -> %d", next)
+	t.Run("group", func(t *testing.T) {
+		prev := a
+		prev.Namespace = "previous"
+		var applied []string
+		liveGroup(t, ctx, a, prev, &applied)
+	})
 }

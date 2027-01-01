@@ -300,6 +300,8 @@ configcenter	field Etcd.Client *net/http.Client
 configcenter	field Etcd.Key string
 configcenter	field Etcd.URL string
 configcenter	field File.Path string
+configcenter	field JSONPart.Name string
+configcenter	field JSONPart.Source Source
 configcenter	field Nacos.Client *net/http.Client
 configcenter	field Nacos.DataID string
 configcenter	field Nacos.Group string
@@ -328,6 +330,7 @@ configcenter	func (File).Fetch(ctx context.Context) (Snapshot, error)
 configcenter	func (Nacos).Fetch(ctx context.Context) (Snapshot, error)
 configcenter	func (SourceFunc).Fetch(ctx context.Context) (Snapshot, error)
 configcenter	func (ZooKeeper).Fetch(ctx context.Context) (Snapshot, error)
+configcenter	func GroupJSON(parts ...JSONPart) (Source, error)
 configcenter	func New(source Source, apply func(context.Context, Snapshot) error) (*Center, error)
 configcenter	func NewWithHistory(source Source, apply func(context.Context, Snapshot) error, limit int) (*Center, error)
 configcenter	func WriteFile(path string, data []byte) error
@@ -335,6 +338,7 @@ configcenter	type Apollo struct
 configcenter	type Center struct
 configcenter	type Etcd struct
 configcenter	type File struct
+configcenter	type JSONPart struct
 configcenter	type Nacos struct
 configcenter	type Snapshot struct
 configcenter	type Source interface{Fetch(context.Context) (Snapshot, error)}

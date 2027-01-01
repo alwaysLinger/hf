@@ -149,9 +149,10 @@ go list -mod=readonly -deps -test -f '{{if and .Module (not .Module.Main)}}{{.Mo
     sort -u > ../dependencies
 [[ "$(cat ../dependencies)" == "github.com/hyperf/hf" ]]
 go vet -mod=readonly ./...
-go test -race -mod=readonly -count=1 -v -run '^(Example|TestCenterRepository)$' ./policy | tee ../policy-result
+go test -race -mod=readonly -count=1 -v -run '^(Example|TestCenterRepository|TestGroupRepository)$' ./policy | tee ../policy-result
 grep -q '^--- PASS: Example ' ../policy-result
 grep -q '^--- PASS: TestCenterRepository ' ../policy-result
+grep -q '^--- PASS: TestGroupRepository ' ../policy-result
 for name in startup replace invalid cancel concurrent; do
     grep -q "^[[:space:]]*--- PASS: TestCenterRepository/$name " ../policy-result
 done

@@ -243,3 +243,50 @@ func TestCenterRepository(t *testing.T) {
 		wg.Wait()
 	})
 }
+
+// The group's wire format is more permissive than a profile. Validate the
+// complete object before replacing the root, even when only one part changed.
+func TestGroupRepository(t *testing.T) {
+	app := &policySource{next: configcenter.Snapshot{Version: "a1", Data: []byte(`{"timeout":"100"}`)}}
+	prev := &policySource{next: configcenter.Snapshot{Version: "b1", Data: []byte(`{"timeout":"50"}`)}}
+	group, err := configcenter.GroupJSON(
+		configcenter.JSONPart{Name: "application", Source: app},
+		configcenter.JSONPart{Name: "previous", Source: prev},
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	repo := config.New(nil)
+	center, err := configcenter.New(group, func(_ context.Context, s configcenter.Snapshot) error {
+		values, err := config.ParseProfile(s.Data)
+		if err != nil {
+			return err
+		}
+		repo.Set("policy", values)
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := t.Context()
+	if changed, err := center.Refresh(ctx); !changed || err != nil {
+		t.Fatal("initial group", err)
+	}
+	app.next = configcenter.Snapshot{Version: "a2", Data: []byte(`{"timeout":"200"}`)}
+	for _, data := range []string{`{"app.name":"shop"}`, `{"s":"` + strings.Repeat("x", 1<<20) + `"}`} {
+		prev.next = configcenter.Snapshot{Version: "b2", Data: []byte(data)}
+		if _, err := group.Fetch(ctx); err != nil {
+			t.Fatal("rejected valid JSON at the source", err)
+		}
+		if changed, err := center.Refresh(ctx); changed || err == nil ||
+			repo.Get("policy.application.timeout", nil) != "100" || repo.Get("policy.previous.timeout", nil) != "50" {
+			t.Fatal("incompatible profile changed the repository")
+		}
+	}
+	prev.next = configcenter.Snapshot{Version: "b3", Data: []byte("{}")}
+	if changed, err := center.Refresh(ctx); !changed || err != nil ||
+		repo.Get("policy.application.timeout", nil) != "200" ||
+		!reflect.DeepEqual(repo.Get("policy.previous", nil), map[string]any{}) {
+		t.Fatal("clear only the previous partition", err)
+	}
+}
