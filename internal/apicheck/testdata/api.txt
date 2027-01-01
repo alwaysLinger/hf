@@ -105,6 +105,8 @@ cache/lru	type Cache struct
 carbon	field Clock.Location *time.Location
 carbon	field Clock.NowFunc func() time.Time
 carbon	field Time.Time time.Time embedded
+carbon	field WorkCalendar.IsWorkday func(Time) bool
+carbon	field WorkCalendar.MaxDays int
 carbon	func (*Time).UnmarshalJSON(data []byte) error
 carbon	func (Clock).IsToday(t Time) bool
 carbon	func (Clock).Now() Time
@@ -117,7 +119,9 @@ carbon	func (Time).AddMonthsNoOverflow(n int) Time
 carbon	func (Time).AddWeeks(n int) Time
 carbon	func (Time).AddYears(n int) Time
 carbon	func (Time).AddYearsNoOverflow(n int) Time
+carbon	func (Time).CalendarDaysUntil(end Time) (int, error)
 carbon	func (Time).DayBounds() (start Time, end Time)
+carbon	func (Time).FullMonthsUntil(end Time) (int, error)
 carbon	func (Time).InRange(start Time, end Time) bool
 carbon	func (Time).IsLeapYear() bool
 carbon	func (Time).IsSameDay(other Time) bool
@@ -129,12 +133,15 @@ carbon	func (Time).ToDateString() string
 carbon	func (Time).ToDateTimeString() string
 carbon	func (Time).WeekBounds(first time.Weekday) (start Time, end Time, err error)
 carbon	func (Time).YearBounds() (start Time, end Time)
+carbon	func (WorkCalendar).Add(start Time, n int) (Time, error)
+carbon	func (WorkCalendar).Count(start Time, end Time) (int, error)
 carbon	func CreateSafe(year int, month time.Month, day int, hour int, minute int, second int, microsecond int, loc *time.Location) (Time, error)
 carbon	func New(t time.Time) Time
 carbon	func Parse(value string) (Time, error)
 carbon	func ParseInLocation(layout string, value string, loc *time.Location) (Time, error)
 carbon	type Clock struct
 carbon	type Time struct
+carbon	type WorkCalendar struct
 codec/json	func Decode[T any](data []byte) (T, error)
 codec/json	func Encode(value any) ([]byte, error)
 collection	field Group.Items []T
