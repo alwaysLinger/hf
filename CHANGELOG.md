@@ -4,6 +4,7 @@
 
 以下功能需要使用当前主线源码，未包含在 `v0.1.0-beta.1` 候选包内。
 
+- [Carbon 日期差与工作日](https://github.com/hyperf/hf-docs/blob/main/api/go/utilities.md#carbon) 支持按起点地区计算日历日差和完整账月，按工作日加减和统计。默认排除周末，允许自定义假期、补班及扫描上限。HF Skills 1.2.61 同步更新。
 - [Carbon 日历区间](https://github.com/hyperf/hf-docs/blob/main/api/go/utilities.md#carbon) 新增可注入的地区时钟、日周月季年查询范围、日期判断与常用格式。区间包含起点，排除下一周期开头。HF Skills 1.2.60 同步更新。
 - [Carbon 日期与账期](https://github.com/hyperf/hf-docs/blob/main/api/go/utilities.md#carbon) 新增 RFC 3339 解析、指定地区解析和安全构造。按周、月、年加减时保留地区，月末可选进位或截到当月最后一天。原有 UTC 微秒 JSON 和零值规则不变。HF Skills 1.2.59 同步更新。
 - 新建项目时可[单独选择](https://github.com/hyperf/hf-docs/blob/main/quick-start/cli.md#选择应用骨架) Redis 缓存（`cache-store`）、任务注册表（`queue-core`）、Redis Streams（`queue-redis`）和本地调度（`schedule-local`）。保留原有预设与组合。框架商店示例中的商品和订单从 `modules/shopresources` 共享数据库与 Redis 客户端。单独复制业务模块时请一并保留这个资源模块。HF Skills 1.2.58 同步更新。
