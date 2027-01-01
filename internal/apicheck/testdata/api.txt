@@ -317,6 +317,7 @@ configcenter	func (*Center).Refresh(ctx context.Context) (bool, error)
 configcenter	func (*Center).Resume(ctx context.Context, expectedVersion string) error
 configcenter	func (*Center).Rollback(ctx context.Context, expectedVersion string, targetVersion string) error
 configcenter	func (*Center).Run(ctx context.Context, interval time.Duration, onError func(error)) error
+configcenter	func (*Center).RunApollo(ctx context.Context, retry time.Duration, onError func(error)) error
 configcenter	func (*Center).Status() ([]string, bool)
 configcenter	func (*Center).Versions() []string
 configcenter	func (Apollo).Fetch(ctx context.Context) (Snapshot, error)

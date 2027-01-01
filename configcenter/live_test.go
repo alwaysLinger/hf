@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/http/httptrace"
 	"net/url"
 	"os"
 	"os/exec"
@@ -288,6 +289,10 @@ func TestLiveZooKeeper(t *testing.T) {
 	t.Log("ZooKeeper: Java CLI get -s adapter, create + set, two mzxid versions, duplicate ignored")
 }
 
+type apolloTransport func(*http.Request) (*http.Response, error)
+
+func (f apolloTransport) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
 func TestLiveApollo(t *testing.T) {
 	a := Apollo{URL: local(t, "M5_CONFIG_APOLLO"), AppID: "SampleApp", Cluster: "default", Namespace: "application", IP: "127.0.0.1"}
 	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
@@ -320,5 +325,62 @@ func TestLiveApollo(t *testing.T) {
 		prev.Namespace = "previous"
 		var applied []string
 		liveGroup(t, ctx, a, prev, &applied)
+	})
+	t.Run("run", func(t *testing.T) {
+		ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+		defer cancel()
+		const configPath = "/configs/SampleApp/default/application"
+		const waitPath = "/notifications/v2"
+		notice := func(id int64) string {
+			return fmt.Sprintf(`[{"namespaceName":"application","notificationId":%d}]`, id)
+		}
+		type exchange struct {
+			path, release, notifications string
+			status                       int
+		}
+		var calls []exchange
+		src := a
+		src.Client = &http.Client{Transport: apolloTransport(func(r *http.Request) (*http.Response, error) {
+			q := r.URL.Query()
+			call := exchange{path: r.URL.Path, release: q.Get("releaseKey"), notifications: q.Get("notifications")}
+			if call.path == waitPath && call.notifications == notice(next) {
+				// Stop only after the acknowledged cursor has gone onto the wire.
+				r = r.WithContext(httptrace.WithClientTrace(r.Context(), &httptrace.ClientTrace{
+					WroteRequest: func(info httptrace.WroteRequestInfo) {
+						if info.Err == nil {
+							cancel()
+						}
+					},
+				}))
+			}
+			res, err := http.DefaultTransport.RoundTrip(r)
+			if res != nil {
+				call.status = res.StatusCode
+			}
+			calls = append(calls, call)
+			return res, err
+		})}
+		count := 0
+		c, err := New(src, func(_ context.Context, got Snapshot) error {
+			count++
+			if got.Version != s.Version || !bytes.Equal(got.Data, s.Data) {
+				return ErrInvalid
+			}
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		err = c.RunApollo(ctx, 50*time.Millisecond, func(err error) { t.Error(err) })
+		want := []exchange{
+			{configPath, "", "", 200},
+			{waitPath, "", notice(-1), 200},
+			{configPath, s.Version, "", 304},
+			{waitPath, "", notice(next), 0},
+		}
+		if !errors.Is(err, context.Canceled) || count != 1 || !slices.Equal(calls, want) {
+			t.Fatalf("loop exit %v, applied %d, exchanges %+v", err, count, calls)
+		}
+		t.Logf("Apollo: accepted %s once, notification -1 -> %d, conditional 304, next wait canceled", s.Version, next)
 	})
 }

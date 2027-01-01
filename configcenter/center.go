@@ -106,7 +106,7 @@ func (c *Center) Status() ([]string, bool) {
 	return v, r.pinned
 }
 
-// Pinned reports whether Refresh and Run are suspended after a local rollback.
+// Pinned reports whether automatic and manual refreshes are suspended after a local rollback.
 func (c *Center) Pinned() bool {
 	s := c.current.Load()
 	return s != nil && s.pinned
@@ -132,14 +132,23 @@ func (c *Center) release() { <-c.gate }
 // Refresh serializes fetch and apply. A version becomes visible only after a
 // successful callback. When pinned, no fetch occurs and Refresh returns false.
 func (c *Center) Refresh(ctx context.Context) (bool, error) {
+	changed, _, err := c.refresh(ctx)
+	return changed, err
+}
+
+// Decide confirmation under the same gate as Rollback and Resume. A pinned
+// skip and a matching release both leave Current unchanged, but only the
+// latter acknowledges an Apollo notification.
+func (c *Center) refresh(ctx context.Context) (changed, confirmed bool, err error) {
 	if err := c.acquire(ctx); err != nil {
-		return false, err
+		return false, false, err
 	}
 	defer c.release()
 	if c.Pinned() {
-		return false, nil
+		return false, false, nil
 	}
-	return c.fetch(ctx)
+	changed, err = c.fetch(ctx)
+	return changed, err == nil, err
 }
 
 // Rollback selects a retained release only if expectedVersion is still
@@ -248,6 +257,60 @@ func (c *Center) publish(ctx context.Context, old *releases, next Snapshot, pin 
 // Run refreshes immediately and waits interval after each attempt. A failed
 // refresh reports to onError if supplied and retries without discarding Current.
 func (c *Center) Run(ctx context.Context, interval time.Duration, onError func(error)) error {
+	return c.run(ctx, interval, onError, func() (bool, error) {
+		_, err := c.Refresh(ctx)
+		return false, err
+	})
+}
+
+// RunApollo long polls the single Apollo or *Apollo bound to c. It
+// refreshes first, then waits from notification ID -1. Only a successful
+// refresh (including a matching release) advances the local cursor.
+// While pinned, no new poll starts. Errors are reported synchronously to
+// onError if supplied. Errors, empty polls and pins wait a positive retry
+// interval. Concurrent calls to RunApollo or Run return ErrRunning.
+// Invalid sources or intervals return ErrInvalid. Cancel ctx to stop
+// and wait for the call to return before releasing the borrowed client.
+func (c *Center) RunApollo(ctx context.Context, retry time.Duration, onError func(error)) error {
+	var a *Apollo
+	switch source := c.source.(type) {
+	case Apollo:
+		a = &source
+	case *Apollo:
+		a = source
+	}
+	if a == nil || !a.valid() {
+		return ErrInvalid
+	}
+	if _, err := baseURL(a.URL); err != nil {
+		return err
+	}
+
+	after := int64(-1)
+	ready := false
+	return c.run(ctx, retry, onError, func() (bool, error) {
+		if c.Pinned() {
+			return false, nil
+		}
+		next := after
+		if ready {
+			// Wait outside the gate so manual refresh and rollback can proceed.
+			id, err := a.Wait(ctx, after)
+			if err != nil || id == after {
+				return false, err
+			}
+			next = id
+		}
+		_, confirmed, err := c.refresh(ctx)
+		if confirmed {
+			ready, after = true, next
+		}
+		return confirmed, err
+	})
+}
+
+// A poll that made progress can immediately start the next blocking wait.
+func (c *Center) run(ctx context.Context, interval time.Duration, onError func(error), poll func() (again bool, err error)) error {
 	if interval <= 0 || c.gate == nil {
 		return ErrInvalid
 	}
@@ -256,9 +319,12 @@ func (c *Center) Run(ctx context.Context, interval time.Duration, onError func(e
 	}
 	defer c.running.Store(false)
 	for {
-		_, err := c.Refresh(ctx)
+		again, err := poll()
 		if ctx.Err() != nil {
 			return ctx.Err()
+		}
+		if again {
+			continue
 		}
 		if err != nil && onError != nil {
 			onError(err)

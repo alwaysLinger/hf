@@ -13,9 +13,11 @@ Refresh HF Apollo, etcd, Nacos or ZooKeeper snapshots and roll back safely.
 
 多份 JSON 需一起生效时，在支持 `GroupJSON` 的版本给每个 `JSONPart` 指定独立别名。用 `go doc github.com/hyperf/hf/configcenter.GroupJSON` 核对。别名按字节排序，各源串行全量读取。一个分区缺失则整组保留旧值，发布 `{}` 才能清空该分区。总输出最多 4 MiB，原样保留点键、数值和字符串。挂载到严格配置档前另查整组的 1 MiB 限制和键名。跨请求没有远端事务。
 
+单个 Apollo 命名空间需要长轮询时，先查 `go doc github.com/hyperf/hf/configcenter.Center.RunApollo`。直接传入 `Apollo` 或非空 `*Apollo` 构造中心。用 `center.RunApollo(ctx, time.Second, onError)` 代替 `Run`，由应用管理 goroutine，退出时取消并等它返回。初始刷新成功后从通知 ID `-1` 开始等待。只在配置已生效或确认为当前版本时推进通知 ID。读取失败或回调拒绝时，保留已接受的 releaseKey 和旧通知 ID。失败、无新通知和固定期间均等待指定的正间隔。多空间聚合继续用 `GroupJSON` 和 `Run`。
+
 ## 核验
 
-在目标版本运行 `go doc github.com/hyperf/hf/configcenter.NewWithHistory`，核对历史保留数与 apply 回调约束。
+在目标版本运行 `go doc github.com/hyperf/hf/configcenter.NewWithHistory`，核对历史保留数与 apply 回调约束。用 HF 源码执行 `go test -race -count=1 ./configcenter -run '^TestApolloPoll$'` 验证长轮询。
 
 ## 场景一 · 多实例版本
 
@@ -28,7 +30,7 @@ Refresh HF Apollo, etcd, Nacos or ZooKeeper snapshots and roll back safely.
 
 - 前置 历史中有 v1 和当前 v2。
 - 操作 让源失联再返回非法数据，随后 `center.Rollback(ctx, "v2", "v1")`，模拟一次无条件 304 的恢复失败，再修复源并调用 `center.Resume(ctx, "v1")`。
-- 预期 错误不替换最后有效值。回退期间 Pinned 为真，恢复成功后取消固定。
+- 预期 错误不替换最后有效值。回退期间 Pinned 为真。放行在途的 Apollo 通知，确认未推进游标。恢复成功后取消固定，从旧游标继续，同一版本不重复应用。
 - 失败与清理 版本冲突先重读状态。组合源另测一项变化、另一项 404，确认应用和历史均未部分更新。恢复所有测试实例并释放资源。
 
 ## PHP 对照边界

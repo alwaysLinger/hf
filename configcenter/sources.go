@@ -18,12 +18,20 @@ import (
 
 const maxResponse = 4 << 20
 
-// Clients are borrowed. Refuse redirects, cap responses and use a finite
-// timeout even if the caller supplies an unbounded client and context.
-func request(ctx context.Context, client *http.Client, base, suffix string, q url.Values, body any, limit time.Duration) ([]byte, error) {
+func baseURL(base string) (*url.URL, error) {
 	u, err := url.Parse(base)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
 		return nil, ErrInvalid
+	}
+	return u, nil
+}
+
+// Clients are borrowed. Refuse redirects, cap responses and use a finite
+// timeout even if the caller supplies an unbounded client and context.
+func request(ctx context.Context, client *http.Client, base, suffix string, q url.Values, body any, limit time.Duration) ([]byte, error) {
+	u, err := baseURL(base)
+	if err != nil {
+		return nil, err
 	}
 	u.Path = strings.TrimRight(u.Path, "/") + suffix
 	u.RawQuery = q.Encode()
