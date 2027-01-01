@@ -9,7 +9,7 @@ go version
 case ${1:-core} in
   core)
     go test -race -mod=readonly -count=1 -v ./telemetry/... ./configcenter ./modules/checkout \
-      -run '^Test(Bridge|Signals|OTLP(SDK|Validation|Responses|ConcurrentShutdown)|History|File|Center|GroupJSON|GroupRepository|Apollo|Unconditional304|ResumeCancellation|Loop|M14Policy)'
+      -run '^Test(Bridge|Signals|OTLP(SDK|Validation|Responses|ConcurrentShutdown)|History|File|Center|GroupJSON|GroupRepository|Apollo|RunApolloLifecycle|Unconditional304|ResumeCancellation|Loop|M14Policy)'
     ;;
   live)
     # Fresh, disposable loopback MySQL and Redis only.

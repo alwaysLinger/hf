@@ -44,6 +44,8 @@ BEHAVIOR = {
     "configcenter:TestCenterRepository": "startup replace invalid cancel concurrent",
     "configcenter:TestUnconditional304": "",
     "configcenter:TestApollo": "",
+    "configcenter:TestApolloPoll": "protocol rollback manual",
+    "configcenter:TestRunApolloLifecycle": "read wait backoff invalid",
     "configcenter:TestGroupJSON": "order invalid cancel limit",
     "configcenter:TestGroupJSONHTTP": "Nacos Apollo",
     "configcenter:TestGroupRepository": "",
