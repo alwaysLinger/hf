@@ -4,6 +4,7 @@
 
 以下功能需要使用当前主线源码，未包含在 `v0.1.0-beta.1` 候选包内。
 
+- [Carbon 日历区间](https://github.com/hyperf/hf-docs/blob/main/api/go/utilities.md#carbon) 新增可注入的地区时钟、日周月季年查询范围、日期判断与常用格式。区间包含起点，排除下一周期开头。HF Skills 1.2.60 同步更新。
 - [Carbon 日期与账期](https://github.com/hyperf/hf-docs/blob/main/api/go/utilities.md#carbon) 新增 RFC 3339 解析、指定地区解析和安全构造。按周、月、年加减时保留地区，月末可选进位或截到当月最后一天。原有 UTC 微秒 JSON 和零值规则不变。HF Skills 1.2.59 同步更新。
 - 新建项目时可[单独选择](https://github.com/hyperf/hf-docs/blob/main/quick-start/cli.md#选择应用骨架) Redis 缓存（`cache-store`）、任务注册表（`queue-core`）、Redis Streams（`queue-redis`）和本地调度（`schedule-local`）。保留原有预设与组合。框架商店示例中的商品和订单从 `modules/shopresources` 共享数据库与 Redis 客户端。单独复制业务模块时请一并保留这个资源模块。HF Skills 1.2.58 同步更新。
 - 修复同一文件末尾的带类型 `aop.Require` 可能让其他绑定在初始化时 panic 的问题。`hf go test` 按实际测试依赖处理覆盖率和显式文件。编译器会检查跨包延迟调用、泛型实例和生效的注解监听器。请将已织入的同包辅助函数改为接收普通值。为 `Remember` 或内部 `fill` 织入切面后，加载函数也不能捕获 `Point`。详见[使用限制](https://github.com/hyperf/hf-docs/blob/main/core/aop.md#132-完整限制清单)。HF Skills 1.2.57 同步更新。

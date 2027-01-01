@@ -44,6 +44,15 @@ func TestHyperfCarbonCalendar(t *testing.T) {
 		"spring":       at(2025, 3, 8).AddWeeks(1),
 		"fall":         at(2025, 11, 8).AddWeeks(-1),
 	}
+	dates["springStart"], dates["springEnd"] = at(2025, 3, 9).DayBounds()
+	dates["fallStart"], dates["fallEnd"] = at(2025, 11, 2).DayBounds()
+	dates["weekStart"], dates["weekEnd"], err = at(2025, 1, 1).WeekBounds(time.Monday)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dates["monthStart"], dates["monthEnd"] = leap.MonthBounds()
+	dates["quarterStart"], dates["quarterEnd"] = at(2024, 12, 31).QuarterBounds()
+	dates["yearStart"], dates["yearEnd"] = leap.YearBounds()
 	if len(want) != len(dates) {
 		t.Fatalf("PHP returned %d dates, want %d", len(want), len(dates))
 	}
