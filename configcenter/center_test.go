@@ -60,6 +60,53 @@ func TestCenter(t *testing.T) {
 	t.Log("center: reject conflicting version, retain on fetch and apply errors, recover and allow rollback")
 }
 
+func TestResumeCancellation(t *testing.T) {
+	ctx := t.Context()
+	before, stopFetch := context.WithCancel(ctx)
+	defer stopFetch()
+	during, stopApply := context.WithTimeout(ctx, 3*time.Second)
+	defer stopApply()
+	version := "v1"
+	src := SourceFunc(func(ctx context.Context) (Snapshot, error) {
+		if ctx == before {
+			stopFetch()
+		}
+		return Snapshot{version, []byte(version)}, nil
+	})
+	var active string
+	c, err := NewWithHistory(src, func(ctx context.Context, s Snapshot) error {
+		active = s.Version
+		if ctx == during {
+			// Cancellation races with a callback that already committed.
+			go stopApply()
+			<-ctx.Done()
+		}
+		return nil
+	}, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, v := range []string{"v1", "v2"} {
+		version = v
+		if changed, err := c.Refresh(ctx); err != nil || !changed {
+			t.Fatal(v, changed, err)
+		}
+	}
+	if err := c.Rollback(ctx, "v2", "v1"); err != nil {
+		t.Fatal(err)
+	}
+	version = "v3"
+	if err := c.Resume(before, "v1"); !errors.Is(err, context.Canceled) || !c.Pinned() || active != "v1" {
+		t.Fatal("canceled before apply", err, c.Pinned(), active)
+	}
+	if err := c.Resume(during, "v1"); err != nil || c.Pinned() || active != "v3" || during.Err() != context.Canceled {
+		t.Fatal("canceled after commit", err, c.Pinned(), active, during.Err())
+	}
+	if s, ok := c.Current(); !ok || s.Version != active {
+		t.Fatal("snapshot diverged from application state", s, active)
+	}
+}
+
 func TestSerializedRefresh(t *testing.T) {
 	var calls atomic.Int32
 	start := make(chan struct{})

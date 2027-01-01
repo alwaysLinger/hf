@@ -8,11 +8,14 @@ go version
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 go build -mod=readonly -o "$work/hf" ./cmd/hf
+policy_test="$PWD/configcenter/repository_test.go"
 cd "$work"
 export GOPROXY=off GONOPROXY=none GOMODCACHE="$work/empty"
 ./hf new app example.org/observe
 mv app moved
 cd moved
+mkdir policy
+cp "$policy_test" policy/
 cat >observe_test.go <<'GO'
 package main
 
@@ -146,6 +149,12 @@ go list -mod=readonly -deps -test -f '{{if and .Module (not .Module.Main)}}{{.Mo
     sort -u > ../dependencies
 [[ "$(cat ../dependencies)" == "github.com/hyperf/hf" ]]
 go vet -mod=readonly ./...
+go test -race -mod=readonly -count=1 -v -run '^(Example|TestCenterRepository)$' ./policy | tee ../policy-result
+grep -q '^--- PASS: Example ' ../policy-result
+grep -q '^--- PASS: TestCenterRepository ' ../policy-result
+for name in startup replace invalid cancel concurrent; do
+    grep -q "^[[:space:]]*--- PASS: TestCenterRepository/$name " ../policy-result
+done
 go test -race -mod=readonly -count=1 -v -run '^TestM14Offline$' . | tee ../result
 grep -q '^--- PASS: TestM14Offline ' ../result
 go build -mod=readonly -trimpath -o ../orders .

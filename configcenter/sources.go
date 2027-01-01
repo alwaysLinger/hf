@@ -62,6 +62,10 @@ func request(ctx context.Context, client *http.Client, base, suffix string, q ur
 	case http.StatusNotFound:
 		return nil, ErrNotFound
 	case http.StatusNotModified:
+		// Only Apollo's conditional read and notification poll have a cursor.
+		if q.Get("releaseKey") == "" && q.Get("notifications") == "" {
+			return nil, ErrInvalid
+		}
 		return nil, errUnchanged
 	default:
 		return nil, fmt.Errorf("configcenter: HTTP %d", resp.StatusCode)
@@ -78,6 +82,7 @@ func request(ctx context.Context, client *http.Client, base, suffix string, q ur
 
 // Apollo reads a single namespace. The center sends only the last accepted
 // release key, so a rejected candidate is retried even if Apollo supports 304.
+// An unconditional Fetch rejects a 304 response with ErrInvalid.
 type Apollo struct {
 	URL, AppID, Cluster, Namespace, IP string
 	Client                             *http.Client

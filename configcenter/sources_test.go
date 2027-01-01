@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -32,7 +33,7 @@ func TestApollo(t *testing.T) {
 					t.Error("unexpected cursor")
 				}
 				fmt.Fprint(w, `{"releaseKey":"r1","configurations":{"weight":"1"}}`)
-			case 2:
+			case 2, 6:
 				if q.Get("releaseKey") != "r1" {
 					t.Error("wrong cursor")
 				}
@@ -66,13 +67,13 @@ func TestApollo(t *testing.T) {
 	defer server.Close()
 	a := Apollo{URL: server.URL, AppID: "shop", Cluster: "default", Namespace: "rpc", IP: "127.0.0.1"}
 	count := 0
-	c, _ := New(a, func(ctx context.Context, s Snapshot) error {
+	c, _ := NewWithHistory(a, func(ctx context.Context, s Snapshot) error {
 		count++
 		if count == 2 {
 			return ErrInvalid
 		}
 		return nil
-	})
+	}, 2)
 	for i, want := range []bool{true, false, false, true, false} {
 		changed, err := c.Refresh(t.Context())
 		if changed != want || (err != nil) != (i == 2 || i == 4) {
@@ -90,12 +91,84 @@ func TestApollo(t *testing.T) {
 	if count != 3 {
 		t.Fatal(count)
 	}
+	if err := c.Rollback(t.Context(), "r2", "r1"); err != nil || !c.Pinned() {
+		t.Fatal("rollback", err)
+	}
+	if err := c.Resume(t.Context(), "r1"); err != nil || c.Pinned() || count != 4 || pulls.Load() != 6 {
+		t.Fatal("conditional 304 must unpin without reapplying", err, c.Pinned(), count, pulls.Load())
+	}
 	for _, cursor := range []int64{-1, 7} {
 		if next, err := a.Wait(t.Context(), cursor); err != nil || next != 7 {
 			t.Fatal(next, err)
 		}
 	}
 	t.Log("Apollo HTTP fixture: 200, 304, apply failure retried with last accepted releaseKey, 503 kept r2; namespace notification -1 -> 7 -> 7")
+}
+
+func TestUnconditional304(t *testing.T) {
+	ctx := t.Context()
+	var revision atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Has("releaseKey") {
+			t.Error("unexpected conditional request")
+		}
+		if n := revision.Load(); n > 0 {
+			fmt.Fprintf(w, "v%d", n)
+			return
+		}
+		w.WriteHeader(http.StatusNotModified)
+	}))
+	defer srv.Close()
+	nacos := Nacos{URL: srv.URL, Group: "shop", DataID: "policy"}
+	for _, src := range []Source{
+		nacos,
+		Etcd{URL: srv.URL, Key: "/policy"},
+		Apollo{URL: srv.URL, AppID: "shop", Cluster: "default", Namespace: "policy"},
+	} {
+		if _, err := src.Fetch(ctx); !errors.Is(err, ErrInvalid) {
+			t.Errorf("%T unconditional fetch: %v", src, err)
+		}
+	}
+
+	var applied []string
+	c, err := NewWithHistory(SourceFunc(nacos.Fetch), func(_ context.Context, s Snapshot) error {
+		applied = append(applied, string(s.Data))
+		return nil
+	}, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if changed, err := c.Refresh(ctx); changed || !errors.Is(err, ErrInvalid) || len(c.Versions()) != 0 {
+		t.Errorf("initial 304: changed=%v err=%v versions=%v", changed, err, c.Versions())
+	}
+	accept := func(n int32) string {
+		t.Helper()
+		revision.Store(n)
+		if changed, err := c.Refresh(ctx); !changed || err != nil {
+			t.Fatal(n, changed, err)
+		}
+		revision.Store(0)
+		s, _ := c.Current()
+		return s.Version
+	}
+	first := accept(1)
+	if changed, err := c.Refresh(ctx); changed || !errors.Is(err, ErrInvalid) || !slices.Equal(c.Versions(), []string{first}) {
+		t.Errorf("304 after v1: changed=%v err=%v versions=%v", changed, err, c.Versions())
+	}
+	second := accept(2)
+	if err := c.Rollback(ctx, second, first); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.Resume(ctx, first); !errors.Is(err, ErrInvalid) || !c.Pinned() {
+		t.Fatalf("304 during resume: err=%v pinned=%v", err, c.Pinned())
+	}
+	if s, ok := c.Current(); !ok || string(s.Data) != "v1" || !slices.Equal(c.Versions(), []string{first, second}) {
+		t.Fatal("lost pinned snapshot or history", c.Versions())
+	}
+	revision.Store(3)
+	if err := c.Resume(ctx, first); err != nil || c.Pinned() || !slices.Equal(applied, []string{"v1", "v2", "v1", "v3"}) {
+		t.Fatal("resume", err, c.Pinned(), applied)
+	}
 }
 
 func TestHTTPFailures(t *testing.T) {
