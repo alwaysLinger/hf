@@ -13,6 +13,7 @@ Transform HF collections and serialize decimal values, times and Snowflake IDs.
 5. 计算耗时用 `end.Sub(start.Time)`，按起点地区数跨过的日期和完整账月用 `start.CalendarDaysUntil(end)` 与 `start.FullMonthsUntil(end)`。用 `carbon.WorkCalendar{}` 的 `Add` 从次日开始找工作日，`Count` 按较早日期含、较晚日期不含统计。用 `IsWorkday` 覆盖节假日和补班规则，检查扫描超限等错误。
 6. 用 `carbon.Period{Start: first, End: last, Step: carbon.Interval{Months: 1}}` 按月遍历账期。在 `for date, err := range period.Dates()` 中先检查错误。默认从首期定位，`Cumulative` 改为逐项累加。用 `Limit` 限制输出条数，需要时提前退出。
 7. 可空时间列按需导入 `github.com/hyperf/hf/carbon/carbonsql`。用 `carbonsql.NullTime{}` 写入 SQL NULL，有时间时填入 `Time: carbon.New(t), Valid: true`。ORM 的 `Values` 传值，`Dest` 传指针。读写都转成 UTC 并截断到微秒，无时区文本按 UTC 解释。检查扫描错误后再读 `Valid`，非空零时刻会报错。已有显式 `t.Time` 映射可保留。
+8. 给用户显示相对时间时导入 `github.com/hyperf/hf/carbon/locale`，每个请求创建 `locale.Formatter{Locale: lang, Clock: clock, JustNow: 10 * time.Second}`。用 `DiffForHumans(t)` 显示经过时长，恰好相差 10 秒时已超出“刚刚”窗口。用 `ISOFormat(t, "LL dddd HH:mm")` 显示当地时间，检查两个调用的错误。语言支持简体中文和英文，其他语言回退到英文，地区留空使用 UTC。
 
 ## 核验
 

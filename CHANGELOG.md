@@ -4,6 +4,7 @@
 
 以下功能需要使用当前主线源码，未包含在 `v0.1.0-beta.1` 候选包内。
 
+- [Carbon 本地化展示](https://github.com/hyperf/hf-docs/blob/main/api/go/utilities.md#carbonlocale) 新增可选的 `locale.Formatter`。按请求指定时钟、地区、语言和“刚刚”阈值，支持中英文相对时间和常用日期模板。HF Skills 1.2.64 同步更新。
 - [Carbon 可空时间](https://github.com/hyperf/hf-docs/blob/main/api/go/utilities.md#carboncarbonsql) 新增可选的 `carbonsql.NullTime`，区分 SQL NULL 与有效时间，按 UTC 微秒读写。保留 `carbon.Time` 原有的 JSON 和 SQL 参数行为。HF Skills 1.2.63 同步更新。
 - [Carbon 日期序列](https://github.com/hyperf/hf-docs/blob/main/api/go/utilities.md#carbon) 新增日历间隔与按需遍历，支持按首期定位或逐期累加，可反向遍历、排除端点、过滤和限制输出。HF Skills 1.2.62 同步更新。
 - [Carbon 日期差与工作日](https://github.com/hyperf/hf-docs/blob/main/api/go/utilities.md#carbon) 支持按起点地区计算日历日差和完整账月，按工作日加减和统计。默认排除周末，允许自定义假期、补班及扫描上限。HF Skills 1.2.61 同步更新。
