@@ -104,6 +104,17 @@ cache/lru	func New(capacity int, ttl time.Duration) (*Cache, error)
 cache/lru	type Cache struct
 carbon	field Clock.Location *time.Location
 carbon	field Clock.NowFunc func() time.Time
+carbon	field Interval.Days int
+carbon	field Interval.Months int
+carbon	field Interval.Years int
+carbon	field Period.Cumulative bool
+carbon	field Period.End Time
+carbon	field Period.ExcludeEnd bool
+carbon	field Period.ExcludeStart bool
+carbon	field Period.Filter func(Time) bool
+carbon	field Period.Limit int
+carbon	field Period.Start Time
+carbon	field Period.Step Interval
 carbon	field Time.Time time.Time embedded
 carbon	field WorkCalendar.IsWorkday func(Time) bool
 carbon	field WorkCalendar.MaxDays int
@@ -113,6 +124,8 @@ carbon	func (Clock).Now() Time
 carbon	func (Clock).Today() Time
 carbon	func (Clock).Tomorrow() Time
 carbon	func (Clock).Yesterday() Time
+carbon	func (Interval).AddTo(t Time) (Time, error)
+carbon	func (Period).Dates() iter.Seq2[Time, error]
 carbon	func (Time).AddDays(n int) Time
 carbon	func (Time).AddMonths(n int) Time
 carbon	func (Time).AddMonthsNoOverflow(n int) Time
@@ -140,6 +153,8 @@ carbon	func New(t time.Time) Time
 carbon	func Parse(value string) (Time, error)
 carbon	func ParseInLocation(layout string, value string, loc *time.Location) (Time, error)
 carbon	type Clock struct
+carbon	type Interval struct
+carbon	type Period struct
 carbon	type Time struct
 carbon	type WorkCalendar struct
 codec/json	func Decode[T any](data []byte) (T, error)
