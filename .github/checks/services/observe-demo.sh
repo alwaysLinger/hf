@@ -8,7 +8,7 @@ go version
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 go build -mod=readonly -o "$work/hf" ./cmd/hf
-policy_tests=("$PWD"/configcenter/{repository,apollo_poll}_test.go)
+policy_tests=("$PWD"/configcenter/{repository,apollo_poll,etcd_mapping}_test.go)
 cd "$work"
 export GOPROXY=off GONOPROXY=none GOMODCACHE="$work/empty"
 ./hf new app example.org/observe
@@ -149,10 +149,13 @@ go list -mod=readonly -deps -test -f '{{if and .Module (not .Module.Main)}}{{.Mo
     sort -u > ../dependencies
 [[ "$(cat ../dependencies)" == "github.com/hyperf/hf" ]]
 go vet -mod=readonly ./...
-go test -race -mod=readonly -count=1 -v -run '^(Example|TestCenterRepository|TestGroupRepository|TestApolloPoll)$' ./policy | tee ../policy-result
+go test -race -mod=readonly -count=1 -v -run '^(Example|TestCenterRepository|TestGroupRepository|TestApolloPoll|TestEtcdMapping)$' ./policy | tee ../policy-result
 grep -q '^--- PASS: Example ' ../policy-result
 grep -q '^--- PASS: TestCenterRepository ' ../policy-result
 grep -q '^--- PASS: TestGroupRepository ' ../policy-result
+for name in refresh invalid empty cancel; do
+    grep -q "^[[:space:]]*--- PASS: TestEtcdMapping/$name " ../policy-result
+done
 for name in protocol rollback manual; do
     grep -q "^[[:space:]]*--- PASS: TestApolloPoll/$name " ../policy-result
 done

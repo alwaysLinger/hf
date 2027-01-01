@@ -8,6 +8,7 @@ work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 bash .github/checks/services/registry-config.sh | tee "$work/etcd"
 grep -q 'etcd: A -> B -> pinned A -> C' "$work/etcd"
+grep -q '^--- PASS: TestLiveEtcdMapping ' "$work/etcd"
 bash .github/checks/services/registry-discovery-nacos.sh go test -race -count=1 -v -timeout=60s ./configcenter \
   -run '^TestLive(Nacos|History)$' | tee "$work/nacos"
 grep -q 'Nacos: A -> B -> pinned A -> C' "$work/nacos"
