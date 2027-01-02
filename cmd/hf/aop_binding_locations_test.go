@@ -52,6 +52,75 @@ func main(){ println(app.Value()) }
 `)
 		return app
 	}
+	t.Run("coverage", func(t *testing.T) {
+		app := project()
+		for _, file := range []string{"service.go", "app.go"} {
+			if file == "app.go" {
+				if err := os.Rename(filepath.Join(app, "svc", "service.go"), filepath.Join(app, "svc", file)); err != nil {
+					t.Fatal(err)
+				}
+			}
+			runCmd(t, app, hf, "go", "test", "-count=1", "-coverpkg=./...", "-coverprofile=cover.out", ".")
+			runCmd(t, app, "go", "tool", "cover", "-func=cover.out")
+			runCmd(t, app, "go", "tool", "cover", "-html=cover.out", "-o", "cover.html")
+			data, err := os.ReadFile(filepath.Join(app, "cover.out"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			profile := string(data)
+			// Go 1.26 starts at the opening brace, 1.27 at the first statement.
+			provider := false
+			for line := range strings.Lines(profile) {
+				if strings.HasPrefix(line, "example.org/app/app.go:4.") || strings.HasPrefix(line, "example.org/app/app.go:5.") {
+					provider = strings.HasSuffix(line, " 1 1\n")
+				}
+			}
+			if !provider || strings.Count(profile, "example.org/app/app.go:") != 2 ||
+				strings.Count(profile, "example.org/app/svc/") != 1 || !strings.Contains(profile, "example.org/app/svc/"+file+":2.") {
+				t.Fatalf("expected provider coverage exactly once in the original file:\n%s", profile)
+			}
+		}
+	})
+	t.Run("multiple rules and output directory", func(t *testing.T) {
+		app := project()
+		if err := os.Mkdir(filepath.Join(app, "reports"), 0755); err != nil {
+			t.Fatal(err)
+		}
+		writeTestFile(t, app, "svc/service.go", "package svc\nfunc Run() int { return 1 }\nfunc Skip() int {return 2}\n")
+		writeTestFile(t, app, "app.go", `package app
+import ("example.org/app/probe"; "example.org/app/svc"; a "github.com/hyperf/hf/aop")
+var _ = a.Require(
+ a.Weave(svc.Run,a.WithAspect(a.Func(probe.Trace)),a.WithAnnotation(func()probe.Note{return probe.Note{X:42}})),
+ a.Weave(svc.Skip,a.WithAspect(a.Func(probe.Trace)),a.WithAnnotation(func()probe.Note{return probe.Note{X:90}})),
+)
+func Value() int{return svc.Run()}
+`)
+		report := filepath.Join(app, "reports", "data=1.out")
+		args := []string{"go", "test", "-C", app, "-count=2", "-covermode=atomic", "-coverpkg=./...", "-outputdir", "reports", "-coverprofile", "data=1.out", "."}
+		runCmd(t, repo, hf, args...)
+		data, err := os.ReadFile(report)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, line := range strings.Split(string(data), "\n") {
+			if strings.HasPrefix(line, "example.org/app/app.go:4.") && !strings.HasSuffix(line, " 1 2") ||
+				strings.HasPrefix(line, "example.org/app/app.go:5.") && !strings.HasSuffix(line, " 1 0") {
+				t.Fatalf("unexpected counts: %s", data)
+			}
+		}
+		if !bytes.HasPrefix(data, []byte("mode: atomic\n")) || bytes.Count(data, []byte("example.org/app/app.go:")) != 3 || bytes.Contains(data, []byte(".hf-aop")) {
+			t.Fatalf("profile: %s", data)
+		}
+		runCmd(t, app, "go", "tool", "cover", "-func="+report)
+		writeTestFile(t, app, "app_test.go", `package app
+import "testing"
+func TestValue(t *testing.T) { t.Fatal("deliberate failure") }
+`)
+		runCmdFail(t, repo, hf, "deliberate failure", args...)
+		if got, err := os.ReadFile(report); err != nil || !bytes.Equal(got, data) {
+			t.Fatalf("failed test replaced previous profile: %v\n%s", err, got)
+		}
+	})
 	t.Run("trimpath", func(t *testing.T) {
 		build := func(dir string) []byte {
 			t.Helper()

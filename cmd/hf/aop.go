@@ -98,12 +98,15 @@ func runAOPInspect(args []string) error {
 }
 
 type aopGoArgs struct {
-	dir       string
-	prefix    []string
-	rest      []string
-	selection []string
-	patterns  []string
-	fileEnd   int
+	dir                string
+	prefix             []string
+	rest               []string
+	selection          []string
+	patterns           []string
+	fileEnd            int
+	profile, outputDir string
+	profileArg         int
+	profilePrefix      string
 }
 
 func parseAOPGoArgs(command string, args []string) (aopGoArgs, error) {
@@ -210,6 +213,19 @@ func (p *aopGoArgs) readFlag(args []string, test bool) (consumed int, custom boo
 	if !inline && takesValue && len(args) > 1 {
 		value, consumed = args[1], 2
 	}
+	if test {
+		switch strings.TrimPrefix(name, "test.") {
+		case "coverprofile":
+			p.profile = value
+			p.profileArg = len(p.rest) - len(args) + consumed
+			p.profilePrefix = ""
+			if inline {
+				p.profilePrefix = strings.TrimSuffix(args[0], value)
+			}
+		case "outputdir":
+			p.outputDir = value
+		}
+	}
 	switch name {
 	case "overlay":
 		return 0, false, errors.New("hf go: -overlay is unsupported for AOP analysis")
@@ -301,10 +317,29 @@ func runAOPGo(args []string) error {
 	cmdArgs = append(cmdArgs, parsed.prefix...)
 	cmdArgs = append(cmdArgs, flag)
 	cmdArgs = append(cmdArgs, selection[len(parsed.selection):]...)
+	var publish func() error
+	if args[0] == "test" {
+		var tmp string
+		tmp, publish = o.CoverProfile(parsed.dir, parsed.profile, parsed.outputDir)
+		if tmp != "" {
+			if parsed.profileArg == 0 {
+				cmdArgs = append(cmdArgs, "-coverprofile="+tmp)
+			} else {
+				parsed.rest = slices.Clone(parsed.rest)
+				parsed.rest[parsed.profileArg-1] = parsed.profilePrefix + tmp
+			}
+		}
+	}
 	cmdArgs = append(cmdArgs, parsed.rest[:parsed.fileEnd]...)
 	cmdArgs = append(cmdArgs, o.NamedFiles...)
 	cmdArgs = append(cmdArgs, parsed.rest[parsed.fileEnd:]...)
-	return forwardTool("go", cmdArgs)
+	if err := forwardTool("go", cmdArgs); err != nil {
+		return err
+	}
+	if publish != nil {
+		return publish()
+	}
+	return nil
 }
 
 func runAOPTool(args []string) error {

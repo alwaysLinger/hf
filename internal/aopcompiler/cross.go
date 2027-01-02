@@ -360,7 +360,7 @@ func (b *crossBundle) render(p listedPackage) error {
 		}
 	}
 	var body bytes.Buffer
-	for _, d := range b.decls {
+	for i, d := range b.decls {
 		expr, err := d.move(b)
 		if err != nil {
 			return err
@@ -368,7 +368,8 @@ func (b *crossBundle) render(p listedPackage) error {
 		if d.required {
 			expr = b.qualifier(RuntimePath, d.pos) + ".Require(" + expr + ")"
 		}
-		fmt.Fprintf(&body, "//line %s:%d\nvar _ = %s\n", d.sourceName(), d.pos.Line, expr)
+		// A column keeps distinct blocks on the same line ordered in Go 1.26 cover.
+		fmt.Fprintf(&body, "//line %s:%d:1\nvar _ = %s\n", d.directiveName(i), d.pos.Line, expr)
 	}
 	buildTag := "go1.26"
 	if slices.ContainsFunc(b.decls, crossDecl.usesGenericMethod) {

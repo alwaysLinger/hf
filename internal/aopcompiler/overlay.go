@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"go/scanner"
+	"go/token"
 	"io/fs"
 	"maps"
 	"os"
@@ -25,16 +27,18 @@ type Overlay struct {
 	Replace map[string]string
 	// Origins maps binding source names back to the declaring files. Only HF
 	// consumes this side of the overlay; cmd/go hashes the virtual Go files.
-	Origins     map[string]string `json:",omitempty"`
-	NamedFiles  []string          `json:"-"`
-	UsesAOP     bool              `json:"-"`
-	HasToolExec bool              `json:"-"`
-	ModFile     string            `json:"-"`
-	Root        string            `json:"-"`
-	nonlocal    []string
-	targets     []string
-	original    map[string]string
-	tmp         string
+	Origins            map[string]string `json:",omitempty"`
+	NamedFiles         []string          `json:"-"`
+	UsesAOP            bool              `json:"-"`
+	HasToolExec        bool              `json:"-"`
+	ModFile            string            `json:"-"`
+	Root               string            `json:"-"`
+	nonlocal           []string
+	targets            []string
+	original           map[string]string
+	tmp                string
+	sites              []coverSite
+	profile, outputDir string
 }
 
 func (o *Overlay) ensureTempDir() error {
@@ -218,6 +222,10 @@ func newOverlay(dir string, flags, patterns []string, mode overlayMode) (*Overla
 		}
 		key, value, _ := strings.Cut(strings.TrimLeft(arg, "-"), "=")
 		switch key {
+		case "coverprofile", "test.coverprofile":
+			o.profile = value
+		case "outputdir", "test.outputdir":
+			o.outputDir = value
 		case "modfile":
 			env.modFile = value
 		case "toolexec":
@@ -319,25 +327,48 @@ func (o *Overlay) addBinding(path string, b *crossBundle) error {
 	if o.Origins == nil {
 		o.Origins = make(map[string]string)
 	}
-	for _, d := range b.decls {
-		o.Origins[d.sourceName()] = d.pos.Filename
+	for i, d := range b.decls {
+		name := d.directiveName(i)
+		o.Origins[name] = d.pos.Filename
+		if name != d.sourceName() && filepath.Base(path) == virtualBinding {
+			end := d.fset.PositionFor(d.call.End(), false)
+			o.sites = append(o.sites, coverSite{
+				original: d.sourceName(), copy: b.targetPkg + "/" + filepath.Base(name),
+				start: coverPoint{d.pos.Line, d.pos.Column}, end: coverPoint{end.Line, end.Column},
+			})
+		}
 	}
 	return o.addSource(path, b.source)
 }
 
+// Scan comments so a literal //line directive inside a multiline
+// string in a provider survives the rewrite.
 func (o *Overlay) restoreBindingLines(data []byte) []byte {
 	var out bytes.Buffer
-	for line := range bytes.Lines(data) {
-		if rest, ok := bytes.CutPrefix(line, []byte("//line ")); ok {
-			if i := bytes.LastIndexByte(rest, ':'); i > 0 {
-				if name := o.Origins[string(rest[:i])]; name != "" {
-					out.WriteString("//line " + name)
-					line = rest[i:]
-				}
+	var scan scanner.Scanner
+	file := token.NewFileSet().AddFile("", -1, len(data))
+	scan.Init(file, data, func(token.Position, string) {}, scanner.ScanComments)
+	offset := 0
+	for {
+		pos, kind, lit := scan.Scan()
+		if kind == token.EOF {
+			break
+		}
+		if kind != token.COMMENT {
+			continue
+		}
+		const marker = "//line "
+		if rest, ok := strings.CutPrefix(lit, marker); ok {
+			path, _, _ := strings.Cut(rest, ":")
+			if name := o.Origins[path]; name != "" {
+				start := file.Offset(pos) + len(marker)
+				out.Write(data[offset:start])
+				out.WriteString(name)
+				offset = start + len(path)
 			}
 		}
-		out.Write(line)
 	}
+	out.Write(data[offset:])
 	return out.Bytes()
 }
 
