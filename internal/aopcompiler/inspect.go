@@ -216,7 +216,7 @@ func selectedPlans(dir string, flags []string, pkgs []listedPackage, selected fu
 		if err != nil {
 			return nil, err
 		}
-		if !pkg.DepOnly && len(targets) > 0 {
+		if !pkg.DepOnly && (len(targets) > 0 || len(u.crossWeaves) > 0) {
 			plans = append(plans, plan{unit: u, targets: targets})
 		}
 	}
@@ -280,9 +280,16 @@ func Bindings(dir string, flags []string, patterns ...string) ([]Binding, error)
 	return bindings(plans)
 }
 
+// ComponentBinding keeps ownership separate from the selected target. A
+// dependency can declare rules for another package, even without local hooks.
+type ComponentBinding struct {
+	Component, Target, Advice string
+	Required                  bool
+}
+
 // ComponentBindings resolves the named components as targets for diagnostics.
 // Dependencies still supply types and advice without becoming targets themselves.
-func ComponentBindings(dir string, names []string) ([]Binding, error) {
+func ComponentBindings(dir string, names []string) ([]ComponentBinding, error) {
 	if len(names) == 0 {
 		return nil, nil
 	}
@@ -294,7 +301,46 @@ func ComponentBindings(dir string, names []string) ([]Binding, error) {
 	if err != nil {
 		return nil, err
 	}
-	return bindings(plans)
+	local, err := bindings(plans)
+	if err != nil {
+		return nil, err
+	}
+	var rows []ComponentBinding
+	for _, h := range local {
+		rows = append(rows, ComponentBinding{h.Package, h.Package + "." + h.Target, h.Advice, h.Required})
+	}
+	// No overlay is applied to independent components. Report their own
+	// cross-package declarations in source order, without activating them.
+	for _, p := range plans {
+		calls := slices.SortedFunc(maps.Keys(p.crossWeaves), func(a, b *ast.CallExpr) int {
+			return int(a.Pos() - b.Pos())
+		})
+		for _, call := range calls {
+			pos, err := p.bindingPosition(call.Pos())
+			if err != nil {
+				return nil, err
+			}
+			arg := call.Args[0]
+			path, err := p.crossTarget(arg)
+			if err != nil {
+				return nil, err
+			}
+			target := path + " via " + types.ExprString(arg)
+			if fn, ok := p.info.Uses[callee(arg)].(*types.Func); ok && fn.Pkg() != nil && fn.Pkg().Path() == path {
+				name := fn.Name()
+				if recv := fn.Signature().Recv(); recv != nil {
+					name = receiverName(recv) + "." + name
+				}
+				target = path + "." + name
+			}
+			rows = append(rows, ComponentBinding{
+				Component: p.pkg.Path(), Target: target,
+				Advice:   fmt.Sprintf("cross-package Weave at %s:%d", filepath.Base(pos.Filename), pos.Line),
+				Required: len(p.required[p.crossWeaves[call]]) > 0,
+			})
+		}
+	}
+	return rows, nil
 }
 
 func bindings(plans []plan) ([]Binding, error) {

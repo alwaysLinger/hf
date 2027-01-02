@@ -74,7 +74,7 @@ func bindingCalls(file *ast.File) iter.Seq2[*ast.ValueSpec, *ast.CallExpr] {
 
 func (u *unit) declarations(all []*target) error {
 	u.required = make(map[*ast.ValueSpec][]*ast.CallExpr)
-	u.crossWeaves = make(map[*ast.CallExpr]bool)
+	u.crossWeaves = make(map[*ast.CallExpr]*ast.ValueSpec)
 	u.providers = nil
 	u.listeners = nil
 	for _, file := range u.files {
@@ -182,7 +182,7 @@ func (d *declaration) parse(call *ast.CallExpr, required bool, all []*target) er
 		if err := d.validateCrossOptions(id.Pos(), call.Args[1:]); err != nil {
 			return err
 		}
-		d.crossWeaves[call] = true
+		d.crossWeaves[call] = d.spec
 		return nil
 	}
 	for _, arg := range call.Args[1:] {

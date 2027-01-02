@@ -40,7 +40,7 @@ type unit struct {
 	dependency  bool   // dependencies contribute listeners, not target rules
 	binding     string // the one application-owned source when binding into a dependency
 	required    map[*ast.ValueSpec][]*ast.CallExpr
-	crossWeaves map[*ast.CallExpr]bool
+	crossWeaves map[*ast.CallExpr]*ast.ValueSpec
 	fset        *token.FileSet
 	pkg         *types.Package
 	info        types.Info

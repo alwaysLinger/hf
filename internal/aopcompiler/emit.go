@@ -43,7 +43,7 @@ func (u *unit) emit(dir string, args *[]string, targets []target, needEntries bo
 		// adds a positionless literal and can change the file's End().
 		for spec, outer := range bindingCalls(src.syntax) {
 			inners, required := u.required[spec]
-			if !required && !u.crossWeaves[outer] {
+			if !required && u.crossWeaves[outer] == nil {
 				continue
 			}
 			changed = true
@@ -58,7 +58,7 @@ func (u *unit) emit(dir string, args *[]string, targets []target, needEntries bo
 				inners = []*ast.CallExpr{outer}
 			}
 			for _, inner := range inners {
-				if u.crossWeaves[inner] {
+				if u.crossWeaves[inner] != nil {
 					keep(keepAliveExpr(inner))
 				} else {
 					keep(inner)
