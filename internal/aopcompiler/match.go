@@ -241,9 +241,18 @@ func (u *unit) promotedMethodError(pos token.Pos, fn *types.Func) error {
 	if types.IsInterface(rt) {
 		return u.errorf(pos, "promoted method %s: select its declaring receiver (embedded interface %s cannot be woven)", fn.Name(), types.TypeString(rt, qualifier))
 	}
-	name := receiverName(recv)
+	expr := types.TypeString(rt, qualifier)
+	if strings.HasPrefix(expr, "*") {
+		expr = "(" + expr + ")"
+	}
 	pkg := fn.Pkg()
 	foreign := pkg != nil && pkg != u.pkg
+	if foreign && u.deps != nil {
+		if p := u.deps.listed[pkg.Path()]; p != nil && p.Standard {
+			return u.errorf(pos, "promoted method %s: %s.%s belongs to the Go standard library and cannot be woven", fn.Name(), expr, fn.Name())
+		}
+	}
+	name := receiverName(recv)
 	unexported := false
 	_ = walkType(rt, func(cur types.Type) error {
 		if named, ok := cur.(interface{ Obj() *types.TypeName }); ok {
@@ -259,10 +268,6 @@ func (u *unit) promotedMethodError(pos token.Pos, fn *types.Func) error {
 			pattern += fmt.Sprintf(".In(%q)", pkg.Path())
 		}
 		return u.errorf(pos, "promoted method %s: select its declaring receiver via %s", fn.Name(), pattern)
-	}
-	expr := types.TypeString(rt, qualifier)
-	if strings.HasPrefix(expr, "*") {
-		expr = "(" + expr + ")"
 	}
 	return u.errorf(pos, "promoted method %s: select its declaring receiver %s.%s", fn.Name(), expr, fn.Name())
 }

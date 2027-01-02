@@ -28,7 +28,7 @@ func (o *Overlay) prepare(dir string, flags, patterns []string, mode overlayMode
 	tests := mode == buildTests
 	// -coverpkg selects from the union of these dependencies. Its patterns
 	// are not extra build roots, even when several test binaries are built.
-	opts := []string{"-e", "-deps", "-json=Dir,Name,ImportPath,Module,DepOnly,ForTest,GoFiles,CgoFiles,TestGoFiles,XTestGoFiles,Imports,TestImports,XTestImports"}
+	opts := []string{"-e", "-deps", "-json=Dir,Name,ImportPath,Module,DepOnly,Standard,ForTest,GoFiles,CgoFiles,TestGoFiles,XTestGoFiles,Imports,TestImports,XTestImports"}
 	if tests {
 		opts = append(opts, "-test")
 	}
@@ -42,7 +42,11 @@ func (o *Overlay) prepare(dir string, flags, patterns []string, mode overlayMode
 	}
 
 	pkgByPath := make(map[string]listedPackage, len(pkgs))
-	scan := crossScan{dir: dir, flags: flags, archives: map[string]string{}}
+	// A promoted method can be declared by a transitive dependency.
+	// Retain cmd/go's package metadata alongside the lazy export cache.
+	scan := crossScan{dependencies: newDependencies(token.NewFileSet(), map[string]string{}, nil)}
+	scan.dir, scan.flags = dir, flags
+	scan.add(pkgs)
 	pkgImports := make(map[string][]string, len(pkgs))
 	scanned := make(map[string]bool)
 	var crossDecls, testDecls []crossDecl
@@ -281,7 +285,7 @@ func (o *Overlay) runtimeFile(path, pkg string, named bool) error {
 // and collects cross-package Weave rules declared in those files.
 func (o *Overlay) scanFiles(scan *crossScan, dir, declPkg string, names, all []string) (bool, []crossDecl, error) {
 	var needRT bool
-	u := unit{fset: token.NewFileSet()}
+	u := unit{fset: token.NewFileSet(), deps: scan.dependencies}
 	for _, name := range names {
 		path := filepath.Join(dir, name)
 		data, err := os.ReadFile(path)

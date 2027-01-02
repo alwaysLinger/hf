@@ -25,7 +25,7 @@ type listedPackage struct {
 	GoFiles, CgoFiles, CompiledGoFiles, Imports []string
 	TestGoFiles, XTestGoFiles                   []string
 	TestImports, XTestImports                   []string
-	DepOnly                                     bool
+	DepOnly, Standard                           bool
 	Module                                      *overlayModule
 }
 
@@ -51,7 +51,7 @@ func listPackages(dir string, flags []string, patterns ...string) ([]listedPacka
 		}
 	}
 	out, err := goList(dir, flags, patterns, "-deps", "-compiled", "-export",
-		"-json=Dir,ImportPath,Export,GoFiles,CgoFiles,CompiledGoFiles,Imports,DepOnly,Module,Name,ForTest,TestGoFiles")
+		"-json=Dir,ImportPath,Export,GoFiles,CgoFiles,CompiledGoFiles,Imports,DepOnly,Standard,Module,Name,ForTest,TestGoFiles")
 	if err != nil {
 		return nil, err
 	}

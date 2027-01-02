@@ -49,6 +49,6 @@ grep -Fq 'guard/bind.go:' "$tmp/explain.log"
 expect_failure 'promoted method Get: select its declaring receiver via aop.Match("cmdable.Get").In("github.com/redis/go-redis/v9")' "$tmp/hf" test -mod=readonly -race -tags=promoted -run '^$' .
 expect_failure 'promoted method GET: select its declaring receiver (*gin.RouterGroup).GET' "$tmp/hf" test -mod=readonly -race -tags=promoted_gin -run '^$' .
 expect_failure 'promoted method Apply: select its declaring receiver (*gorm.Config).Apply' "$tmp/hf" test -mod=readonly -race -tags=promoted_gorm -run '^$' .
-expect_failure 'promoted method ExecContext: select its declaring receiver (*sql.DB).ExecContext' "$tmp/hf" test -mod=readonly -race -tags=promoted_sqlx -run '^$' .
+expect_failure 'promoted method ExecContext: (*sql.DB).ExecContext belongs to the Go standard library and cannot be woven' "$tmp/hf" test -mod=readonly -race -tags=promoted_sqlx -run '^$' .
 expect_failure 'promoted method WithContext: select its declaring receiver (*genquery.Query).WithContext' "$tmp/hf" test -mod=readonly -race -tags=promoted_gormgen -run '^$' .
 go mod verify

@@ -730,7 +730,7 @@ import ("context"; "github.com/hyperf/hf/aop")
 func Trace(_ context.Context, p aop.Point) error { return p.Proceed() }
 `)
 		writeOverlayFile(t, filepath.Join(dir, "svc/svc.go"), `package svc
-import "io"
+import ("database/sql"; "io"; "time")
 type Base struct{}
 func (*Base) Run() {}
 func (Base) Val() {}
@@ -743,6 +743,8 @@ type Outer struct {
 	hidden
 	Box[hidden]
 	io.Reader
+	*sql.DB
+	time.Time
 }
 `)
 		for _, tc := range []struct{ target, want string }{
@@ -751,6 +753,8 @@ type Outer struct {
 			{"(*svc.Outer).Get", `promoted method Get: select its declaring receiver via aop.Match("hidden.Get").In("sample/svc")`},
 			{"(*svc.Outer).Peek", `promoted method Peek: select its declaring receiver via aop.Match("Box.Peek").In("sample/svc")`},
 			{"(*svc.Outer).Read", "promoted method Read: select its declaring receiver (embedded interface io.Reader cannot be woven)"},
+			{"(*svc.Outer).ExecContext", "promoted method ExecContext: (*sql.DB).ExecContext belongs to the Go standard library and cannot be woven"},
+			{"svc.Outer.Year", "promoted method Year: time.Time.Year belongs to the Go standard library and cannot be woven"},
 		} {
 			writeOverlayFile(t, filepath.Join(dir, "main.go"), "package main\nimport (\"sample/asp\"; \"sample/svc\"; \"github.com/hyperf/hf/aop\")\nvar _ = aop.Weave("+tc.target+", aop.WithAspect(aop.Func(asp.Trace)))\n")
 			if o, err := NewOverlay(dir, nil, "."); err == nil || !strings.Contains(err.Error(), tc.want) {

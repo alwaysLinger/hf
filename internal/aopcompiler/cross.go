@@ -34,9 +34,8 @@ type crossDecl struct {
 // imports of packages with potential cross-package bindings. Reuse it
 // across declarations and test variants in this build.
 type crossScan struct {
-	dir, test string
-	flags     []string
-	archives  map[string]string
+	*dependencies
+	test string
 }
 
 func (s *crossScan) check(u *unit, path string, names []string, dir string) error {
