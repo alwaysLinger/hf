@@ -13,9 +13,11 @@ Generate, explain and test HF compile-time AOP bindings and Match exclusions.
 
 跨包规则写在构建入口直接或间接导入的应用包里。导出方法用 `aop.Weave((*pkg.Type).Method, ...)`。批量匹配或选择未导出方法时，用 `aop.Match("Repo.Read*").In("example.org/shop/store").Exclude("Repo.ReadAll")`。`In` 接受编译期字符串常量，最多调用一次，与 `Exclude` 顺序不限。目标包必须在构建依赖中。切面和注解可引用字面量、本包基本类型常量（含 `time.Duration` 等导出具名基础类型常量）、本地或重导出类型别名及独立包的导出符号，避免目标包反向依赖声明包。
 
-同一条命令构建或测试多个入口时，所有入口共享跨包规则的并集。需要隔离时，分开运行各入口的命令。目标位于 `GOMODCACHE` 时，命令行和 `GOFLAGS` 中均不能设置 `-modfile`。
+用 `hf aop check --strict --json ./cmd/api` 校验一个实际的 `main` 包，并用 `hf aop explain -from ./cmd/api ./store Read` 核对目标。检查库包会反查指向它的绑定，`./...` 扫描整个模块。多个入口共享某个目标包且跨包规则不一致时，按 `run separately` 提示分开构建或测试。生成 `-coverprofile=cover.out` 后用 `go tool cover -func=cover.out` 检查报告。
 
-从旧版升级时，迁移规则后将旧 `.hf/aop/` 绑定文件移出项目。外部组件的自有规则不会随导入自动织入，检查 `dependency_binding` 并核对最近的 `go.mod`。显式运行 `hf go run -trimpath ./standalone/main.go` 时也要确认源文件归属。标准库、`aop` 及其测试和内部实现包不可作为跨包目标。
+精确泛型实参中的匿名嵌入字段要保留名称和类型。遇到 `cannot preserve embedded field` 时，使用两包都能引用的类型，或把绑定移回目标包。跨包构造在目标包的 `init()` 前执行，避免直接读取目标包在 `init()` 中设置的变量。优先使用常量、独立配置包或动态注解提供者。目标位于 `GOMODCACHE` 时，命令行和 `GOFLAGS` 中均不能设置 `-modfile`。
+
+从旧版升级时，迁移规则后将旧 `.hf/aop/` 绑定文件移出项目。外部组件的自有规则不会随导入自动织入，包括组件对其他包的绑定。检查 `dependency_binding` 并核对最近的 `go.mod`。必选规则会阻止生成和构建，可选规则默认警告，严格检查会拒绝。将绑定移到应用入口可达的应用包。显式运行 `hf go run -trimpath ./standalone/main.go` 时也要确认源文件归属。标准库、`aop` 及其测试和内部实现包不可作为跨包目标。
 
 业务代码只导入 `github.com/hyperf/hf/aop`。原来从 `aop/runtime` 引用的 `Point`、`Meta`、`UnhandledError` 已移入 `aop`，切面单测用 `aop/aoptest` 的 `Run`。
 
