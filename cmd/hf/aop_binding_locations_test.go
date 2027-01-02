@@ -102,13 +102,18 @@ func Value() int{return svc.Run()}
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, line := range strings.Split(string(data), "\n") {
-			if strings.HasPrefix(line, "example.org/app/app.go:4.") && !strings.HasSuffix(line, " 1 2") ||
-				strings.HasPrefix(line, "example.org/app/app.go:5.") && !strings.HasSuffix(line, " 1 0") {
-				t.Fatalf("unexpected counts: %s", data)
+		// Both rules need an original source block, including the uncalled one.
+		var called, skipped bool
+		for line := range strings.SplitSeq(string(data), "\n") {
+			switch {
+			case strings.HasPrefix(line, "example.org/app/app.go:4."):
+				called = strings.HasSuffix(line, " 1 2")
+			case strings.HasPrefix(line, "example.org/app/app.go:5."):
+				skipped = strings.HasSuffix(line, " 1 0")
 			}
 		}
-		if !bytes.HasPrefix(data, []byte("mode: atomic\n")) || bytes.Count(data, []byte("example.org/app/app.go:")) != 3 || bytes.Contains(data, []byte(".hf-aop")) {
+		if !called || !skipped || !bytes.HasPrefix(data, []byte("mode: atomic\n")) ||
+			bytes.Count(data, []byte("example.org/app/app.go:")) != 3 || bytes.Contains(data, []byte(".hf-aop")) {
 			t.Fatalf("profile: %s", data)
 		}
 		runCmd(t, app, "go", "tool", "cover", "-func="+report)
