@@ -24,6 +24,7 @@ type listedPackage struct {
 	Dir, Name, ImportPath, Export, ForTest      string
 	GoFiles, CgoFiles, CompiledGoFiles, Imports []string
 	TestGoFiles, XTestGoFiles                   []string
+	TestImports, XTestImports                   []string
 	DepOnly                                     bool
 	Module                                      *overlayModule
 }
@@ -168,7 +169,7 @@ func inspectPlansFrom(dir string, flags []string, from string, patterns []string
 	// strict check on one package must not pull in unrelated targets.
 	if includeBoundDeps || slices.Contains(patterns, "./...") {
 		for i := range pkgs {
-			if pkgs[i].bound {
+			if pkgs[i].bound || (includeBoundDeps && from != "" && pkgs[i].local) {
 				pkgs[i].DepOnly = false
 			}
 		}
@@ -270,10 +271,15 @@ func (p plan) bindingPosition(at token.Pos) (token.Position, error) {
 // Bindings reports the validated advice chain of each target in entry order.
 // Plain metadata tags have no advice. This does not inspect a compiled binary.
 func Bindings(dir string, flags []string, patterns ...string) ([]Binding, error) {
+	return BindingsFrom(dir, flags, "", patterns...)
+}
+
+// BindingsFrom limits discovery to an executable's graph when entry is set.
+func BindingsFrom(dir string, flags []string, entry string, patterns ...string) ([]Binding, error) {
 	if len(patterns) == 0 {
 		patterns = []string{"./..."}
 	}
-	plans, err := inspectPlansFrom(dir, flags, "", patterns, true)
+	plans, err := inspectPlansFrom(dir, flags, entry, patterns, true)
 	if err != nil {
 		return nil, err
 	}

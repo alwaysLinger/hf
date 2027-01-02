@@ -24,10 +24,11 @@ const (
 // cgo and test-only dependencies), collects cross-package Weave rules from
 // local module packages, and injects runtime/binding virtual files into the
 // shared overlay. No project source is rewritten.
-func (o *Overlay) prepare(dir string, flags, patterns []string, tests bool, env goEnv) error {
+func (o *Overlay) prepare(dir string, flags, patterns []string, mode overlayMode, env goEnv) error {
+	tests := mode == buildTests
 	// -coverpkg selects from the union of these dependencies. Its patterns
 	// are not extra build roots, even when several test binaries are built.
-	opts := []string{"-e", "-deps", "-json=Dir,Name,ImportPath,Module,DepOnly,ForTest,GoFiles,CgoFiles,TestGoFiles,XTestGoFiles,Imports"}
+	opts := []string{"-e", "-deps", "-json=Dir,Name,ImportPath,Module,DepOnly,ForTest,GoFiles,CgoFiles,TestGoFiles,XTestGoFiles,Imports,TestImports,XTestImports"}
 	if tests {
 		opts = append(opts, "-test")
 	}
@@ -153,6 +154,12 @@ func (o *Overlay) prepare(dir string, flags, patterns []string, tests bool, env 
 	if len(crossDecls)+len(testDecls) == 0 {
 		return nil
 	}
+	if mode != inspectSources && len(crossDecls) > 0 {
+		crossDecls, err = entryBindings(pkgs, pkgImports, crossDecls, tests)
+		if err != nil {
+			return err
+		}
+	}
 	bundles, err := synthesizeCrossBindings(crossDecls, pkgByPath, pkgImports)
 	if err != nil {
 		return err
@@ -171,6 +178,79 @@ func (o *Overlay) prepare(dir string, flags, patterns []string, tests bool, env 
 		}
 	}
 	return nil
+}
+
+// cmd/go compiles a shared dependency with a single overlay. Each rule on it
+// must be reachable from either every consuming binary or none of them.
+// Bindings from an external test to its own package already live in that
+// package's test variant and do not participate in this comparison.
+func entryBindings(pkgs []listedPackage, imports map[string][]string, decls []crossDecl, tests bool) ([]crossDecl, error) {
+	type consumers struct{ with, without string }
+	use := make([]consumers, len(decls))
+	for _, p := range pkgs {
+		if p.DepOnly || p.ForTest != "" {
+			continue
+		}
+		if tests {
+			if len(p.TestGoFiles)+len(p.XTestGoFiles) == 0 {
+				continue
+			}
+		} else if p.Name != "main" {
+			continue
+		}
+
+		// Test-only imports extend this root, not every other package that
+		// imports its production code. Include both internal and external tests.
+		seen := make(map[string]bool)
+		var visit func(string)
+		visit = func(path string) {
+			if seen[path] {
+				return
+			}
+			seen[path] = true
+			for _, dep := range imports[path] {
+				visit(dep)
+			}
+		}
+		visit(p.ImportPath)
+		if tests {
+			for _, dep := range slices.Concat(p.TestImports, p.XTestImports) {
+				visit(dep)
+			}
+		}
+
+		for i, d := range decls {
+			active := seen[d.pkg.Path()]
+			if strings.HasSuffix(d.file.path, "_test.go") {
+				active = filepath.Dir(d.file.path) == p.Dir
+			}
+			if !seen[d.targetPkg] {
+				if active {
+					return nil, fmt.Errorf("%s: cross-package AOP target %q is not in the current build of %s", d.pos, d.targetPkg, p.ImportPath)
+				}
+				continue
+			}
+			c := &use[i]
+			if active {
+				c.with = p.ImportPath
+			} else {
+				c.without = p.ImportPath
+			}
+			if c.with != "" && c.without != "" {
+				return nil, fmt.Errorf("%s: entries %s and %s share %s with different cross-package AOP bindings and must run separately", d.pos, c.with, c.without, d.targetPkg)
+			}
+		}
+	}
+
+	// A wildcard can also select a library whose declarations aren't linked
+	// into any consumer of this target. Keep standalone library validation.
+	selected := decls[:0]
+	for i, d := range decls {
+		if use[i].without == "" {
+			selected = append(selected, d)
+		}
+	}
+	return selected, nil
 }
 
 // DependencyPaths returns exceptions to the proxy's import-path scope.

@@ -115,11 +115,12 @@ func (r *aopCheckReport) inspect() error {
 	}
 	// Do not request export data until the wrappers are checked. Missing or
 	// obsolete methods can prevent compilation of the entire application.
-	out, err := goOutput(".", "list", "-e", "-deps", "-json=Dir,ImportPath,Module,GoFiles,CgoFiles,DepOnly,Error", "--", r.Pattern)
+	out, err := goOutput(".", "list", "-e", "-deps", "-json=Dir,Name,ImportPath,Module,GoFiles,CgoFiles,DepOnly,Error", "--", r.Pattern)
 	if err != nil {
 		return err
 	}
 	var units []compiler.SourcePackage
+	var entry string
 	dec := json.NewDecoder(bytes.NewReader(out))
 	for dec.More() {
 		var pkg struct {
@@ -151,6 +152,9 @@ func (r *aopCheckReport) inspect() error {
 			return fmt.Errorf("expected packages in the main module, got %q", pkg.ImportPath)
 		}
 		r.Packages++
+		if pkg.Name == "main" {
+			entry = r.Pattern
+		}
 		dir, err := filepath.Rel(cwd, pkg.Dir)
 		if err != nil {
 			return err
@@ -197,7 +201,12 @@ func (r *aopCheckReport) inspect() error {
 			r.Diagnostics = append(r.Diagnostics, aopDiagnostic{"warning", "dependency_binding", b.Message})
 		}
 	}
-	hooks, err := aopcompiler.Bindings(cwd, nil, r.Pattern)
+	// A single executable must see the same rules as its actual build.
+	// Library queries and module-wide checks also find callers' bindings.
+	if r.Packages != 1 || r.Pattern == "./..." {
+		entry = ""
+	}
+	hooks, err := aopcompiler.BindingsFrom(cwd, nil, entry, r.Pattern)
 	if err != nil {
 		return err
 	}

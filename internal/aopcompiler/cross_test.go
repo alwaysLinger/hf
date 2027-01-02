@@ -227,6 +227,9 @@ func Wrap(_ context.Context, p aop.Point) error {
 `)
 	writeOverlayFile(t, filepath.Join(dir, "sub/sub.go"), `package sub
 func Name() string { return "plain" }
+`)
+	// These test binaries bind distinct dependencies and can share an overlay.
+	writeOverlayFile(t, filepath.Join(dir, "repo/repo.go"), `package repo
 type Repo struct{}
 func (*Repo) Get() string { return "plain" }
 `)
@@ -251,8 +254,8 @@ func TestCrossFromExternalTest(t *testing.T) {
 	// External tests see the package's internal-test exports.
 	writeOverlayFile(t, filepath.Join(dir, "variant/variant.go"), "package variant\n")
 	writeOverlayFile(t, filepath.Join(dir, "variant/export_test.go"), `package variant
-import "sample/sub"
-type Repo = sub.Repo
+import "sample/repo"
+type Repo = repo.Repo
 func Extra() string { return "only in tests" }
 `)
 	writeOverlayFile(t, filepath.Join(dir, "variant/variant_test.go"), `package variant_test

@@ -152,14 +152,30 @@ func goList(dir string, flags, targets []string, options ...string) ([]byte, err
 	return data, nil
 }
 
+type overlayMode uint8
+
+const (
+	inspectSources overlayMode = iota
+	buildCommands
+	buildTests
+)
+
 // NewOverlay prepares the active production files for inspection or building.
 func NewOverlay(dir string, flags []string, patterns ...string) (*Overlay, error) {
-	return BuildOverlay(dir, flags, patterns, false)
+	return newOverlay(dir, flags, patterns, inspectSources)
 }
 
 // BuildOverlay discovers cross-package Weave rules and runtime imports in one
 // dependency pass. The Go command and its tools share one overlay.
 func BuildOverlay(dir string, flags, patterns []string, tests bool) (*Overlay, error) {
+	mode := buildCommands
+	if tests {
+		mode = buildTests
+	}
+	return newOverlay(dir, flags, patterns, mode)
+}
+
+func newOverlay(dir string, flags, patterns []string, mode overlayMode) (*Overlay, error) {
 	for _, pattern := range patterns {
 		if pattern == "" || strings.HasPrefix(pattern, "-") {
 			return nil, fmt.Errorf("expected a Go package pattern, got %q", pattern)
@@ -220,7 +236,7 @@ func BuildOverlay(dir string, flags, patterns []string, tests bool) (*Overlay, e
 		}
 	}
 	if len(patterns) > 0 {
-		if err := o.prepare(dir, flags, patterns, tests, env); err != nil {
+		if err := o.prepare(dir, flags, patterns, mode, env); err != nil {
 			o.Close()
 			return nil, err
 		}
