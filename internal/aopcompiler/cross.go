@@ -417,6 +417,7 @@ func (d crossDecl) move(b *crossBundle) (string, error) {
 		}
 	}
 	convType := map[ast.Expr]bool{}
+	embedded := map[ast.Expr]bool{}
 	var inArg ast.Expr
 	for node := range ast.Preorder(d.call) {
 		if f.Offset(node.Pos()) < offset {
@@ -433,6 +434,17 @@ func (d crossDecl) move(b *crossBundle) (string, error) {
 			replace(node, strconv.Quote(b.targetPkg))
 			continue
 		}
+		if st, ok := node.(*ast.StructType); ok {
+			for _, field := range st.Fields.List {
+				if len(field.Names) == 0 {
+					base := field.Type
+					if ptr, ok := base.(*ast.StarExpr); ok {
+						base = ptr.X
+					}
+					embedded[base] = true
+				}
+			}
+		}
 		if expr, ok := node.(ast.Expr); ok && d.info.Types[expr].IsType() {
 			t := d.info.TypeOf(expr)
 			if e := d.checkMovedType(b, expr.Pos(), t); e != nil {
@@ -441,7 +453,11 @@ func (d crossDecl) move(b *crossBundle) (string, error) {
 			// Expand package-local and receiver aliases recursively so nested
 			// local or re-exported aliases do not leak back across the boundary.
 			if alias, ok := t.(*types.Alias); ok && ((alias.Obj().Pkg() == d.pkg && alias.Obj().Parent() == d.pkg.Scope()) || expr == receiver) {
-				name := types.TypeString(unaliasMoved(alias), qualify)
+				moved, e := d.movedAlias(b, expr.Pos(), alias, embedded[expr])
+				if e != nil {
+					return "", e
+				}
+				name := types.TypeString(moved, qualify)
 				if expr == receiver || convType[expr] {
 					name = "(" + name + ")"
 				}

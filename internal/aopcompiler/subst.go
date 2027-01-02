@@ -19,6 +19,8 @@ type typeMapper struct {
 	// When reconciling independently checked packages, resolve aliases
 	// before mapping each named origin and instantiating its arguments.
 	origin func(*types.Named) *types.Named
+	// Rewriting an embedded alias must preserve its field name.
+	embedded func(*types.Var, types.Type) types.Type
 }
 
 func (s typeMapper) apply(typ types.Type) types.Type {
@@ -67,7 +69,11 @@ func (s typeMapper) apply(typ types.Type) types.Type {
 		var tags []string
 		for i := range t.NumFields() {
 			f := t.Field(i)
-			fields = append(fields, types.NewField(f.Pos(), f.Pkg(), f.Name(), s.apply(f.Type()), f.Embedded()))
+			typ := s.apply(f.Type())
+			if f.Embedded() && s.embedded != nil {
+				typ = s.embedded(f, typ)
+			}
+			fields = append(fields, types.NewField(f.Pos(), f.Pkg(), f.Name(), typ, f.Embedded()))
 			tags = append(tags, t.Tag(i))
 		}
 		return types.NewStruct(fields, tags)
