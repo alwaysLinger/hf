@@ -17,11 +17,6 @@ import (
 	"text/tabwriter"
 )
 
-type listedModule struct {
-	Dir  string
-	Main bool
-}
-
 type listedPackage struct {
 	overlay                                     map[string]string
 	original                                    string
@@ -30,14 +25,27 @@ type listedPackage struct {
 	GoFiles, CgoFiles, CompiledGoFiles, Imports []string
 	TestGoFiles, XTestGoFiles                   []string
 	DepOnly                                     bool
-	Module                                      *listedModule
+	Module                                      *overlayModule
+}
+
+// IsGoFile follows cmd/go's distinction between source files and package
+// paths ending in .go, such as github.com/nats-io/nats.go.
+func IsGoFile(dir, path string) bool {
+	if !strings.HasSuffix(path, ".go") {
+		return false
+	}
+	if !filepath.IsAbs(path) {
+		path = filepath.Join(dir, path)
+	}
+	info, err := os.Stat(path)
+	return err == nil && !info.IsDir()
 }
 
 // Query the active build, respecting file suffixes, build constraints and
 // module replacements. Dependency archives are read, never executed.
 func listPackages(dir string, flags []string, patterns ...string) ([]listedPackage, error) {
 	for _, pattern := range patterns {
-		if pattern == "" || strings.HasPrefix(pattern, "-") || strings.HasSuffix(pattern, ".go") {
+		if pattern == "" || strings.HasPrefix(pattern, "-") || IsGoFile(dir, pattern) {
 			return nil, fmt.Errorf("expected a Go package pattern, got %q", pattern)
 		}
 	}
@@ -116,11 +124,34 @@ type plan struct {
 }
 
 func inspectPlans(dir string, flags []string, patterns ...string) ([]plan, error) {
-	return inspectPlansAt(dir, flags, nil, patterns...)
+	return inspectPlansFrom(dir, flags, "", patterns, false)
 }
 
-func inspectPlansAt(dir string, flags, roots []string, patterns ...string) ([]plan, error) {
-	o, err := buildOverlay(dir, flags, patterns, false, roots)
+// Discover declarations separately from the packages displayed or edited.
+// An explicit -from restricts discovery even for a module-wide query.
+func diagnosticOverlay(dir string, flags []string, from string, patterns []string) (*Overlay, error) {
+	if from != "" {
+		return NewOverlay(dir, flags, from)
+	}
+	if !slices.Contains(patterns, "./...") {
+		patterns = append([]string{"./..."}, patterns...)
+	}
+	return NewOverlay(dir, flags, patterns...)
+}
+
+func (o *Overlay) packages(dir string, flags, patterns []string) ([]listedPackage, error) {
+	pkgs, err := listPackages(dir, flags, patterns...)
+	if err != nil {
+		return nil, err
+	}
+	for i := range pkgs {
+		pkgs[i].original = o.original[pkgs[i].ImportPath]
+	}
+	return pkgs, nil
+}
+
+func inspectPlansFrom(dir string, flags []string, from string, patterns []string, includeBoundDeps bool) ([]plan, error) {
+	o, err := diagnosticOverlay(dir, flags, from, patterns)
 	if err != nil {
 		return nil, err
 	}
@@ -129,22 +160,25 @@ func inspectPlansAt(dir string, flags, roots []string, patterns ...string) ([]pl
 	if err != nil {
 		return nil, err
 	}
-	if slices.Contains(patterns, "./...") {
-		patterns = slices.Concat(patterns, o.Targets())
-	}
-	pkgs, err := listPackages(dir, flags, patterns...)
+	pkgs, err := o.packages(dir, flags, patterns)
 	if err != nil {
 		return nil, err
 	}
-	for i := range pkgs {
-		pkgs[i].original = o.original[pkgs[i].ImportPath]
+	// Include bound dependencies of this selection only. In particular, a
+	// strict check on one package must not pull in unrelated targets.
+	if includeBoundDeps || slices.Contains(patterns, "./...") {
+		for i := range pkgs {
+			if pkgs[i].bound {
+				pkgs[i].DepOnly = false
+			}
+		}
 	}
 	return plansFor(dir, flags, pkgs)
 }
 
 func plansFor(dir string, flags []string, pkgs []listedPackage) ([]plan, error) {
 	return selectedPlans(dir, flags, pkgs, func(p listedPackage) bool {
-		// Keep explicit workspace inspections and external .hf/aop bindings.
+		// Keep explicit workspace inspections and cross-package bound targets.
 		// A dependency of the selected package is woven only when owned by the launching module.
 		return ((p.Module != nil && p.Module.Main && (!p.DepOnly || OwnsDir(p.Module.Dir, dir))) || p.bound) && !runtimePackage(p.ImportPath)
 	})
@@ -189,30 +223,14 @@ func selectedPlans(dir string, flags []string, pkgs []listedPackage, selected fu
 	return plans, nil
 }
 
-// Check statically validates all compile-time AOP bindings in the selected
-// packages and reports Require locations that native Go commands cannot see.
-func Check(dir string, flags []string, patterns ...string) ([]string, error) {
-	if len(patterns) == 0 {
-		patterns = []string{"./..."}
-	}
-	plans, err := inspectPlans(dir, flags, patterns...)
+// Check validates the exact overlay and flags selected for the build.
+func (o *Overlay) Check(dir string, flags []string, pattern string) error {
+	pkgs, err := o.packages(dir, flags, append([]string{pattern}, o.Targets()...))
 	if err != nil {
-		return nil, err
+		return err
 	}
-	var external []string
-	for _, p := range plans {
-		if p.binding == "" {
-			continue
-		}
-		for spec := range p.required {
-			pos := p.fset.PositionFor(spec.Pos(), false)
-			if pos.Filename == p.binding {
-				external = append(external, pos.String())
-			}
-		}
-	}
-	slices.Sort(external)
-	return external, nil
+	_, err = plansFor(dir, flags, pkgs)
+	return err
 }
 
 // Binding describes one resolved advice at its binding site. Required refers
@@ -224,12 +242,15 @@ type Binding struct {
 }
 
 // Use physical locations for ordinary Go files, ignoring user //line markers.
-// cmd/cgo puts generated input in GOCACHE. Only follow its position mapping
-// back to an active CgoFile in this package.
+// Synthesized cross-package bindings carry //line markers back to the user's
+// declaring Go source, and cmd/cgo stages generated files in GOCACHE.
 func (p plan) bindingPosition(at token.Pos) (token.Position, error) {
 	pkg := p.deps.listed[p.pkg.Path()]
 	raw := p.fset.PositionFor(at, false)
 	if p.binding != "" && raw.Filename == p.binding {
+		if adj := p.fset.PositionFor(at, true); adj.IsValid() && adj.Filename != "" {
+			return adj, nil
+		}
 		return raw, nil
 	}
 	if filepath.Dir(raw.Filename) == pkg.Dir && slices.Contains(pkg.GoFiles, filepath.Base(raw.Filename)) {
@@ -249,16 +270,10 @@ func (p plan) bindingPosition(at token.Pos) (token.Position, error) {
 // Bindings reports the validated advice chain of each target in entry order.
 // Plain metadata tags have no advice. This does not inspect a compiled binary.
 func Bindings(dir string, flags []string, patterns ...string) ([]Binding, error) {
-	return BindingsAt(dir, flags, nil, patterns...)
-}
-
-// BindingsAt lets offline checking retain the selected binding directories
-// while Go package discovery runs with GOWORK=off to avoid writing go.work.sum.
-func BindingsAt(dir string, flags, roots []string, patterns ...string) ([]Binding, error) {
 	if len(patterns) == 0 {
 		patterns = []string{"./..."}
 	}
-	plans, err := inspectPlansAt(dir, flags, roots, patterns...)
+	plans, err := inspectPlansFrom(dir, flags, "", patterns, true)
 	if err != nil {
 		return nil, err
 	}
@@ -449,18 +464,24 @@ func (h hook) source() string {
 
 // Inspect reports only validated plans in the current working directory.
 func Inspect(command, pattern, query string) (string, error) {
-	return InspectDir("", command, pattern, query)
+	return InspectFrom("", command, "", pattern, query)
 }
 
 // InspectDir reports only validated plans under dir. A short symbol must be
 // unambiguous within the selected packages.
 func InspectDir(dir, command, pattern, query string) (string, error) {
+	return InspectFrom(dir, command, "", pattern, query)
+}
+
+// InspectFrom limits binding discovery to the dependency graph of from.
+// By default it includes declarations under ./... and the selected package.
+func InspectFrom(dir, command, from, pattern, query string) (string, error) {
 	switch command {
 	case "explain", "preview", "usages":
 	default:
 		return "", fmt.Errorf("unsupported inspect command %q", command)
 	}
-	plans, err := inspectPlans(dir, nil, pattern)
+	plans, err := inspectPlansFrom(dir, nil, from, []string{pattern}, false)
 	if err != nil {
 		return "", err
 	}

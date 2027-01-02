@@ -15,11 +15,8 @@ func TestAOPExternalBindingScope(t *testing.T) {
 	dir := t.TempDir()
 	app, dep := filepath.Join(dir, "app"), filepath.Join(dir, "dep")
 	runCmd(t, root, hf, "new", "--preset", "minimal", app, "example.org/app")
-	bind := filepath.Join(app, ".hf", "aop", "example.org", "dep")
-	for _, d := range []string{dep, bind} {
-		if err := os.MkdirAll(d, 0755); err != nil {
-			t.Fatal(err)
-		}
+	if err := os.Mkdir(dep, 0755); err != nil {
+		t.Fatal(err)
 	}
 	writeTestFile(t, dep, "go.mod", "module example.org/dep\n\ngo 1.26.0\n\nrequire github.com/hyperf/hf v0.0.0\n")
 	runCmd(t, app, "go", "mod", "edit", "-require=example.org/dep@v0.0.0", "-replace=example.org/dep=../dep")
@@ -43,12 +40,9 @@ var _ = aop.OnAnnotation[Mark](aop.Func(double))
 import _ "example.org/dep"
 `)
 	writeTestFile(t, app, "main.go", `package main
-import "example.org/dep"
+import ("example.org/dep"; "github.com/hyperf/hf/aop")
+var _ = aop.Require(aop.Weave(dep.Other, aop.WithAnnotation(dep.Mark{})))
 func main() { println(dep.Own(1), dep.Tagged(2), dep.Other(3)) }
-`)
-	writeTestFile(t, bind, "bind.go", `package dep
-import "github.com/hyperf/hf/aop"
-var _ = aop.Require(aop.Weave(Other, aop.WithAnnotation(Mark{})))
 `)
 	runCmd(t, app, hf, "generate", ".")
 	out := runCmd(t, app, hf, "aop", "check", "--json")

@@ -66,7 +66,7 @@ func runAOPCheck(w io.Writer, args []string) error {
 			r.Strict = true
 		case arg == "--json" && !asJSON && r.Pattern == "":
 			asJSON = true
-		case r.Pattern == "" && strings.TrimSpace(arg) != "" && !strings.HasPrefix(arg, "-") && !strings.HasSuffix(arg, ".go"):
+		case r.Pattern == "" && strings.TrimSpace(arg) != "" && !strings.HasPrefix(arg, "-") && !aopcompiler.IsGoFile(".", arg):
 			r.Pattern = arg
 		default:
 			return errors.New("usage: " + aopCheckUsage)
@@ -75,18 +75,16 @@ func runAOPCheck(w io.Writer, args []string) error {
 	if r.Pattern == "" {
 		r.Pattern = "./..."
 	}
-	// Keep workspace binding selection, but resolve it offline. Package
-	// discovery stays in module mode so Go cannot write go.work.sum.
+	// Discovery stays in module mode to avoid writing go.work.sum. Still
+	// diagnose legacy bindings in an explicitly selected workspace.
 	work := applicationWork()
 	err := withOfflineQueryGo(".", func() error {
-		if work == "off" {
-			return r.inspect(nil)
+		if filepath.IsAbs(work) {
+			if err := aopcompiler.CheckLegacyBindings(filepath.Dir(work)); err != nil {
+				return err
+			}
 		}
-		roots, err := aopcompiler.BindingRoots(".", work)
-		if err != nil {
-			return err
-		}
-		return r.inspect(roots)
+		return r.inspect()
 	})
 	if err != nil {
 		r.problem("analysis", err.Error())
@@ -110,7 +108,7 @@ func (r *aopCheckReport) problem(code, message string) {
 	r.Diagnostics = append(r.Diagnostics, aopDiagnostic{"error", code, message})
 }
 
-func (r *aopCheckReport) inspect(roots []string) error {
+func (r *aopCheckReport) inspect() error {
 	cwd, err := os.Getwd()
 	if err != nil {
 		return err
@@ -199,7 +197,7 @@ func (r *aopCheckReport) inspect(roots []string) error {
 			r.Diagnostics = append(r.Diagnostics, aopDiagnostic{"warning", "dependency_binding", b.Message})
 		}
 	}
-	hooks, err := aopcompiler.BindingsAt(cwd, nil, roots, r.Pattern)
+	hooks, err := aopcompiler.Bindings(cwd, nil, r.Pattern)
 	if err != nil {
 		return err
 	}
