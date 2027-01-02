@@ -390,6 +390,11 @@ func (d crossDecl) usesGenericMethod() bool {
 // Keep the original syntax, including generic arguments, variadics and
 // closure scopes. Only rewrite references crossing a package boundary.
 func (d crossDecl) move(b *crossBundle) (string, error) {
+	if b.declared["init"] {
+		if err := d.checkTargetInit(); err != nil {
+			return "", err
+		}
+	}
 	f := d.fset.File(d.call.Pos())
 	offset := f.Offset(d.call.Pos())
 	var out bytes.Buffer
