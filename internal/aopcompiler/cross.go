@@ -198,13 +198,15 @@ func (s *crossScan) collect(u *unit, path, dir string, names []string) ([]crossD
 }
 
 type crossBundle struct {
-	targetPkg string
-	imports   map[string]string
-	impOrigin map[string]token.Position
-	reserved  map[string]bool
-	declared  map[string]bool
-	decls     []crossDecl
-	source    []byte
+	targetPkg   string
+	graph       map[string][]string
+	aliasCycles map[string]bool
+	imports     map[string]string
+	impOrigin   map[string]token.Position
+	reserved    map[string]bool
+	declared    map[string]bool
+	decls       []crossDecl
+	source      []byte
 }
 
 func synthesizeCrossBindings(decls []crossDecl, pkgs map[string]listedPackage, graph map[string][]string) (map[string]*crossBundle, error) {
@@ -233,6 +235,7 @@ func synthesizeCrossBindings(decls []crossDecl, pkgs map[string]listedPackage, g
 	paths := slices.Sorted(maps.Keys(bundles))
 	for _, path := range paths {
 		b := bundles[path]
+		b.graph, b.aliasCycles = graph, make(map[string]bool)
 		if err := b.render(pkgs[path]); err != nil {
 			return nil, err
 		}
@@ -455,9 +458,7 @@ func (d crossDecl) move(b *crossBundle) (string, error) {
 			if e := d.checkMovedType(b, expr.Pos(), t); e != nil {
 				return "", e
 			}
-			// Expand package-local and receiver aliases recursively so nested
-			// local or re-exported aliases do not leak back across the boundary.
-			if alias, ok := t.(*types.Alias); ok && ((alias.Obj().Pkg() == d.pkg && alias.Obj().Parent() == d.pkg.Scope()) || expr == receiver) {
+			if alias, ok := t.(*types.Alias); ok && (expr == receiver || d.expandAlias(b, alias)) {
 				moved, e := d.movedAlias(b, expr.Pos(), alias, embedded[expr])
 				if e != nil {
 					return "", e
