@@ -317,6 +317,12 @@ func (b *crossBundle) qualifier(path string, pos token.Position) string {
 	return alias
 }
 
+// The Go build cache hashes the overlay contents before the compiler sees
+// -trimpath. Keep the source name independent of the checkout directory.
+func (d crossDecl) sourceName() string {
+	return d.pkg.Path() + "/" + filepath.Base(d.pos.Filename)
+}
+
 func (b *crossBundle) render(p listedPackage) error {
 	// Imports share a namespace with package declarations and must remain
 	// visible inside any closures copied with the binding.
@@ -362,7 +368,7 @@ func (b *crossBundle) render(p listedPackage) error {
 		if d.required {
 			expr = b.qualifier(RuntimePath, d.pos) + ".Require(" + expr + ")"
 		}
-		fmt.Fprintf(&body, "//line %s:%d\nvar _ = %s\n", d.pos.Filename, d.pos.Line, expr)
+		fmt.Fprintf(&body, "//line %s:%d\nvar _ = %s\n", d.sourceName(), d.pos.Line, expr)
 	}
 	buildTag := "go1.26"
 	if slices.ContainsFunc(b.decls, crossDecl.usesGenericMethod) {

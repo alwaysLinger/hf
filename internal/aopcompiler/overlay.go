@@ -22,12 +22,15 @@ const (
 // Overlay describes the files passed to cmd/go. No project or dependency
 // sources are edited. Close discards only this invocation's temporary files.
 type Overlay struct {
-	Replace     map[string]string
-	NamedFiles  []string `json:"-"`
-	UsesAOP     bool     `json:"-"`
-	HasToolExec bool     `json:"-"`
-	ModFile     string   `json:"-"`
-	Root        string   `json:"-"`
+	Replace map[string]string
+	// Origins maps binding source names back to the declaring files. Only HF
+	// consumes this side of the overlay; cmd/go hashes the virtual Go files.
+	Origins     map[string]string `json:",omitempty"`
+	NamedFiles  []string          `json:"-"`
+	UsesAOP     bool              `json:"-"`
+	HasToolExec bool              `json:"-"`
+	ModFile     string            `json:"-"`
+	Root        string            `json:"-"`
 	nonlocal    []string
 	targets     []string
 	original    map[string]string
@@ -302,7 +305,7 @@ func (o *Overlay) resolveCrossBundles(
 			o.original[path] = dir
 			dir = filepath.Join(copies[m.Path].dir, rel)
 		}
-		if err := o.addSource(filepath.Join(dir, virtualBinding), b.source); err != nil {
+		if err := o.addBinding(filepath.Join(dir, virtualBinding), b); err != nil {
 			return err
 		}
 	}
@@ -310,6 +313,32 @@ func (o *Overlay) resolveCrossBundles(
 		return nil
 	}
 	return o.replaceModules(copies, env)
+}
+
+func (o *Overlay) addBinding(path string, b *crossBundle) error {
+	if o.Origins == nil {
+		o.Origins = make(map[string]string)
+	}
+	for _, d := range b.decls {
+		o.Origins[d.sourceName()] = d.pos.Filename
+	}
+	return o.addSource(path, b.source)
+}
+
+func (o *Overlay) restoreBindingLines(data []byte) []byte {
+	var out bytes.Buffer
+	for line := range bytes.Lines(data) {
+		if rest, ok := bytes.CutPrefix(line, []byte("//line ")); ok {
+			if i := bytes.LastIndexByte(rest, ':'); i > 0 {
+				if name := o.Origins[string(rest[:i])]; name != "" {
+					out.WriteString("//line " + name)
+					line = rest[i:]
+				}
+			}
+		}
+		out.Write(line)
+	}
+	return out.Bytes()
 }
 
 func (o *Overlay) addSource(path string, src []byte) error {
@@ -383,9 +412,17 @@ func (o *Overlay) Flags(flags []string) ([]string, error) {
 // go list reports the virtual filename. Read the same backing file passed
 // to the compiler, including for source analysis of imported advice.
 func OverlayFiles(flags []string) (map[string]string, error) {
+	o, err := readOverlay(flags)
+	if err != nil {
+		return nil, err
+	}
+	return o.Replace, nil
+}
+
+func readOverlay(flags []string) (*Overlay, error) {
 	path := compilerFlag(flags, "-overlay")
 	if path == "" {
-		return nil, nil
+		return &Overlay{}, nil
 	}
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -395,5 +432,5 @@ func OverlayFiles(flags []string) (map[string]string, error) {
 	if err := json.Unmarshal(data, &o); err != nil {
 		return nil, err
 	}
-	return o.Replace, nil
+	return &o, nil
 }

@@ -173,7 +173,7 @@ func (o *Overlay) prepare(dir string, flags, patterns []string, mode overlayMode
 	}
 	for _, path := range slices.Sorted(maps.Keys(testBundles)) {
 		p := pkgByPath[path]
-		if err := o.addSource(filepath.Join(p.Dir, internalTestBinding), testBundles[path].source); err != nil {
+		if err := o.addBinding(filepath.Join(p.Dir, internalTestBinding), testBundles[path]); err != nil {
 			return err
 		}
 	}
